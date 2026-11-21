@@ -77,8 +77,11 @@ export default function MemberBell({ userId, onAction }) {
     setItems(readNotices(userId)); setOn(noticesSwitchedOn(userId));
     if (!memberAccessUiEnabled || !userId) return undefined;
     load();
-    const onVisible = () => { if (document.visibilityState === 'visible') load(); };
-    const timer = setInterval(load, 5 * 60 * 1000);
+    // One check on open, then only when the tab is visible and the last check is 5+ minutes old.
+    let lastLoad = Date.now();
+    const loadIfStale = () => { if (document.visibilityState !== 'visible' || Date.now() - lastLoad < 5 * 60 * 1000) return; lastLoad = Date.now(); load(); };
+    const onVisible = loadIfStale;
+    const timer = setInterval(loadIfStale, 60 * 1000);
     window.addEventListener('focus', onVisible); document.addEventListener('visibilitychange', onVisible);
     return () => { clearInterval(timer); window.removeEventListener('focus', onVisible); document.removeEventListener('visibilitychange', onVisible); };
   }, [userId, load]);

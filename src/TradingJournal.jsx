@@ -6703,7 +6703,11 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
     if (!membershipAdminUiEnabled) return undefined;
     let live = true;
     let sequence = 0;
-    const refresh = async () => {
+    let lastRun = 0;
+    const refresh = async (event) => {
+      // Focus returns inside five minutes reuse the last answer; the first run always goes.
+      if (event && Date.now() - lastRun < 5 * 60 * 1000) return;
+      lastRun = Date.now();
       const request = ++sequence;
       // Only a real answer from the server changes the tab. A busy or failed check keeps it as it was.
       const authorized = await readMembershipAdmin().catch(() => null);
@@ -6716,18 +6720,41 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
   const onLogoutRef = useRef(onLogout);
   useEffect(() => { onLogoutRef.current = onLogout; });
   useEffect(() => {
+    // No timer. The session is confirmed when the person returns after a long
+    // absence, and whenever the server rejects a request as unauthorised.
+    const RETURN_AFTER_MS = 5 * 60 * 1000;
+    const REJECTION_GAP_MS = 30 * 1000;
+    let lastCheck = Date.now();
+    let running = false;
     const runCheck = async () => {
-      if (document.visibilityState !== 'visible') return;
-      const result = await checkSession();
-      if (result.authError) onLogoutRef.current?.();
+      if (document.visibilityState !== 'visible' || running) return;
+      running = true;
+      lastCheck = Date.now();
+      try {
+        const result = await checkSession();
+        if (result.authError) onLogoutRef.current?.();
+      } finally { running = false; }
     };
-    document.addEventListener('visibilitychange', runCheck);
-    window.addEventListener('focus', runCheck);
-    const id = setInterval(runCheck, 60000);
+    // A rejection that arrives while the tab is hidden is remembered and checked on return.
+    let rejectedWhileHidden = false;
+    const onReturn = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (rejectedWhileHidden || Date.now() - lastCheck >= RETURN_AFTER_MS) { rejectedWhileHidden = false; void runCheck(); }
+    };
+    let lastRejection = 0;
+    const onRejected = () => {
+      if (document.visibilityState !== 'visible') { rejectedWhileHidden = true; return; }
+      if (Date.now() - lastRejection < REJECTION_GAP_MS) return;
+      lastRejection = Date.now();
+      void runCheck();
+    };
+    document.addEventListener('visibilitychange', onReturn);
+    window.addEventListener('focus', onReturn);
+    window.addEventListener('aaicorefx:auth-rejected', onRejected);
     return () => {
-      document.removeEventListener('visibilitychange', runCheck);
-      window.removeEventListener('focus', runCheck);
-      clearInterval(id);
+      document.removeEventListener('visibilitychange', onReturn);
+      window.removeEventListener('focus', onReturn);
+      window.removeEventListener('aaicorefx:auth-rejected', onRejected);
     };
   }, []);
   const [showMembershipsOnEmpty, setShowMembershipsOnEmpty] = useState(false);
@@ -7565,11 +7592,23 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
 
   useEffect(() => {
     let timer;
+    // A change that arrives while the tab is hidden is remembered, never dropped:
+    // it refreshes as soon as the tab is shown again.
+    let missedWhileHidden = false;
     const changed = () => {
       window.clearTimeout(timer);
-      timer = window.setTimeout(() => { if (document.visibilityState === 'visible') void loadFromServer(); }, 750);
+      timer = window.setTimeout(() => {
+        if (document.visibilityState === 'visible') { missedWhileHidden = false; void loadFromServer(); }
+        else missedWhileHidden = true;
+      }, 750);
     };
-    const focused = () => { if (document.visibilityState === 'visible') changed(); };
+    // Coming back to the tab only re-reads the cloud after a real absence (5+ minutes
+    // hidden) or when a change was missed. Saves and cross-tab changes refresh straight away.
+    let hiddenAt = 0;
+    const focused = () => {
+      if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+      if (missedWhileHidden || (hiddenAt && Date.now() - hiddenAt >= 5 * 60 * 1000)) { hiddenAt = 0; changed(); }
+    };
     window.addEventListener('tj:journal-changed', changed);
     document.addEventListener('visibilitychange', focused);
     return () => { window.clearTimeout(timer); window.removeEventListener('tj:journal-changed',changed); document.removeEventListener('visibilitychange',focused); };
@@ -12572,13 +12611,17 @@ export default function AppRoot() {
     }
     setMembership({ status: 'loading', membership: null, error: '' });
     let request = 0;
-    const refresh = async () => {
+    let lastRun = 0;
+    const refresh = async (event) => {
+      // Tab returns reuse the last answer for five minutes; the first load always runs.
+      if (event && Date.now() - lastRun < 5 * 60 * 1000) return;
+      lastRun = Date.now();
       const sequence = ++request;
       const next = await resolveJournalMembership({ authenticated: true });
       if (!cancelled && sequence === request) setMembership(next);
     };
     void refresh();
-    const resume = () => { if (document.visibilityState === 'visible') void refresh(); };
+    const resume = (event) => { if (document.visibilityState === 'visible') void refresh(event); };
     // Image grants can change independently while whole-journal preview stays off.
     window.addEventListener('focus', refresh);
     document.addEventListener('visibilitychange', resume);

@@ -127,6 +127,23 @@ export async function readCloudJournalRecovery(userId, routine, { deviceBackup }
     }, true)
     : source;
 
+  // Resolve every image in a Case Study workspace to portable bytes. A reference
+  // that cannot be read is counted as unavailable and kept, never silently dropped.
+  const portableWorkspace = async (workspace) => {
+    if (!workspace || typeof workspace !== 'object') return workspace;
+    const recovered = await rewriteImages(workspace, resolveCaseImage);
+    const originalEvidence = workspace.evidence || [];
+    for (const [index, evidence] of (recovered.evidence || []).entries()) {
+      const original = originalEvidence[index];
+      if (evidence.url === original?.url && evidence.cloudRef && !original?.url?.startsWith('tj-')) {
+        const portable = await resolveCaseImage(evidence.cloudRef, evidence);
+        if (typeof portable === 'string' && portable.startsWith('data:image/')) evidence.url = portable;
+      }
+      if (evidence.url?.startsWith('data:image/')) delete evidence.cloudRef;
+    }
+    return recovered;
+  };
+
   const data = journal.data;
   const withScreenshots = async (rows, resolver) => {
     const recovered = [];
@@ -143,23 +160,15 @@ export async function readCloudJournalRecovery(userId, routine, { deviceBackup }
     const profileImage = !source ? '' : source.startsWith('tj-case-study-') ? await resolveCaseImage(source,null)
       : /^(tj-image:|tj-trade-media:)/.test(source) ? await resolveJournalImage(source,null)
       : await recoverImage(source,() => source);
-    accounts.push({ ...account, profileImage, trades: await withScreenshots(account.trades, resolveJournalImage) });
+    const caseStudyWorkspace = await portableWorkspace(account.caseStudyWorkspace);
+    accounts.push({ ...account, profileImage, caseStudyWorkspace, trades: await withScreenshots(account.trades, resolveJournalImage) });
   }
   const trades = [];
   for (const trade of backtests.trades) {
     const screenshots = !deviceBackup && trade.screenshotCount > 0 ? await loadTestMedia(userId, trade) : trade.screenshots;
     trades.push({ ...trade, screenshots: await rewriteImages(screenshots || {}, resolveBacktestImage) });
   }
-  const profileCaseStudyLibrary = await rewriteImages(library.data, resolveCaseImage);
-  const originalEvidence = library.data?.evidence || [];
-  for (const [index, evidence] of (profileCaseStudyLibrary?.evidence || []).entries()) {
-    const original = originalEvidence[index];
-    if (evidence.url === original.url && evidence.cloudRef && !original.url?.startsWith('tj-')) {
-      const portable = await resolveCaseImage(evidence.cloudRef, evidence);
-      if (portable.startsWith('data:image/')) evidence.url = portable;
-    }
-    if (evidence.url?.startsWith('data:image/')) delete evidence.cloudRef;
-  }
+  const profileCaseStudyLibrary = await portableWorkspace(library.data);
   const markups = await withScreenshots(data.markups, resolveJournalImage);
   const reviews = await withScreenshots(data.reviews, resolveJournalImage);
   const periodReviews = [];

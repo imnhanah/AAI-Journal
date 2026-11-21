@@ -4,6 +4,7 @@ import test from 'node:test';
 
 const auth = readFileSync(new URL('./auth.js', import.meta.url), 'utf8');
 const journal = readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8');
+const client = readFileSync(new URL('./supabaseClient.js', import.meta.url), 'utf8');
 
 test('checkSession is exported from auth.js', () => {
   assert.match(auth, /export async function checkSession\(\)/);
@@ -63,8 +64,12 @@ test('session poll listens for window focus event', () => {
   assert.match(pollSection, /window\.addEventListener\('focus'/);
 });
 
-test('session poll runs every 60 seconds via setInterval', () => {
-  assert.match(journal, /setInterval\([^,]+,\s*60000\)/);
+test('session poll has no timer and checks after a long absence or a rejected request', () => {
+  const effect = journal.slice(journal.indexOf('No timer. The session is confirmed'));
+  assert.doesNotMatch(effect.slice(0, 1800), /setInterval/);
+  assert.match(effect, /RETURN_AFTER_MS = 5 \* 60 \* 1000/);
+  assert.match(effect, /aaicorefx:auth-rejected/);
+  assert.match(client, /status === 401[\s\S]*aaicorefx:auth-rejected/);
 });
 
 test('session poll calls onLogout when checkSession returns authError', () => {
@@ -86,8 +91,26 @@ test('session poll only runs check when tab is visible', () => {
 });
 
 test('session poll cleans up listeners and interval on unmount', () => {
-  const pollEffect = journal.slice(journal.indexOf('document.addEventListener(\'visibilitychange\''));
+  const pollEffect = journal.slice(journal.indexOf('No timer. The session is confirmed'));
   assert.match(pollEffect, /removeEventListener\('visibilitychange'/);
   assert.match(pollEffect, /removeEventListener\('focus'/);
-  assert.match(pollEffect, /clearInterval\(id\)/);
+  assert.match(pollEffect, /removeEventListener\('aaicorefx:auth-rejected'/);
+});
+
+test('a 401 received while the tab is hidden is remembered and checked on return', () => {
+  const effect = journal.slice(journal.indexOf('No timer. The session is confirmed'));
+  assert.match(effect, /rejectedWhileHidden = true/);
+  assert.match(effect, /rejectedWhileHidden \|\| Date\.now\(\) - lastCheck >= RETURN_AFTER_MS/);
+});
+
+test('a cross-tab change received while hidden is not dropped', () => {
+  const effect = journal.slice(journal.indexOf('let missedWhileHidden'));
+  assert.match(effect, /else missedWhileHidden = true/);
+  assert.match(effect, /missedWhileHidden \|\|/);
+});
+
+test('balance challenge records a verified read and reuses it so saving stays allowed', () => {
+  const hook = readFileSync(new URL('./useBalanceChallenge.js', import.meta.url), 'utf8');
+  assert.match(hook, /recentBalanceReads\.set\(cacheKey, Date\.now\(\)\);\s*setReadVerified\(true\)/);
+  assert.match(hook, /if \(recent\) setReadVerified\(true\)/);
 });

@@ -13,7 +13,7 @@ export function useMemberAccess(userId) {
   current.current = userId;
   const refresh = useCallback(async (force = false) => {
     if (!memberAccessUiEnabled || !userId) return;
-    if (!force && Date.now() - last.current < 15000) return;
+    if (!force && Date.now() - last.current < 5 * 60 * 1000) return;
     last.current = Date.now();
     const attempt = ++request.current;
     const result = await fetchMyAccess();
