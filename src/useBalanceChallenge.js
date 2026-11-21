@@ -18,6 +18,9 @@ const normaliseProgress = (progress) => progress ? {
   baseRevision: progress.updatedAt ?? progress.updated_at ?? null,
 } : null;
 
+const RECENT_READ_MS = 5 * 60 * 1000;
+const recentBalanceReads = new Map();
+
 export default function useBalanceChallenge(balance, userId, startupProgress = null, startupComplete = false) {
   const cache = useNavigationCache('challenge-progress');
   const balanceId = balance?.id;
@@ -56,6 +59,7 @@ export default function useBalanceChallenge(balance, userId, startupProgress = n
       if(!mounted.current || ticket!==request.current || currentKey.current!==cacheKey)return;
       const next=data ? { activeLevel:data.active_level, statuses:data.statuses || {}, notes:data.notes || {}, automation:data.automation ? { ...data.automation, startedAt:data.automation.startedAt || data.updated_at } : null,baseRevision:data.updated_at??null } : {...emptyChallenge(),baseRevision:null};
       cache.write(cacheKey,next);
+      recentBalanceReads.set(cacheKey, Date.now());
       setReadVerified(true);setState(latest.current?.key===cacheKey?latest.current.next:next);
     } catch (failure) {
       if(mounted.current&&ticket===request.current&&currentKey.current===cacheKey)setReadVerified(false);
@@ -71,7 +75,13 @@ export default function useBalanceChallenge(balance, userId, startupProgress = n
     // Bootstrap normally supplies this record. Account Settings can open
     // before that completes, however, so fall back to one direct read rather
     // than leaving its mode controls stuck on “Loading saved mode…”.
-    if (hasSavedBalanceId && userId) void reload(Boolean(next));
+    // Bootstrap already delivered every record when startupComplete is true, and
+    // a read verified in the last few minutes is still fresh, so skip the repeat call.
+    const recent = Date.now() - (recentBalanceReads.get(cacheKey) || 0) < RECENT_READ_MS;
+    if (hasSavedBalanceId && userId) {
+      if (next && (startupComplete === true || recent)) { if (recent) setReadVerified(true); }
+      else void reload(Boolean(next));
+    }
     else setLoading(false);
   }, [hasSavedBalanceId, userId, reload, cache, cacheKey, setState, startupProgress, startupComplete]);
   useEffect(() => {

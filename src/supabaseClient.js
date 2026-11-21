@@ -48,6 +48,11 @@ const timedFetch = async (input, init = {}) => {
       const id = requestUrl.searchParams.get('id')?.replace(/^eq\./, '') || null;
       notifyJournalMutation(table, init.method === 'DELETE' || Object.hasOwn(body, 'screenshots'), id);
     }
+    // A rejected login on a data call is the signal to confirm the session,
+    // so the app no longer needs a timer asking the server every minute.
+    if (response.status === 401 && requestUrl.pathname.startsWith('/rest/v1/')) {
+      try { window.dispatchEvent(new CustomEvent('aaicorefx:auth-rejected')); } catch {}
+    }
     return response;
   } finally {
     window.clearTimeout(timer);
