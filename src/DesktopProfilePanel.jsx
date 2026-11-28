@@ -3,7 +3,8 @@
 import { Check, Globe, ImagePlus, KeyRound, Lock, LogOut, Monitor, Moon, PanelRight, Palette, Pencil, Sun, Trash2, X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { ThemeSelect } from './JournalControls';
-import { DARK_THEMES, LIGHT_THEMES } from './ThemeGrid';
+import ThemePairPicker from './ThemePairPicker.jsx';
+import { pairFor } from './themePairs.js';
 import './desktopProfile.css';
 
 const TIMEZONES = ['Africa/Accra', 'Europe/London', 'America/New_York', 'America/Chicago', 'America/Los_Angeles', 'Asia/Dubai'];
@@ -29,9 +30,7 @@ function nowPreview({ timezone, dateFormat, timeFormat }) {
 export default function DesktopProfilePanel({ identity, photo, appearance, region, panels, privacy, sync, password, onDelete, onSignOutAll, onClose, onSave, saveDisabled, saving, dirty }) {
   const photoRef = useRef(null);
   const [signOutAllConfirm, setSignOutAllConfirm] = useState(false);
-  const themes = appearance.mode === 'light' ? LIGHT_THEMES : DARK_THEMES;
-  const current = appearance.palettes?.[appearance.mode] || 'default';
-  const currentName = themes.find((theme) => theme.id === `${appearance.mode}-${current}`)?.name || 'Default';
+  const currentName = pairFor(appearance.palettes, appearance.mode).name;
   return <div className="sp-form pf2">
     <header className="pf2-head">
       <div className="pf2-av-wrap">
@@ -56,15 +55,9 @@ export default function DesktopProfilePanel({ identity, photo, appearance, regio
     </div>
     <div className="sp-scroll pf2-scroll">
       <div className="sp-pane">
-        <Card icon={Palette} title="Appearance" sub="Hover a palette to preview it, click to keep it."
+        <Card icon={Palette} title="Appearance" sub="15 themes, each with a light and dark look. Hover to preview, click to keep."
           aside={<div className="sp-seg pf2-mode" role="group" aria-label="Appearance mode">{[['light', 'Light', Sun], ['dark', 'Dark', Moon], ['system', 'Auto', Monitor]].map(([value, label, Icon]) => <button key={value} type="button" aria-pressed={appearance.theme === value} onClick={() => appearance.onTheme(value)}><Icon size={14}/>{label}</button>)}</div>}>
-          <div className="pf2-pal" role="group" aria-label={`${appearance.mode === 'light' ? 'Light' : 'Dark'} palettes`} onMouseLeave={() => appearance.onPreview(null)}>
-            {themes.map((theme) => { const id = theme.id.replace(`${appearance.mode}-`, ''), on = id === current;
-              return <button key={theme.id} type="button" className={`pf2-pc ${on ? 'is-on' : ''}`} aria-pressed={on} onMouseEnter={() => appearance.onPreview(id)} onFocus={() => appearance.onPreview(id)} onBlur={() => appearance.onPreview(null)} onClick={() => appearance.onPalette(appearance.mode, id)}>
-                <span className="pf2-pcv" data-theme={theme.id} aria-hidden="true"><Check size={14} strokeWidth={3.2}/></span>
-                <span className="pf2-pct"><b>{theme.name}</b><small>{theme.sub}</small></span>
-              </button>; })}
-          </div>
+          <ThemePairPicker mode={appearance.mode} palettes={appearance.palettes} onPick={appearance.onPair} onPreview={appearance.onPreviewPair}/>
         </Card>
         <Card icon={Globe} title="Region & display" sub="Applies across the whole app.">
           <div className="sp-grid sp-c2 pf2-region">

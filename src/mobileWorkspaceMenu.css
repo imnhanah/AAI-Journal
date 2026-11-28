@@ -40,6 +40,8 @@
   .tj-wm-figures .is-flat {color:var(--muted);}
   .tj-wm-check {display:grid;flex:none;width:26px;height:26px;place-items:center;border-radius:50%;background:var(--accent);color:var(--on-accent);box-shadow:0 0 14px color-mix(in srgb,var(--accent) 50%,transparent);}
   .tj-wm-edit {flex:none;color:var(--muted);}
+  .tj-root.tj-root.tj-root.tj-root .tj-wm button.tj-wm-rename {display:inline-flex;align-items:center;gap:5px;height:30px;margin-top:5px;padding:0 11px;border:1px solid color-mix(in srgb,var(--accent) 40%,var(--border));border-radius:99px;background:color-mix(in srgb,var(--accent) 12%,var(--card));color:color-mix(in srgb,var(--accent) 72%,var(--text));font-size:12px;font-weight:700;}
+  .tj-root.tj-root.tj-root.tj-root .tj-wm button.tj-wm-check {display:grid;width:26px;height:26px;padding:0;place-items:center;border-radius:50%;background:var(--accent);color:var(--on-accent);}
 
   .tj-root .tj-wm .tj-wm-add {display:flex;flex:none;align-items:center;justify-content:center;gap:8px;width:100%;height:54px;margin-top:8px;border:1.5px dashed color-mix(in srgb,var(--accent) 45%,var(--border));border-radius:22px;color:var(--accent);font-size:14.5px;font-weight:700;}
 }

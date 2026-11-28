@@ -49,7 +49,7 @@ test('ordinary text and numeric inputs share token-based underline states',()=>{
 
 test('every registered light and dark theme inherits the same token-based writing treatment',()=>{
   const ids=[...themes.matchAll(/id: '([^']+)'/g)].map(([, id])=>id);
-  assert.equal(ids.length,18);
+  assert.equal(ids.length,30);
   assert.match(writing,/var\(--surface\)/);
   assert.match(writing,/var\(--bg\)/);
   assert.match(writing,/var\(--text\)/);

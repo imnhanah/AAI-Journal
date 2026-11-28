@@ -98,8 +98,8 @@
   .ps2-shift b {display:block;font-size:16px;}
   .ps2-shift small {color:var(--muted);font-size:12px;}
   .ps2-chip {padding:5px 11px;border-radius:99px;background:color-mix(in oklab,var(--text) 9%,transparent);color:var(--text);font-size:12px;font-weight:700;}
-  .ps2-chip.is-gn {background:color-mix(in oklab,var(--ps2-gain) 15%,transparent);color:var(--ps2-gain);}
-  .ps2-chip.is-ls {background:color-mix(in oklab,var(--ps2-loss) 14%,transparent);color:var(--ps2-loss);}
+  .ps2-chip.is-gn {background:color-mix(in oklab,var(--ps2-gain) 15%,var(--surface));color:var(--ps2-gain);}
+  .ps2-chip.is-ls {background:color-mix(in oklab,var(--ps2-loss) 14%,var(--surface));color:var(--ps2-loss);}
   .ps2-rec {display:flex;flex-direction:column;}
   .ps2-rec > div {display:flex;align-items:center;justify-content:space-between;padding:13px 4px;border-bottom:1px solid var(--border);color:var(--muted);font-size:12.5px;}
   .ps2-rec b {color:var(--text);font-size:21px;letter-spacing:-.03em;}
@@ -127,7 +127,7 @@
   .ps2-mpi b {display:block;font-size:14px;}
   .ps2-mpi small {color:var(--muted);font-size:12px;}
   .ps2-mpi .ps2-bar {grid-column:1/-1;}
-  .ps2-cnt {display:grid;min-width:34px;height:34px;place-items:center;border-radius:12px;background:color-mix(in oklab,var(--ps2-loss) 14%,transparent);color:var(--ps2-loss);font-size:15px;font-weight:800;}
+  .ps2-cnt {display:grid;min-width:34px;height:34px;place-items:center;border-radius:12px;background:color-mix(in oklab,var(--ps2-loss) 14%,var(--surface));color:var(--ps2-loss);font-size:15px;font-weight:800;}
 
   /* Risk & growth */
   .ps2-holdnote {margin-top:-4px;}
@@ -198,7 +198,7 @@
   .ps2-in p {margin:0;color:var(--muted);font-size:12.5px;line-height:1.6;}
   .ps2-in.is-gn {background:linear-gradient(160deg,color-mix(in oklab,var(--ps2-gain) 9%,var(--surface)),var(--surface));}
   .ps2-in.is-pu {background:linear-gradient(160deg,color-mix(in oklab,var(--ps2-purple) 10%,var(--surface)),var(--surface));}
-  .ps2-in.is-pu small {color:var(--ps2-purple);}
+  .ps2-in.is-pu small {color:color-mix(in oklab,var(--ps2-purple) 80%,var(--text));}
   .ps2-in.is-pu .ps2-ic {background:color-mix(in oklab,var(--ps2-purple) 15%,transparent);color:var(--ps2-purple);}
   .ps2-in.is-am {background:linear-gradient(160deg,color-mix(in oklab,var(--ps2-warn) 12%,var(--surface)),var(--surface));}
   .ps2-in.is-am small {color:var(--ps2-warn);}

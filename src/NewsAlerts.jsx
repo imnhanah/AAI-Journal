@@ -81,7 +81,7 @@ export function NewsAlertsProvider({children,activePage,onViewEvent,userId}) {
     const played=sound ? await playAlertTone(tone) : false;
     browserNotify(alerts,test);
     if(inApp && mounted.current)setBanner({alerts,test,played,sound,id:Date.now()});
-    if(!test)alerts.slice(0,3).forEach(({event,minute})=>postNotice({key:`news:${eventAlertKey(event,minute)}`,kind:"news",quiet:true,title:`${event.currency||""} ${event.title}`.trim(),text:`${minute>0?`In ${minute} min`:"Out now"} · ${event.impact||"medium"} impact`,to:"news"}));
+    if(!test)alerts.slice(0,3).forEach(({event,minute})=>postNotice({key:`news:${eventAlertKey(event,minute)}`,kind:"news",impact:event.impact,quiet:true,title:`${event.currency||""} ${event.title}`.trim(),text:`${minute>0?`In ${minute} min`:"Out now"} · ${event.impact||"medium"} impact`,to:"news"}));
   };
   const previewTone=async(tone)=>{await unlockSound();return playAlertTone(tone);};
   const setBrowserDelivery=async(on)=>{

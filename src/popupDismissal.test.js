@@ -30,8 +30,8 @@ test('shared page popups close for backdrop clicks, never clicks within their co
  const backdrop={};handler({target:{},currentTarget:backdrop});assert.equal(closed,0);
  handler({target:backdrop,currentTarget:backdrop});assert.equal(closed,1);
 });
-test('Routine has no backdrop dismissal handler',()=>{
- assert.equal(overlay('./DailyRoutine.jsx','tj-routine-overlay'),null);
+test('Routine is a side panel with no backdrop to dismiss',()=>{
+ assert.doesNotMatch(readFileSync(new URL('./DailyRoutine.jsx',import.meta.url),'utf8'),/tj-routine-overlay/);
 });
 test('Challenge setup dismisses only outside, and not while saving or deleting',()=>{
  const code=overlay('./ChallengeLifecyclePage.jsx','tj-modal-overlay tj-modal-overlay-centered');

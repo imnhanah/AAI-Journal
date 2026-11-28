@@ -1,7 +1,7 @@
 import React, {useRef, useState} from 'react';
 import {useConfirmation} from './ConfirmationDialog.jsx';
 import {CalendarDays, Camera, Check, ChevronRight, Clock, Cloud, EyeOff, Globe, Lock, LogOut, Monitor, Moon, Pencil, RefreshCw, Sun, Timer, Trash2} from 'lucide-react';
-import ProfileThemePicker from './ProfileThemePicker';
+import MobileThemePicker from './MobileThemePicker.jsx';
 import {Popup, TextField} from './MobileAccountSettings';
 import BackButton from './BackButton.jsx';
 import {useLeaveGuard} from './useLeaveGuard.js';
@@ -66,10 +66,9 @@ export default function MobileProfileSettings({summaryRef, onClose, onDiscard, o
         <button type="button" className="tj-mp-edit" aria-haspopup="dialog" onClick={() => setEditing(true)}><Pencil size={17} aria-hidden="true"/>Edit profile</button>
       </section>
 
-      <Section title="Appearance" side="9 palettes">
+      <Section title="Appearance" side="15 themes">
         <div className="tj-mp-card">
-          <Seg label="Theme" options={THEMES} value={appearance.theme} onChange={appearance.onTheme}/>
-          <ProfileThemePicker mode={appearance.mode} palettes={appearance.palettes} showHeading={false} onPreview={appearance.onPreview} onChange={appearance.onPalette}/>
+          <MobileThemePicker mode={appearance.mode} palettes={appearance.palettes} onPick={appearance.onPair} modeControl={<Seg label="Theme" options={THEMES} value={appearance.theme} onChange={appearance.onTheme}/>}/>
         </div>
       </Section>
 

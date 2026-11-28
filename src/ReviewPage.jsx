@@ -786,10 +786,13 @@ function YearDetail({ review, ctx, questions, written, sectionCount, onJump }) {
         <h3><em>02</em>Twelve months<small>Click a month to open its review</small></h3>
         <div className="rv-heat">
           {months.map((x) => {
-            const a = x.trades ? 0.15 + 0.85 * Math.sqrt(Math.abs(x.returnPct) / maxM) : 0;
-            const bg = x.trades ? `color-mix(in srgb, ${x.returnPct < 0 ? "var(--loss)" : "var(--profit)"} ${Math.round(a * 100)}%, var(--surface))` : "var(--raised)";
+            // The fill stops at 45% so the month and its return stay readable in every theme; the border carries the full strength.
+            const a = x.trades ? Math.sqrt(Math.abs(x.returnPct) / maxM) : 0;
+            const tone = x.returnPct < 0 ? "var(--loss)" : "var(--profit)";
+            const bg = x.trades ? `color-mix(in srgb, ${tone} ${Math.round((0.12 + 0.33 * a) * 100)}%, var(--surface))` : "var(--raised)";
+            const edge = x.trades ? `color-mix(in srgb, ${tone} ${Math.round((0.35 + 0.65 * a) * 100)}%, var(--border))` : undefined;
             return (
-              <button key={x.id} type="button" style={{ background: bg, color: "var(--text)" }} disabled={!x.trades} aria-label={`${x.name} ${pct(x.returnPct)}`} onClick={() => onJump(x.id)}>
+              <button key={x.id} type="button" style={{ background: bg, borderColor: edge, color: "var(--text)" }} disabled={!x.trades} aria-label={`${x.name} ${pct(x.returnPct)}`} onClick={() => onJump(x.id)}>
                 <b>{x.name.slice(0, 3)}</b><span>{x.trades ? short(x.returnPct) : "—"}</span>
               </button>
             );

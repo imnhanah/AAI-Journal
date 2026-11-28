@@ -1,0 +1,25 @@
+/* Desktop account menu: rename in place. Colours come from theme tokens only. */
+.tj-root.tj-root.tj-root .tj-ane-pen {display:grid;flex:none;width:30px;height:30px;min-height:30px;margin:0;padding:0;place-items:center;border:1px solid transparent;border-radius:9px;background:none;color:var(--muted);cursor:pointer;transition:color .15s,background .15s,border-color .15s,opacity .15s;}
+.tj-root.tj-root.tj-root .tj-ane-pen:hover,.tj-root.tj-root.tj-root .tj-ane-pen:focus-visible {border-color:var(--border);background:var(--raised,var(--surface));color:color-mix(in srgb,var(--accent) 72%,var(--text));outline:0;}
+.tj-root.tj-root.tj-root .tj-account-row-wrap .tj-ane-pen {opacity:.6;}
+.tj-root.tj-root.tj-root .tj-account-row-wrap:hover .tj-ane-pen,.tj-root.tj-root.tj-root .tj-account-row-wrap .tj-ane-pen:focus-visible {opacity:1;}
+
+.tj-root.tj-root.tj-root .tj-ane-mid {display:flex;align-items:center;gap:6px;min-width:0;}
+.tj-root.tj-root.tj-root .tj-ane-mid>div {flex:1;min-width:0;}
+
+.tj-root.tj-root.tj-root .tj-ane-edit {flex:1;min-width:0;}
+.tj-root.tj-root.tj-root .tj-ane-row {display:flex;align-items:center;gap:6px;}
+.tj-root.tj-root.tj-root .tj-ane-input {flex:1;min-width:0;height:36px;margin:0;padding:0 11px;border:1px solid color-mix(in srgb,var(--accent) 60%,var(--border));border-radius:10px;background:var(--bg);color:var(--text);font:inherit;font-size:14px;font-weight:600;outline:0;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent);}
+.tj-root.tj-root.tj-root .tj-ane-input[aria-invalid=true] {border-color:color-mix(in srgb,var(--loss,var(--accent)) 60%,var(--border));box-shadow:0 0 0 3px color-mix(in srgb,var(--loss,var(--accent)) 16%,transparent);}
+.tj-root.tj-root.tj-root .tj-ane-ok,.tj-root.tj-root.tj-root .tj-ane-no {display:grid;flex:none;width:34px;height:34px;min-height:34px;margin:0;padding:0;place-items:center;border:1px solid var(--border);border-radius:10px;cursor:pointer;}
+.tj-root.tj-root.tj-root .tj-ane-ok {border-color:var(--accent);background:var(--accent);color:var(--on-accent);}
+.tj-root.tj-root.tj-root .tj-ane-no {background:var(--surface);color:var(--muted);}
+.tj-root.tj-root.tj-root .tj-ane-no:hover {color:var(--text);}
+.tj-root.tj-root.tj-root .tj-ane-ok:disabled,.tj-root.tj-root.tj-root .tj-ane-no:disabled {opacity:.45;cursor:not-allowed;}
+.tj-root.tj-root.tj-root .tj-ane-err {margin:6px 0 0;color:color-mix(in srgb,var(--loss,var(--text)) 72%,var(--text));font-size:12px;line-height:1.35;}
+.tj-root.tj-root.tj-root .tj-account-row-wrap>.tj-ane-edit {padding:8px 0;}
+
+/* Account settings: workspace name for multi-account workspaces. */
+.tj-root.tj-root.tj-root .tj-ane-ws {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end;margin:0 0 16px;padding:14px;border:1px solid color-mix(in srgb,var(--accent) 30%,var(--border));border-radius:16px;background:color-mix(in srgb,var(--accent) 7%,var(--surface));}
+.tj-root.tj-root.tj-root .tj-ane-ws>em {padding-bottom:11px;color:var(--muted);font-size:12px;font-style:normal;white-space:nowrap;}
+@media (max-width:560px) {.tj-root.tj-root.tj-root .tj-ane-ws {grid-template-columns:1fr;}.tj-root.tj-root.tj-root .tj-ane-ws>em {padding:0;}}

@@ -21,9 +21,9 @@
   .js2-hd {display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;padding:6px 4px 0;}
   .js2-hd h1 {margin:6px 0 8px;font-size:34px;line-height:1.1;letter-spacing:-.035em;}
   .js2-hd p {margin:0;color:var(--muted);font-size:13.5px;}
-  .js2-sv {display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:99px;background:color-mix(in oklab,var(--js2-gain) 11%,transparent);color:var(--js2-gain);font-size:12px;font-weight:600;transition:background .3s,color .3s;}
+  .js2-sv {display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:99px;background:color-mix(in oklab,var(--js2-gain) 11%,var(--surface));color:color-mix(in oklab,var(--js2-gain) 80%,var(--text));font-size:12px;font-weight:600;transition:background .3s,color .3s;}
   .js2-sv.is-saving {background:var(--raised);color:var(--muted);}
-  .js2-sv.is-err {background:color-mix(in oklab,var(--js2-loss) 11%,transparent);color:var(--js2-loss);}
+  .js2-sv.is-err {background:color-mix(in oklab,var(--js2-loss) 11%,var(--surface));color:color-mix(in oklab,var(--js2-loss) 80%,var(--text));}
   .js2-sv i {width:10px;height:10px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:js2-spin .6s linear infinite;}
   @keyframes js2-spin {to {transform:rotate(360deg);}}
 
@@ -171,7 +171,7 @@
   .js2-gc {margin-bottom:14px;padding:6px;border:1px solid var(--border);border-radius:18px;background:linear-gradient(165deg,var(--raised),var(--surface) 170%);break-inside:avoid;position:relative;overflow:hidden;}
   .tj-root .js2 .js2-gt {display:flex;align-items:center;gap:10px;width:100%;min-height:0;padding:11px 12px;border:0;border-radius:12px;background:none;color:var(--text);font:inherit;cursor:pointer;}
   .js2-gt b {font-size:12px;letter-spacing:.13em;text-transform:uppercase;}
-  .js2-gt span {padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--gc) 14%,var(--surface));color:var(--gc);font-size:12px;font-weight:700;}
+  .js2-gt span {padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--gc) 14%,var(--surface));color:color-mix(in srgb,var(--gc) 70%,var(--text));font-size:12px;font-weight:700;}
   .js2-gt svg {margin-left:auto;color:var(--muted);transform:rotate(-90deg);transition:transform .25s;}
   .js2-gt svg.is-up {transform:none;}
   .js2-ch {display:flex;flex-wrap:wrap;gap:8px;padding:4px 10px 14px;}

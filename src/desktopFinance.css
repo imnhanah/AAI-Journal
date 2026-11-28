@@ -73,6 +73,8 @@
   .tj-root .fn2 .fn2-tb button.is-on {background:var(--surface);color:var(--text);box-shadow:var(--fn2-shadow);}
   .fn2-tb button.is-on svg {color:var(--accent);}
   .fn2-tb button.is-on b {background:var(--fn2-soft);color:var(--accent);}
+  /* Count badges read in the main text colour so they stay legible on every theme's tinted pills. */
+  .tj-root .fn2-tb button b,.tj-root .fn2-chips button b {color:var(--text);}
 
   /* Ledger */
   .fn2-led {overflow:visible;}

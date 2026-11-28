@@ -15,7 +15,7 @@
   .tj-mc6-card>header{display:flex;align-items:center;gap:8px}
   .tj-root .tj-mc6-card h2{flex:1;min-width:0;margin:0;overflow:hidden;font-size:20px;font-weight:500;letter-spacing:-.02em;text-overflow:ellipsis;white-space:nowrap}
   .tj-mc6-card>header b{flex:none;padding:3px 10px;border:1px solid currentColor;border-radius:10px;font-size:12px;font-weight:500}
-  .tj-mc6-card>header b.is-active{background:color-mix(in srgb,var(--phone-amber) 12%,transparent);color:var(--phone-amber)}
+  .tj-mc6-card>header b.is-active{background:color-mix(in srgb,var(--phone-amber) 12%,transparent);color:color-mix(in srgb,var(--phone-amber) 72%,var(--text))}
   .tj-mc6-card>header b.is-complete{background:var(--phone-gain-bg);color:var(--phone-profit)}
   .tj-mc6-card>header b.is-failed{background:var(--phone-drop-bg);color:var(--phone-loss)}
   .tj-mc6-tags{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px}
@@ -69,7 +69,7 @@
   .tj-mc6-row-main{position:relative;z-index:1;display:grid;grid-template-columns:40px minmax(0,1fr);align-items:center;gap:12px;min-height:60px;text-align:left}
   .tj-mc6-dot{display:grid;width:40px;height:40px;place-items:center;border:2px solid var(--phone-track);border-radius:50%;background:var(--bg);color:var(--muted);font-size:13px;font-weight:500}
   .tj-mc6-row.is-funded .tj-mc6-dot{border-color:var(--phone-blue);background:var(--phone-blue-bg);color:var(--phone-blue)}
-  .tj-mc6-row.is-progress .tj-mc6-dot{border-color:var(--phone-amber);background:color-mix(in srgb,var(--phone-amber) 16%,var(--bg));color:var(--phone-amber)}
+  .tj-mc6-row.is-progress .tj-mc6-dot{border-color:var(--phone-amber);background:color-mix(in srgb,var(--phone-amber) 16%,var(--bg));color:color-mix(in srgb,var(--phone-amber) 72%,var(--text))}
   .tj-mc6-row.is-passed .tj-mc6-dot{border-color:var(--phone-gain);background:color-mix(in srgb,var(--phone-gain) 16%,var(--bg));color:var(--phone-profit)}
   .tj-mc6-row.is-stepback .tj-mc6-dot{border-color:var(--phone-drop);color:var(--phone-loss)}
   .tj-mc6-row-copy{min-width:0}
@@ -78,7 +78,7 @@
   .tj-mc6-row-copy small{display:block;overflow:hidden;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;text-overflow:ellipsis;white-space:nowrap}
   .tj-mobile-challenges-v6 .tj-mc6-status{position:relative;z-index:1;display:flex;align-items:center;min-height:44px}
   .tj-mc6-status span{display:block;padding:4px 10px;border-radius:9px;background:var(--phone-raised);color:var(--muted);font-size:12px;font-weight:500;white-space:nowrap}
-  .tj-mc6-status.is-progress span{background:color-mix(in srgb,var(--phone-amber) 18%,var(--card));color:var(--phone-amber)}
+  .tj-mc6-status.is-progress span{background:color-mix(in srgb,var(--phone-amber) 18%,var(--card));color:color-mix(in srgb,var(--phone-amber) 72%,var(--text))}
   .tj-mc6-status.is-funded span{background:var(--phone-blue-bg);color:var(--phone-blue)}
   .tj-mc6-status.is-passed span{background:var(--phone-gain-bg);color:var(--phone-profit)}
   .tj-mc6-status.is-stepback span{background:var(--phone-drop-bg);color:var(--phone-loss)}

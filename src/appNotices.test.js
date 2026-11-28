@@ -70,3 +70,28 @@ test('quiet notices keep their flag', () => {
   assert.equal(make('q', { quiet: true }).quiet, true);
   assert.equal(make('q').quiet, false);
 });
+
+test('news notices keep their impact so the bell can colour them', async () => {
+  const { NOTICE_KINDS } = await import('./appNotices.js');
+  for (const kind of ['week', 'inc', 'rev', 'over']) assert.ok(NOTICE_KINDS.includes(kind));
+  assert.equal(normalizeNotice({ key: 'n', kind: 'news', impact: 'high', title: 'NFP' }).impact, 'high');
+  assert.equal(normalizeNotice({ key: 'n', kind: 'news', impact: 'bogus', title: 'NFP' }).impact, undefined);
+});
+
+test('the overdue summary keeps one row: a higher count turns it unread, a lower one updates quietly', async () => {
+  const { mergeCountNotice } = await import('./appNotices.js');
+  const over = count => normalizeNotice({ key: 'over:w', kind: 'over', replace: true, count, urgent: true, title: 'Overdue reviews', text: `${count}` }, 1000 + count);
+  assert.equal(mergeCountNotice([], over(3)), null);
+  const read = [{ ...over(3), read: true }];
+  const up = mergeCountNotice(read, over(4));
+  assert.equal(up.raised, true);
+  assert.equal(up.items.length, 1);
+  assert.equal(up.items[0].count, 4);
+  assert.equal(up.items[0].read, false);
+  const down = mergeCountNotice([{ ...over(4), read: true }], over(2));
+  assert.equal(down.raised, false);
+  assert.equal(down.items[0].count, 2);
+  assert.equal(down.items[0].read, true);
+  const same = [{ ...over(2), read: true }];
+  assert.equal(mergeCountNotice(same, over(2)).items, same);
+});

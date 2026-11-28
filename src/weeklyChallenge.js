@@ -1,5 +1,6 @@
 import { replayChallenge } from './challengeAutomation.js';
-import { cashImpact, tradeLoggedAt } from './challengeLifecycle.js';
+import { cashImpact, challengeStartingBalance, tradeLoggedAt } from './challengeLifecycle.js';
+import { buildChallengePlan } from './challengeModel.js';
 
 // Weekly challenge progress for the Daily Routine. Informational only: every level comes from the existing
 // challenge replay, run up to a chosen moment. Nothing here changes a challenge or stores anything new.
@@ -32,6 +33,17 @@ export function challengeLevelAt(progress, scoped, atMs = Infinity) {
   return { level: Math.min(Math.max(raw, 1), total), total, failed: !!state.failed, complete: raw > total, existed: atMs >= startedAt };
 }
 
+// Risk and profit target of one level, from the same plan the Challenge page builds. null when it cannot be worked out.
+export function levelPlan(entry, level) {
+  try {
+    const state = entry.progress, account = entry.scoped;
+    const mode = state.automation?.mode || account.challengeMode || 'risk';
+    const plan = buildChallengePlan(challengeStartingBalance(state, account), mode, state.automation?.levelCount || account.challengeLevelCount, state.automation?.rewardRatio ?? account.challengeReward, state.automation);
+    const row = plan[level - 1];
+    return row && Number.isFinite(row.risk) && Number.isFinite(row.profit) ? { risk: row.risk, target: row.profit } : null;
+  } catch { return null; }
+}
+
 // entry = { id, name, progress, scoped }. Only running challenges get a row.
 export function weeklyChallengeRow(entry, now = new Date(), weekStart = 'monday') {
   const thisStart = weekStartMs(now, weekStart), lastStart = thisStart - 7 * DAY;
@@ -47,6 +59,8 @@ export function weeklyChallengeRow(entry, now = new Date(), weekStart = 'monday'
     startedThisWeek: startedAt >= thisStart,
     delta: current.level - atStart.level,
     lastDelta: last == null ? null : atStart.level - last,
+    // The active level, whether this week was a level up or a step back.
+    ...(() => { const plan = levelPlan(entry, current.level); return { risk: plan?.risk ?? null, target: plan?.target ?? null }; })(),
   };
 }
 export const weeklyChallengeRows = (entries, now, weekStart) => entries.map(entry => weeklyChallengeRow(entry, now, weekStart)).filter(Boolean);

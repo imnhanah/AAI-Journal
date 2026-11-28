@@ -59,7 +59,7 @@
 }
 .mcs-tabs button.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px var(--color-shadow-85),0 16px 34px -20px var(--color-shadow-82); }
 .mcs-tabs button svg { width: 16px; height: 16px; }
-.mcs-tabs b { font-size: var(--text-min); min-width: 19px; height: 19px; border-radius: 99px; display: grid; place-items: center; background: var(--soft, color-mix(in oklab, var(--accent) 12%, transparent)); color: var(--accent); padding: 0 5px; }
+.mcs-tabs b { font-size: var(--text-min); min-width: 19px; height: 19px; border-radius: 99px; display: grid; place-items: center; background: var(--soft, color-mix(in oklab, var(--accent) 12%, transparent)); color: color-mix(in oklab, var(--accent) 72%, var(--text)); padding: 0 5px; }
 @media (max-width: 380px) { .mcs-tabs button svg { display: none; } }
 
 /* buttons */
@@ -173,10 +173,10 @@
 }
 .mcs-chips button.on {
   background: color-mix(in oklab, var(--accent) 12%, transparent);
-  color: var(--accent);
+  color: color-mix(in oklab, var(--accent) 72%, var(--text));
   border-color: color-mix(in oklab, var(--accent) 35%, transparent);
 }
-.mcs-chips b { font-size: var(--text-min); opacity: .75; }
+.mcs-chips b { font-size: var(--text-min); }
 .mcs-fil { display: flex; gap: 8px; align-items: center; overflow-x: auto; margin: 0 -16px; padding: 0 16px; scrollbar-width: none; }
 .mcs-fil::-webkit-scrollbar { display: none; }
 .mcs-sel {

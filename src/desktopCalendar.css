@@ -68,10 +68,12 @@
   .tj-root .cx2 .cx2-d.is-gain {border-color:color-mix(in oklab,var(--cx2-gain) 38%,var(--border));background:linear-gradient(155deg,color-mix(in oklab,var(--cx2-gain) calc(var(--cx2-h) * 1.25),var(--surface)),color-mix(in oklab,var(--cx2-gain) calc(var(--cx2-h) * .4),var(--surface)));}
   .tj-root .cx2 .cx2-d.is-loss {border-color:color-mix(in oklab,var(--cx2-loss) 38%,var(--border));background:linear-gradient(155deg,color-mix(in oklab,var(--cx2-loss) calc(var(--cx2-h) * 1.25),var(--surface)),color-mix(in oklab,var(--cx2-loss) calc(var(--cx2-h) * .4),var(--surface)));}
   .cx2-d:is(.is-gain,.is-loss)>b {color:var(--text);}
+  /* The day tile's heat tint already says gain or loss; its amount and count use the text colour so they read at every heat level and in every theme. */
+  .tj-root .cx2 .cx2-d:is(.is-gain,.is-loss) .cx2-num:is(.is-gain,.is-loss),.tj-root .cx2 .cx2-d:is(.is-gain,.is-loss) .cx2-v span {color:var(--text);}
   .tj-root .cx2 .cx2-d.is-today {border-color:var(--accent);background:linear-gradient(155deg,var(--cx2-soft),var(--surface));box-shadow:0 0 0 2px var(--accent),0 12px 26px -14px var(--accent);}
   .tj-root .cx2 .cx2-d.is-sel {box-shadow:0 0 0 3px color-mix(in oklab,var(--accent) 32%,transparent);}
   .tj-root .cx2 .cx2-d.is-today.is-sel {box-shadow:0 0 0 2px var(--accent),0 0 0 6px color-mix(in oklab,var(--accent) 22%,transparent);}
-  .cx2-d.is-fut>b {opacity:.55;}
+  .cx2-d.is-fut>b {opacity:1;color:var(--muted);}
   .cx2-td {position:absolute;top:8px;right:8px;padding:2px 6px;border-radius:99px;background:var(--accent);color:var(--on-accent);font-size:12px;font-style:normal;font-weight:700;line-height:1.2;}
   .cx2-v {display:flex;flex-direction:column;gap:1px;margin-top:auto;}
   .cx2-v strong {overflow:hidden;font-size:17px;letter-spacing:-.03em;text-overflow:ellipsis;white-space:nowrap;}

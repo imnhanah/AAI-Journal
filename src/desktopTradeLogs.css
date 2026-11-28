@@ -34,8 +34,8 @@
   .tl2-pill.is-warn {background:color-mix(in oklab,var(--tl2-warn) 16%,transparent);}
   .tl2-pill.is-muted {background:var(--raised);color:var(--muted);}
   .tl2-side {padding:3px 8px;border-radius:7px;font-size:12px;font-weight:700;letter-spacing:.04em;}
-  .tl2-side.is-buy {background:color-mix(in oklab,var(--tl2-gain) 14%,transparent);color:var(--tl2-gain);}
-  .tl2-side.is-sell {background:color-mix(in oklab,var(--tl2-loss) 14%,transparent);color:var(--tl2-loss);}
+  .tl2-side.is-buy {background:color-mix(in oklab,var(--tl2-gain) 14%,var(--surface));color:var(--tl2-gain);}
+  .tl2-side.is-sell {background:color-mix(in oklab,var(--tl2-loss) 14%,var(--surface));color:var(--tl2-loss);}
   .tl2-empty {margin-top:10px;padding:22px;border:1.5px dashed var(--border);border-radius:14px;color:var(--muted);font-size:13px;text-align:center;}
   .tl2-empty b {display:block;margin-bottom:2px;color:var(--text);}
 

@@ -1,4 +1,3 @@
-.tj-root .tj-routine-overlay {position:fixed;inset:0;z-index:160;display:grid;place-items:center;padding:18px;background:color-mix(in srgb,var(--tj-bg) 70%,transparent);backdrop-filter:none;}
 .tj-root .tj-routine-popup {position:relative;width:min(450px,100%);max-height:calc(100dvh - 36px);overflow:auto;box-sizing:border-box;padding:20px 23px 14px;border:1px solid var(--tj-border);border-radius:20px;background:var(--tj-panel);color:var(--tj-text);box-shadow:0 20px 60px var(--color-shadow-29);}
 .tj-root .tj-routine-close {position:absolute;right:12px;top:12px;z-index:2;}
 .tj-root .tj-routine-popup>header {position:relative;padding-right:60px;min-height:58px;}
@@ -430,11 +429,8 @@
 
 
 /* Blur lives behind readable content, never on its container. */
-.tj-root .tj-routine-overlay {isolation:isolate;}
-.tj-root .tj-routine-overlay::before {content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);}
 
 /* Two-column Start Day reference, at the same scale as Account settings. */
-.tj-root.tj-root .tj-routine-overlay {padding:24px;}
 .tj-root.tj-root .tj-routine-popup {width:min(920px,calc(100vw - 48px));max-height:97vh;display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:contain;padding:28px;border-radius:22px;background:var(--tj-chrome);}
 .tj-root.tj-root .tj-routine-popup > header {display:flex;justify-content:space-between;align-items:center;gap:24px;padding:0 40px 0 0;min-height:76px;flex-shrink:0;}
 .tj-root.tj-root .tj-routine-heading-copy {min-width:0;}
@@ -523,3 +519,40 @@
 .tj-root.tj-root .tj-routine-account-detail .is-down b {color:var(--tj-red);}
 .tj-root.tj-root .tj-routine-popup footer .tj-btn-primary {background:linear-gradient(135deg,var(--tj-accent),color-mix(in srgb,var(--tj-accent) 72%,var(--tj-chrome)));box-shadow:0 8px 24px color-mix(in srgb,var(--tj-accent) 32%,transparent);}
 @media (max-width:900px) {.tj-root.tj-root .tj-routine-body.has-week {grid-template-columns:minmax(0,1fr);overflow-y:auto;}.tj-root.tj-root .tj-routine-body.has-week .tj-wk {padding:0;border:0;}}
+
+/* Daily routine side panel. SetupPanel supplies the surface, edge, shadow, resize handle and open/close motion;
+   everything below only lays the routine out inside it: header, sessions, one scrolling column (last week, the
+   week's cards, then the checklist) and a pinned footer. */
+.tj-root.tj-root.tj-root .tj-routine-popup.tj-routine-panel {position:relative;width:100%;height:100%;max-height:none;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;display:flex;flex-direction:column;overflow:hidden;}
+.tj-root.tj-root.tj-root .tj-routine-popup.tj-routine-panel::before {display:none;}
+.tj-root.tj-root.tj-root .tj-routine-panel > header {padding:22px 58px 0 22px;min-height:0;gap:14px;flex-shrink:0;}
+.tj-root.tj-root.tj-root .tj-routine-panel .tj-routine-heading-meta {display:flex;align-items:center;gap:12px;}
+.tj-root.tj-root.tj-root .tj-routine-panel > .tj-routine-sessions {padding:0 22px;margin:16px 0 4px;flex-shrink:0;flex-wrap:wrap;}
+.tj-root.tj-root.tj-root .tj-routine-panel > p[role="alert"] {padding:0 22px;flex-shrink:0;}
+.tj-root.tj-root.tj-root .tj-routine-panel .tj-routine-body,.tj-root.tj-root.tj-root .tj-routine-panel .tj-routine-body.has-week {flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:6px;padding:0 22px 8px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;}
+.tj-root.tj-root.tj-root .tj-routine-panel .tj-routine-body::-webkit-scrollbar {display:none;}
+.tj-root.tj-root.tj-root .tj-routine-panel .tj-routine-body .tj-routine-columns {display:flex;flex-direction:column;gap:6px;overflow:visible;flex:none;padding-bottom:12px;-webkit-mask-image:none;mask-image:none;}
+.tj-root.tj-root.tj-root .tj-routine-panel .tj-routine-body.has-week .tj-wk {flex:none;margin-top:14px;padding:0;border:0;}
+.tj-root.tj-root.tj-root .tj-routine-panel .tj-wk-list {flex:none;overflow:visible;-webkit-mask-image:none;mask-image:none;}
+.tj-root.tj-root.tj-root .tj-routine-panel > footer {flex-shrink:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 12px;margin:0;padding:14px 22px 16px;border-top:1px solid var(--tj-border);}
+.tj-root.tj-root.tj-root .tj-routine-panel > footer > button:first-child {grid-column:1;grid-row:1;}
+.tj-root.tj-root.tj-root .tj-routine-panel > footer > .tj-btn-primary {grid-column:2;grid-row:1;justify-self:end;}
+.tj-root.tj-root.tj-root .tj-routine-panel > footer > small {grid-column:1 / -1;grid-row:2;}
+@container sp-panel (max-width:540px) {.tj-root .tj-routine-panel .tj-routine-history > span {display:none;}}
+
+/* Old layout, kept in the panel: routine on the left, Your week on the right while there is room (the panel's own
+   width decides, so a narrower panel stacks them). Challenges off means no week, and the routine takes the panel. */
+@container sp-panel (min-width:640px) {
+  .tj-root.tj-root.tj-root .tj-routine-panel .tj-routine-body.has-week {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;padding:0;overflow:hidden;}
+  .tj-root.tj-root.tj-root .tj-routine-panel .tj-routine-body.has-week .tj-routine-columns {grid-column:1;grid-row:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:0 20px 8px 22px;}
+  .tj-root.tj-root.tj-root .tj-routine-panel .tj-routine-body.has-week .tj-wk {grid-column:2;grid-row:1;min-height:0;overflow-y:auto;scrollbar-width:none;margin:0;padding:2px 22px 8px 20px;border-left:1px solid var(--tj-border);}
+}
+/* Checklist cards read as cards at rest, not only on hover. */
+.tj-root.tj-root.tj-root .tj-routine-panel .tj-routine-body .tj-routine-row {border:1px solid color-mix(in srgb,var(--tj-text) 13%,transparent);background:color-mix(in srgb,var(--tj-text) 5%,var(--tj-panel));box-shadow:inset 0 1px 0 color-mix(in srgb,var(--tj-text) 6%,transparent);}
+.tj-root.tj-root.tj-root .tj-routine-panel .tj-routine-body .tj-routine-row:hover {border-color:color-mix(in srgb,var(--tj-accent) 45%,var(--tj-border));}
+.tj-root.tj-root.tj-root .tj-routine-panel .tj-routine-body .tj-routine-row.is-checked {background:var(--tj-accent-muted);border-color:var(--tj-accent-border);}
+/* The panel footer rules above must not reach the footer inside each week card: last week on the far left, this week on the far right. */
+.tj-root.tj-root.tj-root .tj-routine-panel .tj-wk-card footer {display:flex;justify-content:space-between;gap:8px;margin:6px 0 0;padding:0;border:0;}
+/* The old two-column checklist grid aligns its items to the start, which in the panel shrinks the cards to their text. */
+.tj-root.tj-root.tj-root .tj-routine-panel .tj-routine-body .tj-routine-columns {align-items:stretch;}
+.tj-root.tj-root.tj-root .tj-routine-panel .tj-routine-body .tj-routine-group {width:100%;}

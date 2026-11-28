@@ -48,6 +48,12 @@ export default function MobileWorkspaceMenu({accounts, activeId, figures, onSele
       </div>
       <div className="tj-wm-list">{accounts.map(item => {
         const current = item.id === activeId, {balance, pnl, pnlTone} = figures(item);
+        if (current && !manage) return <div key={item.id} className="tj-wm-row is-current" aria-current="true">
+          <span className="tj-wm-avatar">{initial(item.name)}</span>
+          <span className="tj-wm-copy"><strong>{item.name}</strong><button type="button" className="tj-wm-rename" aria-haspopup="dialog" onClick={() => setEditingId(item.id)}><Pencil size={13} aria-hidden="true"/>Rename</button></span>
+          <span className="tj-wm-figures"><b>{balance}</b><small className={`is-${pnlTone}`}>{pnl} P&amp;L</small></span>
+          <button type="button" className="tj-wm-check" aria-label="Current account, close" onClick={() => onSelect(item)}><Check size={14} strokeWidth={3} aria-hidden="true"/></button>
+        </div>;
         return <button type="button" key={item.id} className={`tj-wm-row ${current ? 'is-current' : ''}`} aria-current={current ? 'true' : undefined} aria-haspopup={manage ? 'dialog' : undefined} onClick={() => manage ? setEditingId(item.id) : onSelect(item)}>
           <span className="tj-wm-avatar">{initial(item.name)}</span>
           <span className="tj-wm-copy"><strong>{item.name}</strong><small>{current ? 'Current' : 'Switch to this'}</small></span>

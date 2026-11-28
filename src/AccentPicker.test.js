@@ -10,13 +10,13 @@ test('AccentPicker has named pressed-state swatches and theme-aware colors', () 
   assert.match(source, /theme === 'light' \? accent.light : accent.dark/);
   assert.doesNotMatch(source, /localStorage/);
 });
-test('Profile owns the redesigned per-mode palette selection and preview', () => {
+test('Profile picks a theme pair that sets both modes, with hover preview', () => {
   const journal = readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8');
-  const picker = readFileSync(new URL('./ProfileThemePicker.jsx', import.meta.url), 'utf8');
-  const grid = readFileSync(new URL('./ThemeGrid.jsx', import.meta.url), 'utf8');
-  assert.match(journal, /ProfileThemePicker/);
-  assert.match(picker, /const themes = mode === 'light' \? LIGHT_THEMES : DARK_THEMES/);
-  assert.match(picker, /id\.replace\(`\$\{mode\}-`, ''\)/);
-  assert.match(grid, /aria-pressed=\{value === theme\.id\}/);
-  assert.match(grid, /onMouseEnter=\{\(\) => onPreview\?\.\(theme\.id\)\}/);
+  const picker = readFileSync(new URL('./ThemePairPicker.jsx', import.meta.url), 'utf8');
+  const pairs = readFileSync(new URL('./themePairs.js', import.meta.url), 'utf8');
+  assert.match(journal, /<ThemePairPicker mode=\{appearanceMode\} palettes=\{palettes\}/);
+  assert.match(journal, /onPair:pair => \{const next = palettesFor\(pair, palettes\);setPalettes\(next\);preview\(theme, next\);\}/);
+  assert.match(pairs, /export const palettesFor = \(pair, palettes = \{\}\) => \(\{ \.\.\.palettes, light: pair\.light, dark: pair\.dark \}\)/);
+  assert.match(picker, /aria-pressed=\{on\}/);
+  assert.match(picker, /onMouseEnter=\{\(\) => onPreview\?\.\(pair\)\}/);
 });

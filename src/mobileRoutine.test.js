@@ -29,5 +29,5 @@ test('phone routine dismissal saves nothing and fade responds to real scroll ove
   assert.match(source,/changedTouches\[0\].clientY-dragStart.current>60\)onClose\(\)/);
   assert.match(source,/await onSave\(checked\)/);
   assert.match(source,/REQUIRE_ALL&&!done/);
-  assert.match(source,/filter\(node=>node.getClientRects\(\).length\)/);
+  assert.match(source,/<SetupPanel label="Daily routine"/);
 });

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resetAutomation } from './challengeAutomation.js';
 import { emptyChallenge } from './challengeModel.js';
-import { challengeLevelAt, firstRoutineOfWeek, lastWeekTotal, weekPnlPercent, weekStartMs, weeklyChallengeRow } from './weeklyChallenge.js';
+import { challengeLevelAt, firstRoutineOfWeek, lastWeekTotal, levelPlan, weekPnlPercent, weekStartMs, weeklyChallengeRow } from './weeklyChallenge.js';
 
 const started = new Date(2026, 8, 1, 9, 0);
 const progress = resetAutomation(emptyChallenge(), [], 'risk', 1, started, 30, 100);
@@ -74,4 +74,14 @@ test('week P&L is a percentage of the balance the week opened with, ignoring dep
   const deposit = [{ type: 'deposit', amount: 50, createdAt: new Date(2026, 8, 15, 12).toISOString() }];
   assert.equal(weekPnlPercent({ trades, financeMovements: deposit, balance: 170, now: wed }), 20);
   assert.equal(weekPnlPercent({ trades: [], balance: 0, now: wed }), null);
+});
+
+test('a row carries the active level risk and profit target from the Challenge plan', () => {
+  const entry = { id: 'a', name: 'Test', progress, scoped: scoped([trade(1, 3, 10, 40)]) };
+  const row = weeklyChallengeRow(entry, new Date(2026, 8, 16, 9), 'monday');
+  const plan = levelPlan(entry, row.now);
+  assert.ok(plan && plan.risk > 0 && plan.target > plan.risk);
+  assert.equal(row.risk, plan.risk);
+  assert.equal(row.target, plan.target);
+  assert.equal(levelPlan({ progress: null, scoped: null }, 1), null);
 });
