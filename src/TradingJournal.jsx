@@ -124,6 +124,8 @@ import MobileProfileSettings from './MobileProfileSettings';
 import MobileDailyRoutine from './MobileDailyRoutine';
 import MobileWorkspaceMenu from './MobileWorkspaceMenu';
 import AccountNameEdit from './AccountNameEdit';
+import GuardrailsCard from './GuardrailsCard';
+import { guardrailsView } from './guardrailsView.js';
 import MobileNewWorkspace from './MobileNewWorkspace';
 import {isTopLevelPage, OVERLAY_STEP} from './backNavigation.js';
 import {getBackNavigation, useNavStep} from './useBackNavigation.js';
@@ -2042,8 +2044,7 @@ function AccountSettingsModal({ journalReadOnly = false, account, onClose, onSav
     const startLocked = multiBalanceWorkspace ? selectedBalanceChallengeState.settingsLocked : challenge.state.settingsLocked;
     const accountName = multiBalanceWorkspace ? selectedBalance?.name : name;
     const details = [
-      ...(multiBalanceWorkspace ? [{ key:"workspace", icon:"user", label:"Workspace name", title:"Workspace name", hint:"Shows in the top bar and the account menu.", value:name || "Not set", node:<TextField label="Workspace name" value={name || ""} maxLength={60} onChange={event => setName(event.target.value)}/> }] : []),
-      { key:"name", icon:"user", label:multiBalanceWorkspace ? "Account name" : "Name", title:"Account name", value:accountName || "Not set", node:<TextField label="Name" value={accountName || ""} onChange={event => multiBalanceWorkspace ? updateSelectedBalance({ name:event.target.value }) : setName(event.target.value)}/> },
+      { key:"name", icon:"user", label:"Name", title:"Account name", value:accountName || "Not set", node:<TextField label="Name" value={accountName || ""} onChange={event => multiBalanceWorkspace ? updateSelectedBalance({ name:event.target.value }) : setName(event.target.value)}/> },
       { key:"start", icon:"start", label:"Starting balance", hint:startLocked ? "Locked while this account's challenge has progress." : "Balance when you began tracking.", value:plain(multiBalanceWorkspace ? selectedBalance?.startingBalance : balance), node:number(`Amount (${baseCurrency || "Currency"})`, multiBalanceWorkspace ? selectedBalance?.startingBalance : balance, value => multiBalanceWorkspace ? updateSelectedBalance({ startingBalance:value }) : setStartingBalance(value), symbol, { disabled:startLocked }) },
       { key:"currency", icon:"coin", label:"Currency", hint:"Base currency for this account.", value:baseCurrency || "Not set", node:<ChoiceChips label="Currency" options={ACCOUNT_CURRENCIES.map(item => [item.code, item.code])} value={baseCurrency} onChange={setBaseCurrency}/> },
       { key:"cap", icon:"cap", label:"Breakeven cap", hint:"Trades within this amount count as breakeven.", value:plain(beCap), node:number(`Amount (${baseCurrency || "Currency"})`, beCap, setBeCap, symbol) },
@@ -2120,7 +2121,7 @@ function AccountSettingsModal({ journalReadOnly = false, account, onClose, onSav
       }
       <div className="tj-settings-flat">
       <AccountSettingsSection title="Account" accountName={name} icon={<Banknote size={15}/>} tone="account" isOpen={open.identity} onToggle={() => toggle("identity")}>
-        <>{multiBalanceWorkspace && <div className="tj-ane-ws"><Field label="Workspace name"><input className="tj-input" value={name} maxLength={60} onChange={(event) => setName(event.target.value)}/></Field><em>Saved with Settings</em></div>}<div className="tj-account-picker-heading"><div><strong>Accounts</strong><p>Pick an account to edit. Everything below applies to that account only.</p></div></div><div className="tj-account-context-grid">{multiBalanceWorkspace ? balanceDrafts.map((item, index) => <button key={item.id} type="button" className={`tj-balance-context-card ${item.id === selectedBalance?.id ? "tj-balance-context-card-active" : ""}`} aria-pressed={item.id === selectedBalance?.id} onClick={() => setSelectedBalanceId(item.id)}><small>{item.id === selectedBalance?.id ? `ACCOUNT ${index + 1} · EDITING` : `ACCOUNT ${index + 1}`}</small><strong>{item.name || `Account ${index + 1}`}</strong><span>{fmtMoney(financeTotals(settingsBalanceAccount, item.id).tradingBalance, baseCurrency)}</span></button>) : <button type="button" className="tj-balance-context-card tj-balance-context-card-active" aria-pressed="true"><small>ACCOUNT 1 · EDITING</small><strong>{name || "Account 1"}</strong><span>{fmtMoney(settingsLiveBalance ?? 0, baseCurrency)}</span></button>}{multiBalanceWorkspace && (memberAccessUiEnabled ? balanceDrafts.length - savedBalanceCount < accountRoom : balanceDrafts.length < 5) && <button type="button" className="tj-balance-context-add" onClick={() => setSelectedBalanceId(addBalanceDraft())}><strong><Plus size={14}/> Add account</strong><small>{balanceDrafts.length} of 5 used</small></button>}</div></>
+        <><div className="tj-account-picker-heading"><div><strong>Accounts</strong><p>Pick an account to edit. Everything below applies to that account only.</p></div></div><div className="tj-account-context-grid">{multiBalanceWorkspace ? balanceDrafts.map((item, index) => <button key={item.id} type="button" className={`tj-balance-context-card ${item.id === selectedBalance?.id ? "tj-balance-context-card-active" : ""}`} aria-pressed={item.id === selectedBalance?.id} onClick={() => setSelectedBalanceId(item.id)}><small>{item.id === selectedBalance?.id ? `ACCOUNT ${index + 1} · EDITING` : `ACCOUNT ${index + 1}`}</small><strong>{item.name || `Account ${index + 1}`}</strong><span>{fmtMoney(financeTotals(settingsBalanceAccount, item.id).tradingBalance, baseCurrency)}</span></button>) : <button type="button" className="tj-balance-context-card tj-balance-context-card-active" aria-pressed="true"><small>ACCOUNT 1 · EDITING</small><strong>{name || "Account 1"}</strong><span>{fmtMoney(settingsLiveBalance ?? 0, baseCurrency)}</span></button>}{multiBalanceWorkspace && (memberAccessUiEnabled ? balanceDrafts.length - savedBalanceCount < accountRoom : balanceDrafts.length < 5) && <button type="button" className="tj-balance-context-add" onClick={() => setSelectedBalanceId(addBalanceDraft())}><strong><Plus size={14}/> Add account</strong><small>{balanceDrafts.length} of 5 used</small></button>}</div></>
         {multiBalanceWorkspace && selectedBalance && <><div className="tj-settings-selected-balance">Editing Account {selectedBalanceIndex + 1}: <b>{selectedBalance.name || `Account ${selectedBalanceIndex + 1}`}</b></div><div className="tj-grid4 tj-account-details-grid"><Field label="Account Name"><input className="tj-input" value={selectedBalance.name} onChange={(event) => updateSelectedBalance({ name:event.target.value })}/></Field><Field label="Starting balance"><input className="tj-input" type="number" min="0" step="0.01" disabled={selectedBalanceChallengeState.settingsLocked} value={selectedBalance.startingBalance} onChange={(event) => updateSelectedBalance({ startingBalance:event.target.value })}/></Field></div>{balanceDrafts.length > 2 && <div className="tj-balance-context-actions"><ConfirmDeleteButton className="tj-btn-danger-outline tj-btn-small" title="Remove selected" onClick={() => { const fallback = balanceDrafts.find((item) => item.id !== selectedBalance.id); removeBalanceDraft(selectedBalance.id); setSelectedBalanceId(fallback?.id || null); }}>Remove selected</ConfirmDeleteButton></div>}</>}
         {!multiBalanceWorkspace && <><div className="tj-settings-selected-balance">Editing Account 1: <b>{name || "Account 1"}</b></div><div className="tj-grid4 tj-account-details-grid"><Field label="Account Name"><input className="tj-input" value={name} onChange={(event) => setName(event.target.value)}/></Field><Field label="Starting balance"><input className="tj-input" type="number" min="0" step="0.01" disabled={challenge.state.settingsLocked} value={balance} onChange={(event) => setStartingBalance(event.target.value)}/></Field></div></>}
       </AccountSettingsSection>
@@ -3319,27 +3320,9 @@ function AccountChallengeDashboardPanel({ balance, trades, userId, workspace }) 
 }
 
 function AccountGuardrailsPanel({ account, guardrails, stats, periodDate = new Date() }) {
+  // The card itself (desktop and phone) lives in GuardrailsCard.jsx.
   if (!guardrails?.enabled) return null;
-  const year = periodDate.getFullYear();
-  const month = periodDate.getMonth();
-  const monthKey = `${year}-${String(month + 1).padStart(2, "0")}`;
-  const monthStats = computeStats(account.trades.filter((trade) => trade.date?.slice(0, 7) === monthKey), account.breakevenCap);
-  const todayTrades = account.trades.filter((trade) => trade.date === localDateKey()).length;
-  const buffers = [guardrails.dailyLossLimitPct > 0 ? guardrails.dailyLossCap + Math.min(0, guardrails.dailyPnl) : null, guardrails.monthlyLossLimitPct > 0 ? guardrails.monthlyLossCap + Math.min(0, guardrails.monthlyPnl) : null].filter(Number.isFinite);
-  const nearestBuffer = buffers.length ? Math.min(...buffers) : null;
-  const paused = guardrails.tradeEntryLocked;
-  const GoalRow = ({ title, value, target, tradesTaken, tone = "green" }) => {
-    const progress = target ? clamp(Math.max(0, value) / target * 100, 0, 100) : 0;
-    const remaining = Math.max(0, target - value);
-    return <div className={`tj-account-goal-row tj-account-goal-${tone}`}><div className="tj-account-goal-row-heading"><span>{title}</span><strong>{fmtMoney(value)} <small>of {fmtMoney(target)}</small></strong></div><div className="tj-account-goal-track" role="progressbar" aria-label={title} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><b data-chart-fill="horizontal" style={{width:`${progress}%`}}/></div><footer><span>{progress >= 100 ? `${fmtMoney(value - target)} above goal` : `${fmtMoney(remaining)} to goal`}</span><span>{tradesTaken} trade{tradesTaken === 1 ? "" : "s"}</span></footer></div>;
-  };
-  const LimitRow = ({ title, used, limit, tradesTaken, locked }) => {
-    const progress = limit ? clamp(used / limit * 100, 0, 100) : 0;
-    const remaining = Math.max(0, limit - used);
-    return <div className={`tj-account-goal-row tj-account-limit-row ${locked ? "tj-account-limit-locked" : ""}`}><div className="tj-account-goal-row-heading"><span>{title}</span><strong>{fmtMoney(remaining)} <small>left</small></strong></div><div className="tj-account-goal-track" role="progressbar" aria-label={title} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><b data-chart-fill="horizontal" style={{width:`${progress}%`}}/></div><footer><span>{fmtMoney(used)} used of {fmtMoney(limit)}</span><span>{locked ? "Locked" : `${tradesTaken} trade${tradesTaken === 1 ? "" : "s"}`}</span></footer></div>;
-  };
-  const statusCopy = paused ? "A loss limit is reached. Trade logging resumes at the next reset." : nearestBuffer != null ? `You can lose up to ${fmtMoney(nearestBuffer)} before logging pauses.` : "Your profit goals are active. Add a loss limit in Account Settings to protect trade entry.";
-  return <Card className="tj-panel tj-guardrails"><header className={`tj-account-goals-header ${paused ? "tj-account-goals-paused" : ""}`}><div><span>ACCOUNT GOALS &amp; GUARDRAILS</span><strong>{paused ? "Trade paused" : "Clear to trade"}</strong><p>{statusCopy}</p></div><div className="tj-account-goals-balance"><small>LIVE BALANCE</small><b>{fmtMoney(guardrails.guardrailBalance)}</b></div></header><div className="tj-account-goals-layout">{(guardrails.dailyLossLimitPct > 0 || guardrails.monthlyLossLimitPct > 0) && <section className="tj-account-goals-section"><header><span>LOSS LIMITS</span><small>Based on your live balance</small></header>{guardrails.dailyLossLimitPct > 0 && <LimitRow title="Today" used={Math.max(0, -guardrails.dailyPnl)} limit={guardrails.dailyLossCap} tradesTaken={todayTrades} locked={guardrails.dailyLossHit}/>} {guardrails.monthlyLossLimitPct > 0 && <LimitRow title="This month" used={Math.max(0, -guardrails.monthlyPnl)} limit={guardrails.monthlyLossCap} tradesTaken={monthStats.total} locked={guardrails.monthlyLossHit}/>}</section>}{(guardrails.monthlyGoalPct > 0 || guardrails.yearlyGoalPct > 0) && <section className="tj-account-goals-section"><header><span>PROFIT GOALS</span><small>Closed-trade progress</small></header>{guardrails.monthlyGoalPct > 0 && <GoalRow title={`${MONTH_NAMES[month]} ${year}`} value={guardrails.monthlyPnl} target={guardrails.monthlyGoal} tradesTaken={monthStats.total}/>} {guardrails.yearlyGoalPct > 0 && <GoalRow title={String(year)} value={guardrails.yearlyPnl} target={guardrails.yearlyGoal} tradesTaken={stats.total} tone="blue"/>}</section>}</div><footer className="tj-account-goals-footer">Limits use your live balance, not your starting balance. When one is hit, trade logging pauses until the next reset; markups remain available for planning and review.</footer></Card>;
+  return <GuardrailsCard view={guardrailsView(guardrails, { trades: closedTrades(account.trades || []), todayKey: localDateKey() })} currency={account.baseCurrency}/>;
 }
 
 const AnStat = ({ label, value, sub, tone = "", extra = "" }) => <div className={`an2-st ${extra}`}><small>{label}</small><b className={`an2-num ${tone}`}>{value}</b>{sub && <span>{sub}</span>}</div>;
@@ -5320,7 +5303,10 @@ function AnalyticsPage({ account, balances = [], selectedBalanceId = "", onSelec
   const cap = account.breakevenCap;
   const stats = computeStats(trades, cap);
   const analyticsPeriodLabel = selectedAnalyticsMonths.length === 0 ? (analyticsYear ? String(analyticsYear) : "All time") : selectedAnalyticsMonths.length === 1 ? monthOptions.find((month) => month.key === selectedAnalyticsMonths[0])?.name : `${selectedAnalyticsMonths.length} months`;
-  const liveGuardrails = accountGuardrails(account, trades);
+  // Guardrails are about today, this month and this year, so they read every trade, not the picked period.
+  const liveGuardrails = accountGuardrails(account, allTrades);
+  // One account must be picked: "All accounts" mixes limits and goals that belong to different accounts.
+  const showGuardrails = balances.length <= 1 || Boolean(selectedBalanceId);
   const liveGuardrailStats = computeStats(trades, cap);
   const [analyticsTab, setAnalyticsTab] = usePageState('analytics', 'tj-nav-analyticsTab', "overview");
   const [engineTab, setEngineTab] = usePageState('analytics', 'tj-nav-engineTab', "overview");
@@ -5576,6 +5562,7 @@ function AnalyticsPage({ account, balances = [], selectedBalanceId = "", onSelec
       dayScore={dayScore}
       dayLabel={dayLabel}
       liveGuardrails={liveGuardrails}
+      guardrailCard={showGuardrails ? guardrailsView(liveGuardrails, { trades: allTrades, todayKey: localDateKey() }) : null}
       maxDrawdown={maxDrawdown}
       cap={cap}
       onOpenAccountSettings={onOpenAccountSettings}
@@ -5657,7 +5644,7 @@ function AnalyticsPage({ account, balances = [], selectedBalanceId = "", onSelec
 
   return (
     <div className={`tj-analytics tj-analytics-workspace tj-reference-analytics tj-reference-analytics-${analyticsTab}`} onPointerMoveCapture={followAnalyticsPointer}>
-      <AccountGuardrailsPanel account={account} guardrails={liveGuardrails} stats={liveGuardrailStats}/>
+      {showGuardrails && <AccountGuardrailsPanel account={account} guardrails={liveGuardrails} stats={liveGuardrailStats}/>}
       <Card className="tj-analytics-deck" id="analytics-overview">
         <div className="tj-analytics-deck-copy"><span>ANALYTICS DECK</span></div>
         <div className="tj-analytics-deck-controls">{balances.length > 1 && <ThemeSelect value={selectedBalanceId} onChange={(event) => onSelectBalance?.(event.target.value)} label="Analytics account" leading={selectedBalanceId ? balances.findIndex((balance) => balance.id === selectedBalanceId) + 1 : "A"} variant="analytics-account"><option value="">All accounts</option>{balances.map((balance) => <option key={balance.id} value={balance.id}>{balance.name}</option>)}</ThemeSelect>}<div className="tj-analytics-deck-tabs" role="tablist" aria-label="Analytics sections">{[["overview", "Overview", "analytics-overview"], ["performance", "Edge", "analytics-performance"], ["rhythm", "Rhythm", "analytics-rhythm"], ["guardrails", "Discipline & Risk", "analytics-guardrails"]].map(([id, label, target]) => <button key={id} type="button" role="tab" aria-selected={analyticsTab === id} className={analyticsTab === id ? "tj-analytics-deck-tab-active" : ""} onClick={() => { setAnalyticsTab(id); if (!window.matchMedia(MOBILE_MEDIA).matches && id !== "performance" && id !== "overview") setTimeout(() => document.getElementById(target)?.scrollIntoView({ behavior: "smooth", block: "start" }), 0); }}><span className="tj-analytics-desktop-tab">{{overview:<BarChart3 size={16} aria-hidden="true"/>,performance:<Star size={16} aria-hidden="true"/>,rhythm:<ClockIcon size={16} aria-hidden="true"/>,guardrails:<ShieldCheck size={16} aria-hidden="true"/>}[id]}{label}</span><span className="tj-analytics-phone-tab">{{overview:"Overview",performance:"Metrics",rhythm:"Rhythm",guardrails:"Risk"}[id]}</span></button>)}</div></div>

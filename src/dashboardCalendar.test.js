@@ -54,5 +54,5 @@ test('active Dashboard account challenges retain their shared panel', () => {
 test('active Dashboard guardrails retain their shared panel', () => {
   assert.match(journal, /function AccountGuardrailsPanel\(\{ account, guardrails, stats, periodDate = new Date\(\) \}\)/);
   assert.match(journal, /<AccountGuardrailsPanel account=\{account\} guardrails=\{guardrails\} stats=\{stats\}/);
-  assert.match(journal, /ACCOUNT GOALS &amp; GUARDRAILS/);
+  assert.match(journal, /<GuardrailsCard view=\{guardrailsView\(guardrails,/);
 });
