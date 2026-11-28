@@ -38,9 +38,15 @@ html.tj-bell-open .tj-mobile-bottom .tj-mobile-add, html.tj-sheet-open .tj-mobil
 .tj-bell.ring svg{animation:tj-nb-ring .8s ease-in-out;transform-origin:50% 8%}
 .tj-bell b{animation:tj-nb-pop .45s cubic-bezier(.34,1.56,.64,1) both}
 .tj-bell-empty{margin:8px 4px;font-size:12.5px;color:var(--tj-muted)}
-[data-kind]{--nb:var(--tj-accent)}
-[data-kind="guard"]{--nb:var(--tj-red)}[data-kind="claim"],[data-kind="missed"]{--nb:var(--tj-amber)}[data-kind="savings"]{--nb:var(--tj-accent)}
-[data-kind="goal"]{--nb:var(--tj-accent)}[data-kind="news"]{--nb:var(--tj-green)}[data-kind="fail"],[data-kind="admin"]{--nb:var(--tj-text)}
+/* Each kind has its own fixed colour (themeTokens.css), so a theme change never touches it. News and missed news follow the release's impact. */
+[data-kind]{--nb:var(--notice-admin)}
+[data-kind="guard"]{--nb:var(--notice-guard)}[data-kind="claim"]{--nb:var(--notice-claim)}[data-kind="fail"]{--nb:var(--notice-fail)}
+[data-kind="savings"]{--nb:var(--notice-savings)}[data-kind="goal"]{--nb:var(--notice-goal)}[data-kind="week"]{--nb:var(--notice-week)}[data-kind="admin"]{--nb:var(--notice-admin)}
+[data-kind="news"],[data-kind="missed"]{--nb:var(--notice-news-medium)}
+[data-kind="news"][data-impact="high"],[data-kind="missed"][data-impact="high"]{--nb:var(--notice-news-high)}
+[data-kind="news"][data-impact="low"],[data-kind="missed"][data-impact="low"]{--nb:var(--notice-news-low)}
+[data-kind="inc"]{--nb:var(--notice-incomplete)}[data-kind="rev"]{--nb:var(--notice-review)}[data-kind="over"]{--nb:var(--notice-overdue)}
+.tj-nb-count{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-right:6px;border-radius:10px;background:var(--nb);color:var(--notice-on);font-size:12px;font-weight:700;vertical-align:1px;animation:tj-nb-pop .45s cubic-bezier(.34,1.56,.64,1) both}
 .tj-nb-ico{flex:0 0 34px;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;color:var(--nb);background:color-mix(in srgb,var(--nb) 15%,transparent)}
 .tj-nb-top{display:flex;justify-content:space-between;gap:8px}
 .tj-nb-text{flex:1;min-width:0;display:grid;gap:1px}

@@ -129,9 +129,9 @@ function TradeDetail({row, position, total, money, date, balances, markups, note
   </>;
 }
 
-export default function MobileJournalTimeline({trades, allTrades, decorate, netPnl, count, filters, onFilters, onReset, search, onSearch, money, date, balances, markups, noteOf, renderScreenshot, onReview, onEdit, onDelete, onLinkMarkup, onNewTrade, locked=false}) {
+export default function MobileJournalTimeline({focusId, focusKey, trades, allTrades, decorate, netPnl, count, filters, onFilters, onReset, search, onSearch, money, date, balances, markups, noteOf, renderScreenshot, onReview, onEdit, onDelete, onLinkMarkup, onNewTrade, locked=false}) {
   const rootRef = useRef(null), listScroll = useRef(0);
-  const [selected,setSelected] = useState(null);
+  const [selected,setSelected] = useState(() => focusId ?? null);
   useNavStep('trade-detail', !!selected, () => setSelected(null));
   const rows = useMemo(() => journalNewestFirst(trades).map(decorate), [trades, decorate]);
   const options = useMemo(() => journalFilterOptions(allTrades), [allTrades]);
@@ -141,7 +141,11 @@ export default function MobileJournalTimeline({trades, allTrades, decorate, netP
   const open = id => { listScroll.current = content()?.scrollTop || 0; setSelected(id); };
   useEffect(() => { if(selected) content()?.scrollTo({top:0}); }, [selected]);
   const back = () => { setSelected(null); requestAnimationFrame(() => content()?.scrollTo({top:listScroll.current})); };
-  useEffect(() => { if(selected && position < 0) setSelected(null); }, [selected, position]);
+  // A bell alert opens its trade straight away, and waits for the cleared filters to show it before giving up.
+  const focusWait = useRef(focusId != null);
+  useEffect(() => { if(focusKey && focusId != null) { focusWait.current = true; setSelected(focusId); } }, [focusKey]);
+  useEffect(() => { if(position >= 0) focusWait.current = false; else if(selected && !focusWait.current) setSelected(null); }, [selected, position]);
+  useEffect(() => { focusWait.current = false; }, [trades]);
   return <main className="tj-jr" aria-label="Trade Logs" ref={rootRef}>
     {position >= 0 ? <TradeDetail row={rows[position]} position={position} total={rows.length} money={money} date={date} balances={balances} markups={markups} noteOf={noteOf} renderScreenshot={renderScreenshot} onStep={delta => setSelected(rows[position + delta]?.trade.id ?? selected)} onReview={onReview} onEdit={onEdit} onDelete={onDelete} onLinkMarkup={onLinkMarkup}/>
     : <TradeList rows={rows} netPnl={netPnl} money={money} filters={filters} onFilters={onFilters} onReset={onReset} options={options} search={search} onSearch={onSearch} onOpen={open} count={count} onNewTrade={onNewTrade} locked={locked}/>}

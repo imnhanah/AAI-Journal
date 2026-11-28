@@ -56,10 +56,10 @@
   .cs2-tabs {display:flex;align-self:flex-start;gap:6px;padding:5px;border:1px solid var(--border);border-radius:16px;background:var(--raised);}
   .tj-root .cs2 .cs2-tabs button {display:flex;align-items:center;gap:9px;height:42px;min-height:0;padding:0 18px;border:0;border-radius:12px;background:none;color:var(--muted);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;transition:background .2s,color .2s;}
   .tj-root .cs2 .cs2-tabs button:hover {color:var(--text);}
-  .cs2-tabs button b {padding:2px 8px;border-radius:99px;background:color-mix(in oklab,var(--text) 9%,transparent);font-size:12px;}
+  .cs2-tabs button b {padding:2px 8px;border-radius:99px;background:color-mix(in oklab,var(--text) 9%,transparent);color:var(--text);font-size:12px;}
   .tj-root .cs2 .cs2-tabs button.is-on {background:var(--surface);color:var(--text);box-shadow:var(--cs2-shadow);}
   .cs2-tabs button.is-on svg {color:var(--accent);}
-  .cs2-tabs button.is-on b {background:var(--cs2-soft);color:var(--accent);}
+  .cs2-tabs button.is-on b {background:var(--cs2-soft);color:color-mix(in oklab,var(--accent) 70%,var(--text));}
   .cs2-body {display:flex;flex-direction:column;gap:16px;min-width:0;}
 
   /* Status pill */
@@ -104,7 +104,7 @@
   .tj-root .cs2 .cs2-chp button {display:inline-flex;align-items:center;gap:7px;height:34px;min-height:0;padding:0 13px;border:1px solid var(--border);border-radius:99px;background:var(--surface);color:var(--muted);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;transition:border-color .2s,background .2s,color .2s;}
   .cs2-chp button b {padding:1px 7px;border-radius:99px;background:var(--raised);font-size:12px;}
   .tj-root .cs2 .cs2-chp button:hover {border-color:var(--accent);}
-  .tj-root .cs2 .cs2-chp button.is-on {border-color:color-mix(in oklab,var(--accent) 50%,transparent);background:var(--cs2-soft);color:var(--accent);}
+  .tj-root .cs2 .cs2-chp button.is-on {border-color:color-mix(in oklab,var(--accent) 50%,transparent);background:var(--cs2-soft);color:color-mix(in oklab,var(--accent) 70%,var(--text));}
   .cs2-chp button.is-on b {background:color-mix(in oklab,var(--accent) 18%,transparent);}
   /* Library filters use the app dropdown rather than raw browser selects. */
   .cs2-tb .case-library-dropdown {position:relative;flex:none;min-width:120px;}

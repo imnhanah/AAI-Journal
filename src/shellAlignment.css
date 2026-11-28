@@ -3,7 +3,7 @@
 .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root {
   display:flex;gap:var(--shell-gap);padding:var(--shell-gap);
   box-sizing:border-box;height:100dvh;min-height:0;--shell-rail-width:244px;--shell-chat-clearance:80px;
-  --shell-sidebar-surface:color-mix(in srgb,var(--surface) 88%,var(--bg));
+  --shell-sidebar-surface:var(--sidebar,color-mix(in srgb,var(--surface) 88%,var(--bg)));
 }
 .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root:has(.tj-sidebar-collapsed) {--shell-rail-width:82px;}
 .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-sidebar-v2 {
@@ -93,6 +93,20 @@
     border-top:0 !important;
     border-bottom:0 !important;
     background:var(--shell-sidebar-surface) !important;
+  }
+  /* Themes with their own sidebar colour (every theme except light Default, light Neutral and dark Default):
+     the rail's text, icons, hovers and cards read from the sidebar set so they stay legible on it. */
+  :root:is([data-theme^="light-"],[data-theme^="dark-"]):not([data-theme="light-default"],[data-theme="light-neutral"],[data-theme="dark-default"]) .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-sidebar-v2 {
+    color:var(--sidebar-text);
+    --text:var(--sidebar-text);--text-2:var(--sidebar-text);--muted:var(--sidebar-muted);
+    --border:var(--sidebar-border);--border-strong:var(--sidebar-border);
+    --bg:var(--sidebar);--surface:var(--sidebar);--raised:var(--sidebar-active);--card:var(--sidebar-active);--card-alt:var(--sidebar-active);
+    --accent:var(--sidebar-accent);--on-accent:var(--sidebar-on-accent);--accent-soft:color-mix(in srgb,var(--sidebar-accent) 18%,transparent);
+    --tj-text:var(--sidebar-text);--tj-muted:var(--sidebar-muted);--tj-border:var(--sidebar-border);
+    --tj-panel:var(--sidebar-active);--tj-panel-alt:var(--sidebar-active);--tj-chrome:var(--sidebar);
+    --tj-accent:var(--sidebar-accent);--tj-accent-muted:color-mix(in srgb,var(--sidebar-accent) 18%,transparent);
+    --tj-accent-border:color-mix(in srgb,var(--sidebar-accent) 45%,transparent);--tj-primary-contrast:var(--sidebar-on-accent);
+    --borderless-hover:color-mix(in srgb,var(--sidebar-text) 8%,transparent);--borderless-selected:color-mix(in srgb,var(--sidebar-accent) 16%,transparent);
   }
   .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-topbar {
     background:var(--bg) !important;

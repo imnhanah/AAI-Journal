@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { X, Check, ChevronDown, GripVertical, Trash2, Pencil, Sun, Moon, Utensils, Activity, Wind, VolumeX, Heart, BarChart2, Newspaper, WalletCards, ShieldCheck } from 'lucide-react';
 import { activeRoutineItems, deleteRoutineItem, REQUIRE_ALL, resetCountdown, restoreRoutineItems, routineDayKey, routineHistory, reorderRoutine, routineItems, routineProgress, routineWeekStats, updateRoutineItem } from './dailyRoutine';
 import { ThemeSelect } from './JournalControls';
@@ -9,6 +9,7 @@ import './mobileRoutine.css';
 import {MOBILE_MEDIA} from './mobileNavigation.js';
 import MobileStartDay from './MobileStartDay.jsx';
 import WeeklyChallengePanel from './WeeklyChallengePanel.jsx';
+import SetupPanel from './SetupPanel.jsx';
 
 export function DailyRoutineProfileCard({routine,onUpdate,onManagement}) {
   const [busy,setBusy]=useState(false), [error,setError]=useState('');
@@ -67,7 +68,7 @@ function RoutineRow({item,isChecked,busy,onToggle,news,todayNews,next,accountSum
   </div>;
 }
 
-// Phones get the Start day screen; larger screens keep this popup.
+// Phones get the Start day screen; larger screens get this side panel (SetupPanel shell).
 export default function DailyRoutinePopup(props) {
   const [phone,setPhone]=useState(()=>window.matchMedia(MOBILE_MEDIA).matches);
   useEffect(()=>{const media=window.matchMedia(MOBILE_MEDIA),update=()=>setPhone(media.matches);media.addEventListener('change',update);return()=>media.removeEventListener('change',update);},[]);
@@ -81,27 +82,23 @@ function DesktopRoutinePopup({entryKind='markup',routine,firstName,sessionFor,ac
   const [ticked,setTicked]=useState(()=>progress.tickedIds),[busy,setBusy]=useState(false),[error,setError]=useState(''),[news,setNews]=useState({events:[],loading:true,available:false});
   const [selectedSession,setSelectedSession]=useState(null),[collapsedGroups,setCollapsedGroups]=useState({}),[expandedDetails,setExpandedDetails]=useState({});
   const dialog=useRef(null), items=activeRoutineItems(routine), activeIds=new Set(items.map(item=>item.id));
-  const checklist=useRef(null), dragStart=useRef(null);
+  // The side panel mounts its content one render after this component, so the checklist is tracked as state too.
+  const checklist=useRef(null), dragStart=useRef(null), [listEl,setListEl]=useState(null);
+  const bindList=useCallback(el=>{checklist.current=el;setListEl(el);},[]);
   const [moreBelow,setMoreBelow]=useState(false);
   const updateScrollCue=()=>{const list=checklist.current;if(list)setMoreBelow(list.scrollHeight-list.clientHeight-list.scrollTop>2);};
   useEffect(()=>{
-    const list=checklist.current;
+    const list=listEl;
+    if(!list)return undefined;
     const observer=new ResizeObserver(updateScrollCue);
     observer.observe(list);
     [...list.children].forEach(child=>observer.observe(child));
     updateScrollCue();
     return()=>observer.disconnect();
-  },[items.map(item=>item.id).join('|')]);
+  },[listEl,items.map(item=>item.id).join('|')]);
   const checked=ticked.filter(id=>activeIds.has(id)), done=items.length>0&&checked.length===items.length, almost=checked.length>=Math.ceil(items.length*2/3), history=routineHistory(routine,now);
   useEffect(()=>{const timer=setInterval(()=>setNow(new Date()),1000);return()=>clearInterval(timer);},[]);
   useEffect(()=>{let alive=true;getCalendarWindow().then(result=>{if(alive)setNews({events:archivedNewsEvents(result.archive),loading:false,available:result.results.some(row=>Array.isArray(row.events))});}).catch(()=>{if(alive)setNews({events:[],loading:false,available:false});});return()=>{alive=false;};},[]);
-  useEffect(()=>{
-    const prior=document.activeElement, overlay=dialog.current?.parentElement;
-    const siblings=[...(overlay?.parentElement?.children || [])].filter(node=>node!==overlay);
-    const states=siblings.map(node=>[node,node.inert]);siblings.forEach(node=>{node.inert=true;});
-    dialog.current?.focus();
-    return()=>{states.forEach(([node,inert])=>{node.inert=inert;});if(prior?.isConnected)prior.focus();};
-  },[]);
   const todayNews=news.events.filter(event=>routineDayKey(new Date(event.isoDate))===routineDayKey(now)&&event.impact==='high');
   const next=todayNews.find(event=>Date.parse(event.isoDate)>now.getTime());
   const session=sessionFor(now), detectedSessionCode=session==='London'?'LONDON':session==='NYC AM'?'NY AM':session==='NYC PM'?'NY PM':['Sydney','Tokyo'].includes(session)?'ASIA':'';
@@ -111,14 +108,14 @@ function DesktopRoutinePopup({entryKind='markup',routine,firstName,sessionFor,ac
   const progressPercent=items.length?Math.round(checked.length/items.length*100):0;
   const greeting=now.getHours()<12?'Good morning':now.getHours()<17?'Good afternoon':'Good evening', hasWeek=!phone&&!!weekly?.rows?.length;
   const heroCaption=done?"You're ready for your session.":checked.length>=Math.ceil(items.length/2)?"You're building momentum.":'Start strong. One check at a time.';
-  return <div className="tj-routine-overlay"><section ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="daily-routine-title" className={`tj-routine-popup ${done?'is-complete':''} ${moreBelow?'has-more-below':''}`} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();if(!busy)onClose();}if(e.key==='Tab'){const nodes=[...dialog.current.querySelectorAll('button:not(:disabled),input:not(:disabled),a[href]')].filter(node=>node.getClientRects().length),first=nodes[0],last=nodes.at(-1);if(e.shiftKey&&(document.activeElement===first||document.activeElement===dialog.current)){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}}}>
+  return <SetupPanel label="Daily routine" panelKey="routine" defaultWidth={hasWeek?760:480} busy={busy} onClose={onClose}>{close=><section ref={dialog} aria-labelledby="daily-routine-title" className={`tj-routine-popup tj-routine-panel ${done?'is-complete':''} ${moreBelow?'has-more-below':''}`}>
     {phone&&done&&<div className="tj-routine-phone-confetti" aria-hidden="true">{Array.from({length:18},(_,index)=><i key={index} style={{left:`${7+(index*37)%86}%`,top:4+(index*19)%30}}/>)}</div>}
     <button type="button" className="tj-routine-sheet-handle" aria-label="Close daily routine" disabled={busy} onClick={onClose} onTouchStart={event=>{dragStart.current=event.touches[0].clientY;}} onTouchEnd={event=>{if(!busy&&dragStart.current!==null&&event.changedTouches[0].clientY-dragStart.current>60)onClose();dragStart.current=null;}}><span/></button>
-    <button type="button" className="tj-icon-btn tj-modal-close tj-routine-close" aria-label="Close daily routine" disabled={busy} onClick={onClose}><X size={20}/></button>
+    <button type="button" className="tj-icon-btn tj-modal-close tj-routine-close" aria-label="Close daily routine" disabled={busy} onClick={close}><X size={20}/></button>
     <header><div className="tj-routine-heading-copy"><small>{phone?'YOUR TRADING RITUAL':'DAILY ROUTINE'}</small><h2 id="daily-routine-title">{phone?'Start day':done?'Ready to trade.':almost?'Almost there.':`${greeting}, ${firstName}`}</h2><p>{phone?'Run these before you open the chart':done?(entryKind==='trade'?'Everything is ticked. Your trade form is one click away.':'Everything is ticked. Your first markup is one click away.'):`${now.toLocaleDateString([], {weekday:'long',day:'numeric',month:'short',timeZone:'UTC'})} · ${session} session`}</p></div><div className="tj-routine-heading-meta"><div className="tj-routine-history"><span>{history.days.map(day=><i key={day.key} title={`${day.key}: ${day.completed?'completed':'not completed'}`} className={`${day.completed?'is-done':''} ${day.today?'is-today':''}`}/>)}</span><small>{history.streak}-day streak</small></div><div className="tj-routine-ring" aria-label={`${checked.length} of ${items.length} routine items ticked`} style={{'--routine-progress':`${items.length?checked.length/items.length*100:0}%`}}><b>{checked.length}<small>/{items.length}</small></b></div></div></header>
     {phone&&<section className="tj-routine-v1-hero" aria-label="Session readiness"><div><small>SESSION READINESS</small><strong>{checked.length}<span> / {items.length}</span></strong><p>{heroCaption}</p></div><span className="tj-routine-v1-streak">✦ {history.streak}-day streak</span><div className="tj-routine-v1-progress"><i style={{width:`${progressPercent}%`}}/></div><footer><span>{progressPercent}% completed</span><span>{Math.max(items.length-checked.length,0)} steps remaining</span></footer></section>}
     {phone?<><div className="tj-routine-v1-section-label"><h3>Trading session</h3><span>Choose your session</span></div><div className="tj-routine-v1-sessions" role="tablist" aria-label="Routine session view">{sessionOptions.map(([code,label])=><button key={code} type="button" role="tab" aria-selected={code===sessionCode} className={code===sessionCode?'is-current':''} onClick={()=>setSelectedSession(code)}>{code}</button>)}</div><div className="tj-routine-v1-section-label"><h3>Today's checklist</h3><span>{checked.length} of {items.length} done</span></div></>:<div className="tj-routine-sessions">{['ASIA','LONDON','NY AM','NY PM'].map(code=><span key={code} className={code===detectedSessionCode?'is-current':''}>{code}{code===detectedSessionCode&&<><i aria-hidden="true"/><small>now</small></>}</span>)}</div>}
-    <div className={`tj-routine-body ${hasWeek?'has-week':''}`}><div ref={checklist} className="tj-routine-columns" onScroll={updateScrollCue}>{['before','pretrade'].map(group=>{const rows=items.filter(item=>item.group===group),collapsed=!!collapsedGroups[group];if(!rows.length)return null;const title=group==='before'?'Before the chart':'Pre-trade checks';const description=group==='before'?'Get yourself ready to trade':'Confirm the plan before execution';const completeCount=rows.filter(item=>checked.includes(item.id)).length;return <section className={`tj-routine-group ${collapsed?'is-collapsed':''}`} key={group}>{phone?<button type="button" className="tj-routine-v1-group-head" aria-expanded={!collapsed} onClick={()=>setCollapsedGroups(value=>({...value,[group]:!collapsed}))}><span><strong>{title}</strong><small>{description}</small></span><span>{completeCount} / {rows.length}</span><ChevronDown/></button>:<header><small>{title}</small><small>{completeCount} / {rows.length}</small></header>}{!collapsed&&<div className="tj-routine-group-rows">{rows.map(item=><RoutineRow key={item.id} item={item} isChecked={checked.includes(item.id)} busy={busy} onToggle={()=>setTicked(ids=>ids.includes(item.id)?ids.filter(id=>id!==item.id):[...ids,item.id])} news={news} todayNews={todayNews} next={next} accountSummary={accountSummary} onNews={onNews} phone={phone} detailsExpanded={!!expandedDetails[item.id]} onToggleDetails={()=>setExpandedDetails(value=>({...value,[item.id]:!value[item.id]}))}/>)}</div>}</section>;})}</div>{hasWeek&&<WeeklyChallengePanel weekly={weekly}/>}</div>
+    <div className={`tj-routine-body ${hasWeek?'has-week':''}`}>{hasWeek&&<WeeklyChallengePanel weekly={weekly}/>}<div ref={bindList} className="tj-routine-columns" onScroll={updateScrollCue}>{['before','pretrade'].map(group=>{const rows=items.filter(item=>item.group===group),collapsed=!!collapsedGroups[group];if(!rows.length)return null;const title=group==='before'?'Before the chart':'Pre-trade checks';const description=group==='before'?'Get yourself ready to trade':'Confirm the plan before execution';const completeCount=rows.filter(item=>checked.includes(item.id)).length;return <section className={`tj-routine-group ${collapsed?'is-collapsed':''}`} key={group}>{phone?<button type="button" className="tj-routine-v1-group-head" aria-expanded={!collapsed} onClick={()=>setCollapsedGroups(value=>({...value,[group]:!collapsed}))}><span><strong>{title}</strong><small>{description}</small></span><span>{completeCount} / {rows.length}</span><ChevronDown/></button>:<header><small>{title}</small><small>{completeCount} / {rows.length}</small></header>}{!collapsed&&<div className="tj-routine-group-rows">{rows.map(item=><RoutineRow key={item.id} item={item} isChecked={checked.includes(item.id)} busy={busy} onToggle={()=>setTicked(ids=>ids.includes(item.id)?ids.filter(id=>id!==item.id):[...ids,item.id])} news={news} todayNews={todayNews} next={next} accountSummary={accountSummary} onNews={onNews} phone={phone} detailsExpanded={!!expandedDetails[item.id]} onToggleDetails={()=>setExpandedDetails(value=>({...value,[item.id]:!value[item.id]}))}/>)}</div>}</section>;})}</div></div>
     {error&&<p role="alert">{error}</p>}<footer><button type="button" className="tj-btn-outline" disabled={busy} onClick={onEdit}><span className="tj-routine-desktop-edit">‹ Edit routine</span><span className="tj-routine-phone-edit"><Pencil size={14}/> Edit</span></button><small>Resets when the Tokyo session opens · next in {resetCountdown(now)}</small><button type="button" className="tj-btn-primary" disabled={busy||(REQUIRE_ALL&&!done)} onClick={async()=>{setBusy(true);setError('');try{await onSave(checked);}catch(e){setError(e.message);setBusy(false);}}}>{busy?'Saving…':saveAndOpenMarkup?'Save & open markup →':continueOnly?'Save progress':entryKind==='trade'?'Save & open trade →':'Save & open markup →'}</button></footer>
-  </section></div>;
+  </section>}</SetupPanel>;
 }

@@ -63,8 +63,8 @@ test('desktop Profile opens in the side panel with its own width and keeps the p
   assert.match(journal, /if \(deleteOpen\) \{ cancelDelete\(\); return; \}/);
   assert.match(journal, /aria-pressed=\{SHELL_V2 \? modal === "profile" : undefined\}/);
   assert.match(side, /defaultWidth = PANEL_DEFAULT, children\}\) \{/);
-  assert.match(panel, /onMouseEnter=\{\(\) => appearance\.onPreview\(id\)\}/);
-  assert.match(panel, /data-theme=\{theme\.id\}/);
+  assert.match(panel, /<ThemePairPicker mode=\{appearance\.mode\} palettes=\{appearance\.palettes\} onPick=\{appearance\.onPair\} onPreview=\{appearance\.onPreviewPair\}\/>/);
+  assert.match(readFileSync(new URL('./ThemePairPicker.jsx', import.meta.url), 'utf8'), /<Mini theme=\{`light-\$\{pair\.light\}`\}\/><Mini theme=\{`dark-\$\{pair\.dark\}`\}\/>/);
 });
 
 test('desktop Account settings opens in the side panel and keeps its settings logic', () => {

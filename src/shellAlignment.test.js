@@ -11,7 +11,7 @@ test('shell insets and gutters share one root spacing variable',()=>{
   assert.match(css,/\.tj-sidebar-v2 \{[^}]*margin:0 !important;height:100% !important/);
 });
 test('Option B keeps the header on the canvas and gives the sidebar a token-based rail surface',()=>{
-  assert.match(css,/--shell-sidebar-surface:color-mix\(in srgb,var\(--surface\) 88%,var\(--bg\)\)/);
+  assert.match(css,/--shell-sidebar-surface:var\(--sidebar,color-mix\(in srgb,var\(--surface\) 88%,var\(--bg\)\)\)/);
   assert.match(css,/\.tj-sidebar-v2 \{[\s\S]*?background:var\(--shell-sidebar-surface\) !important/);
   assert.match(css,/\.tj-topbar \{[\s\S]*?background:var\(--bg\) !important;[\s\S]*?border-bottom:0 !important/);
   assert.doesNotMatch(css,/\.tj-topbar \{[\s\S]*?background:var\(--color-surface-249\) !important;[\s\S]*?border-bottom:1px solid/);
@@ -47,10 +47,12 @@ test('floating-button clearance preserves the shared right edge on every page',(
 });
 test('Option B inherits canonical shell tokens for every registered theme',()=>{
   const themeIds=[...themeGrid.matchAll(/id: '([^']+)'/g)].map(([, id])=>id);
-  assert.equal(themeIds.length,18);
+  assert.equal(themeIds.length,30);
   assert.deepEqual(themeIds,[
     'light-default','light-calm','light-focus','light-warm','light-soft','light-bold','light-fresh','light-neutral','light-dreamy',
+    'light-prestige','light-volt','light-ink','light-harbor','light-orchid','light-wine',
     'dark-default','dark-calm','dark-focus','dark-warm','dark-soft','dark-bold','dark-fresh','dark-neutral','dark-signal',
+    'dark-prestige','dark-volt','dark-ink','dark-harbor','dark-orchid','dark-wine',
   ]);
   const desktop=css.match(/@media \(min-width:901px\) \{([\s\S]*)$/)?.[1] || '';
   assert.match(desktop,/background:var\(--shell-sidebar-surface\) !important/);

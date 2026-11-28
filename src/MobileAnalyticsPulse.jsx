@@ -6,6 +6,7 @@ import {markupStatus} from './markupLifecycle.js';
 import {mobileChartLine, mobileSmoothPath} from './mobileDashboardV6.js';
 import {pulseBreakdown, pulseInsights, pulseMoney, pulseMonthly, pulseTicks} from './mobileAnalyticsPulse.js';
 import {scrollPhoneTo} from './phoneScroll.js';
+import {PhoneGuardrailsCard} from './GuardrailsCard.jsx';
 import './mobileAnalyticsPulse.css';
 
 const tone = value => Number(value) > 0 ? 'pos' : Number(value) < 0 ? 'neg' : '';
@@ -183,7 +184,7 @@ function PulseNotes({count,children}) {
   return <><div className="tj-pulse-notes" data-scroll-row="true" onScroll={onScroll}>{children}</div>{count > 1 && <div className="tj-pulse-note-dots" aria-hidden="true">{Array.from({length:count},(_,index) => <i key={index} className={index === active ? 'is-on' : ''}/>)}</div>}</>;
 }
 
-export default function MobileAnalyticsPulse({account, balances, selectedBalanceId, onSelectBalance, periodLabel, periodOpen, onPeriodToggle, monthOptions, selectedMonths, onToggleMonth, onClearMonths, stats, trades, markups, openingBalance, equityData, tagStats, confluenceStats, instrumentStats, sessionStats, tradingDays, gradeFor, liveGuardrails, onOpenAccountSettings}) {
+export default function MobileAnalyticsPulse({account, balances, selectedBalanceId, onSelectBalance, periodLabel, periodOpen, onPeriodToggle, monthOptions, selectedMonths, onToggleMonth, onClearMonths, stats, trades, markups, openingBalance, equityData, tagStats, confluenceStats, instrumentStats, sessionStats, tradingDays, gradeFor, liveGuardrails, guardrailCard, onOpenAccountSettings}) {
   const currency = account.baseCurrency || 'USD';
   const rootRef = useRef(null), listRef = useRef(null);
   const [by,setBy] = useState('model'), [open,setOpen] = useState(null);
@@ -209,6 +210,7 @@ export default function MobileAnalyticsPulse({account, balances, selectedBalance
     </PhoneHeaderSlot>
     {periodOpen && <section className="tj-ma5-period-panel" aria-label="Analytics period"><div>{monthOptions.map(month => <button key={month.key} type="button" aria-pressed={selectedMonths.includes(month.key)} onClick={() => onToggleMonth(month.key)}>{month.short}<small>{month.count}</small></button>)}</div><footer><span>{selectedMonths.length ? `${selectedMonths.length} selected` : 'Whole year'}</span><button type="button" onClick={onClearMonths}>Clear</button></footer></section>}
     <Hero points={equityData} days={tradingDays} months={months} currency={currency} periodLabel={periodLabel} netPnl={stats.netPnl} openingBalance={openingBalance}/>
+    <PhoneGuardrailsCard view={guardrailCard} currency={currency}/>
     <Vitals stats={stats} points={equityData} currency={currency}/>
     <Breakdown listRef={listRef} by={by} onBy={chooseBy} open={open} onOpen={setOpen} source={source} currency={currency}/>
     <div className="tj-pulse-section"><h2>Worth a look</h2><span>{notes.length} note{notes.length === 1 ? '' : 's'}</span></div>

@@ -29,7 +29,7 @@
   .rv2-qt-head b {font-size:14px;}
   .rv2-st {padding:2px 8px;border-radius:99px;font-size:12px;font-weight:700;white-space:nowrap;}
   .rv2-st.is-done {background:color-mix(in oklab,var(--accent) 12%,transparent);color:var(--accent);}
-  .rv2-st.is-need {background:color-mix(in oklab,var(--tj-amber) 16%,transparent);color:var(--tj-amber);}
+  .rv2-st.is-need {background:var(--warn-soft,color-mix(in oklab,var(--tj-amber) 16%,transparent));color:var(--tj-amber);}
   .rv2-st.is-none {background:var(--surface);color:var(--muted);font-weight:600;}
   .rv2-qt-ret {margin-top:2px;font-size:21px;font-weight:700;letter-spacing:-.03em;}
   .rv2-qt-sub {overflow:hidden;color:var(--muted);font-size:12px;text-overflow:ellipsis;white-space:nowrap;}

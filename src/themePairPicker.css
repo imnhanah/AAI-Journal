@@ -1,0 +1,28 @@
+/* Theme pairs picker (desktop). Each mini reads its own theme's tokens from data-theme. */
+.tpp{display:flex;flex-direction:column;gap:10px;min-width:0}
+.tpp-box{position:relative;min-width:0}
+.tpp-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;-ms-overflow-style:none;padding:2px 2px 4px}
+.tpp-grid::-webkit-scrollbar{display:none;width:0;height:0}
+.tpp-card{position:relative;display:flex;flex-direction:column;gap:6px;min-width:0;padding:7px;border:2px solid var(--border);border-radius:15px;background:var(--surface);color:var(--text);font:inherit;text-align:left;cursor:pointer;transition:border-color .2s,transform .2s,box-shadow .2s}
+.tpp-card:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--border));transform:translateY(-2px)}
+.tpp-card.is-on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface));box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 24%,transparent)}
+.tpp-card:focus-visible{outline:2px solid var(--focus,var(--accent));outline-offset:2px}
+.tpp-duo{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.tpp-mini{display:grid;grid-template-columns:30% 1fr;aspect-ratio:4/5;overflow:hidden;border-radius:8px;border:1px solid var(--border);background:var(--bg)}
+.tpp-side{display:flex;flex-direction:column;gap:5px;padding:7px 4px;background:var(--sidebar,color-mix(in srgb,var(--surface) 88%,var(--bg)))}
+.tpp-side i{display:block;height:4px;border-radius:2px;background:var(--sidebar-muted,var(--muted));opacity:.55}
+.tpp-side i:first-child{width:70%;opacity:1;background:var(--sidebar-accent,var(--accent))}
+.tpp-page{display:flex;flex-direction:column;gap:5px;padding:6px 5px}
+.tpp-page b{display:block;align-self:flex-end;width:55%;height:10px;border-radius:3px;background:var(--accent)}
+.tpp-page u{position:relative;display:block;flex:1;border-radius:5px;border:1px solid var(--border);background:var(--surface)}
+.tpp-page u::after{content:"";position:absolute;left:5px;right:5px;bottom:6px;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--accent) 0 40%,var(--accent-soft) 40% 70%,var(--muted) 70%)}
+.tpp-name{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 3px}
+.tpp-name b{min-width:0;overflow:hidden;font-size:13px;text-overflow:ellipsis;white-space:nowrap}
+.tpp-name em{flex:none;padding:0 6px;border-radius:999px;font-size:12px;font-style:normal;font-weight:700;color:var(--on-accent);background:var(--accent)}
+.tpp-card>small{display:block;margin-top:-5px;padding:0 3px;overflow:hidden;font-size:12px;color:var(--muted);text-overflow:ellipsis;white-space:nowrap}
+.tpp-tick{position:absolute;top:12px;right:12px;z-index:1;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;color:var(--on-accent);background:var(--accent)}
+.tpp-fade{position:absolute;left:0;right:0;bottom:0;height:46px;pointer-events:none;background:linear-gradient(transparent,var(--surface));transition:opacity .25s}
+.tpp-more{align-self:center;padding:6px 12px;border:1px solid var(--border);border-radius:999px;background:var(--raised);color:var(--muted);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.tpp-more:hover,.tpp-more:focus-visible{color:var(--text);outline:0}
+@media (max-width:560px){.tpp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){.tpp-card,.tpp-fade{transition:none}}

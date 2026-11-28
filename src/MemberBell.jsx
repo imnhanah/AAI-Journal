@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeft, Bell, Clock, Flag, Megaphone, Newspaper, PiggyBank, ShieldAlert, ShieldCheck, Target, Trophy, X } from 'lucide-react';
+import { AlarmClock, ArrowLeft, Bell, CalendarDays, ClipboardCheck, Clock, Flag, Hourglass, Megaphone, Newspaper, PiggyBank, ShieldAlert, ShieldCheck, Target, Trophy, X } from 'lucide-react';
 import { clearNotification, fetchMyNotifications, markNotificationRead, memberAccessUiEnabled } from './memberAccess.js';
-import { claimNoticeKey, NOTICE_EVENT, NOTICE_TOAST_MS, NOTICE_UNDO_MS, addNotice, adminToNotice, groupNotices, markAllRead, markRead, noticeTime, noticesSwitchedOn, normalizeNotice, readNotices, removeIds, restoreItems, saveNoticesSwitch, writeNotices } from './appNotices.js';
+import { claimNoticeKey, NOTICE_EVENT, NOTICE_TOAST_MS, NOTICE_UNDO_MS, addNotice, adminToNotice, mergeCountNotice, groupNotices, markAllRead, markRead, noticeTime, noticesSwitchedOn, normalizeNotice, readNotices, removeIds, restoreItems, saveNoticesSwitch, writeNotices } from './appNotices.js';
 import './memberAccess.css';
 
-const ICONS = { guard: ShieldAlert, claim: Trophy, fail: Flag, savings: PiggyBank, missed: Clock, goal: Target, news: Newspaper, admin: Megaphone };
+const ICONS = { guard: ShieldAlert, claim: Trophy, fail: Flag, savings: PiggyBank, missed: Clock, goal: Target, news: Newspaper, admin: Megaphone, week: CalendarDays, inc: Hourglass, rev: ClipboardCheck, over: AlarmClock };
 
 const panelPlace = node => { const r = node?.getBoundingClientRect?.(); return r ? { top: Math.round(r.bottom + 10), right: Math.max(12, Math.round(window.innerWidth - r.right)) } : { top: 64, right: 12 }; };
 
@@ -94,7 +94,17 @@ export default function MemberBell({ userId, onAction }) {
     const receive = event => {
       if (!onRef.current) return;
       const notice = normalizeNotice(event.detail);
-      if (!notice || itemsRef.current.some(item => item.id === notice.id) || !claimNoticeKey(userId, notice.id)) return;
+      if (!notice) return;
+      // A counted notice (overdue reviews) keeps one row; each new, higher count is announced once, even after a clear.
+      if (notice.replace) {
+        const merged = mergeCountNotice(itemsRef.current, notice);
+        if (merged) {
+          if (merged.items !== itemsRef.current) { itemsRef.current = merged.items; setItems(merged.items); }
+          if (merged.raised && claimNoticeKey(userId, `${notice.id}#${notice.count}`)) announce(notice);
+          return;
+        }
+        if (!notice.count || !claimNoticeKey(userId, `${notice.id}#${notice.count}`)) return;
+      } else if (itemsRef.current.some(item => item.id === notice.id) || !claimNoticeKey(userId, notice.id)) return;
       const result = addNotice(itemsRef.current, notice);
       if (!result.added) return;
       itemsRef.current = result.items; setItems(result.items);
@@ -195,11 +205,11 @@ export default function MemberBell({ userId, onAction }) {
   const renderRow = (row, index) => {
     const Icon = ICONS[row.kind] || Bell;
     const dragging = drag?.id === row.id;
-    return <li key={row.id} className={`tj-nb-row${row.read ? '' : ' unread'}`} data-kind={row.kind} style={{ '--i': index }}>
+    return <li key={row.id} className={`tj-nb-row${row.read ? '' : ' unread'}`} data-kind={row.kind} data-impact={row.impact} style={{ '--i': index }}>
       <span className="tj-nb-swipe" aria-hidden="true" style={{ opacity: dragging ? Math.min(1, Math.abs(drag.dx) / 90) : 0 }}>Clear</span>
       <div className="tj-nb-item" role="button" tabIndex={0} {...swipe(row)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); choose(row); } }} style={dragging ? { transform: `translateX(${drag.dx}px)`, transition: 'none' } : undefined}>
         <span className="tj-nb-ico"><Icon size={16}/></span>
-        <span className="tj-nb-text"><span className="tj-nb-top"><b>{row.title}</b><time>{row.source === 'admin' ? `Admin · ${noticeTime(row.at)}` : noticeTime(row.at)}</time></span><span className="tj-nb-line">{row.text}</span></span>
+        <span className="tj-nb-text"><span className="tj-nb-top"><b>{row.count > 0 && <span className="tj-nb-count">{row.count}</span>}{row.title}</b><time>{row.source === 'admin' ? `Admin · ${noticeTime(row.at)}` : noticeTime(row.at)}</time></span><span className="tj-nb-line">{row.text}</span></span>
         {row.label && <em className="tj-nb-go">{row.label}</em>}
         {!row.read && <i className="tj-nb-dot" aria-label="Unread"/>}
       </div>
@@ -216,13 +226,13 @@ export default function MemberBell({ userId, onAction }) {
     <button type="button" className={`tj-bell${ringing ? ' ring' : ''}`} aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`} aria-expanded={open} onClick={() => { setOpen(value => !value); setReading(null); setToast(null); if (!open) load(); }}>
       <Bell size={17}/>{unread > 0 && <b aria-hidden="true" key={unread}>{unread > 9 ? '9+' : unread}</b>}
     </button>
-    {toast && !open && createPortal(<div key={toast.run} className={`tj-nb-toast${phone ? ' is-phone' : ''}${hold ? ' is-held' : ''}`} data-kind={toast.kind} role="status" aria-live="polite"
+    {toast && !open && createPortal(<div key={toast.run} className={`tj-nb-toast${phone ? ' is-phone' : ''}${hold ? ' is-held' : ''}`} data-kind={toast.kind} data-impact={toast.impact} role="status" aria-live="polite"
       onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)}
       onPointerDown={event => { if (phone) { dragStart.current = { y: event.clientY, moved: false }; setHold(true); try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* ignore */ } } }}
       onPointerMove={event => { const start = dragStart.current; if (phone && start && event.clientY - start.y < -36) { dragStart.current = null; setToast(null); } }}
       onPointerUp={() => { const start = dragStart.current; dragStart.current = null; setHold(false); if (phone && start) openFromToast(); }}>
       <span className="tj-nb-ico"><ToastIcon size={17}/></span>
-      <span className="tj-nb-text"><span className="tj-nb-top"><small>AAICOREFX{toast.from ? ` · ${toast.from}` : ''}</small>{phone && <small>now</small>}</span><b>{toast.title}</b><span className="tj-nb-line">{toast.text}</span></span>
+      <span className="tj-nb-text"><span className="tj-nb-top"><small>AAICOREFX{toast.from ? ` · ${toast.from}` : ''}</small>{phone && <small>now</small>}</span><b>{toast.count > 0 && <span className="tj-nb-count">{toast.count}</span>}{toast.title}</b><span className="tj-nb-line">{toast.text}</span></span>
       {!phone && <button type="button" className="tj-nb-open" onClick={openFromToast}>View</button>}
       {!phone && <button type="button" className="tj-nb-x" aria-label="Dismiss" onClick={() => setToast(null)}><X size={14}/></button>}
       <i className="tj-nb-drain" style={{ animationDuration: `${NOTICE_TOAST_MS}ms` }} onAnimationEnd={() => setToast(null)} aria-hidden="true"/>

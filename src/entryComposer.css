@@ -1323,7 +1323,7 @@
 .tj-root.tj-root .tj-reference-analytics .tj-analytics-deck-controls { display: flex; flex-wrap: nowrap; gap: 8px; padding: 3px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
 .tj-root.tj-root .tj-reference-analytics .tj-analytics-deck-tabs { display: flex; flex-wrap: nowrap; gap: 2px; padding: 0; border: 0; background: transparent; overflow: visible; grid-column: auto; grid-row: auto; }
 .tj-root.tj-root .tj-reference-analytics .tj-analytics-deck-tabs button { min-height: 28px; padding: 0 11px; font-size: var(--text-min); }
-.tj-root.tj-root .tj-reference-analytics .tj-analytics-deck-tabs .tj-analytics-deck-tab-active { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); background: color-mix(in srgb, var(--accent) 15%, var(--bg)); }
+.tj-root.tj-root .tj-reference-analytics .tj-analytics-deck-tabs .tj-analytics-deck-tab-active { color: color-mix(in srgb, var(--accent) 72%, var(--text)); border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); background: color-mix(in srgb, var(--accent) 15%, var(--bg)); }
 .tj-root.tj-root .tj-reference-analytics .tj-control-analytics-account { flex: 0 0 auto; }
 .tj-root.tj-root .tj-reference-analytics .tj-control-analytics-account .tj-picker-trigger { min-height: 28px !important; height: 28px; width: auto; padding: 0 8px; gap: 6px; border-radius: 7px; font-size: var(--text-min); font-weight: 700; background: var(--card); border-color: var(--border); color: var(--text); }
 .tj-root.tj-root .tj-reference-analytics .tj-control-analytics-account .tj-picker-trigger > span { position: static; color: var(--muted); }

@@ -10,6 +10,7 @@
   .tj-root .tj-mk2-heading h1 span {color:var(--tj-accent);}
   .tj-root .tj-mk2-heading p {margin:0;color:var(--tj-muted);font-size:13px;}
   .tj-root .tj-mk2-hero {position:relative;overflow:hidden;display:grid;gap:20px;min-height:208px;padding:20px;border:1px solid color-mix(in srgb,var(--tj-accent) 44%,var(--tj-border));border-radius:23px;background:linear-gradient(145deg,color-mix(in srgb,var(--tj-accent) 22%,var(--tj-panel)),var(--tj-panel) 66%);}
+  .tj-root .tj-mk2-hero {--tj-muted:color-mix(in srgb,var(--muted) 62%,var(--text));}
   .tj-root .tj-mk2-hero::after {content:"";position:absolute;top:-108px;right:-110px;width:210px;height:210px;border:28px solid color-mix(in srgb,var(--tj-accent) 10%,transparent);border-radius:50%;pointer-events:none;}
   .tj-root .tj-mk2-hero>div:first-child {position:relative;z-index:1;}
   .tj-root .tj-mk2-hero>div:first-child>small {font-size:var(--text-min);font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--tj-muted);}
@@ -19,6 +20,8 @@
   .tj-root .tj-mk2-hero-stats {position:relative;z-index:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
   .tj-root .tj-mk2-hero-stats span {min-width:0;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--tj-text) 15%,transparent);}
   .tj-root .tj-mk2-hero-stats b {display:block;overflow-wrap:anywhere;font-size:15px;font-variant-numeric:tabular-nums;}
+  .tj-root .tj-mk2-hero-stats b.is-profit {color:color-mix(in srgb,var(--tj-green) 72%,var(--tj-text));}
+  .tj-root .tj-mk2-hero-stats b.is-loss {color:color-mix(in srgb,var(--tj-red) 72%,var(--tj-text));}
   .tj-root .tj-mk2-hero-stats small {display:block;margin-top:3px;color:var(--tj-muted);font-size:var(--text-min);font-weight:800;letter-spacing:.07em;text-transform:uppercase;}
   .tj-root .tj-mk2-library>header {display:flex;align-items:center;justify-content:space-between;gap:12px;margin:26px 0 13px;}
   .tj-root .tj-mk2-library>header h2 {margin:0;font-size:19px;letter-spacing:-.03em;}
