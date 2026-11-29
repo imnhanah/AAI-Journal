@@ -43,6 +43,7 @@ import './mobileAlerts.css';
 import './toastRedesign.css';
 import { useLanguage } from './LanguageSelector';
 import { loadAccent } from './siteTheme';
+import { installHaptics } from './haptics.js';
 
 const LocalTradeValidationHarness = import.meta.env.DEV
   ? React.lazy(() => import('./LocalTradeValidationHarness.jsx'))
@@ -74,6 +75,7 @@ function AppEntry() {
 }
 
 loadAccent();
+installHaptics();
 // Keep a single React root when styles or translated copy reload in development.
 const appRoot = import.meta.hot?.data.root || ReactDOM.createRoot(document.getElementById("root"));
 if (import.meta.hot) import.meta.hot.data.root = appRoot;
