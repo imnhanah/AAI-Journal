@@ -38,6 +38,8 @@ import MobileDashboardV6 from './MobileDashboardV6.jsx';
 import MobileAnalyticsPulse from './MobileAnalyticsPulse.jsx';
 import MobileNews from './MobileNews.jsx';
 import PhoneHeaderSlot, {PHONE_HEADER_SLOT_ID} from './PhoneHeaderSlot.jsx';
+import PhoneAccountPill from './PhoneAccountPill.jsx';
+import './phoneHeader.css';
 import MobileCalendarV2, {CalendarReadoutNotes} from './MobileCalendarV2.jsx';
 import AnalyticsViewChips from './AnalyticsViewChips.jsx';
 import BacktestFilterRail from './BacktestFilterRail.jsx';
@@ -483,6 +485,8 @@ let activeMoneyCurrency = "USD";
 const normalizeCurrency = (currency) => ACCOUNT_CURRENCIES.some((item) => item.code === currency) ? currency : "USD";
 const setActiveMoneyCurrency = (currency) => { activeMoneyCurrency = normalizeCurrency(currency); };
 const currencySymbol = (currency = activeMoneyCurrency) => ACCOUNT_CURRENCIES.find((item) => item.code === normalizeCurrency(currency))?.symbol || "$";
+// Dashboard greeting on phones: by the hour, with the member's first name when we have one.
+const greetingFor = (hour, name) => { const word = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"; const first = String(name || "").trim().split(/\s+/)[0]; return first ? `${word}, ${first}` : word; };
 const accountInitial = (name) => String(name || "A").trim().charAt(0).toUpperCase() || "A";
 const fmtMoney = (n, currency = activeMoneyCurrency) => {
   const v = Number(n) || 0;
@@ -2196,8 +2200,8 @@ function ProfileSettingsModal({ navVia = 'page', onLogout, user, account, themeV
   const [editingDisplayName, setEditingDisplayName] = useState(false);
   const [profileImage, setProfileImage] = useState(existingPhoto);
   const displayedProfileImage = useProfileImage(profileImage,user.id,user.user_metadata?.avatar_cloud_ref,user.user_metadata?.avatar_local_only);
-  const [theme, setTheme] = useState(themePreference || user.user_metadata?.theme_preference || themeValue || account.theme || "dark");
-  const [palettes, setPalettes] = useState(paletteValue || user.user_metadata?.theme_palettes || { light: 'default', dark: 'default' });
+  const [theme, setTheme] = useState(themePreference || themeValue || account.theme || "dark");
+  const [palettes, setPalettes] = useState(paletteValue || { light: 'default', dark: 'default' });
   const [previewMode, setPreviewMode] = useState('live');
   const [previewEnabled, setPreviewEnabled] = useState(true);
   const appearanceMode = theme === 'system' ? themeValue : theme;
@@ -2242,7 +2246,7 @@ function ProfileSettingsModal({ navVia = 'page', onLogout, user, account, themeV
   // Preview updates the parent appearance state. Preserve the initial saved
   // values separately so that previewing never makes the Save button think
   // there are no pending profile changes.
-  const original = useRef({ fullName: fallbackName, displayName: fallbackDisplayName, profileImage: existingPhoto, theme: themePreference || user.user_metadata?.theme_preference || themeValue || account.theme || "dark", palettes: paletteValue || user.user_metadata?.theme_palettes || { light: 'default', dark: 'default' }, timezone: user.user_metadata?.timezone || "Africa/Accra", dateFormat: user.user_metadata?.date_format || "DD/MM/YYYY", timeFormat: user.user_metadata?.time_format || "12", panelPosition:normaliseEntryPanelPosition(tradePanelPosition), panelBehavior:normaliseEntryPanelBehavior(tradePanelBehavior), timeout: Number.isFinite(savedTimeout) ? savedTimeout : 90, privacyEnabled: !!user.user_metadata?.privacy_screen_enabled, privacyTimeout: [5, 15, 60].includes(savedPrivacyTimeout) ? savedPrivacyTimeout : 15 }).current;
+  const original = useRef({ fullName: fallbackName, displayName: fallbackDisplayName, profileImage: existingPhoto, theme: themePreference || themeValue || account.theme || "dark", palettes: paletteValue || { light: 'default', dark: 'default' }, timezone: user.user_metadata?.timezone || "Africa/Accra", dateFormat: user.user_metadata?.date_format || "DD/MM/YYYY", timeFormat: user.user_metadata?.time_format || "12", panelPosition:normaliseEntryPanelPosition(tradePanelPosition), panelBehavior:normaliseEntryPanelBehavior(tradePanelBehavior), timeout: Number.isFinite(savedTimeout) ? savedTimeout : 90, privacyEnabled: !!user.user_metadata?.privacy_screen_enabled, privacyTimeout: [5, 15, 60].includes(savedPrivacyTimeout) ? savedPrivacyTimeout : 15 }).current;
   const unchanged = fullName.trim() === original.fullName && displayName.trim() === original.displayName && profileImage === original.profileImage && theme === original.theme && JSON.stringify(palettes) === JSON.stringify(original.palettes) && timezone === original.timezone && dateFormat === original.dateFormat && timeFormat === original.timeFormat && panelPosition === original.panelPosition && panelBehavior === original.panelBehavior && sessionTimeoutMinutes === original.timeout && privacyScreenEnabled === original.privacyEnabled && privacyScreenTimeoutMinutes === original.privacyTimeout;
   const initials = (displayName || fullName).trim().split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase() || "T";
   const preview = (nextTheme = theme, nextPalettes = palettes) => {if (previewMode === 'live' && previewEnabled) onPreviewAppearance?.(nextTheme, nextPalettes);};
@@ -3533,7 +3537,9 @@ function ReviewLibraryPage({ focus = null, onFocused, readOnly = false, account:
 
   const reviewAnnual = reviewModels.find((model) => model.kind === "year")?.metrics;
   const reviewPendingCount = reviewAnnual ? Math.max(0, (reviewAnnual.trades || 0) - (reviewAnnual.reviewed || 0)) : 0;
-  const accountPicker = balances.length > 1 && <ThemeSelect variant="account-card" label="Review account" value={reviewBalanceId} onChange={(event) => setReviewBalanceId(event.target.value)}><option value="">All accounts</option>{balances.map((balance) => <option key={balance.id} value={balance.id}>{balance.name}</option>)}</ThemeSelect>;
+  const accountPicker = balances.length > 1 && (phone
+    ? <PhoneAccountPill label="Account" title="Choose account" value={reviewBalanceId} onChange={setReviewBalanceId} options={[{value:"",label:"All accounts",sub:`${balances.length} accounts`},...balances.map((balance) => ({value:balance.id,label:balance.name}))]}/>
+    : <ThemeSelect variant="account-card" label="Review account" value={reviewBalanceId} onChange={(event) => setReviewBalanceId(event.target.value)}><option value="">All accounts</option>{balances.map((balance) => <option key={balance.id} value={balance.id}>{balance.name}</option>)}</ThemeSelect>);
   // "N trades still need review" on a month opens the trade review for those trades.
   const reviewMonthTrades = (period) => {
     const key = period.id.split(":")[1];
@@ -6879,8 +6885,8 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
   const loginQuote = useMemo(() => getLoginQuote(user), [user.id, user.last_sign_in_at]);
   const personalProfileImage = useProfileImage(profileDetails.avatarUrl,user.id,user.user_metadata?.avatar_cloud_ref,user.user_metadata?.avatar_local_only);
   const personalInitials = displayName.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase() || "T";
-  const [profileTheme, setProfileTheme, profileThemePreference] = useSiteTheme(user.user_metadata?.theme_preference || user.user_metadata?.theme);
-  const [profilePalettes, setProfilePalettes, mountThemeRoot] = useProfilePalettes(user.user_metadata?.theme_palettes, profileTheme);
+  const [profileTheme, setProfileTheme, profileThemePreference] = useSiteTheme();
+  const [profilePalettes, setProfilePalettes, mountThemeRoot] = useProfilePalettes(undefined, profileTheme);
   const mountJournalRoot = useCallback(node => {mountThemeRoot(node); moneyPrivacyRoot.current = node;}, [mountThemeRoot]);
   const [privacySettings, setPrivacySettings] = useState(() => {
     const timeout = Number(user.user_metadata?.privacy_screen_timeout_minutes);
@@ -9420,17 +9426,11 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
     if (profileResult.error) { setProfileTheme(previous.profileTheme); setProfilePalettes(previous.profilePalettes); setProfileDetails(previous.profileDetails); setPrivacySettings(previous.privacySettings); setDisplaySettings(previous.displaySettings); setEntryPanelPosition(previous.entryPanelPosition); setEntryPanelBehavior(previous.entryPanelBehavior); window.localStorage.setItem(`tj:profile-theme:${user.id}`, previous.profileTheme); showError(profileResult.error); return false; }
     return true;
   };
-  const handleQuickThemeToggle = async () => {
-    const previous = profileTheme;
-    const next = previous === "dark" ? "light" : "dark";
+  const handleQuickThemeToggle = () => {
+    // The look belongs to this device: switching it never touches the account.
+    const next = profileTheme === "dark" ? "light" : "dark";
     setProfileTheme(next);
     window.localStorage.setItem(`tj:profile-theme:${user.id}`, next);
-    const result = await updateProfile({ fullName: profileDetails.fullName || displayName, displayName, avatarUrl: profileDetails.avatarUrl, sessionTimeoutMinutes, privacyScreenEnabled: privacySettings.enabled, privacyScreenTimeoutMinutes: privacySettings.timeoutMinutes, theme: next, themePreference: next, themePalettes: profilePalettes, timezone: profileDetails.timezone, dateFormat: profileDetails.dateFormat, timeFormat: profileDetails.timeFormat });
-    if (result.error) {
-      setProfileTheme(previous);
-      window.localStorage.setItem(`tj:profile-theme:${user.id}`, previous);
-      showError(result.error);
-    }
   };
   const handleDeleteProfile = async () => {
     const result = await requestProfileDeletion();
@@ -9592,7 +9592,9 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
           <div className="tj-topbar-left">
             {!isTopLevelPage(page) && <BackButton/>}
             <button type="button" className="tj-sidebar-toggle tj-topbar-sidebar-toggle" aria-label={sidebarOpen ? "Collapse sidebar" : "Expand sidebar"} onClick={() => updateSidebarOpen((open) => !open)}>{sidebarOpen ? <PanelLeftClose size={18}/> : <PanelLeftOpen size={18}/>}</button>
-            <div className="tj-page-heading" key={page}><span className="tj-page-group">{PAGE_GROUPS[page]}</span><strong className="tj-page-title">{phoneListTitle || pageMeta?.label || 'Trade Logs'}</strong><span className="tj-page-date">{new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'})}</span></div>
+            {phoneViewport && page === "dashboard"
+              ? <div className="tj-page-heading is-greeting" key={page}><span className="tj-page-kicker"><b>{account.name}</b> · {new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'})}</span><strong className="tj-page-title">{greetingFor(new Date().getHours(), displayName)}</strong></div>
+              : <div className="tj-page-heading" key={page}><span className="tj-page-group">{PAGE_GROUPS[page]}</span><strong className="tj-page-title">{phoneListTitle || pageMeta?.label || 'Trade Logs'}</strong><span className="tj-page-date">{new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'})}</span></div>}
           </div>
           <div className="tj-topbar-actions">
             {routineToday.unfinished && <button type="button" className="tj-btn-outline tj-continue-routine-action" disabled={routineTriggerBusy || tradeLogsReadOnly} aria-label={`Continue daily routine, ${routineToday.ticked} of ${routineToday.total} tasks completed`} onClick={continueDailyRoutine}><ClipboardCheck size={15}/>Routine {routineToday.ticked}/{routineToday.total}</button>}
@@ -9606,7 +9608,8 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
               if (['finance','challenge','analytics','news','tradelog','reviews'].includes(next)) { if (backNav.enabled) navigateMobile(next); else setPage(next); }
             }}/>
             <div id={PHONE_HEADER_SLOT_ID} className="tj-phone-header-slot"/>
-            <div className="tj-header-account-control" ref={accountMenuRef}>
+            {/* The journal switcher belongs to the Dashboard on phones; other pages keep their header clean. */}
+            {(!phoneViewport || page === "dashboard") && <div className="tj-header-account-control" ref={accountMenuRef}>
               <button type="button" className="tj-header-account-switcher" aria-label={account.isPlaceholder ? "Add account" : `Switch journal: ${account.name}`} aria-expanded={showAccountMenu} onClick={() => requireWorkspace(() => setShowAccountMenu((open) => !open))}><span className="tj-account-initial" aria-hidden="true">{account.isPlaceholder ? <Plus size={14}/> : accountInitial(account.name)}</span><span>{account.isPlaceholder ? 'Add account' : account.name.length > 14 ? `${account.name.slice(0, 14)}…` : account.name}</span><ChevronDown size={16}/></button>
               {showAccountMenu && phoneViewport && <MobileWorkspaceMenu accounts={accounts} activeId={activeId} onClose={() => setShowAccountMenu(false)}
                 figures={(item) => { const pnl = computeStats(item.trades || [], item.breakevenCap).netPnl; return {balance:fmtMoneyShort(financeTotals(item).tradingBalance, item.baseCurrency), pnl:fmtMoneyShort(pnl, item.baseCurrency), pnlTone:pnl > 0 ? "gain" : pnl < 0 ? "loss" : "flat"}; }}
@@ -9619,7 +9622,7 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
                 <div className="tj-account-center-list">{accounts.filter((a) => a.id !== activeId).map((a) => <div key={a.id} className="tj-account-row-wrap"><AccountNameEdit workspace={a} accounts={accounts} onRename={handleRenameWorkspace}><button className="tj-account-row" aria-current={a.id === activeId ? "true" : undefined} onClick={() => { setActiveId(a.id); setShowAccountMenu(false); showInfo(`Switched to ${a.name}`); }}><span className="tj-account-initial" aria-hidden="true">{accountInitial(a.name)}</span><span className="tj-account-row-name"><strong>{a.name}</strong>{SHELL_V2 && <small>{fmtMoneyShort(financeTotals(a).tradingBalance, a.baseCurrency)} balance</small>}</span><span className="tj-account-row-radio" aria-hidden="true"/></button></AccountNameEdit>{manageJournals && accounts.length > 1 && <ConfirmDeleteButton className="tj-account-delete" title={`Delete ${a.name} journal`} onClick={(event) => { event.stopPropagation(); handleDeleteAccount(a); }}>Delete</ConfirmDeleteButton>}</div>)}</div>
                 {manageJournals && <p className="tj-account-delete-warning">Deleting a journal removes all of its trades. This can't be undone.{accounts.length === 1 && " Keep at least one journal."}</p>}<button className="tj-add-account" onClick={() => { setModal("addaccount"); setShowAccountMenu(false); }}><Plus size={14}/> Add account</button>
               </div>}
-            </div>
+            </div>}
           </div>
         </header>
         <div className="tj-content">

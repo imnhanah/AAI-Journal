@@ -1,11 +1,6 @@
 /* Phone workspace switcher. It opens from the same top-bar button, over the page and the dock. */
 @media (max-width:767px) {
   .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-topbar.tj-topbar-account-menu-open {z-index:400;}
-  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-header-account-switcher {position:relative;z-index:2;}
-  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-header-account-switcher .tj-account-initial {border-radius:11px;background:var(--mp-palette-accent);color:var(--mp-palette-on-accent);font-weight:800;}
-  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-header-account-switcher[aria-expanded=true] {background:color-mix(in srgb,var(--mp-palette-accent) 14%,var(--bg));background-clip:padding-box;color:var(--text);}
-  .tj-header-account-switcher>svg {transition:rotate .25s;}
-  .tj-header-account-switcher[aria-expanded=true]>svg {color:var(--mp-palette-accent);rotate:180deg;}
 
   .tj-root .tj-wm-shade {position:fixed;z-index:1;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;background:var(--phone-scrim);cursor:default;}
   .tj-wm {--accent:var(--mp-palette-accent);--on-accent:var(--mp-palette-on-accent);--mp-soft:color-mix(in srgb,var(--accent) 14%,transparent);position:fixed;z-index:2;right:0;bottom:0;left:0;display:flex;width:100%;max-height:min(82dvh,640px);flex-direction:column;padding:10px 16px calc(18px + env(safe-area-inset-bottom,0px));border:.5px solid var(--border);border-bottom:0;border-radius:30px 30px 0 0;background:var(--card);box-shadow:0 -18px 50px color-mix(in srgb,var(--bg) 60%,transparent);animation:tj-wm-up .28s cubic-bezier(.2,.8,.2,1);}
@@ -19,29 +14,36 @@
   .tj-wm-head {display:flex;flex:none;align-items:center;justify-content:space-between;gap:10px;padding:0 4px 8px;}
   .tj-root .tj-wm-head h3 {margin:0;font-size:17px;font-weight:700;line-height:1.3;}
   .tj-wm-head small {display:block;margin-top:1px;color:var(--muted);font-size:12px;}
-  .tj-root .tj-wm .tj-wm-manage {display:flex;flex:none;align-items:center;min-height:44px;}
-  .tj-wm-manage span {display:block;height:36px;padding:0 14px;border-radius:18px;background:var(--phone-raised);font-size:13px;font-weight:700;line-height:36px;}
-  .tj-wm-manage[aria-pressed=true] span {background:var(--text);color:var(--bg);}
 
   .tj-wm-list {display:grid;grid-template-columns:minmax(0,1fr);flex:0 1 auto;min-height:0;gap:10px;padding:2px;overflow-y:auto;overscroll-behavior:contain;}
-  .tj-root .tj-wm .tj-wm-row {display:flex;align-items:center;gap:12px;width:100%;min-width:0;min-height:72px;padding:14px;border:1.5px solid transparent;border-radius:24px;background:var(--phone-raised);}
-  .tj-root .tj-wm .tj-wm-row.is-current {border-color:color-mix(in srgb,var(--accent) 60%,transparent);background:var(--mp-soft);box-shadow:0 0 22px color-mix(in srgb,var(--accent) 24%,transparent);}
-  .tj-wm-avatar {display:grid;flex:none;width:42px;height:42px;place-items:center;border:.5px solid var(--border);border-radius:14px;background:var(--card);font-size:16px;font-weight:800;}
-  .tj-wm-row.is-current .tj-wm-avatar {border-color:transparent;background:var(--accent);color:var(--on-accent);}
-  .tj-wm-copy {flex:1;min-width:0;}
-  .tj-wm-copy strong {display:block;overflow:hidden;font-size:15px;font-weight:650;text-overflow:ellipsis;white-space:nowrap;}
-  .tj-wm-copy small {display:block;margin-top:1px;color:var(--muted);font-size:12px;}
-  .tj-wm-row.is-current .tj-wm-copy small {color:var(--accent);}
-  .tj-wm-figures {flex:none;max-width:38%;text-align:right;}
-  .tj-wm-figures b {display:block;overflow:hidden;font-size:15px;font-weight:700;letter-spacing:-.01em;text-overflow:ellipsis;white-space:nowrap;}
-  .tj-wm-figures small {display:block;margin-top:1px;overflow:hidden;font-size:12px;font-weight:700;text-overflow:ellipsis;white-space:nowrap;}
-  .tj-wm-figures .is-gain {color:var(--accent);}
-  .tj-wm-figures .is-loss {color:var(--phone-loss);}
-  .tj-wm-figures .is-flat {color:var(--muted);}
-  .tj-wm-check {display:grid;flex:none;width:26px;height:26px;place-items:center;border-radius:50%;background:var(--accent);color:var(--on-accent);box-shadow:0 0 14px color-mix(in srgb,var(--accent) 50%,transparent);}
-  .tj-wm-edit {flex:none;color:var(--muted);}
-  .tj-root.tj-root.tj-root.tj-root .tj-wm button.tj-wm-rename {display:inline-flex;align-items:center;gap:5px;height:30px;margin-top:5px;padding:0 11px;border:1px solid color-mix(in srgb,var(--accent) 40%,var(--border));border-radius:99px;background:color-mix(in srgb,var(--accent) 12%,var(--card));color:color-mix(in srgb,var(--accent) 72%,var(--text));font-size:12px;font-weight:700;}
-  .tj-root.tj-root.tj-root.tj-root .tj-wm button.tj-wm-check {display:grid;width:26px;height:26px;padding:0;place-items:center;border-radius:50%;background:var(--accent);color:var(--on-accent);}
 
   .tj-root .tj-wm .tj-wm-add {display:flex;flex:none;align-items:center;justify-content:center;gap:8px;width:100%;height:54px;margin-top:8px;border:1.5px dashed color-mix(in srgb,var(--accent) 45%,var(--border));border-radius:22px;color:var(--accent);font-size:14.5px;font-weight:700;}
+  .tj-root:has(.tj-wm) .tj-mobile-bottom {display:none !important;}
+
+  /* Account tile in the top bar: your initial, with a small chevron badge. */
+  .tj-root:not(#tjp) .tj-header-account-switcher {position:relative;z-index:2;display:grid;place-items:center;width:46px;min-width:46px;height:46px;min-height:46px;max-width:46px;padding:0;gap:0;border:0;border-radius:16px;background:linear-gradient(135deg,var(--mp-palette-accent),color-mix(in srgb,var(--mp-palette-accent) 55%,var(--bg)));color:var(--mp-palette-on-accent);box-shadow:0 8px 18px -8px var(--mp-palette-accent);}
+  .tj-root:not(#tjp) .tj-header-account-switcher:active {transform:scale(.93);}
+  .tj-root:not(#tjp) .tj-header-account-switcher .tj-account-initial {width:auto;height:auto;background:transparent;color:inherit;font-size:17px;font-weight:800;}
+  .tj-root:not(#tjp) .tj-header-account-switcher > span:not(.tj-account-initial) {display:none;}
+  .tj-root:not(#tjp) .tj-header-account-switcher > svg {position:absolute;right:-5px;bottom:-5px;width:20px;height:20px;padding:3px;border-radius:50%;border:2px solid var(--bg);background:var(--card);color:var(--text);transition:rotate .25s;}
+  .tj-root:not(#tjp) .tj-header-account-switcher[aria-expanded=true] > svg {rotate:180deg;}
+  .tj-root:not(#tjp) .tj-header-account-control {max-width:none;}
+
+  /* Account cards: initial tile, name, balance and P&L on one line, and a pencil to edit. */
+  .tj-root .tj-wm .tj-wm-row {position:relative;display:grid;grid-template-columns:48px minmax(0,1fr) 44px;align-items:center;gap:12px;width:100%;min-width:0;min-height:72px;padding:10px 6px 10px 10px;border:1px solid var(--border);border-radius:20px;background:var(--card);overflow:hidden;cursor:pointer;}
+  .tj-root .tj-wm .tj-wm-row.is-current {border-color:var(--accent);background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 12%,var(--card)),var(--card));}
+  .tj-wm-avatar {position:relative;display:grid;place-items:center;width:48px;height:48px;border-radius:16px;background:var(--phone-raised);color:var(--accent);font-size:18px;font-weight:800;}
+  .tj-wm-row.is-current .tj-wm-avatar {background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 55%,var(--bg)));color:var(--on-accent);box-shadow:0 8px 16px -8px var(--accent);}
+  .tj-wm-tick {position:absolute;right:-5px;bottom:-5px;display:grid;place-items:center;width:20px;height:20px;border:2px solid var(--card);border-radius:50%;background:var(--phone-gain,var(--accent));color:var(--on-accent);font-style:normal;}
+  .tj-wm-copy {display:grid;gap:2px;min-width:0;}
+  .tj-wm-copy strong {display:block;overflow:hidden;font-size:16px;font-weight:700;text-overflow:ellipsis;white-space:nowrap;}
+  .tj-wm-fig {display:flex;flex-wrap:wrap;gap:2px 8px;font-size:13px;}
+  .tj-wm-fig b {font-size:13px;font-weight:700;}
+  .tj-wm-fig small {font-size:13px;font-weight:700;}
+  .tj-wm-fig .is-gain {color:var(--phone-gain,var(--accent));}
+  .tj-wm-fig .is-loss {color:var(--phone-loss);}
+  .tj-wm-fig .is-flat {color:var(--muted);}
+  .tj-root .tj-wm button.tj-wm-pen {display:grid;place-items:center;width:44px;height:44px;border-radius:14px;color:var(--muted);}
+  .tj-root .tj-wm button.tj-wm-pen:active {background:var(--phone-raised);}
+  @media (prefers-reduced-motion:reduce) {.tj-root:not(#tjp) .tj-header-account-switcher > svg {transition:none;}}
 }

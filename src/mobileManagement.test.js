@@ -36,7 +36,7 @@ test('touch and keyboard routine reordering use the same persisted ordering help
 });
 test('phone Setup home keeps every list reachable and shares routine figures',()=>{
  const home=read('./MobileSetupHome.jsx'),routine=read('./DailyRoutine.jsx');
- for(const id of ['instruments','mistakes','confluences','entries','rules','risk-presets','mappings','backup'])assert.ok(home.includes(`'${id}'`),id);
+ for(const id of ['instruments','mistakes','confluences','entries','rules','risk-presets','certificates','mappings','backup'])assert.ok(home.includes(`'${id}'`),id);
  assert.match(home,/onUpdateRoutine\(r=>\(\{\.\.\.r,enabled:!r\.enabled\}\)\)/);
  assert.match(routine,/routineWeekStats\(routine\)/);
 });

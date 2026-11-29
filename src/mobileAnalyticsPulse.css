@@ -15,7 +15,7 @@
   .tj-pulse-period{display:flex;flex:none;align-items:center;min-height:44px;padding:0;border:0;background:transparent;color:var(--text);cursor:pointer}
   .tj-pulse-period>span{display:inline-flex;align-items:center;gap:4px;height:34px;padding:0 9px;border:.5px solid var(--border);border-radius:17px;background:var(--card);font-size:12px;font-weight:500;white-space:nowrap}
 
-  .tj-pulse-hero{position:relative;overflow:hidden;margin-bottom:6px;padding:18px 0 4px;border:.5px solid var(--border);border-radius:34px;background:radial-gradient(120% 90% at 85% -10%,var(--phone-purple-wash),transparent 62%),linear-gradient(180deg,var(--phone-purple-base),var(--card))}
+  .tj-pulse-hero{position:relative;overflow:hidden;margin-bottom:6px;padding:18px 0 0;border:.5px solid var(--border);border-radius:34px;background:radial-gradient(120% 90% at 85% -10%,var(--phone-purple-wash),transparent 62%),linear-gradient(180deg,var(--phone-purple-base),var(--card))}
   .tj-pulse-hero-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 18px}
   .tj-pulse-label{color:var(--muted);font-size:12px;font-weight:500;letter-spacing:.07em;text-transform:uppercase}
   .tj-pulse-pill{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:12px;background:var(--phone-raised);color:var(--muted);font-size:12px;font-weight:500;white-space:nowrap}
@@ -24,10 +24,12 @@
   .tj-pulse-big{margin:6px 18px 0;overflow:hidden;font-size:clamp(34px,11.5vw,48px);font-weight:500;letter-spacing:-.035em;line-height:1.05;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
   .tj-pulse-sub{min-height:19px;margin:3px 18px 12px;color:var(--muted);font-size:13px}
   .tj-pulse-sub b{font-weight:500}
-  .tj-pulse-lens{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 14px 4px;border-radius:20px;background:var(--phone-raised)}
-  .tj-pulse-lens>i{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / 3);border-radius:17px;background:var(--phone-pill);transform:translateX(calc(var(--lens-index) * 100%));transition:transform .32s cubic-bezier(.3,.9,.3,1)}
-  .tj-pulse-lens button{position:relative;z-index:1;min-height:44px;padding:0;border:0;background:transparent;color:var(--muted);font-size:13px;font-weight:500;text-align:center;transition:color .2s}
-  .tj-pulse .tj-pulse-lens button.is-on{color:var(--phone-on-pill)}
+  /* Equity / Daily / Monthly: three equal cells that run edge to edge along the foot of the card */
+  .tj-pulse-lens{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:8px 0 0;border-top:.5px solid var(--border);background:color-mix(in oklab,var(--accent) 5%,var(--card))}
+  .tj-pulse-lens>i{position:absolute;inset:0 auto 0 0;width:calc(100% / 3);background:color-mix(in oklab,var(--accent) 13%,var(--card));box-shadow:inset 0 3px 0 var(--accent);transform:translateX(calc(var(--lens-index) * 100%));transition:transform .32s cubic-bezier(.3,.9,.3,1)}
+  .tj-pulse-lens button{position:relative;z-index:1;display:grid;place-items:center;min-height:56px;padding:0;border:0;border-radius:0;background:transparent;color:var(--muted);font-size:15px;font-weight:700;text-align:center;cursor:pointer;transition:color .2s}
+  .tj-pulse-lens button+button{box-shadow:inset .5px 0 0 var(--border)}
+  .tj-pulse .tj-pulse-lens button.is-on{color:var(--accent);font-weight:800}
   .tj-pulse-chart-wrap{margin-top:6px}
   .tj-pulse-chart-pad{padding:0 12px}
   .tj-pulse-chart{display:block;width:100%;height:auto;touch-action:pan-y}

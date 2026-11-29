@@ -1,7 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
-import PhoneHeaderSlot from './PhoneHeaderSlot.jsx';
+import PhoneAccountPill from './PhoneAccountPill.jsx';
 import {ArrowDown,ArrowRightLeft,ArrowUp,MoreHorizontal,Shield,Trash2,X} from 'lucide-react';
-import {ThemeSelect,ThemeDate,ConfirmDeleteButton} from './JournalControls';
+import {ThemeDate,ConfirmDeleteButton} from './JournalControls';
 import './mobileFinance.css';
 import {DECIMAL_INPUT_MODE} from './mobileFinanceConstants.js';
 import {addToAmount,financeMonthGroups,financeMovementIssue,financeMovementSign} from './mobileFinanceModel.js';
@@ -56,7 +56,7 @@ export default function MobileFinance(p) {
   const count=p.savings.length;
   return <>
     <div className="tj-phone-finance" {...(sheetOpen?{inert:''}:{})}>
-      {p.balances.length>1&&<div className="tj-phone-finance-account"><PhoneHeaderSlot><ThemeSelect label="Finance account" variant="account-card" value={p.balanceId} onChange={e=>p.onBalance(e.target.value)}>{p.balances.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</ThemeSelect></PhoneHeaderSlot></div>}
+      {p.balances.length>1&&<div className="tj-ctx tj-phone-finance-account"><PhoneAccountPill label="Account" title="Choose account" value={p.balanceId} onChange={next=>p.onBalance(next)} options={p.balances.map(b=>({value:b.id,label:b.name}))}/></div>}
       <section className="tj-phone-finance-hero">
         <small>Available capital</small>
         <strong className={`${p.totals.tradingBalance<0?'is-negative':''} ${figureSize(capital)}`}>{capital}</strong>

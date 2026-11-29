@@ -1,7 +1,6 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {ChevronLeft, ChevronRight} from 'lucide-react';
 import {displayWeekdays} from './displayPreferences.js';
-import PhoneHeaderSlot from './PhoneHeaderSlot.jsx';
 import {calendarCellAmount} from './mobileCalendar.js';
 import {addCalendarCashMovements, buildCalendarMonthGrid, calendarDayOfWeekPerformance, calendarMonthSummary, calendarMonthlyPerformance, calendarWeeklyBreakdown, calendarWeeklyPerformance} from './calendarAggregation.js';
 import './mobileCalendarV2.css';
@@ -86,7 +85,7 @@ export default function MobileCalendarV2({account, monthCursor, setMonthCursor, 
   const selectWeek = cells => { const dated = cells.filter(Boolean); setSelectedDate((dated.find(cell => cell.count) || dated[0])?.iso || ''); };
 
   return <main className="tj-mobile-calendar-v2" aria-label="Trading Calendar">
-    <PhoneHeaderSlot><div className="tj-phone-month-nav"><button type="button" onClick={() => moveMonth(-1)} aria-label="Previous month"><ChevronLeft size={18}/></button><strong aria-label={monthLabel(monthCursor)}>{monthCursor.toLocaleDateString(undefined,{month:'short',year:'numeric'})}</strong><button type="button" onClick={() => moveMonth(1)} aria-label="Next month"><ChevronRight size={18}/></button></div></PhoneHeaderSlot>
+    <div className="tj-ctx"><div className="tj-ctx-side is-fill tj-phone-month-nav"><button type="button" onClick={() => moveMonth(-1)} aria-label="Previous month"><ChevronLeft size={18}/></button><strong aria-label={monthLabel(monthCursor)}>{monthCursor.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</strong><button type="button" onClick={() => moveMonth(1)} aria-label="Next month"><ChevronRight size={18}/></button></div></div>
     <section className={`tj-mcal-hero ${total ? toneOf(net) : ''}`} aria-label="Monthly summary">
       <div className="tj-mcal-hero-top"><small>Month net</small>{!isCurrentMonth && <button type="button" onClick={() => setMonthCursor(new Date(now.getFullYear(), now.getMonth(), 1))}><span>This month</span></button>}</div>
       <strong className={toneOf(net)}>{formatMoney(net)}</strong>

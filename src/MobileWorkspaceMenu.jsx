@@ -26,7 +26,7 @@ function EditSheet({workspace, accounts, onClose, onRename, onDelete}) {
 }
 
 export default function MobileWorkspaceMenu({accounts, activeId, figures, onSelect, onClose, onRename, onDelete, onCreate}) {
-  const [manage, setManage] = useState(false), [editingId, setEditingId] = useState(null);
+  const [editingId, setEditingId] = useState(null);
   useNavStep('workspace-menu', true, onClose);
   useEffect(() => { document.documentElement.classList.add('tj-sheet-open'); return () => document.documentElement.classList.remove('tj-sheet-open'); }, []);
   const panel = useRef(null), close = useRef(onClose);
@@ -44,22 +44,15 @@ export default function MobileWorkspaceMenu({accounts, activeId, figures, onSele
       <i aria-hidden="true" className="tj-sheet-handle"/>
       <div className="tj-wm-head">
         <div><h3>Accounts</h3><small>{accounts.length} available</small></div>
-        <button type="button" className="tj-wm-manage" aria-pressed={manage} onClick={() => setManage(value => !value)}><span>{manage ? 'Done' : 'Manage'}</span></button>
       </div>
       <div className="tj-wm-list">{accounts.map(item => {
         const current = item.id === activeId, {balance, pnl, pnlTone} = figures(item);
-        if (current && !manage) return <div key={item.id} className="tj-wm-row is-current" aria-current="true">
-          <span className="tj-wm-avatar">{initial(item.name)}</span>
-          <span className="tj-wm-copy"><strong>{item.name}</strong><button type="button" className="tj-wm-rename" aria-haspopup="dialog" onClick={() => setEditingId(item.id)}><Pencil size={13} aria-hidden="true"/>Rename</button></span>
-          <span className="tj-wm-figures"><b>{balance}</b><small className={`is-${pnlTone}`}>{pnl} P&amp;L</small></span>
-          <button type="button" className="tj-wm-check" aria-label="Current account, close" onClick={() => onSelect(item)}><Check size={14} strokeWidth={3} aria-hidden="true"/></button>
+        const choose = () => onSelect(item);
+        return <div key={item.id} className={`tj-wm-row ${current ? 'is-current' : ''}`} role="button" tabIndex={0} aria-current={current ? 'true' : undefined} aria-label={`${current ? 'Current account' : 'Switch to'} ${item.name}`} onClick={choose} onKeyDown={event => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); choose(); } }}>
+          <span className="tj-wm-avatar">{initial(item.name)}{current && <em className="tj-wm-tick" aria-hidden="true"><Check size={12} strokeWidth={4}/></em>}</span>
+          <span className="tj-wm-copy"><strong>{item.name}</strong><span className="tj-wm-fig"><b>{balance}</b><small className={`is-${pnlTone}`}>{pnl} P&amp;L</small></span></span>
+          <button type="button" className="tj-wm-pen" aria-label={`Edit ${item.name}`} aria-haspopup="dialog" onClick={event => { event.stopPropagation(); setEditingId(item.id); }}><Pencil size={18} aria-hidden="true"/></button>
         </div>;
-        return <button type="button" key={item.id} className={`tj-wm-row ${current ? 'is-current' : ''}`} aria-current={current ? 'true' : undefined} aria-haspopup={manage ? 'dialog' : undefined} onClick={() => manage ? setEditingId(item.id) : onSelect(item)}>
-          <span className="tj-wm-avatar">{initial(item.name)}</span>
-          <span className="tj-wm-copy"><strong>{item.name}</strong><small>{current ? 'Current' : 'Switch to this'}</small></span>
-          <span className="tj-wm-figures"><b>{balance}</b><small className={`is-${pnlTone}`}>{pnl} P&amp;L</small></span>
-          {manage ? <Pencil className="tj-wm-edit" size={16} aria-hidden="true"/> : current && <span className="tj-wm-check"><Check size={14} strokeWidth={3} aria-hidden="true"/></span>}
-        </button>;
       })}</div>
       <button type="button" className="tj-wm-add" onClick={onCreate}><Plus size={18} aria-hidden="true"/>Add account</button>
     </section>

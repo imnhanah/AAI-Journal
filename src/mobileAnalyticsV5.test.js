@@ -15,7 +15,8 @@ test('Mobile Analytics is a phone-only presentation of AnalyticsPage data', () =
   assert.match(journal, /sessionStats=\{sessionStats\}/);
   assert.match(journal, /liveGuardrails=\{liveGuardrails\}/);
   assert.match(journal, /change:event\.value, kind:event\.kind/);
-  assert.match(view, /ThemeSelect/);
+  assert.match(view, /PhoneAccountPill/);
+  assert.match(view, /className="tj-pulse-lens"/);
   assert.doesNotMatch(view, /<select\b/);
   assert.match(view, /Drag to read each balance/);
   assert.match(view, /onOpenAccountSettings/);

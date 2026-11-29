@@ -38,6 +38,8 @@ export default function MemberBell({ userId, onAction }) {
   const [undo, setUndo] = useState(null);
   const [ringing, setRinging] = useState(false);
   const [drag, setDrag] = useState(null);
+  const [askClear, setAskClear] = useState(false);
+  const sheetDrag = useRef(null);
   const panelRef = useRef(null);
   const epoch = useRef(0);
   const box = useRef(null);
@@ -87,6 +89,7 @@ export default function MemberBell({ userId, onAction }) {
   }, [userId, load]);
 
   useEffect(() => { writeNotices(userId, items); }, [userId, items]);
+  useEffect(() => { if (!open) setAskClear(false); }, [open]);
 
   // Alerts from anywhere in the app arrive as one event. The member's switch only turns the app's own alerts off.
   useEffect(() => {
@@ -202,6 +205,15 @@ export default function MemberBell({ userId, onAction }) {
     onPointerCancel: () => { dragStart.current = null; setDrag(null); },
   });
 
+  // The phone sheet closes when its handle is dragged down.
+  const resetSheet = () => { if (panelRef.current) panelRef.current.style.transform = ''; };
+  const grab = {
+    onPointerDown: event => { sheetDrag.current = { y: event.clientY, dy: 0 }; try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* Not every device captures. */ } },
+    onPointerMove: event => { const start = sheetDrag.current; if (!start) return; start.dy = Math.max(0, event.clientY - start.y); if (panelRef.current) panelRef.current.style.transform = `translateY(${start.dy}px)`; },
+    onPointerUp: () => { const start = sheetDrag.current; sheetDrag.current = null; if (start && start.dy > 120) { setOpen(false); setReading(null); } else resetSheet(); },
+    onPointerCancel: () => { sheetDrag.current = null; resetSheet(); },
+  };
+
   const renderRow = (row, index) => {
     const Icon = ICONS[row.kind] || Bell;
     const dragging = drag?.id === row.id;
@@ -223,7 +235,7 @@ export default function MemberBell({ userId, onAction }) {
   const mount = box.current?.closest('.tj-root') || document.body;
 
   return <div className="tj-bell-wrap" ref={box}>
-    <button type="button" className={`tj-bell${ringing ? ' ring' : ''}`} aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`} aria-expanded={open} onClick={() => { setOpen(value => !value); setReading(null); setToast(null); if (!open) load(); }}>
+    <button type="button" className={`tj-bell${ringing ? ' ring' : ''}${unread > 0 ? ' has' : ''}`} aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`} aria-expanded={open} onClick={() => { setOpen(value => !value); setReading(null); setToast(null); if (!open) load(); }}>
       <Bell size={17}/>{unread > 0 && <b aria-hidden="true" key={unread}>{unread > 9 ? '9+' : unread}</b>}
     </button>
     {toast && !open && createPortal(<div key={toast.run} className={`tj-nb-toast${phone ? ' is-phone' : ''}${hold ? ' is-held' : ''}`} data-kind={toast.kind} data-impact={toast.impact} role="status" aria-live="polite"
@@ -238,12 +250,14 @@ export default function MemberBell({ userId, onAction }) {
       <i className="tj-nb-drain" style={{ animationDuration: `${NOTICE_TOAST_MS}ms` }} onAnimationEnd={() => setToast(null)} aria-hidden="true"/>
     </div>, mount)}
     {open && createPortal(<><div className="tj-nb-dim" aria-hidden="true"/><div className={`tj-nb-panel${phone ? ' is-phone' : ''}`} ref={panelRef} style={phone ? undefined : panelPlace(box.current)} role="dialog" aria-label="Notifications">
+      {phone && !current && <div className="tj-nb-grab" aria-hidden="true" {...grab}><i/></div>}
       {current ? <div className="tj-bell-reader">
         <div className="tj-bell-rt"><button type="button" aria-label="Back to notifications" onClick={() => setReading(null)}><ArrowLeft size={16}/></button><span>Message</span></div>
         <div className="tj-bell-letter"><div className="tj-bell-lh"><ShieldCheck size={16}/><div><b>AAICOREFX</b><small>From Admin</small></div></div><h4>{current.title}</h4><p>{current.body}</p>{current.createdAt && <small>{noticeTime(Date.parse(current.createdAt))}</small>}</div>
         <button type="button" className="tj-bell-clear" onClick={() => clear([adminToNotice(current)])}><X size={14}/>Clear this message</button>
       </div> : <>
-        <div className="tj-nb-head"><div><b>Notifications</b><small>{summary}</small></div><span>{unread > 0 && <button type="button" onClick={readAll}>Mark all read</button>}{rows.length > 0 && <button type="button" onClick={() => clear(rows)}>Clear all</button>}</span></div>
+        <div className="tj-nb-head"><div><b>Notifications</b><small>{summary}</small></div><span>{unread > 0 && <button type="button" onClick={readAll}>Mark all read</button>}{rows.length > 0 && <button type="button" aria-expanded={askClear} onClick={() => setAskClear(value => !value)}>Clear all</button>}</span></div>
+        {askClear && <div className="tj-nb-confirm" role="alert"><span>Clear all notifications?</span><span><button type="button" onClick={() => setAskClear(false)}>Cancel</button><button type="button" className="is-danger" onClick={() => { setAskClear(false); clear(rows); }}>Clear</button></span></div>}
         <div className="tj-nb-scroll">
           {failed && !notes && !rows.length && <p className="tj-bell-empty">Admin messages are unavailable right now.</p>}
           {!rows.length && !failed && <div className="tj-nb-empty"><span><ShieldCheck size={20}/></span><b>All clear</b><small>Nothing needs you right now.</small></div>}

@@ -1,7 +1,6 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {CalendarDays, ChevronDown, ChevronRight, ChevronUp, LineChart, ShieldCheck, TriangleAlert} from 'lucide-react';
-import {ThemeSelect} from './JournalControls.jsx';
-import PhoneHeaderSlot from './PhoneHeaderSlot.jsx';
+import PhoneAccountPill from './PhoneAccountPill.jsx';
 import {markupStatus} from './markupLifecycle.js';
 import {mobileChartLine, mobileSmoothPath} from './mobileDashboardV6.js';
 import {pulseBreakdown, pulseInsights, pulseMoney, pulseMonthly, pulseTicks} from './mobileAnalyticsPulse.js';
@@ -104,8 +103,8 @@ function Hero({points, days, months, currency, periodLabel, netPnl, openingBalan
     <div className="tj-pulse-hero-top"><span className="tj-pulse-label">{label}</span><span className={`tj-pulse-pill ${pillTone}`}>{pill}</span></div>
     <div className={`tj-pulse-big ${bigTone}`}>{big}</div>
     <div className="tj-pulse-sub">{sub}</div>
-    <div className="tj-pulse-lens" role="group" aria-label="Chart view" style={{'--lens-index':lensIndex}}><i aria-hidden="true"/>{LENSES.map(([id,text]) => <button key={id} type="button" className={id === lens ? 'is-on' : ''} aria-pressed={id === lens} onClick={() => setLens(id)}>{text}</button>)}</div>
     <div className="tj-pulse-chart-wrap">{chart}</div>
+    <div className="tj-pulse-lens" role="group" aria-label="Chart view" style={{'--lens-index':lensIndex}}><i aria-hidden="true"/>{LENSES.map(([id,text]) => <button key={id} type="button" className={id === lens ? 'is-on' : ''} aria-pressed={id === lens} onClick={() => setLens(id)}>{text}</button>)}</div>
   </section>;
 }
 
@@ -204,10 +203,10 @@ export default function MobileAnalyticsPulse({account, balances, selectedBalance
     return undefined;
   };
   return <main className="tj-pulse" aria-label="Analytics" ref={rootRef}>
-    <PhoneHeaderSlot>
-      {balances.length > 1 && <ThemeSelect value={selectedBalanceId} onChange={event => onSelectBalance?.(event.target.value)} label="Analytics account" leading={selectedBalanceId ? balances.findIndex(balance => balance.id === selectedBalanceId) + 1 : 'A'} variant="analytics-account"><option value="">All accounts</option>{balances.map(balance => <option key={balance.id} value={balance.id}>{balance.name}</option>)}</ThemeSelect>}
-      <button type="button" className="tj-pulse-period" aria-expanded={periodOpen} onClick={onPeriodToggle}><span><CalendarDays size={14}/>{periodLabel}<ChevronDown size={14}/></span></button>
-    </PhoneHeaderSlot>
+    <div className="tj-ctx">
+      {balances.length > 1 && <PhoneAccountPill label="Account" title="Choose account" value={selectedBalanceId || ''} onChange={next => onSelectBalance?.(next)} options={[{value:'',label:'All accounts',sub:`${balances.length} accounts`},...balances.map(balance => ({value:balance.id,label:balance.name}))]}/>}
+      <div className="tj-ctx-side is-button"><button type="button" className="tj-pulse-period" aria-expanded={periodOpen} onClick={onPeriodToggle}><CalendarDays size={16}/>{periodLabel}<ChevronDown size={15}/></button></div>
+    </div>
     {periodOpen && <section className="tj-ma5-period-panel" aria-label="Analytics period"><div>{monthOptions.map(month => <button key={month.key} type="button" aria-pressed={selectedMonths.includes(month.key)} onClick={() => onToggleMonth(month.key)}>{month.short}<small>{month.count}</small></button>)}</div><footer><span>{selectedMonths.length ? `${selectedMonths.length} selected` : 'Whole year'}</span><button type="button" onClick={onClearMonths}>Clear</button></footer></section>}
     <Hero points={equityData} days={tradingDays} months={months} currency={currency} periodLabel={periodLabel} netPnl={stats.netPnl} openingBalance={openingBalance}/>
     <PhoneGuardrailsCard view={guardrailCard} currency={currency}/>

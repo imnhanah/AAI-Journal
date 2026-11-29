@@ -1,5 +1,5 @@
 import React, {useState} from 'react';
-import {AlertTriangle, ArrowLeftRight, ChevronRight, Database, Gauge, Layers, ListChecks, ShieldCheck, Sun, Target, TrendingUp} from 'lucide-react';
+import {AlertTriangle, ArrowLeftRight, Award, ChevronRight, Database, Gauge, Layers, ListChecks, ShieldCheck, Sun, Target, TrendingUp} from 'lucide-react';
 import {activeRoutineItems, routineWeekStats} from './dailyRoutine.js';
 import './mobileSetup.css';
 
@@ -10,10 +10,11 @@ const ROWS = {
   entries:['is-amber',Target,'How you enter the market'],
   rules:['is-slate',ListChecks,'Rules you grade each trade against'],
   'risk-presets':['is-amber',Gauge,'Quick risk and R:R choices for logging'],
+  certificates:['is-amber',Award,'Your saved challenge achievements'],
   mappings:['is-slate',ArrowLeftRight,'Match broker names to your instruments'],
   backup:['is-green',Database,'Save or restore a copy of your journal'],
 };
-const GROUPS = [['Your lists',['instruments','mistakes','confluences','entries','rules']],['Risk',['risk-presets']],['Data',['mappings','backup']]];
+const GROUPS = [['Your lists',['instruments','mistakes','confluences','entries','rules']],['Risk',['risk-presets']],['Data',['certificates','mappings','backup']]];
 
 function Row({tone,Icon,label,note,count,onClick}) {
   return <button type="button" className={`tj-setup-row ${tone}`} onClick={onClick}><i aria-hidden="true"><Icon size={21}/></i><span><b>{label}</b><small>{note}</small></span>{count !== '' && <em>{count}</em>}<ChevronRight size={16} aria-hidden="true"/></button>;

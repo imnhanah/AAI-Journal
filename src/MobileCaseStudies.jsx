@@ -6,10 +6,11 @@ import {caseStudyV8Preview} from './caseStudyRichFormat.js';
 import {isLocalJournal} from './localJournalDb.js';
 import {useMobileCaseStudyDraftController} from './journalDataSafety.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
-  Archive, BookOpen, Check, ChevronRight, Download, FileText,
-  Image as ImageIcon, LayoutTemplate, Link2, List as ListIcon, MoreHorizontal,
-  Network, Pin, Plus, Search, ShieldCheck, Star, Trash2, Upload, X,
+  BookOpen, Check, ChevronLeft, ChevronRight, Download, FileText,
+  Image as ImageIcon, Link2, List as ListIcon,
+  Network, Plus, Search, ShieldCheck, Star, X,
 } from 'lucide-react';
 import { normaliseCaseStudyWorkspace } from './caseStudyWorkspace.js';
 import { BUILT_IN_CASE_STUDY_TEMPLATES, templateSectionNames } from './caseStudyTemplates.js';
@@ -131,7 +132,6 @@ export default function MobileCaseStudies({
   const [filter, setFilter] = useState('all');
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState('recent');
-  const layout = 'list'; // phone uses the list only
   const [evQuery, setEvQuery] = useState('');
   const [selEvId, setSelEvId] = useState(null);
   const [selTemplId, setSelTemplId] = useState(null);
@@ -141,12 +141,11 @@ export default function MobileCaseStudies({
 
   // study editor
   const [editSecIdx, setEditSecIdx] = useState(0);
-  const [panelOpen, setPanelOpen] = useState(false);
-  const [panelTab, setPanelTab] = useState('evidence');
+  const [sheet, setSheet] = useState(null);
+  const [newTemplId, setNewTemplId] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
   const [localSecs, setLocalSecs] = useState({});
   const saveTimerRef = useRef(null);
-  const secRefs = useRef({});
 
   const activeSections = useMemo(() =>
     view === 'study' && openStudyId
@@ -158,7 +157,7 @@ export default function MobileCaseStudies({
     setOpenStudyId(id);
     setEditSecIdx(0);
     setLocalSecs({});
-    setPanelOpen(false);
+    setSheet(null);
     setView('study');
     window.scrollTo(0, 0);
   }, []);
@@ -201,7 +200,6 @@ export default function MobileCaseStudies({
   }, [workspace.studies, filter, query, sort]);
 
   const continueStudy = filteredStudies.find(s => !s.status || s.status === 'Draft' || s.status === 'Researching');
-  const pinnedStudies = workspace.studies.filter(s => s.pinned && !s.archived);
 
   // Connections for map
   const connectionsForStudy = useCallback(studyId =>
@@ -240,9 +238,7 @@ export default function MobileCaseStudies({
 
   const scrollToSection = useCallback((idx) => {
     setEditSecIdx(idx);
-    setPanelOpen(false);
-    const el = secRefs.current[idx];
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setSheet(null);
   }, []);
 
   const handleBackup = useCallback(() => {
@@ -282,53 +278,42 @@ export default function MobileCaseStudies({
   const renderLibrary = () => {
     const allTemplates = [...BUILT_IN_CASE_STUDY_TEMPLATES, ...(workspace.personalTemplates || [])];
     const selTempl = allTemplates.find(t => t.id === selTemplId) || allTemplates[0];
-    const selEv = workspace.evidence.find(e => e.id === selEvId) || workspace.evidence[0];
-    const selNode = studyById(selNodeId) || workspace.studies.find(s => !s.archived);
     const relLabels = ['All', ...CASE_STUDY_CONNECTION_RELATIONSHIPS.map(r => r.label)];
+    const evCount = workspace.evidence.filter(e => !e.archived).length;
 
     return (
       <div className="mcs-wrap">
-        {/* hero */}
-        <section className="mcs-hero mcs-rise">
-          <div className="mcs-h1">
-            <span className="mcs-eb">{profileName || 'Trader'} · Research workspace</span>
-            <h1>Case Studies</h1>
-            <p>Explore setups, continue your research, and turn observations into tested playbooks.</p>
-          </div>
-          <div className="mcs-stats">
-            <div><b>{counts.all}</b><small>Studies</small></div>
-            <div><b className="is-gain">{counts.Validated}</b><small>Validated</small></div>
-            <div><b className="is-warn">{counts.Draft}</b><small>In draft</small></div>
-            <div><b>{workspace.evidence.length}</b><small>Evidence</small></div>
-          </div>
-          <div className="mcs-ha">
-            <button className="mcs-btn pri lg mcs-pri" onClick={() => createNewStudy(null)}>
-              <Plus size={16} strokeWidth={2.4} />New case study
-            </button>
-            <button className="mcs-btn lg" onClick={handleBackup} aria-label="Backup">
-              <Download size={16} />
-            </button>
-          </div>
-        </section>
+        <div className="mcs-srow">
+          <label className="mcs-search">
+            <Search size={17} aria-hidden="true" />
+            <input
+              type="search" aria-label={tab === 'evidence' ? 'Search evidence' : 'Search studies'}
+              placeholder={tab === 'evidence' ? 'Search title, tag or source' : 'Search studies and notes'}
+              value={tab === 'evidence' ? evQuery : query}
+              onChange={e => (tab === 'evidence' ? setEvQuery(e.target.value) : setQuery(e.target.value))}
+            />
+          </label>
+          <button type="button" className="mcs-plus" onClick={() => setSheet('new')} aria-label="New case study">
+            <Plus size={22} strokeWidth={2.4} />
+          </button>
+        </div>
 
-        {/* tabs */}
-        <nav className="mcs-tabs">
+        <div className="mcs-seg" role="group" aria-label="Library sections">
           {[
-            ['studies', 'Studies', <BookOpen size={16} />, counts.all],
-            ['evidence', 'Evidence', <ImageIcon size={16} />, workspace.evidence.length],
-            ['map', 'Connections', <Network size={16} />, (workspace.connections || []).length],
-            ['templates', 'Templates', <LayoutTemplate size={16} />, allTemplates.length],
-          ].map(([id, label, icon, count]) => (
-            <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>
-              {icon}{label}<b>{count}</b>
+            ['studies', 'Studies', counts.all],
+            ['evidence', 'Evidence', evCount],
+            ['map', 'Links', (workspace.connections || []).length],
+            ['templates', 'Templates', allTemplates.length],
+          ].map(([id, label, count]) => (
+            <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>
+              {label}<small>{count}</small>
             </button>
           ))}
-        </nav>
+        </div>
 
-        {/* tab content */}
         {tab === 'studies' && renderStudiesTab()}
-        {tab === 'evidence' && renderEvidenceTab(selEv)}
-        {tab === 'map' && renderMapTab(selNode, relLabels)}
+        {tab === 'evidence' && renderEvidenceTab()}
+        {tab === 'map' && renderMapTab(relLabels)}
         {tab === 'templates' && renderTemplatesTab(selTempl, allTemplates)}
       </div>
     );
@@ -336,223 +321,167 @@ export default function MobileCaseStudies({
 
   const renderStudiesTab = () => (
     <>
-      {/* continue card */}
+      <p className="mcs-summary">
+        <b>{counts.all}</b> studies
+        <span className="ok"><b>{counts.Validated}</b> validated</span>
+        <span className="wn"><b>{counts.Draft}</b> in draft</span>
+      </p>
+
       {continueStudy && (
-        <button className="mcs-cont" onClick={() => openStudy(continueStudy.id)}>
-          <div className="mcs-cimg">
-            <StudyCover study={continueStudy} workspace={workspace} sessionOwner={sessionOwner} className="" />
-            <i />
-          </div>
-          <div className="mcs-cb">
-            <span className="mcs-eb">Continue researching</span>
-            <h2>{studyTitle(continueStudy)}</h2>
-            <div className="mcs-rg">
-              <svg viewBox="0 0 44 44">
-                <circle cx="22" cy="22" r="18" fill="none" stroke="currentColor" strokeOpacity=".25" strokeWidth="4" />
-                <circle cx="22" cy="22" r="18" fill="none" stroke="currentColor" strokeWidth="4"
-                  strokeLinecap="round"
-                  strokeDasharray={`${113 * doneSections(continueStudy) / Math.max(1, totalSections(continueStudy))} 113`}
-                  transform="rotate(-90 22 22)" />
-              </svg>
-              <div>
-                <b>{doneSections(continueStudy)} of {totalSections(continueStudy)} sections written</b>
-                <span>Updated {dateLabel(continueStudy.updatedAt)}</span>
-              </div>
-            </div>
-            <span className="mcs-btn pri" style={{ alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-              Resume study <ChevronRight size={15} strokeWidth={2.4} />
-            </span>
-          </div>
+        <button type="button" className="mcs-resume" onClick={() => openStudy(continueStudy.id)}>
+          <span className="mcs-ring" aria-hidden="true">
+            <svg viewBox="0 0 44 44">
+              <circle cx="22" cy="22" r="18" fill="none" stroke="currentColor" strokeOpacity=".2" strokeWidth="4" />
+              <circle cx="22" cy="22" r="18" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round"
+                strokeDasharray={`${113 * doneSections(continueStudy) / Math.max(1, totalSections(continueStudy))} 113`} />
+            </svg>
+            <span>{doneSections(continueStudy)}/{totalSections(continueStudy)}</span>
+          </span>
+          <span className="mcs-resume-t">
+            <small>Continue researching</small>
+            <b>{studyTitle(continueStudy)}</b>
+            <em>Updated {dateLabel(continueStudy.updatedAt)}</em>
+          </span>
+          <ChevronRight size={20} aria-hidden="true" />
         </button>
       )}
 
-      {/* pinned */}
-      {pinnedStudies.length > 0 && (
-        <>
-          <div className="mcs-ph"><b>Pinned playbooks</b><small>Quick access</small></div>
-          <div className="mcs-pins">
-            {pinnedStudies.map(s => (
-              <button key={s.id} className="mcs-pin" onClick={() => openStudy(s.id)}>
-                <span className="mcs-mini"><StudyCover study={s} workspace={workspace} sessionOwner={sessionOwner} className="" /></span>
-                <div>
-                  <b>{studyTitle(s)}</b>
-                  <small>{s.instrument || dateLabel(s.updatedAt)} · {s.status || 'Draft'}</small>
-                </div>
-                <ChevronRight size={15} />
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-
-      {/* filter bar */}
-      <div className="mcs-filter-bar">
-        <div className="mcs-search">
-          <Search size={17} />
-          <input
-            type="search" placeholder="Search studies, notes and insights"
-            value={query} onChange={e => setQuery(e.target.value)}
-          />
-        </div>
-        <div className="mcs-chips">
-          {[
-            ['all', 'All', counts.all],
-            ['Draft', 'Drafts', counts.Draft],
-            ['Validated', 'Validated', counts.Validated],
-            ['fav', 'Favorites', counts.fav],
-            ['pin', 'Pinned', counts.pin],
-            ['arch', 'Archived', counts.arch],
-          ].map(([k, label, count]) => (
-            <button key={k} className={filter === k ? 'on' : ''} onClick={() => setFilter(k)}>
-              {label}<b>{count}</b>
-            </button>
-          ))}
-        </div>
-        <div className="mcs-fil">
-          <select className="mcs-sel" value={sort} onChange={e => setSort(e.target.value)}>
-            <option value="recent">Recently updated</option>
-            <option value="az">A to Z</option>
-          </select>
-        </div>
+      <div className="mcs-chips" role="group" aria-label="Filter studies">
+        {[
+          ['all', 'All', counts.all],
+          ['Draft', 'Drafts', counts.Draft],
+          ['Validated', 'Validated', counts.Validated],
+          ['fav', 'Favorites', counts.fav],
+          ['pin', 'Pinned', counts.pin],
+          ['arch', 'Archived', counts.arch],
+        ].map(([k, label, count]) => (
+          <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)}>
+            {label}<b>{count}</b>
+          </button>
+        ))}
       </div>
 
-      {/* cards */}
+      <div className="mcs-sortline">
+        <span>{filteredStudies.length} shown</span>
+        <span className="mcs-sortline-r">
+          <button type="button" onClick={() => setSort(sort === 'recent' ? 'az' : 'recent')}>
+            {sort === 'recent' ? 'Recently updated' : 'A to Z'}
+          </button>
+          <button type="button" onClick={handleBackup} aria-label="Download backup"><Download size={16} /></button>
+        </span>
+      </div>
+
       {filteredStudies.length === 0 ? (
         <div className="mcs-empty">
           <BookOpen size={30} strokeWidth={1.6} />
           <b>No studies match</b>
           <span>Try another filter or start a new case study.</span>
-          <button className="mcs-btn pri" onClick={() => createNewStudy(null)}>
-            <Plus size={15} strokeWidth={2.4} />New Case Study
+          <button type="button" className="mcs-btn pri" onClick={() => setSheet('new')}>
+            <Plus size={15} strokeWidth={2.4} />New case study
           </button>
-        </div>
-      ) : layout === 'grid' ? (
-        <div className="mcs-grid">
-          {filteredStudies.map(s => <StudyCard key={s.id} study={s} workspace={workspace} sessionOwner={sessionOwner} onOpen={() => openStudy(s.id)} onFav={e => toggleFav(e, s.id)} />)}
         </div>
       ) : (
         <div className="mcs-list">
-          {filteredStudies.map(s => <StudyRow key={s.id} study={s} workspace={workspace} sessionOwner={sessionOwner} onOpen={() => openStudy(s.id)} onFav={e => toggleFav(e, s.id)} />)}
+          {filteredStudies.map(s => (
+            <StudyRow key={s.id} study={s} workspace={workspace} sessionOwner={sessionOwner}
+              onOpen={() => openStudy(s.id)} onFav={e => toggleFav(e, s.id)} />
+          ))}
         </div>
       )}
     </>
   );
 
-  const renderEvidenceTab = (selEv) => {
+  const renderEvidenceTab = () => {
     const evList = workspace.evidence.filter(e => !e.archived);
     const q = evQuery.toLowerCase();
     const filtered = q ? evList.filter(e => (e.title + (e.tags || []).join(' ')).toLowerCase().includes(q)) : evList;
-    const studiesForEv = id => workspace.studies.filter(s => (s.evidenceIds || []).includes(id));
-
+    if (filtered.length === 0) {
+      return <div className="mcs-empty"><ImageIcon size={28} strokeWidth={1.6} /><b>No evidence yet</b><span>Upload charts and annotated screenshots to build your evidence library.</span></div>;
+    }
     return (
-      <>
-        <div className="mcs-ev-head">
-          <div className="mcs-search">
-            <Search size={17} />
-            <input type="search" placeholder="Search title, tag or source" value={evQuery} onChange={e => setEvQuery(e.target.value)} />
-          </div>
-        </div>
-        {filtered.length === 0 ? (
-          <div className="mcs-empty"><ImageIcon size={28} strokeWidth={1.6} /><b>No evidence yet</b><span>Upload charts and annotated screenshots to build your evidence library.</span></div>
-        ) : (
-          <div className="mcs-ev-grid">
-            {filtered.map(ev => (
-              <article key={ev.id} className={`mcs-evc ${selEvId === ev.id ? 'on' : ''}`} onClick={() => setSelEvId(ev.id)}>
-                <div className="mcs-evt"><EvidenceThumb evidence={ev} sessionOwner={sessionOwner} className="" /></div>
-                <div className="mcs-evb">
-                  <b>{ev.title || 'Untitled'}</b>
-                  <span>{(ev.tags || []).slice(0, 3).join(' · ')}</span>
-                  <small>{studiesForEv(ev.id).length} {studiesForEv(ev.id).length === 1 ? 'study' : 'studies'}</small>
-                </div>
-              </article>
-            ))}
-          </div>
-        )}
-        {selEv && (
-          <div className="mcs-ev-panel">
-            <div className="mcs-evt" style={{ borderRadius: 14, aspectRatio: '16/9' }}>
-              <EvidenceThumb evidence={selEv} sessionOwner={sessionOwner} className="" />
-            </div>
-            <b style={{ fontSize: 15 }}>{selEv.title || 'Untitled'}</b>
-            {(selEv.tags || []).length > 0 && (
-              <div className="mcs-tags">{selEv.tags.map(t => <span key={t}>{t}</span>)}</div>
-            )}
-            {selEv.notes && <p className="mcs-muted">{selEv.notes}</p>}
-            <div>
-              <div className="mcs-flabel">Used in</div>
-              {studiesForEv(selEv.id).map(s => (
-                <button key={s.id} onClick={() => openStudy(s.id)}
-                  style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '10px 12px', borderRadius: 13, background: 'var(--raised)', fontSize: 13, fontWeight: 600, width: '100%', marginBottom: 6 }}>
-                  <FileText size={14} /><span style={{ flex: 1, textAlign: 'left', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{studyTitle(s)}</span>
-                  <StatusBadge status={s.status || 'Draft'} />
-                </button>
-              ))}
-              {studiesForEv(selEv.id).length === 0 && <span className="mcs-muted">Not linked yet</span>}
-            </div>
-          </div>
-        )}
-      </>
+      <div className="mcs-egrid">
+        {filtered.map(ev => (
+          <button key={ev.id} type="button" className="mcs-etile" onClick={() => setSelEvId(ev.id)} aria-label={`Open ${ev.title || 'evidence'}`}>
+            <EvidenceThumb evidence={ev} sessionOwner={sessionOwner} className="" />
+            <span>{ev.title || 'Untitled'}</span>
+          </button>
+        ))}
+      </div>
     );
   };
 
-  const renderMapTab = (selNode, relLabels) => {
-    const active = workspace.studies.filter(s => !s.archived);
-    const selConns = selNode ? connectionsForStudy(selNode.id) : [];
-
+  const renderEvidenceViewer = () => {
+    const ev = workspace.evidence.find(e => e.id === selEvId);
+    if (!ev) return null;
+    const used = workspace.studies.filter(s => (s.evidenceIds || []).includes(ev.id));
     return (
-      <div className="mcs-map-wrap">
-        <div className="mcs-map-head">
-          <div className="mcs-chips" style={{ flex: 1, margin: 0, padding: 0 }}>
-            {relLabels.map(r => (
-              <button key={r} className={mapFilter === r ? 'on' : ''} onClick={() => setMapFilter(r)}>{r}</button>
-            ))}
-          </div>
-          <span className="mcs-muted" style={{ whiteSpace: 'nowrap' }}>{active.length} studies · {(workspace.connections || []).length} connections</span>
+      <Layer className="mcs-viewer" label={ev.title || 'Evidence'}>
+        <div className="mcs-vtop">
+          <button type="button" className="mcs-ic" onClick={() => setSelEvId(null)} aria-label="Close evidence"><X size={22} /></button>
         </div>
+        <div className="mcs-vimg"><EvidenceThumb evidence={ev} sessionOwner={sessionOwner} className="" /></div>
+        <div className="mcs-vcap">
+          <b>{ev.title || 'Untitled'}</b>
+          {(ev.tags || []).length > 0 && <div className="mcs-tags">{ev.tags.map(t => <span key={t}>{t}</span>)}</div>}
+          {ev.notes && <p>{ev.notes}</p>}
+          <div className="mcs-flabel">Used in</div>
+          {used.map(s => (
+            <button key={s.id} type="button" className="mcs-used" onClick={() => { setSelEvId(null); openStudy(s.id); }}>
+              <FileText size={15} /><span>{studyTitle(s)}</span><StatusBadge status={s.status || 'Draft'} />
+            </button>
+          ))}
+          {used.length === 0 && <span className="mcs-muted">Not linked yet</span>}
+        </div>
+      </Layer>
+    );
+  };
 
+  const renderMapTab = relLabels => {
+    const active = workspace.studies.filter(s => !s.archived);
+    return (
+      <>
+        <div className="mcs-chips" role="group" aria-label="Filter links">
+          {relLabels.map(r => (
+            <button key={r} type="button" aria-pressed={mapFilter === r} onClick={() => setMapFilter(r)}>{r}</button>
+          ))}
+        </div>
         {active.length === 0 ? (
-          <div className="mcs-empty"><Network size={28} strokeWidth={1.6} /><b>No studies yet</b><span>Create case studies to build your connections map.</span></div>
+          <div className="mcs-empty"><Network size={28} strokeWidth={1.6} /><b>No studies yet</b><span>Create case studies to build your links map.</span></div>
         ) : (
-          <div className="mcs-map-nodes">
+          <div className="mcs-list">
             {active.map(s => {
               const conns = connectionsForStudy(s.id);
-              const filtered = mapFilter === 'All' ? conns : conns.filter(c => connectionLabel(c.relationship) === mapFilter);
+              const shown = mapFilter === 'All' ? conns : conns.filter(c => connectionLabel(c.relationship) === mapFilter);
+              const open = selNodeId === s.id;
               return (
-                <div key={s.id}>
-                  <button className={`mcs-node-card ${selNodeId === s.id ? 'on' : ''}`}
-                    onClick={() => setSelNodeId(selNodeId === s.id ? null : s.id)}>
-                    <div className="mcs-nth"><StudyCover study={s} workspace={workspace} sessionOwner={sessionOwner} className="" /></div>
-                    <div className="mcs-nc-body">
+                <div key={s.id} className="mcs-node">
+                  <button type="button" className="mcs-item" aria-expanded={open} onClick={() => setSelNodeId(open ? null : s.id)}>
+                    <span className="mcs-thumb"><StudyCover study={s} workspace={workspace} sessionOwner={sessionOwner} className="" /></span>
+                    <span className="mcs-t">
                       <b>{studyTitle(s)}</b>
-                      <small>{s.status || 'Draft'} · {conns.length} {conns.length === 1 ? 'connection' : 'connections'}</small>
-                    </div>
-                    <ChevronRight size={16} style={{ color: 'var(--muted)', flex: 'none' }} />
+                      <span className="mcs-meta">{conns.length} {conns.length === 1 ? 'link' : 'links'}</span>
+                    </span>
+                    <ChevronRight size={18} className={open ? 'mcs-chev on' : 'mcs-chev'} aria-hidden="true" />
                   </button>
-                  {selNodeId === s.id && (
+                  {open && (
                     <div className="mcs-conns">
-                      {filtered.length === 0 && <div className="mcs-no-conn">No {mapFilter !== 'All' ? mapFilter.toLowerCase() + ' ' : ''}connections</div>}
-                      {filtered.map(c => {
+                      {shown.length === 0 && <div className="mcs-no-conn">No {mapFilter !== 'All' ? mapFilter.toLowerCase() + ' ' : ''}links</div>}
+                      {shown.map(c => {
                         const other = studyById(c.source?.id === s.id ? c.target?.id : c.source?.id);
                         if (!other) return null;
                         const isOut = c.source?.id === s.id;
                         return (
-                          <div key={c.id} className="mcs-conn-item">
-                            <div>
+                          <button type="button" key={c.id} className="mcs-conn-item" onClick={() => openStudy(other.id)}>
+                            <span>
                               <b>{studyTitle(other)}</b>
-                              <span className={`mcs-rel ${connectionRelClass(c.relationship)}`}>
-                                {isOut ? 'Outgoing' : 'Incoming'} · {connectionLabel(c.relationship)}
-                              </span>
-                              {c.explanation && <p>{c.explanation}</p>}
-                            </div>
-                            <button className="mcs-ic sm" onClick={() => openStudy(other.id)} aria-label="Open study">
-                              <ChevronRight size={16} />
-                            </button>
-                          </div>
+                              <span className={`mcs-rel ${connectionRelClass(c.relationship)}`}>{isOut ? 'Outgoing' : 'Incoming'} · {connectionLabel(c.relationship)}</span>
+                              {c.explanation && <small>{c.explanation}</small>}
+                            </span>
+                            <ChevronRight size={16} aria-hidden="true" />
+                          </button>
                         );
                       })}
-                      <button className="mcs-btn full" onClick={() => openStudy(s.id)}>
-                        <BookOpen size={15} />Open study
-                      </button>
+                      <button type="button" className="mcs-btn full" onClick={() => openStudy(s.id)}><BookOpen size={15} />Open study</button>
                     </div>
                   )}
                 </div>
@@ -560,50 +489,145 @@ export default function MobileCaseStudies({
             })}
           </div>
         )}
-      </div>
+      </>
     );
   };
 
   const renderTemplatesTab = (selTempl, allTemplates) => (
-    <div className="mcs-tpl-layout">
-      <div className="mcs-tpl-list">
-        {allTemplates.map(t => (
-          <button key={t.id} className={`mcs-tpl-item ${selTemplId === t.id || (!selTemplId && t.id === allTemplates[0]?.id) ? 'on' : ''}`}
-            onClick={() => setSelTemplId(t.id)}>
-            <span className="mcs-tpl-icon"><FileText size={18} /></span>
-            <div>
-              <b>{t.name}</b>
-              <small>{t.description}</small>
+    <div className="mcs-list">
+      {allTemplates.map(t => {
+        const open = selTempl?.id === t.id && selTemplId === t.id;
+        return (
+          <div key={t.id} className="mcs-node">
+            <div className="mcs-tpl">
+              <button type="button" className="mcs-tpl-main" aria-expanded={open} onClick={() => setSelTemplId(open ? null : t.id)}>
+                <span className="mcs-tpl-icon"><FileText size={19} /></span>
+                <span className="mcs-t">
+                  <b>{t.name}</b>
+                  <span className="mcs-meta">{templateSectionNames(t).length} sections · {t.builtIn !== false ? 'Built-in' : 'Mine'}</span>
+                </span>
+              </button>
+              <button type="button" className="mcs-use" onClick={() => createNewStudy(t.id)}>Use</button>
             </div>
-            <em>{t.builtIn !== false ? 'Built-in' : 'Mine'}</em>
-          </button>
-        ))}
-      </div>
-      {selTempl && (
-        <div className="mcs-tpl-preview">
-          <span className="mcs-eb">{selTempl.builtIn !== false ? 'Built-in template' : 'My template'}</span>
-          <h2>{selTempl.name}</h2>
-          <p>{selTempl.description}</p>
-          <div className="mcs-tpl-secs">
-            {templateSectionNames(selTempl).map((name, i) => (
-              <div key={name}>
-                <b>{String(i + 1).padStart(2, '0')}</b>
-                <div>
-                  <strong>{name}</strong>
-                  {selTempl.guidance?.[name] && <small>{selTempl.guidance[name]}</small>}
-                </div>
+            {open && (
+              <div className="mcs-tpl-secs">
+                {t.description && <p>{t.description}</p>}
+                {templateSectionNames(t).map((name, i) => (
+                  <div key={name}>
+                    <b>{String(i + 1).padStart(2, '0')}</b>
+                    <span><strong>{name}</strong>{t.guidance?.[name] && <small>{t.guidance[name]}</small>}</span>
+                  </div>
+                ))}
               </div>
-            ))}
+            )}
           </div>
-          <div className="mcs-tpl-actions">
-            <button className="mcs-btn pri full" onClick={() => createNewStudy(selTempl.id)}>
-              <Plus size={15} strokeWidth={2.4} />Use template
-            </button>
-          </div>
-        </div>
-      )}
+        );
+      })}
     </div>
   );
+
+  // =========== Sheets ===========
+  const renderNewSheet = () => {
+    const allTemplates = [...BUILT_IN_CASE_STUDY_TEMPLATES, ...(workspace.personalTemplates || [])];
+    const chosen = newTemplId || allTemplates[0]?.id || null;
+    return (
+      <Sheet title="New case study" sub="Pick a starting template" onClose={() => setSheet(null)}>
+        {allTemplates.map(t => (
+          <button key={t.id} type="button" className="mcs-opt" aria-pressed={chosen === t.id} onClick={() => setNewTemplId(t.id)}>
+            <span className="mcs-opt-t"><b>{t.name}</b><small>{templateSectionNames(t).length} sections</small></span>
+            <i className="mcs-rad" aria-hidden="true" />
+          </button>
+        ))}
+        <button type="button" className="mcs-btn pri lg full" onClick={() => { setSheet(null); createNewStudy(chosen); }}>
+          <Plus size={16} strokeWidth={2.4} />Create study
+        </button>
+      </Sheet>
+    );
+  };
+
+  const renderStudySheet = (study, studyEv, studyConns, sections) => {
+    if (!sheet || sheet === 'new') return null;
+    const close = () => setSheet(null);
+    if (sheet === 'evidence') {
+      return (
+        <Sheet title="Evidence" sub={`${studyEv.length} linked`} onClose={close}>
+          {studyEv.length === 0 ? (
+            <div className="mcs-empty"><span>No evidence linked. Open in desktop to add evidence.</span></div>
+          ) : studyEv.map(ev => (
+            <div key={ev.id} className="mcs-pev-item">
+              <div className="mcs-pev-img"><EvidenceThumb evidence={ev} sessionOwner={sessionOwner} className="" /></div>
+              <div><b>{ev.title || 'Untitled'}</b><small>{(ev.tags || []).slice(0, 2).join(' · ')}</small></div>
+            </div>
+          ))}
+        </Sheet>
+      );
+    }
+    if (sheet === 'connections') {
+      return (
+        <Sheet title="Links" sub={`${studyConns.length} connected`} onClose={close}>
+          {studyConns.length === 0 ? (
+            <div className="mcs-empty"><span>No links yet.</span></div>
+          ) : studyConns.map(c => {
+            const other = studyById(c.source?.id === study.id ? c.target?.id : c.source?.id);
+            if (!other) return null;
+            return (
+              <button type="button" key={c.id} className="mcs-conn-item" onClick={() => { close(); openStudy(other.id); }}>
+                <span>
+                  <b>{studyTitle(other)}</b>
+                  <span className={`mcs-rel ${connectionRelClass(c.relationship)}`}>{connectionLabel(c.relationship)}</span>
+                  {c.explanation && <small>{c.explanation}</small>}
+                </span>
+                <ChevronRight size={16} aria-hidden="true" />
+              </button>
+            );
+          })}
+        </Sheet>
+      );
+    }
+    if (sheet === 'validation') {
+      return (
+        <Sheet title="Validate" sub="Record your assessment" onClose={close}>
+          {['Supported', 'Needs more evidence', 'Not supported'].map(opt => (
+            <button key={opt} type="button" className="mcs-opt" aria-pressed={study.reviewAssessment === opt}
+              onClick={() => saveStudyPatch(study.id, { reviewAssessment: opt })}>
+              <span className="mcs-opt-t">
+                <b>{opt}</b>
+                <small>{opt === 'Supported' ? 'The evidence supports the hypothesis.' : opt === 'Needs more evidence' ? 'Collect more data before deciding.' : 'The hypothesis is not supported.'}</small>
+              </span>
+              <i className="mcs-rad" aria-hidden="true" />
+            </button>
+          ))}
+          {study.reviewAssessment === 'Supported' && (
+            <div className="mcs-val-ok">
+              <Check size={22} strokeWidth={2.5} />
+              <b>Assessment recorded</b>
+              <span>Update status to Validated when ready.</span>
+            </div>
+          )}
+          <div className="mcs-flabel">Status</div>
+          <select className="mcs-sel" aria-label="Study status" value={study.status || 'Draft'}
+            onChange={e => saveStudyPatch(study.id, { status: e.target.value })}>
+            {['Draft', 'Researching', 'Needs validation', 'Validated'].map(s => <option key={s}>{s}</option>)}
+          </select>
+        </Sheet>
+      );
+    }
+    return (
+      <Sheet title="Outline" sub={`${doneSections(study)} of ${sections.length} written`} onClose={close}>
+        {sections.map((name, idx) => {
+          const written = hasSectionContent(study, name, idx) || (localSecs[name] || '').length > 10;
+          return (
+            <button key={name} type="button" className={`mcs-ol${written ? ' f' : ''}${editSecIdx === idx ? ' c' : ''}`}
+              onClick={() => { setEditSecIdx(idx); setSheet(null); }}>
+              <span className="mcs-ol-n">{written ? <Check size={14} strokeWidth={3} /> : String(idx + 1).padStart(2, '0')}</span>
+              <b>{name}</b>
+              <em>{written ? 'Written' : 'Empty'}</em>
+            </button>
+          );
+        })}
+      </Sheet>
+    );
+  };
 
   // =========== Study editor ===========
   const renderStudyEditor = () => {
@@ -611,178 +635,93 @@ export default function MobileCaseStudies({
     if (!study) return <div className="mcs-loading">Study not found.</div>;
 
     const sections = Array.isArray(study.sections) ? study.sections : [];
+    const cur = Math.min(editSecIdx, Math.max(0, sections.length - 1));
     const studyEv = workspace.evidence.filter(e => (study.evidenceIds || []).includes(e.id));
     const studyConns = connectionsForStudy(study.id);
     const notebook = workspace.notebooks?.find(n => n.id === study.notebookId);
+    const written = (name, idx) => hasSectionContent(study, name, idx) || (localSecs[name] || '').length > 10;
 
     return (
       <div className="mcs-sw">
-        {/* top bar */}
+        <div className="mcs-stick">
         <div className="mcs-wbar">
-          <button className="mcs-ic" onClick={closeStudy} aria-label="Back"><ChevronRight size={20} style={{ transform: 'rotate(180deg)' }} /></button>
+          <button type="button" className="mcs-ic" onClick={closeStudy} aria-label="Back to library"><ChevronLeft size={22} /></button>
           <div className="mcs-tw">
             <div className="mcs-wmeta">
               <StatusBadge status={study.status || 'Draft'} />
               {notebook && <span className="mcs-wnb">{notebook.name}</span>}
+              {isSaving && <span className="mcs-sv"><Check size={12} strokeWidth={3} />Saved</span>}
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <input
-                className="mcs-wt"
-                value={study.title || ''}
-                onChange={e => saveStudyPatch(study.id, { title: e.target.value })}
-                placeholder="Study title"
-                aria-label="Study title"
-              />
-              {isSaving && <span className="mcs-sv"><Check size={11} strokeWidth={3} /><em>Saved</em></span>}
-            </div>
+            <input
+              className="mcs-wt"
+              value={study.title || ''}
+              onChange={e => saveStudyPatch(study.id, { title: e.target.value })}
+              placeholder="Study title"
+              aria-label="Study title"
+            />
           </div>
-          <button className={`mcs-ic ${study.favorite ? 'on' : ''}`} onClick={e => toggleFav(e, study.id)} aria-label="Favorite">
-            <Star size={18} />
+          <button type="button" className={`mcs-ic ${study.favorite ? 'on' : ''}`} onClick={e => toggleFav(e, study.id)} aria-label="Favorite">
+            <Star size={19} />
           </button>
         </div>
 
-        {/* section nav chips */}
-        <div className="mcs-schips">
-          {sections.map((name, idx) => {
-            const hasContent = hasSectionContent(study, name, idx) || (localSecs[name] || '').length > 10;
-            return (
-              <button key={name}
-                className={`${editSecIdx === idx ? 'cur' : hasContent ? 'ok' : ''}`}
-                onClick={() => scrollToSection(idx)}>
-                <span>{name}</span>
-                {hasContent && <b>✓</b>}
+        {sections.length > 0 && (
+          <div className="mcs-secbar">
+            <div className="mcs-secbar-r">
+              <button type="button" className="mcs-arrow" disabled={cur === 0} onClick={() => scrollToSection(cur - 1)} aria-label="Previous section"><ChevronLeft size={22} /></button>
+              <button type="button" className="mcs-cur" onClick={() => setSheet('outline')} aria-label="Open outline">
+                <small>Section {cur + 1} of {sections.length}</small>
+                <b>{sections[cur]}</b>
               </button>
-            );
-          })}
+              <button type="button" className="mcs-arrow" disabled={cur >= sections.length - 1} onClick={() => scrollToSection(cur + 1)} aria-label="Next section"><ChevronRight size={22} /></button>
+            </div>
+            <div className="mcs-prog" aria-hidden="true">
+              {sections.map((name, idx) => <i key={name} className={idx === cur ? 'c' : written(name, idx) ? 'f' : ''} />)}
+            </div>
+          </div>
+        )}
+
         </div>
 
-        {/* document */}
         <div className="mcs-doc">{imageError&&<p role="status">{imageError}</p>}
           {studyDraft.getSnapshot().error&&<p role="status">Edits are saved on this device and need retry.
             <button type="button" className="case-button" onClick={()=>void studyDraft.flushCloud()}>Retry saved edits</button>
           </p>}
-          {sections.map((name, idx) => {
-            const text = getSectionText(study, name, idx);
-            return (
-              <div key={name} className="mcs-sec" ref={el => { secRefs.current[idx] = el; }}>
-                <div className="mcs-sh2">
-                  <span className="mcs-num">{String(idx + 1).padStart(2, '0')}</span>
-                  <h3>{name}</h3>
-                </div>
-                <RichDocumentEditor document={study.sectionDocuments?.[name] || (idx === 0 && study.richDocument) || migrateSectionRichDocument(study, name, idx)}
-                  sectionName={name} onChange={document => handleSectionChange(name, idx, document)}
-                  onFocusEditor={() => setEditSecIdx(idx)} imageOwnerUserId={sessionOwner}
-                  advanced={caseStudyV8Preview(isLocalJournal())}
-                  onStoreImage={onStoreDocumentImage ? file => onStoreDocumentImage(file, study.id) : undefined}
-                  onSaveImage={onSaveDocumentImage ? fields => onSaveDocumentImage(fields, study.id) : undefined}
-                  documentEvidence={Object.fromEntries(workspace.evidence.filter(item => item.documentImageRef).map(item => [item.documentImageRef, item]))}
-                  saveState={studyDraft.getSnapshot().error ? 'Saved on device · retry needed' : 'Autosave'}
-                  placeholder={`Write your ${name.toLowerCase()} here…`}/>
-
+          {sections.map((name, idx) => (
+            <div key={name} className={`mcs-sec${idx === cur ? '' : ' is-off'}`} hidden={idx !== cur}>
+              <div className="mcs-sh2">
+                <span className="mcs-num">{String(idx + 1).padStart(2, '0')}</span>
+                <h3>{name}</h3>
               </div>
-            );
-          })}
+              <RichDocumentEditor document={study.sectionDocuments?.[name] || (idx === 0 && study.richDocument) || migrateSectionRichDocument(study, name, idx)}
+                sectionName={name} onChange={document => handleSectionChange(name, idx, document)}
+                onFocusEditor={() => setEditSecIdx(idx)} imageOwnerUserId={sessionOwner}
+                advanced={caseStudyV8Preview(isLocalJournal())}
+                onStoreImage={onStoreDocumentImage ? file => onStoreDocumentImage(file, study.id) : undefined}
+                onSaveImage={onSaveDocumentImage ? fields => onSaveDocumentImage(fields, study.id) : undefined}
+                documentEvidence={Object.fromEntries(workspace.evidence.filter(item => item.documentImageRef).map(item => [item.documentImageRef, item]))}
+                saveState={studyDraft.getSnapshot().error ? 'Saved on device · retry needed' : 'Autosave'}
+                placeholder={`Write your ${name.toLowerCase()} here…`}/>
+            </div>
+          ))}
           {sections.length === 0 && (
             <div className="mcs-empty"><FileText size={28} strokeWidth={1.6} /><b>No sections</b><span>This study has no sections yet.</span></div>
           )}
         </div>
 
-        {/* dock */}
-        <div className="mcs-dock">
-          {panelOpen && (
-            <div className="mcs-panel">
-              <div className="mcs-ptabs">
-                {[
-                  ['evidence', 'Evidence', studyEv.length],
-                  ['connections', 'Links', studyConns.length],
-                  ['validation', 'Validation', null],
-                ].map(([id, label, count]) => (
-                  <button key={id} className={panelTab === id ? 'on' : ''} onClick={() => setPanelTab(id)}>
-                    {label}{count !== null && <b>{count}</b>}
-                  </button>
-                ))}
-              </div>
-              {panelTab === 'evidence' && (
-                <div>
-                  {studyEv.length === 0 ? (
-                    <div className="mcs-empty" style={{ padding: '20px 0' }}><span>No evidence linked. Open in desktop to add evidence.</span></div>
-                  ) : studyEv.map(ev => (
-                    <div key={ev.id} className="mcs-pev-item">
-                      <div className="mcs-pev-img"><EvidenceThumb evidence={ev} sessionOwner={sessionOwner} className="" /></div>
-                      <div><b>{ev.title || 'Untitled'}</b><small>{(ev.tags || []).slice(0, 2).join(' · ')}</small></div>
-                    </div>
-                  ))}
-                </div>
-              )}
-              {panelTab === 'connections' && (
-                <div>
-                  {studyConns.length === 0 ? (
-                    <div className="mcs-empty" style={{ padding: '20px 0' }}><span>No connections yet.</span></div>
-                  ) : studyConns.map(c => {
-                    const other = studyById(c.source?.id === study.id ? c.target?.id : c.source?.id);
-                    if (!other) return null;
-                    return (
-                      <div key={c.id} className="mcs-conn-item" style={{ marginBottom: 6 }}>
-                        <div>
-                          <b>{studyTitle(other)}</b>
-                          <span className={`mcs-rel ${connectionRelClass(c.relationship)}`}>{connectionLabel(c.relationship)}</span>
-                          {c.explanation && <p>{c.explanation}</p>}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-              {panelTab === 'validation' && (
-                <div className="mcs-val">
-                  {['Supported', 'Needs more evidence', 'Not supported'].map(opt => (
-                    <button key={opt} className={`mcs-val-opt ${study.reviewAssessment === opt ? 'on' : ''}`}
-                      onClick={() => saveStudyPatch(study.id, { reviewAssessment: opt })}>
-                      <b>{opt}</b>
-                      <small>{opt === 'Supported' ? 'The evidence supports the hypothesis.' : opt === 'Needs more evidence' ? 'Collect more data before deciding.' : 'The hypothesis is not supported.'}</small>
-                    </button>
-                  ))}
-                  {study.reviewAssessment === 'Supported' && (
-                    <div className="mcs-val-ok">
-                      <Check size={24} strokeWidth={2.5} />
-                      <b>Assessment recorded</b>
-                      <span>Update status to Validated when ready.</span>
-                    </div>
-                  )}
-                  <select
-                    className="mcs-sel" style={{ width: '100%' }}
-                    value={study.status || 'Draft'}
-                    onChange={e => saveStudyPatch(study.id, { status: e.target.value })}>
-                    {['Draft', 'Researching', 'Needs validation', 'Validated'].map(s => <option key={s}>{s}</option>)}
-                  </select>
-                </div>
-              )}
-            </div>
-          )}
-          <div className="mcs-dtabs">
-            {[
-              ['evidence', 'Evidence', <ImageIcon size={21} />, studyEv.length],
-              ['connections', 'Links', <Link2 size={21} />, studyConns.length],
-              ['validation', 'Validate', <ShieldCheck size={21} />, null],
-              ['outline', 'Outline', <ListIcon size={21} />, null],
-            ].map(([id, label, icon, count]) => (
-              <button key={id}
-                className={panelOpen && panelTab === id ? 'on' : ''}
-                onClick={() => {
-                  if (id === 'outline') {
-                    setPanelOpen(false);
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  } else if (panelOpen && panelTab === id) {
-                    setPanelOpen(false);
-                  } else {
-                    setPanelTab(id); setPanelOpen(true);
-                  }
-                }}>
-                {icon}{label}
-              </button>
-            ))}
-          </div>
+        <div className="mcs-tools" role="toolbar" aria-label="Study tools">
+          {[
+            ['evidence', 'Evidence', <ImageIcon size={21} />, studyEv.length],
+            ['connections', 'Links', <Link2 size={21} />, studyConns.length],
+            ['validation', 'Validate', <ShieldCheck size={21} />, 0],
+            ['outline', 'Outline', <ListIcon size={21} />, 0],
+          ].map(([id, label, icon, count]) => (
+            <button key={id} type="button" onClick={() => setSheet(id)}>
+              {icon}{label}{count > 0 && <b>{count}</b>}
+            </button>
+          ))}
         </div>
+        {renderStudySheet(study, studyEv, studyConns, sections)}
       </div>
     );
   };
@@ -806,80 +745,74 @@ export default function MobileCaseStudies({
     <div className="mcs-root">
       {view === 'lib' && (
         <>
-          <header className="mcs-topbar">
-            <div className="mcs-crumb"><small>Insights</small><b>Case Studies</b></div>
-            <span className="sp" style={{ flex: 1 }} />
-          </header>
           {syncConflict && onReconcileConflict && <p className="mcs-sync-conflict" role="alert">Sync conflict: both device and cloud copies are protected. <button type="button" onClick={() => setReconcileOpen(true)}>Review and merge</button></p>}
           {renderLibrary()}
+          {selEvId && renderEvidenceViewer()}
         </>
       )}
       {view === 'study' && renderStudyEditor()}
-      {reconcileOpen && syncConflict && onReconcileConflict && <CaseStudyReconciliationDialog conflict={syncConflict} onClose={() => setReconcileOpen(false)} onSave={onReconcileConflict}/>} 
+      {sheet === 'new' && renderNewSheet()}
+      {reconcileOpen && syncConflict && onReconcileConflict && <CaseStudyReconciliationDialog conflict={syncConflict} onClose={() => setReconcileOpen(false)} onSave={onReconcileConflict}/>}
     </div>
   );
 }
 
-function StudyCard({ study, workspace, sessionOwner, onOpen, onFav }) {
-  const done = doneSections(study);
-  const total = totalSections(study);
-  const pct = total ? Math.round(done / total * 100) : 0;
-  return (
-    <article className="mcs-scard" onClick={onOpen}>
-      <div className="mcs-th">
-        <StudyCover study={study} workspace={workspace} sessionOwner={sessionOwner} className="" />
-        <div className="mcs-th-ov" />
-        <div className="mcs-tt">
-          <StatusBadge status={study.status || 'Draft'} />
-          <button className={`mcs-ic ${study.favorite ? 'on' : ''}`} onClick={onFav} aria-label="Favorite">
-            <Star size={16} />
-          </button>
+// Sheets and viewers render inside the themed app root so they cover the whole
+// phone and read the active theme, whatever transform the page stage applies.
+const layerHost = () => (typeof document === 'undefined' ? null : document.querySelector('.tj-root') || document.body);
+
+function Layer({ className = '', label, children }) {
+  const host = layerHost();
+  if (!host) return null;
+  return createPortal(<div className={`mcs-layer ${className}`} role="dialog" aria-modal="true" aria-label={label}>{children}</div>, host);
+}
+
+function Sheet({ title, sub, onClose, children }) {
+  const host = layerHost();
+  useEffect(() => {
+    const onKey = e => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  if (!host) return null;
+  return createPortal(
+    <>
+      <div className="mcs-dim" onClick={onClose} />
+      <div className="mcs-sheet" role="dialog" aria-modal="true" aria-label={title}>
+        <div className="mcs-grab"><i /></div>
+        <div className="mcs-sh">
+          <div><h3>{title}</h3>{sub && <small>{sub}</small>}</div>
+          <button type="button" className="mcs-ic" onClick={onClose} aria-label="Close"><X size={20} /></button>
         </div>
-        <div className="mcs-mbt">
-          <small>{study.instrument || dateLabel(study.updatedAt)}</small>
-          <h3>{studyTitle(study)}</h3>
-        </div>
+        <div className="mcs-sb">{children}</div>
       </div>
-      <div className="mcs-bd">
-        <p>{sectionText(study, (study.sections || [])[0] || 'Overview', 0).slice(0, 130) || 'No notes yet. Tap to start writing.'}</p>
-        <div className="mcs-tags">
-          <span>{(study.tradeIds || []).length} trades</span>
-          <span>{(study.evidenceIds || []).length} evidence</span>
-          {study.pinned && <span className="is-pin"><Pin size={11} />Pinned</span>}
-        </div>
-        <div className="mcs-ft">
-          {study.status === 'Validated' ? (
-            <div className="mcs-vl"><ShieldCheck size={14} />Validated</div>
-          ) : (
-            <div className="mcs-prg">
-              <i><s style={{ width: `${pct}%` }} /></i>
-              <span>{done}/{total}</span>
-            </div>
-          )}
-          <span className="mcs-dt">{dateLabel(study.updatedAt)}</span>
-        </div>
-      </div>
-    </article>
+    </>,
+    host,
   );
 }
 
 function StudyRow({ study, workspace, sessionOwner, onOpen, onFav }) {
-  const done = doneSections(study);
-  const total = totalSections(study);
+  const sections = Array.isArray(study.sections) ? study.sections : [];
+  const status = study.status || 'Draft';
+  const tone = status === 'Validated' ? 'ok' : status === 'Researching' ? 'rs' : 'wn';
   return (
-    <article className="mcs-row" onClick={onOpen}>
-      <div className="mcs-rth">
-        <StudyCover study={study} workspace={workspace} sessionOwner={sessionOwner} className="" />
-      </div>
-      <div className="mcs-rb">
+    <div className="mcs-item" role="button" tabIndex={0} onClick={onOpen}
+      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(); } }}>
+      <span className="mcs-thumb"><StudyCover study={study} workspace={workspace} sessionOwner={sessionOwner} className="" /></span>
+      <span className="mcs-t">
         <small>{study.instrument || ''}</small>
-        <h3>{studyTitle(study)}</h3>
-        <StatusBadge status={study.status || 'Draft'} />
-      </div>
-      <div className="mcs-rr">
-        <button className={`mcs-ic sm ${study.favorite ? 'on' : ''}`} onClick={onFav} aria-label="Favorite"><Star size={16} /></button>
-        <span className="mcs-dt" style={{ fontSize: "var(--text-min)" }}>{study.status === 'Validated' ? '✓' : `${done}/${total}`}</span>
-      </div>
-    </article>
+        <b>{studyTitle(study)}</b>
+        <span className="mcs-meta">
+          <span className={`mcs-stat ${tone}`}>{status}</span>
+          <span className="mcs-bars" aria-label={`${doneSections(study)} of ${sections.length} sections written`}>
+            {sections.map((name, idx) => <i key={name} className={hasSectionContent(study, name, idx) ? 'f' : ''} />)}
+          </span>
+          <span>{dateLabel(study.updatedAt)}</span>
+        </span>
+      </span>
+      <button type="button" className={`mcs-star ${study.favorite ? 'on' : ''}`} onClick={onFav} aria-label={study.favorite ? 'Remove favorite' : 'Add favorite'}>
+        <Star size={19} />
+      </button>
+    </div>
   );
 }

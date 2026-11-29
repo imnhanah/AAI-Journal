@@ -170,8 +170,10 @@ function PeriodList({year, quarterGroups, h, onOpen, controls}) {
   });
   const fraction = m?.trades ? m.reviewed / m.trades : 0;
   return <div className="tj-pr">
-    {controls?.year != null && <PhoneHeaderSlot><div className="tj-pr-year"><button type="button" aria-label="Previous review year" onClick={() => controls.onYear(controls.year - 1)}><ChevronLeft size={16}/></button><b>{controls.year}</b><button type="button" aria-label="Next review year" onClick={() => controls.onYear(controls.year + 1)}><ChevronRight size={16}/></button></div></PhoneHeaderSlot>}
-    {controls?.account && <div className="tj-pr-account">{controls.account}</div>}
+    {(controls?.account || controls?.year != null) && <div className="tj-ctx">
+      {controls?.account}
+      {controls?.year != null && <div className="tj-ctx-side"><button type="button" aria-label="Previous review year" onClick={() => controls.onYear(controls.year - 1)}><ChevronLeft size={18}/></button><b>{controls.year}</b><button type="button" aria-label="Next review year" onClick={() => controls.onYear(controls.year + 1)}><ChevronRight size={18}/></button></div>}
+    </div>}
     {year && <button type="button" className="tj-pr-annual" onClick={() => onOpen(year.id)}>
       <span className="tj-pr-annual-top">
         <span className="tj-pr-ring" style={{'--ring':`${Math.round(fraction * 100)}%`}}><i>{Math.round(fraction * 100)}%<small>reviewed</small></i></span>
