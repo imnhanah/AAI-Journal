@@ -4,10 +4,10 @@
   :root {
     --ease-out:cubic-bezier(.32,.72,0,1);
     --ease-spring:cubic-bezier(.22,1.1,.36,1);
-    --dur-page:420ms;
-    --dur-sheet:460ms;
-    --dur-fade:280ms;
-    --dur-press:180ms;
+    --dur-page:260ms;
+    --dur-sheet:320ms;
+    --dur-fade:160ms;
+    --dur-press:140ms;
     --motion-stagger:45ms;
     --motion-parallax:-22%;
     --motion-dim:.5;
@@ -33,13 +33,13 @@
   .tj-page-ghost[data-move=push] {z-index:1;}
   .tj-page-ghost[data-move=push]>.tj-page-ghost-sheet {animation:tj-page-under var(--dur-page) var(--ease-out) forwards;}
   .tj-page-dim[data-move=push] {z-index:2;animation:tj-page-dim-in var(--dur-page) var(--ease-out) forwards;}
-  .tj-page-stage-moving>.tj-page-live-push {z-index:3;box-shadow:-14px 0 40px var(--color-shadow-125);animation:tj-page-from-right var(--dur-page) var(--ease-out) both;}
+  .tj-page-stage-moving>.tj-page-live-push {z-index:3;box-shadow:-8px 0 22px var(--color-shadow-125);animation:tj-page-from-right var(--dur-page) var(--ease-out) both;}
 
   /* Pop: the exact reverse. The picture leaves to the right; the page underneath returns. */
   .tj-page-stage-moving>.tj-page-live-pop {z-index:1;animation:tj-page-from-under var(--dur-page) var(--ease-out) both;}
   .tj-page-dim[data-move=pop] {z-index:2;animation:tj-page-dim-out var(--dur-page) var(--ease-out) forwards;}
   .tj-page-ghost[data-move=pop] {z-index:3;}
-  .tj-page-ghost[data-move=pop]>.tj-page-ghost-sheet {box-shadow:-14px 0 40px var(--color-shadow-125);animation:tj-page-to-right var(--dur-page) var(--ease-out) forwards;}
+  .tj-page-ghost[data-move=pop]>.tj-page-ghost-sheet {box-shadow:-8px 0 22px var(--color-shadow-125);animation:tj-page-to-right var(--dur-page) var(--ease-out) forwards;}
 
   /* Tab: crossfade, the new page settling 10px upward. No sideways slide. */
   .tj-page-ghost[data-move=tab] {z-index:1;}
@@ -54,7 +54,7 @@
   .tj-root .tj-modal-overlay:has(>.tj-ma-modal)::after {content:'';position:absolute;inset:0;z-index:-1;background:var(--motion-shade);opacity:var(--motion-dim);pointer-events:none;animation:tj-page-shade-in var(--dur-page) var(--ease-out) both;}
   .tj-root .tj-modal-overlay:is(.tj-modal-closing:has(>.tj-ma-modal),:has(>.tj-ma-modal.is-closing)) {pointer-events:none;animation:none;}
   .tj-root .tj-modal-overlay:is(.tj-modal-closing:has(>.tj-ma-modal),:has(>.tj-ma-modal.is-closing))::after {animation:tj-page-dim-out var(--dur-page) var(--ease-out) forwards;}
-  .tj-root.tj-root .tj-modal-overlay>.tj-ma-modal {box-shadow:-14px 0 40px var(--color-shadow-125);animation:tj-page-from-right var(--dur-page) var(--ease-out) both;}
+  .tj-root.tj-root .tj-modal-overlay>.tj-ma-modal {box-shadow:-8px 0 22px var(--color-shadow-125);animation:tj-page-from-right var(--dur-page) var(--ease-out) both;}
   .tj-root.tj-root .tj-modal-overlay.tj-modal-closing>.tj-ma-modal,.tj-root.tj-root .tj-modal-overlay>.tj-ma-modal.is-closing {animation:tj-page-to-right var(--dur-page) var(--ease-out) forwards;}
   .tj-root:has(>.tj-modal-overlay>.tj-ma-modal)>.tj-main {animation:tj-page-under var(--dur-page) var(--ease-out) forwards;}
   .tj-root:has(>.tj-modal-overlay.tj-modal-closing>.tj-ma-modal,>.tj-modal-overlay>.tj-ma-modal.is-closing)>.tj-main {animation:tj-page-from-under var(--dur-page) var(--ease-out) both;}
@@ -72,6 +72,14 @@
   @keyframes tj-page-fade-out {to {opacity:0;}}
   @keyframes tj-page-fade-in {from {opacity:0;}}
   @keyframes tj-page-settle {from {opacity:0;translate:0 10px;}}
+  /* Arrival of a new page (MobilePageStage enter): no picture of the old page, just the new
+     one moving in. Browser mode only rises, so the page never gains a sideways scroll. */
+  @keyframes tj-page-enter-push {from {opacity:0;translate:18px 0;}}
+  @keyframes tj-page-enter-pop {from {opacity:0;translate:-18px 0;}}
+  .tj-page-transition.tj-page-enter-tab {animation:tj-page-settle calc(var(--dur-fade) + 40ms) var(--ease-out) both;}
+  .tj-page-transition.tj-page-enter-push {animation:tj-page-enter-push var(--dur-page) var(--ease-out) both;}
+  .tj-page-transition.tj-page-enter-pop {animation:tj-page-enter-pop var(--dur-page) var(--ease-out) both;}
+  html[data-tj-display-mode="browser"] .tj-page-transition:is(.tj-page-enter-push,.tj-page-enter-pop) {animation:tj-page-settle calc(var(--dur-fade) + 40ms) var(--ease-out) both;}
 }
 
 /* Reduced motion: everything settles at once. 1ms rather than 0 so that

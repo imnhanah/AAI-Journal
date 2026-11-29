@@ -6,6 +6,7 @@ import './themeTokens.css?theme-tokens=4';
 import './typographyTokens.css';
 import './analyticsLayout.css';
 import TradingJournal from "./TradingJournal.jsx?header-controls=161";
+import PhoneSkeleton from './PhoneSkeleton.jsx';
 import {ConfirmationProvider} from './ConfirmationDialog.jsx';
 import {MobileAlertProvider} from './MobileAlert.jsx';
 import './shellAlignment.css';
@@ -40,8 +41,13 @@ import './writingFields.css?writing-fields=1';
 import './mobileApp.css';
 import './mobileAlerts.css';
 import './toastRedesign.css';
+import './perfTiers.css';
 import { useLanguage } from './LanguageSelector';
 import { loadAccent } from './siteTheme';
+import { installHaptics } from './haptics.js';
+import { installChartReveal } from './chartReveal.js';
+import { startNativeShell } from './nativeShell.js';
+import { applyPerfTier } from './perfTier.js';
 
 const LocalTradeValidationHarness = import.meta.env.DEV
   ? React.lazy(() => import('./LocalTradeValidationHarness.jsx'))
@@ -73,12 +79,16 @@ function AppEntry() {
 }
 
 loadAccent();
+installHaptics();
+installChartReveal();
+void startNativeShell();
+applyPerfTier();
 // Keep a single React root when styles or translated copy reload in development.
 const appRoot = import.meta.hot?.data.root || ReactDOM.createRoot(document.getElementById("root"));
 if (import.meta.hot) import.meta.hot.data.root = appRoot;
 appRoot.render(
   <React.StrictMode>
-    <React.Suspense fallback={<div role="status" style={{padding: '24px', color: 'var(--text)', background: 'var(--bg)'}}>Loading…</div>}>
+    <React.Suspense fallback={<div style={{minHeight: '100dvh', background: 'var(--bg)'}}><PhoneSkeleton variant="page" label="Loading"/></div>}>
       <AppEntry />
     </React.Suspense>
   </React.StrictMode>

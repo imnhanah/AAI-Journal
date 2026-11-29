@@ -1,7 +1,6 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {CalendarDays, ChevronDown, ChevronRight, ChevronUp, LineChart, ShieldCheck, TriangleAlert} from 'lucide-react';
-import {ThemeSelect} from './JournalControls.jsx';
-import PhoneHeaderSlot from './PhoneHeaderSlot.jsx';
+import PhoneAccountPill from './PhoneAccountPill.jsx';
 import {markupStatus} from './markupLifecycle.js';
 import {mobileChartLine, mobileSmoothPath} from './mobileDashboardV6.js';
 import {pulseBreakdown, pulseInsights, pulseMoney, pulseMonthly, pulseTicks} from './mobileAnalyticsPulse.js';
@@ -18,7 +17,7 @@ const CHART = {width:340, height:170, top:12, bottom:40};
 
 function Ring({percent, size = 38, stroke = 5}) {
   const radius = (size - stroke) / 2, length = 2 * Math.PI * radius, middle = size / 2;
-  return <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} aria-hidden="true"><circle cx={middle} cy={middle} r={radius} fill="none" stroke="var(--phone-track)" strokeWidth={stroke}/><circle cx={middle} cy={middle} r={radius} fill="none" stroke="var(--pulse-tone)" strokeWidth={stroke} strokeLinecap="round" strokeDasharray={`${(length * Math.min(100, Math.max(0, percent)) / 100).toFixed(1)} ${length.toFixed(1)}`} transform={`rotate(-90 ${middle} ${middle})`}/></svg>;
+  return <svg data-chart-ring viewBox={`0 0 ${size} ${size}`} width={size} height={size} aria-hidden="true"><circle cx={middle} cy={middle} r={radius} fill="none" stroke="var(--phone-track)" strokeWidth={stroke}/><circle cx={middle} cy={middle} r={radius} fill="none" stroke="var(--pulse-tone)" strokeWidth={stroke} strokeLinecap="round" strokeDasharray={`${(length * Math.min(100, Math.max(0, percent)) / 100).toFixed(1)} ${length.toFixed(1)}`} transform={`rotate(-90 ${middle} ${middle})`}/></svg>;
 }
 
 function EquityChart({points, index, onIndex}) {
@@ -41,8 +40,8 @@ function EquityChart({points, index, onIndex}) {
     onPointerDown={event => { event.currentTarget.setPointerCapture?.(event.pointerId); inspect(event); }} onPointerMove={event => { if(event.buttons || event.pointerType === 'touch') inspect(event); }}>
     <defs><linearGradient id="tjPulseEquityFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--phone-purple)" stopOpacity=".3"/><stop offset="1" stopColor="var(--phone-purple)" stopOpacity="0"/></linearGradient></defs>
     {grid.map(value => <g key={value}><line x1="0" x2={CHART.width} y1={y(value)} y2={y(value)} stroke="var(--phone-track)" strokeDasharray="3 4"/><text x="3" y={y(value) - 3}>{Math.round(value).toLocaleString()}</text></g>)}
-    <path d={`${path} L${coords.at(-1)[0]},${base} L${coords[0][0]},${base} Z`} fill="url(#tjPulseEquityFill)"/>
-    <path d={path} fill="none" stroke="var(--phone-purple)" strokeWidth="2.3" strokeLinecap="round"/>
+    <path data-chart-area d={`${path} L${coords.at(-1)[0]},${base} L${coords[0][0]},${base} Z`} fill="url(#tjPulseEquityFill)"/>
+    <path data-chart-line pathLength="1" d={path} fill="none" stroke="var(--phone-purple)" strokeWidth="2.3" strokeLinecap="round"/>
     <line x1={active[0]} x2={active[0]} y1="8" y2={base} stroke="var(--phone-muted)" strokeDasharray="2 3" opacity=".7"/>
     <circle cx={active[0]} cy={active[1]} r="5.5" fill="var(--phone-purple)" stroke="var(--card)" strokeWidth="2.5"/>
     <text x="6" y="158">{points[0].label || 'Start'}</text><text x={CHART.width - 6} y="158" textAnchor="end">{points.at(-1).label}</text>
@@ -58,7 +57,7 @@ function BarsChart({values, labels, selected, onSelect, currency}) {
   return <svg className="tj-pulse-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`Bar chart in ${currency}. Tap a bar for detail.`}>
     {ticks.map(tick => <g key={tick}><line x1={left} x2={right} y1={y(tick)} y2={y(tick)} stroke="var(--phone-track)" strokeDasharray={tick === 0 ? undefined : '3 4'}/><text x={left - 6} y={y(tick) + 4} textAnchor="end">{short(tick)}</text></g>)}
     {values.map((value, index) => { const size = Math.max(3, Math.abs(y(value) - y(0))), center = left + step * index + step / 2, top = value >= 0 ? y(0) - size : y(0); return <g key={`${labels[index]}-${index}`}>
-      <rect x={center - bar / 2} y={top} width={bar} height={size} rx={Math.min(5, bar / 2)} fill={value >= 0 ? 'var(--phone-gain)' : 'var(--phone-drop)'} opacity={index === selected ? 1 : .55}/>
+      <rect data-chart-bar={value >= 0 ? 'up' : 'down'} x={center - bar / 2} y={top} width={bar} height={size} rx={Math.min(5, bar / 2)} fill={value >= 0 ? 'var(--phone-gain)' : 'var(--phone-drop)'} opacity={index === selected ? 1 : .55}/>
       {index === selected && <rect x={center - bar / 2 - 2} y={top - 2} width={bar + 4} height={size + 4} rx="7" fill="none" stroke="var(--text)" strokeWidth="1.2"/>}
       {(index % labelEvery === 0 || index === count - 1 && labelEvery === 1) && <text x={center} y={height - 8} textAnchor="middle">{labels[index]}</text>}
       <rect x={center - step / 2} y="0" width={step} height={height - 24} fill="transparent" style={{cursor:'pointer'}} onClick={() => onSelect(index)}/>
@@ -104,8 +103,8 @@ function Hero({points, days, months, currency, periodLabel, netPnl, openingBalan
     <div className="tj-pulse-hero-top"><span className="tj-pulse-label">{label}</span><span className={`tj-pulse-pill ${pillTone}`}>{pill}</span></div>
     <div className={`tj-pulse-big ${bigTone}`}>{big}</div>
     <div className="tj-pulse-sub">{sub}</div>
-    <div className="tj-pulse-lens" role="group" aria-label="Chart view" style={{'--lens-index':lensIndex}}><i aria-hidden="true"/>{LENSES.map(([id,text]) => <button key={id} type="button" className={id === lens ? 'is-on' : ''} aria-pressed={id === lens} onClick={() => setLens(id)}>{text}</button>)}</div>
     <div className="tj-pulse-chart-wrap">{chart}</div>
+    <div className="tj-pulse-lens" role="group" aria-label="Chart view" style={{'--lens-index':lensIndex}}><i aria-hidden="true"/>{LENSES.map(([id,text]) => <button key={id} type="button" className={id === lens ? 'is-on' : ''} aria-pressed={id === lens} onClick={() => setLens(id)}>{text}</button>)}</div>
   </section>;
 }
 
@@ -169,7 +168,7 @@ function Breakdown({listRef, by, onBy, open, onOpen, source, currency}) {
           <span className="tj-pulse-row-copy"><b>{row.name}</b><small>{row.sub}</small></span>
           <span className="tj-pulse-row-value"><b className={tone(row.value)}>{pulseMoney(row.value, currency)}</b>{row.grade && row.grade !== '-' && <em className={row.badGrade || /^[CD]/.test(row.grade) ? 'is-low' : ''}>{row.grade}</em>}</span>
           <Chevron size={16}/>
-          <span className="tj-pulse-row-bar"><i className={Number(row.value) < 0 ? 'is-loss' : ''} style={{width:`${Math.max(4, Math.abs(Number(row.value) || 0) / maximum * 100)}%`}}/></span>
+          <span className="tj-pulse-row-bar"><i data-chart-fill="horizontal" className={Number(row.value) < 0 ? 'is-loss' : ''} style={{width:`${Math.max(4, Math.abs(Number(row.value) || 0) / maximum * 100)}%`}}/></span>
         </button>
         {isOpen && <div className="tj-pulse-row-detail">{row.details.map(item => <div key={item.label}><small>{item.label}</small><b className={item.tone}>{item.value}</b></div>)}</div>}
       </article>; }) : <p className="tj-pulse-empty">Nothing to break down here yet.</p>}
@@ -204,10 +203,10 @@ export default function MobileAnalyticsPulse({account, balances, selectedBalance
     return undefined;
   };
   return <main className="tj-pulse" aria-label="Analytics" ref={rootRef}>
-    <PhoneHeaderSlot>
-      {balances.length > 1 && <ThemeSelect value={selectedBalanceId} onChange={event => onSelectBalance?.(event.target.value)} label="Analytics account" leading={selectedBalanceId ? balances.findIndex(balance => balance.id === selectedBalanceId) + 1 : 'A'} variant="analytics-account"><option value="">All accounts</option>{balances.map(balance => <option key={balance.id} value={balance.id}>{balance.name}</option>)}</ThemeSelect>}
-      <button type="button" className="tj-pulse-period" aria-expanded={periodOpen} onClick={onPeriodToggle}><span><CalendarDays size={14}/>{periodLabel}<ChevronDown size={14}/></span></button>
-    </PhoneHeaderSlot>
+    <div className="tj-ctx">
+      {balances.length > 1 && <PhoneAccountPill label="Account" title="Choose account" value={selectedBalanceId || ''} onChange={next => onSelectBalance?.(next)} options={[{value:'',label:'All accounts',sub:`${balances.length} accounts`},...balances.map(balance => ({value:balance.id,label:balance.name}))]}/>}
+      <div className="tj-ctx-side is-button"><button type="button" className="tj-pulse-period" aria-expanded={periodOpen} onClick={onPeriodToggle}><CalendarDays size={16}/>{periodLabel}<ChevronDown size={15}/></button></div>
+    </div>
     {periodOpen && <section className="tj-ma5-period-panel" aria-label="Analytics period"><div>{monthOptions.map(month => <button key={month.key} type="button" aria-pressed={selectedMonths.includes(month.key)} onClick={() => onToggleMonth(month.key)}>{month.short}<small>{month.count}</small></button>)}</div><footer><span>{selectedMonths.length ? `${selectedMonths.length} selected` : 'Whole year'}</span><button type="button" onClick={onClearMonths}>Clear</button></footer></section>}
     <Hero points={equityData} days={tradingDays} months={months} currency={currency} periodLabel={periodLabel} netPnl={stats.netPnl} openingBalance={openingBalance}/>
     <PhoneGuardrailsCard view={guardrailCard} currency={currency}/>

@@ -56,3 +56,25 @@
   .tj-challenge progress::-webkit-progress-value { animation: none; }
   .tj-challenge progress::-moz-progress-bar { animation: none; }
 }
+
+/* Bars, curve lines, rings and the radar arrive with a quick motion (shared by phone and web).
+   Only transform, opacity, dash offset and a mask angle move; the final shapes never change.
+   chartReveal.js holds a chart below the fold (data-cm-wait) until it scrolls into view. */
+@property --cm-sweep { syntax:'<angle>'; inherits:false; initial-value:360deg; }
+[data-chart-line] { animation: cm-line-draw 1s cubic-bezier(.4,0,.2,1) backwards; }
+@keyframes cm-line-draw { from { stroke-dasharray:1; stroke-dashoffset:1; } to { stroke-dasharray:1; stroke-dashoffset:0; } }
+[data-chart-area] { animation: cm-fade .6s ease .45s backwards; }
+@keyframes cm-fade { from { opacity:0; } }
+[data-chart-bar] { transform-box:fill-box; animation: cm-bar-up .7s cubic-bezier(.22,1,.36,1) backwards; }
+[data-chart-bar="up"] { transform-origin:50% 100%; }
+[data-chart-bar="down"] { transform-origin:50% 0; }
+@keyframes cm-bar-up { from { transform:scaleY(0); } }
+[data-chart-radar] { transform-box:fill-box; transform-origin:50% 50%; animation: cm-radar .8s cubic-bezier(.22,1,.36,1) backwards; }
+@keyframes cm-radar { from { transform:scale(.15); opacity:0; } }
+[data-chart-ring] { -webkit-mask-image:conic-gradient(var(--text) var(--cm-sweep),transparent 0); mask-image:conic-gradient(var(--text) var(--cm-sweep),transparent 0); animation: cm-ring-sweep 1s cubic-bezier(.22,1,.36,1) backwards; }
+@keyframes cm-ring-sweep { from { --cm-sweep:0deg; } to { --cm-sweep:360deg; } }
+[data-cm-wait] { animation-play-state:paused !important; }
+@media (prefers-reduced-motion: reduce) {
+  [data-chart-line],[data-chart-area],[data-chart-bar],[data-chart-radar],[data-chart-ring] { animation:none; }
+}
+html[data-perf="low"] :is([data-chart-line],[data-chart-area],[data-chart-bar],[data-chart-radar],[data-chart-ring]) { animation:none; }

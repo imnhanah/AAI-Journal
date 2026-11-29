@@ -37,7 +37,15 @@ test('pages move their top controls into the header, which replaces the workspac
   assert.match(slot, /if\(!phone\) return children/);
   assert.match(css, /\.tj-topbar-actions:has\(\.tj-phone-header-slot:not\(:empty\)\) \.tj-header-account-control \{display:none!important;\}/);
   assert.doesNotMatch(read('./MobileDashboardV6.jsx'), /PhoneHeaderSlot/);
-  for (const page of ['./MobileAnalyticsPulse.jsx','./MobileCalendarV2.jsx','./MobileFinance.jsx','./MobileStrategyTestingV6.jsx']) assert.match(read(page), /<PhoneHeaderSlot>/);
+  assert.match(read('./MobileStrategyTestingV6.jsx'), /<PhoneHeaderSlot>/);
+  // Account choice sits in the page as one shared pill, not in the header; the journal switcher shows on the Dashboard only.
+  for (const page of ['./MobileAnalyticsPulse.jsx','./MobileFinance.jsx']) assert.match(read(page), /<PhoneAccountPill/);
+  for (const page of ['./MobileAnalyticsPulse.jsx','./MobileCalendarV2.jsx','./MobileFinance.jsx','./MobilePeriodReviews.jsx']) { const source = read(page); assert.match(source, /className="tj-ctx/); assert.doesNotMatch(source, /<PhoneHeaderSlot>.*(ThemeSelect|tj-phone-month-nav|tj-pr-year)/s); }
+  assert.match(read('./TradingJournal.jsx'), /\(!phoneViewport \|\| page === "dashboard"\) && <div className="tj-header-account-control"/);
+  const pill = read('./PhoneAccountPill.jsx'), pillCss = read('./phoneAccountPill.css');
+  assert.match(pill, /aria-haspopup="dialog"/);
+  assert.match(pill, /role="listbox"/);
+  assert.doesNotMatch(pillCss, /#[0-9a-fA-F]{3,8}\b|rgba?\(/);
   // News has no header bell of its own: the app's notification bell is the only one, and news alert settings live on the Next release card.
   assert.doesNotMatch(read('./MobileNews.jsx'), /NewsAlertBell|PhoneHeaderSlot/);
   assert.match(read('./TradingJournal.jsx'), /id=\{PHONE_HEADER_SLOT_ID\}/);

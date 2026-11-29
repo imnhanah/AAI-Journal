@@ -85,6 +85,7 @@ export default class MobilePageStage extends React.Component {
   componentWillUnmount() {
     if (activeStage === this) activeStage = null;
     this.media?.removeEventListener('change', this.onMedia);
+    this.clearEnter();
     this.finish();
   }
 
@@ -96,7 +97,8 @@ export default class MobilePageStage extends React.Component {
     // Consume the route move so it cannot leak into a later in-page transition,
     // but never photograph one full page behind another. A live previous page can
     // show through chart/card mounting and creates the mobile ghosting effect.
-    getBackNavigation().takeMove();
+    const taken = getBackNavigation().takeMove();
+    this.enterKind = taken || 'tab';
     const layer = this.live(), scroller = this.scroller();
     if (scroller) this.scrolls.set(previous.page, scroller.scrollTop);
     return null;
@@ -122,8 +124,34 @@ export default class MobilePageStage extends React.Component {
       scroller.scrollTop = saved;
       requestAnimationFrame(() => { if (scroller.scrollTop !== saved) scroller.scrollTop = saved; });
     }
-    if (!shot) { this.finish(); return; }
+    if (!shot) { this.finish(); this.enter(this.enterKind); return; }
     this.play(shot);
+  }
+
+  // A page change gets a light arrival, without copying the page that was there: the new
+  // page fades in and settles (a tab) or slides a short way in (forward and back). Nothing
+  // is drawn behind it, so there is no ghost of the old page.
+  enter(kind) {
+    this.enterKind = null;
+    if (!this.state.phone || !KINDS.includes(kind) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const layer = this.live();
+    if (!layer) return;
+    const classes = KINDS.map(name => `tj-page-enter-${name}`);
+    this.clearEnter();
+    void layer.offsetWidth;
+    layer.classList.add(`tj-page-enter-${kind}`);
+    const done = () => this.clearEnter();
+    layer.addEventListener('animationend', done);
+    this.entering = {layer, done, classes, timer:setTimeout(done, pageMoveDuration(kind) + END_SLACK)};
+  }
+
+  clearEnter() {
+    const entering = this.entering;
+    if (!entering) return;
+    this.entering = null;
+    clearTimeout(entering.timer);
+    entering.layer.removeEventListener('animationend', entering.done);
+    entering.layer.classList.remove(...entering.classes);
   }
 
   play({kind, picture, box, left, top, width}) {

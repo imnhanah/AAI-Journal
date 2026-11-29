@@ -153,20 +153,21 @@ export const normaliseAccent = (value) => {
   return next === 'default' || ACCENT_OPTIONS.some((accent) => accent.id === next) ? next : 'default';
 };
 function isThemePreference(value) { return ['light', 'dark', 'system'].includes(value); }
-function readTheme(fallback, preferProfile = false) {
-  // Once authenticated, the profile is the source of truth across devices.
-  // Local storage remains useful only before that preference is available.
-  if (preferProfile && isThemePreference(fallback)) return fallback;
+// The look belongs to the device it is chosen on. Nothing is read from the account profile,
+// and a device that has never chosen a theme follows its own light or dark setting.
+const DEVICE_THEME_DEFAULT = 'system';
+function readTheme() {
   try { const value = localStorage.getItem(key); if (isThemePreference(value)) return value; } catch {}
-  return normaliseThemePreference(fallback);
+  return DEVICE_THEME_DEFAULT;
 }
 const systemTheme = () => window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 export function loadAccent() {
   let savedAccent = DEFAULT_ACCENT;
-  let preference = 'dark';
+  let preference = DEVICE_THEME_DEFAULT;
   try {
     savedAccent = localStorage.getItem(accentKey) || DEFAULT_ACCENT;
-    preference = normaliseThemePreference(localStorage.getItem(key));
+    const stored = localStorage.getItem(key);
+    preference = isThemePreference(stored) ? stored : DEVICE_THEME_DEFAULT;
   } catch {}
   const theme = preference === 'system' ? systemTheme() : preference;
   document.documentElement.dataset.theme = `${theme}-default`;
@@ -223,27 +224,22 @@ export function applyAccent(accentId = DEFAULT_ACCENT, theme = document.document
   set('--tj-scroll-thumb-hover', color);
   return color;
 }
-export function useSiteTheme(fallback) {
-  const hasProfilePreference = isThemePreference(fallback);
-  const defaultPreference = hasProfilePreference ? fallback : 'dark';
-  const [preference, setPreference] = useState(() => readTheme(defaultPreference, hasProfilePreference));
+export function useSiteTheme() {
+  const [preference, setPreference] = useState(() => readTheme());
   const [system, setSystem] = useState(() => systemTheme());
   const theme = preference === 'system' ? system : preference;
   useEffect(() => {
     const media = window.matchMedia?.('(prefers-color-scheme: dark)');
     const syncSystem = () => setSystem(media?.matches ? 'dark' : 'light');
     media?.addEventListener?.('change', syncSystem);
-    const sync = event => setPreference(normaliseThemePreference(event.detail || readTheme(defaultPreference, hasProfilePreference)));
-    // A storage event carries the other tab's new value. Re-reading the
-    // profile fallback here silently discarded theme switches in other tabs.
+    const sync = event => setPreference(normaliseThemePreference(event.detail || readTheme()));
+    // A storage event carries the other tab's new value, so a switch in another tab on this
+    // device is followed exactly. Nothing here ever comes from the account.
     const storage = event => { if (event.key === key) setPreference(normaliseThemePreference(event.newValue)); };
     window.addEventListener(eventName, sync);
     window.addEventListener('storage', storage);
     return () => { media?.removeEventListener?.('change', syncSystem); window.removeEventListener(eventName, sync); window.removeEventListener('storage', storage); };
-  }, [defaultPreference, hasProfilePreference]);
-  useEffect(() => {
-    if (hasProfilePreference) setPreference(fallback);
-  }, [fallback, hasProfilePreference]);
+  }, []);
   useEffect(() => {
     // Do not force a resolved color scheme while using System. Leaving both
     // schemes available lets Chromium/Safari continue to follow macOS changes.
@@ -286,9 +282,10 @@ export function useProfileAccent(fallback = 'default', theme = 'dark') {
   return [accent, useCallback((value) => setAccent(normaliseAccent(value)), []), mountAccentRoot];
 }
 
-export function useProfilePalettes(fallback, theme = 'dark') {
+export function useProfilePalettes(_unused, theme = 'dark') {
+  // Palettes are kept on this device only, next to the light/dark choice.
   const [palettes, setPalettes] = useState(() => {
-    try { return normaliseProfilePalettes(fallback || JSON.parse(localStorage.getItem(paletteKey) || '{}')); } catch { return normaliseProfilePalettes(fallback); }
+    try { return normaliseProfilePalettes(JSON.parse(localStorage.getItem(paletteKey) || '{}')); } catch { return normaliseProfilePalettes({}); }
   });
   useLayoutEffect(() => {
     applyProfilePalettes(palettes, theme);

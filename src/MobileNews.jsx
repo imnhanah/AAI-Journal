@@ -1,6 +1,7 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {Calendar, Check, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Flag, List, Search, SlidersHorizontal, X} from 'lucide-react';
 import {NewsReleaseHero} from './NewsAlerts.jsx';
+import PhoneSkeleton from './PhoneSkeleton.jsx';
 import {useNavStep} from './useBackNavigation.js';
 import {DEFAULT_NEWS_FILTERS, NEWS_CURRENCIES, toggleNewsCurrency} from './newsPreferences.js';
 import {newsDayTiming, newsEventTiming, newsFilterCount, newsImpactDots, newsWeekTitle} from './mobileNews.js';
@@ -241,7 +242,7 @@ export default function MobileNews({tab, onTab, feed, dayKeys, byDay, count, fil
       {holidays.map((holiday, index) => <article key={`${holiday.name}-${index}`} className="tj-nx-holiday"><span className="tj-nx-holiday-date"><small>{holiday.dateValue.toLocaleDateString(undefined, {month:'short'})}</small><b>{holiday.dateValue.getDate()}</b></span><span><em>{holiday.country}</em><b>{holiday.name}</b></span><i>{holiday.status}</i></article>)}
       <p className="tj-nx-note">{holidayNote}</p>
     </div>
-    : feed.source === 'loading' ? <div className="tj-nx-empty"><div className="tj-spinner"/><p>Loading calendar…</p></div>
+    : feed.source === 'loading' ? <PhoneSkeleton variant="list" rows={6} label="Loading calendar"/>
     : showCalGrid ? <>
       <div className="tj-nx-month-nav"><b>{calMonthLabel}</b><div><button type="button" aria-label="Previous month" onClick={() => setCalMonthOff(o => o-1)}><span><ChevronLeft size={16}/></span></button><button type="button" aria-label="Next month" onClick={() => setCalMonthOff(o => o+1)}><span><ChevronRight size={16}/></span></button></div></div>
       <div className="tj-nx-cal-grid" role="grid" aria-label={calMonthLabel}>

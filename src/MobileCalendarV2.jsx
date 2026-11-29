@@ -1,7 +1,6 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {ChevronLeft, ChevronRight} from 'lucide-react';
 import {displayWeekdays} from './displayPreferences.js';
-import PhoneHeaderSlot from './PhoneHeaderSlot.jsx';
 import {calendarCellAmount} from './mobileCalendar.js';
 import {addCalendarCashMovements, buildCalendarMonthGrid, calendarDayOfWeekPerformance, calendarMonthSummary, calendarMonthlyPerformance, calendarWeeklyBreakdown, calendarWeeklyPerformance} from './calendarAggregation.js';
 import './mobileCalendarV2.css';
@@ -25,7 +24,7 @@ function PeriodCards({rows, type, formatDate, formatMoney}) {
     <div className="tj-mcal-periods">{shown.map(row => <article key={row.key} className={`tj-mcal-period ${toneOf(row.pnl)}`}>
       <div className="tj-mcal-period-top"><span>{label(row)}</span><em className={row.pnl >= 0 ? 'pos' : 'neg'}>{row.pnl >= 0 ? 'PROFIT' : 'LOSS'}</em></div>
       <div className="tj-mcal-period-mid"><b className={toneOf(row.pnl)}>{formatMoney(row.pnl)}</b><em className={row.pctGain >= 0 ? 'pos' : 'neg'}>{percent(row.pctGain)}</em></div>
-      <div className="tj-mcal-period-foot"><span>{row.count} trade{row.count === 1 ? '' : 's'}</span><i className="tj-mcal-track"><u className={row.winRate < 50 ? 'is-low' : ''} style={{width:`${Math.max(2, Math.min(100, row.winRate))}%`}}/></i><span>{row.winRate.toFixed(0)}% win</span></div>
+      <div className="tj-mcal-period-foot"><span>{row.count} trade{row.count === 1 ? '' : 's'}</span><i className="tj-mcal-track"><u data-chart-fill="horizontal" className={row.winRate < 50 ? 'is-low' : ''} style={{width:`${Math.max(2, Math.min(100, row.winRate))}%`}}/></i><span>{row.winRate.toFixed(0)}% win</span></div>
     </article>)}</div>
     {newest.length > shown.length && <button type="button" className="tj-mcal-more" onClick={() => setShowAll(true)}><span>Show {newest.length - shown.length} more</span></button>}
     <div className="tj-mcal-tiles is-three">
@@ -40,7 +39,7 @@ function WeekdayInsight({rows, formatMoney}) {
   if (!rows.length) return <p className="tj-mcal-empty">No closed trades are available for this period.</p>;
   const max = Math.max(1, ...rows.map(row => Math.abs(row.pnl))), best = rows[0], worst = rows.at(-1);
   return <>
-    <div className="tj-mcal-weekdays-list">{rows.map(row => <div className="tj-mcal-dow" key={row.dow}><div><b>{DOW_FULL[row.dow]}</b><b className={toneOf(row.pnl)}>{formatMoney(row.pnl)}</b></div><i className="tj-mcal-track is-thick"><u className={row.pnl < 0 ? 'is-loss' : ''} style={{width:`${Math.max(2, Math.abs(row.pnl) / max * 100)}%`}}/></i><p>{row.winRate.toFixed(0)}% win rate · {row.count} trade{row.count === 1 ? '' : 's'}</p></div>)}</div>
+    <div className="tj-mcal-weekdays-list">{rows.map(row => <div className="tj-mcal-dow" key={row.dow}><div><b>{DOW_FULL[row.dow]}</b><b className={toneOf(row.pnl)}>{formatMoney(row.pnl)}</b></div><i className="tj-mcal-track is-thick"><u data-chart-fill="horizontal" className={row.pnl < 0 ? 'is-loss' : ''} style={{width:`${Math.max(2, Math.abs(row.pnl) / max * 100)}%`}}/></i><p>{row.winRate.toFixed(0)}% win rate · {row.count} trade{row.count === 1 ? '' : 's'}</p></div>)}</div>
     <div className="tj-mcal-tiles"><div><small>Most profitable day</small><b className={toneOf(best.pnl)}>{DOW_FULL[best.dow]}</b><span>{formatMoney(best.pnl)} · {best.winRate.toFixed(0)}% WR</span></div><div><small>Least profitable day</small><b className={toneOf(worst.pnl)}>{DOW_FULL[worst.dow]}</b><span>{formatMoney(worst.pnl)} · {worst.winRate.toFixed(0)}% WR</span></div></div>
   </>;
 }
@@ -86,7 +85,7 @@ export default function MobileCalendarV2({account, monthCursor, setMonthCursor, 
   const selectWeek = cells => { const dated = cells.filter(Boolean); setSelectedDate((dated.find(cell => cell.count) || dated[0])?.iso || ''); };
 
   return <main className="tj-mobile-calendar-v2" aria-label="Trading Calendar">
-    <PhoneHeaderSlot><div className="tj-phone-month-nav"><button type="button" onClick={() => moveMonth(-1)} aria-label="Previous month"><ChevronLeft size={18}/></button><strong aria-label={monthLabel(monthCursor)}>{monthCursor.toLocaleDateString(undefined,{month:'short',year:'numeric'})}</strong><button type="button" onClick={() => moveMonth(1)} aria-label="Next month"><ChevronRight size={18}/></button></div></PhoneHeaderSlot>
+    <div className="tj-ctx"><div className="tj-ctx-side is-fill tj-phone-month-nav"><button type="button" onClick={() => moveMonth(-1)} aria-label="Previous month"><ChevronLeft size={18}/></button><strong aria-label={monthLabel(monthCursor)}>{monthCursor.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</strong><button type="button" onClick={() => moveMonth(1)} aria-label="Next month"><ChevronRight size={18}/></button></div></div>
     <section className={`tj-mcal-hero ${total ? toneOf(net) : ''}`} aria-label="Monthly summary">
       <div className="tj-mcal-hero-top"><small>Month net</small>{!isCurrentMonth && <button type="button" onClick={() => setMonthCursor(new Date(now.getFullYear(), now.getMonth(), 1))}><span>This month</span></button>}</div>
       <strong className={toneOf(net)}>{formatMoney(net)}</strong>

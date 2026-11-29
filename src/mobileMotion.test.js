@@ -22,10 +22,10 @@ test('motion tokens use the agreed curves and durations', () => {
   const values = tokens(motionBlock);
   assert.equal(values['--ease-out'], 'cubic-bezier(.32,.72,0,1)');
   assert.equal(values['--ease-spring'], 'cubic-bezier(.22,1.1,.36,1)');
-  assert.equal(values['--dur-page'], '420ms');
-  assert.equal(values['--dur-sheet'], '460ms');
-  assert.equal(values['--dur-fade'], '280ms');
-  assert.equal(values['--dur-press'], '180ms');
+  assert.equal(values['--dur-page'], '260ms');
+  assert.equal(values['--dur-sheet'], '320ms');
+  assert.equal(values['--dur-fade'], '160ms');
+  assert.equal(values['--dur-press'], '140ms');
   assert.equal(values['--motion-stagger'], '45ms');
   assert.equal(values['--motion-parallax'], '-22%');
   assert.equal(values['--motion-dim'], '.5');

@@ -63,3 +63,14 @@ test('chart motion preserves the active Analytics mix summary and theme-safe ani
   assert.match(css,/scaleX\(0\)/);assert.match(css,/@keyframes tj-chart-fill-x \{[^}]+\}[^}]*to \{ transform: none;/);
   assert.match(css,/progress::-webkit-progress-value/);assert.match(css,/progress::-moz-progress-bar/);
 });
+
+test('bars, lines, rings and the radar have shared arrival motion that respects reduced motion and low tier', () => {
+  const css = readFileSync(new URL('./chartMotion.css', import.meta.url), 'utf8');
+  for (const name of ['data-chart-line', 'data-chart-area', 'data-chart-bar', 'data-chart-radar', 'data-chart-ring']) assert.match(css, new RegExp(`\\[${name}\\]`));
+  assert.match(css, /prefers-reduced-motion: reduce\)[\s\S]*\[data-chart-ring\] \{ animation:none; \}/);
+  assert.match(css, /html\[data-perf="low"\]/);
+  assert.match(css, /\[data-cm-wait\] \{ animation-play-state:paused !important; \}/);
+  const main = readFileSync(new URL('./main.jsx', import.meta.url), 'utf8');
+  assert.match(main, /installChartReveal\(\);/);
+  for (const file of ['MobileDashboardV6.jsx', 'MobileAnalyticsPulse.jsx']) assert.match(readFileSync(new URL(`./${file}`, import.meta.url), 'utf8'), /data-chart-line/);
+});

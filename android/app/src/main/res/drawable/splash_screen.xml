@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launch screen: a flat background with the logo centred at its own shape.
+     A plain bitmap window background is stretched to the screen, which turned the round logo into an oval. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#0B1016"/>
+        </shape>
+    </item>
+    <item android:width="115dp" android:height="115dp" android:gravity="center">
+        <bitmap android:src="@drawable/splash_logo" android:gravity="fill"/>
+    </item>
+</layer-list>

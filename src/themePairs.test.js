@@ -46,15 +46,17 @@ test('a pair sets both modes; existing one-mode choices still find their pair', 
   assert.equal(pairFor({ dark: 'gone' }, 'dark').id, 'default');
 });
 
-test('the pickers hide their scrollbars but stay scrollable, and the phone has its own design', () => {
+test('both pickers show every theme at once, with no scrolling', () => {
   const desk = readFileSync(new URL('./themePairPicker.css', import.meta.url), 'utf8');
   const phone = readFileSync(new URL('./mobileThemePicker.css', import.meta.url), 'utf8');
   const phoneJsx = readFileSync(new URL('./MobileThemePicker.jsx', import.meta.url), 'utf8');
-  assert.match(desk, /\.tpp-grid\{[^}]*overflow-y:auto;[^}]*scrollbar-width:none/);
-  assert.match(desk, /\.tpp-grid::-webkit-scrollbar\{display:none/);
-  assert.match(phone, /\.mtp-row\{[^}]*overflow-x:auto;[^}]*scrollbar-width:none/);
-  assert.match(phone, /\.mtp-all\{[^}]*overflow-y:auto;[^}]*scrollbar-width:none/);
-  assert.match(phoneJsx, /className="mtp-live" data-theme=/);
-  assert.match(phoneJsx, /See all \{THEME_PAIRS\.length\}/);
+  assert.match(desk, /\.tpp-grid\{[^}]*grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
+  assert.doesNotMatch(desk, /overflow-y:auto|scrollbar-width/);
+  assert.match(phone, /\.mtp-grid\{[^}]*grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
+  assert.doesNotMatch(phone, /overflow-x:auto|scroll-snap/);
+  assert.match(phoneJsx, /className="mtp-now" data-theme=/);
+  assert.match(phoneJsx, /className="mtp-sw" data-theme=/);
+  assert.match(phoneJsx, /THEME_PAIRS\.map\(pair => <Swatch/);
+  assert.doesNotMatch(phoneJsx, /See all|mtp-row|mtp-sheet/);
   for (const css of [desk, phone]) { assert.doesNotMatch(css, /#[0-9a-f]{3,6}\b|rgba?\(/i); assert.doesNotMatch(css, /font-size:(?:[0-9]|1[01])(?:\.\d+)?px/); }
 });
