@@ -17,11 +17,14 @@ export default defineConfig(({ mode }) => {
     build: {
       rollupOptions: {
         output: {
+          // Keep shared dependencies in Rollup's automatic chunks instead of
+          // pulling them into one vendor group and creating cross-chunk cycles.
+          onlyExplicitManualChunks: true,
           manualChunks(id) {
             if (!id.includes('/node_modules/')) return;
             if (id.includes('/@supabase/')) return 'cloud-client';
             if (/\/(recharts|recharts-scale|d3-[^/]+|victory-vendor)\//.test(id)) return 'charts';
-            if (/\/(react|react-dom|scheduler)\//.test(id)) return 'react-runtime';
+            if (/\/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'react-runtime';
           },
         },
       },
