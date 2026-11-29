@@ -3331,7 +3331,7 @@ function AccountGuardrailsPanel({ account, guardrails, stats, periodDate = new D
 }
 
 const AnStat = ({ label, value, sub, tone = "", extra = "" }) => <div className={`an2-st ${extra}`}><small>{label}</small><b className={`an2-num ${tone}`}>{value}</b>{sub && <span>{sub}</span>}</div>;
-const AnRing = ({ value, main, sub, size = 104 }) => { const radius = 42, circumference = 2 * Math.PI * radius; return <div className="an2-ring" style={{ width: size, height: size }}><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r={radius} className="an2-ring-track"/><circle cx="50" cy="50" r={radius} className="an2-ring-value" strokeDasharray={circumference} strokeDashoffset={circumference * (1 - clamp(value, 0, 100) / 100)} transform="rotate(-90 50 50)"/></svg><div><b className="an2-num">{main}</b><small>{sub}</small></div></div>; };
+const AnRing = ({ value, main, sub, size = 104 }) => { const radius = 42, circumference = 2 * Math.PI * radius; return <div className="an2-ring" style={{ width: size, height: size }}><svg data-chart-ring viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r={radius} className="an2-ring-track"/><circle cx="50" cy="50" r={radius} className="an2-ring-value" strokeDasharray={circumference} strokeDashoffset={circumference * (1 - clamp(value, 0, 100) / 100)} transform="rotate(-90 50 50)"/></svg><div><b className="an2-num">{main}</b><small>{sub}</small></div></div>; };
 const anGrade = (grade) => <i className={`an2-grade is-${String(grade || "").replace("+", "p")}`}>{grade || "—"}</i>;
 const anTone = (value) => Number(value) > 0 ? "is-gain" : Number(value) < 0 ? "is-loss" : "";
 
@@ -3965,7 +3965,7 @@ function DesktopDashboardV2({ account, stats, monthCursor, setMonthCursor, onDay
       </section>
       <section className="dd-card dd-kpi">
         <div className="dd-kpi-top">Win rate<span className="dd-pill is-muted">{stats.total} total</span></div>
-        <div className="dd-donut-row"><svg width="84" height="84" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" className="dd-donut-track" strokeWidth="8"/>{stats.winRate > 0 && <circle cx="32" cy="32" r="26" fill="none" className="dd-donut-value" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${Math.max(0, ring * stats.winRate / 100 - 3)} ${ring}`} transform="rotate(-90 32 32)"/>}</svg><div><div className="dd-kpi-value dd-num">{stats.winRate.toFixed(2)}%</div><div className="dd-label"><span className="is-gain">{stats.wins} wins</span> · <span className="is-loss">{stats.losses} losses</span></div></div></div>
+        <div className="dd-donut-row"><svg data-chart-ring width="84" height="84" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" className="dd-donut-track" strokeWidth="8"/>{stats.winRate > 0 && <circle cx="32" cy="32" r="26" fill="none" className="dd-donut-value" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${Math.max(0, ring * stats.winRate / 100 - 3)} ${ring}`} transform="rotate(-90 32 32)"/>}</svg><div><div className="dd-kpi-value dd-num">{stats.winRate.toFixed(2)}%</div><div className="dd-label"><span className="is-gain">{stats.wins} wins</span> · <span className="is-loss">{stats.losses} losses</span></div></div></div>
       </section>
       <section className="dd-card dd-kpi">
         <div className="dd-kpi-top">Avg win / loss<span className={`dd-pill ${stats.avgWinLoss >= 1.5 ? "is-gain" : "is-muted"}`}>{stats.avgWinLoss >= 1.5 ? "Strong" : "Building"}</span></div>

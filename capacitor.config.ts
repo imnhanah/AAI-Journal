@@ -13,6 +13,8 @@ const config: CapacitorConfig = {
   server: {
     ...(url ? { url, cleartext: false } : {}),
     androidScheme: 'https',
+    // Keep Cloudflare Access sign-in pages inside the app instead of handing them to Chrome.
+    allowNavigation: ['aaijournal.trade', '*.aaijournal.trade', '*.cloudflareaccess.com'],
     // Shown from the app itself when the live site cannot be reached.
     errorPath: 'offline.html',
   },

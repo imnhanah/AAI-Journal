@@ -34,4 +34,11 @@ export function preloadPages() {
   if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(run, { timeout: 8000 });
   else window.setTimeout(run, 4000);
 }
-if (typeof window !== 'undefined') window.addEventListener('load', () => window.setTimeout(preloadPages, 3000), { once: true });
+if (typeof window !== 'undefined') {
+  // Warm every page soon after load, and immediately on the first touch, so opening
+  // Profile or Settings never waits on a download and never shows a skeleton.
+  let warmed = false;
+  const warm = () => { if (warmed) return; warmed = true; loaders.forEach(loader => { loader().catch(() => {}); }); };
+  window.addEventListener('load', () => window.setTimeout(preloadPages, 1200), { once: true });
+  window.addEventListener('pointerdown', warm, { once: true, passive: true });
+}

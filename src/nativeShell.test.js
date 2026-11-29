@@ -28,3 +28,8 @@ test('the app shell loads the live site and has an offline fallback', () => {
   assert.match(offline, /id="retry"/);
   assert.match(root('src/main.jsx'), /startNativeShell\(\)/);
 });
+
+test('taps do not flash the Android blue highlight', () => {
+  assert.match(root('index.html'), /-webkit-tap-highlight-color: transparent/);
+  assert.match(root('public/offline.html'), /-webkit-tap-highlight-color:transparent/);
+});

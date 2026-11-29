@@ -9,7 +9,7 @@ changes when the native shell does (icon, plugins, permissions).
 
 ## Build a debug APK for testing
 1. Set the live address, then sync:
-   `AAI_APP_URL=https://YOUR-LIVE-ADDRESS npm run build && AAI_APP_URL=https://YOUR-LIVE-ADDRESS npx cap sync android`
+   `AAI_APP_URL=https://aaijournal.trade npm run build && AAI_APP_URL=https://aaijournal.trade npx cap sync android`
 2. Open Android Studio: `npx cap open android`, wait for Gradle, then Build > Build APK(s).
    Or from a terminal: `cd android && ./gradlew assembleDebug`.
 3. The APK is at `android/app/build/outputs/apk/debug/app-debug.apk`. Send it to the phone and install it
