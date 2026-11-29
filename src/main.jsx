@@ -41,9 +41,12 @@ import './writingFields.css?writing-fields=1';
 import './mobileApp.css';
 import './mobileAlerts.css';
 import './toastRedesign.css';
+import './perfTiers.css';
 import { useLanguage } from './LanguageSelector';
 import { loadAccent } from './siteTheme';
 import { installHaptics } from './haptics.js';
+import { startNativeShell } from './nativeShell.js';
+import { applyPerfTier } from './perfTier.js';
 
 const LocalTradeValidationHarness = import.meta.env.DEV
   ? React.lazy(() => import('./LocalTradeValidationHarness.jsx'))
@@ -76,6 +79,8 @@ function AppEntry() {
 
 loadAccent();
 installHaptics();
+void startNativeShell();
+applyPerfTier();
 // Keep a single React root when styles or translated copy reload in development.
 const appRoot = import.meta.hot?.data.root || ReactDOM.createRoot(document.getElementById("root"));
 if (import.meta.hot) import.meta.hot.data.root = appRoot;
