@@ -46,12 +46,12 @@ test('a pair sets both modes; existing one-mode choices still find their pair', 
   assert.equal(pairFor({ dark: 'gone' }, 'dark').id, 'default');
 });
 
-test('the desktop picker hides its scrollbar but stays scrollable; the phone shows every theme at once', () => {
+test('both pickers show every theme at once, with no scrolling', () => {
   const desk = readFileSync(new URL('./themePairPicker.css', import.meta.url), 'utf8');
   const phone = readFileSync(new URL('./mobileThemePicker.css', import.meta.url), 'utf8');
   const phoneJsx = readFileSync(new URL('./MobileThemePicker.jsx', import.meta.url), 'utf8');
-  assert.match(desk, /\.tpp-grid\{[^}]*overflow-y:auto;[^}]*scrollbar-width:none/);
-  assert.match(desk, /\.tpp-grid::-webkit-scrollbar\{display:none/);
+  assert.match(desk, /\.tpp-grid\{[^}]*grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
+  assert.doesNotMatch(desk, /overflow-y:auto|scrollbar-width/);
   assert.match(phone, /\.mtp-grid\{[^}]*grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
   assert.doesNotMatch(phone, /overflow-x:auto|scroll-snap/);
   assert.match(phoneJsx, /className="mtp-now" data-theme=/);
