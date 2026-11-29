@@ -95,4 +95,13 @@
   .tj-root .tj-mk2 .is-profit {color:var(--tj-green);}.tj-root .tj-mk2 .is-loss {color:var(--tj-red);}.tj-root .tj-mk2 .is-bullish {color:var(--tj-green);}.tj-root .tj-mk2 .is-bearish {color:var(--tj-red);}.tj-root .tj-mk2 .is-neutral,.tj-root .tj-mk2-muted {color:var(--tj-muted);}
   .tj-root .tj-mk2 :is(button,input):focus-visible {outline:2px solid var(--tj-accent);outline-offset:2px;}
   @media (max-width:340px) {.tj-root .tj-mk2 {padding-inline:12px;}.tj-root .tj-mk2-hero {padding:17px;}.tj-root .tj-mk2-tools {grid-template-columns:minmax(0,1fr) 44px 42px;}.tj-root .tj-mk2-filter span {display:none;}.tj-root .tj-mk2-filter {padding:0;}.tj-root .tj-mk2-detail-metrics {gap:5px;}.tj-root .tj-mk2-detail-metrics>div {padding:9px 6px;}.tj-root .tj-mk2-detail-metrics strong {font-size:12px;}.tj-root .tj-mk2-detail-actions {grid-template-columns:68px minmax(0,1fr) 74px;}.tj-root .tj-mk2-detail-actions button {padding:0 5px;font-size:var(--text-min);}}
+  .tj-root .tj-mk2-blank {display:grid;justify-items:center;gap:0;padding:34px 6px 0;text-align:center;}
+  .tj-root .tj-mk2-blank-icon {display:grid;place-items:center;width:84px;height:84px;margin-bottom:16px;border:1px solid var(--border);border-radius:28px;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 16%,var(--card)),var(--card));color:var(--accent);}
+  .tj-root .tj-mk2-blank h2 {margin:0 0 6px;font-size:20px;letter-spacing:-.02em;}
+  .tj-root .tj-mk2-blank p {max-width:290px;margin:0 0 18px;color:var(--muted);font-size:13px;line-height:1.5;}
+  .tj-root .tj-mk2-blank-cta {display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 22px;border:0;border-radius:999px;background:var(--accent);color:var(--on-accent);font-size:14px;font-weight:700;}
+  .tj-root .tj-mk2-blank-cta:disabled {opacity:.5;}
+  .tj-root .tj-mk2-blank-steps {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;margin:24px 0 0;padding:0;list-style:none;}
+  .tj-root .tj-mk2-blank-steps li {padding:10px 6px;border:1px solid var(--border);border-radius:16px;background:var(--card);color:var(--muted);font-size:12px;line-height:1.3;}
+  .tj-root .tj-mk2-blank-steps b {display:block;margin-bottom:2px;color:var(--text);font-size:12.5px;}
 }

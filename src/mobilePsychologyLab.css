@@ -151,4 +151,10 @@
   .tj-psy-accordion>p b.tj-red {color:var(--phone-loss);}
   .tj-psy-accordion>p b.tj-amber-txt {color:var(--phone-amber);}
   @media (prefers-reduced-motion:reduce) {.tj-psy-tabs>i,.tj-psy-dots i,.tj-psy-accordion>button>svg {transition:none;}}
+  .tj-psy-hero.is-compact {padding:14px;border-radius:28px;}
+  .tj-psy-hero.is-compact .tj-psy-verified {margin-top:0;padding:0;background:transparent;}
+  .tj-psy-hero.is-compact .tj-psy-ring {width:68px;height:68px;padding:7px;}
+  .tj-psy-hero.is-compact .tj-psy-ring b {font-size:17px;}
+  .tj-psy-hero.is-compact .tj-psy-verified strong {display:block;margin-top:2px;font-size:16px;line-height:1.2;letter-spacing:-.02em;}
+  .tj-psy-hero.is-compact .tj-psy-verified p {margin-top:2px;}
 }

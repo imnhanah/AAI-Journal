@@ -18,8 +18,8 @@ function Ring({value}) {
 function PsychologyTab({data,money,onOpenReview}) {
   const [lens,setLens] = useState('win'), topMistake = data.mistakes[0], wins = lens === 'win';
   return <>
-    <section className="tj-psy-hero is-purple"><small>Behavioral journal</small><h2>Psychology Lab</h2><p>See which emotional states support clean execution, where mistakes cluster, and what deserves a closer review.</p>
-      <div className="tj-psy-verified"><Ring value={data.cleanRate}/><div><small>Verified clean execution</small><p>{data.clean} of {data.total} trades with mood, all saved rules checked, and no mistake tag.</p></div></div>
+    <section className="tj-psy-hero is-purple is-compact"><h2 className="tj-psy-sr">Psychology Lab</h2>
+      <div className="tj-psy-verified"><Ring value={data.cleanRate}/><div><small>Clean execution</small><strong>{data.clean} of {data.total} trades clean</strong><p>Mood, rules and no mistake tag.</p></div></div>
     </section>
     <div className="tj-psy-tiles">
       <div><span>Mood coverage</span><b>{percentage(data.coverage)}</b><small>{data.tagged} of {data.total} trades tagged</small><i aria-hidden="true"><em className="is-gain" style={{width:`${data.coverage || 0}%`}}/></i></div>
