@@ -1,3 +1,4 @@
+import PhoneSkeleton from './PhoneSkeleton.jsx';
 import {caseStudySharedImageIntegration, isCaseStudySharedImageReference} from './caseStudySharedImageIntegration.js';
 import {resolveJournalMembership} from './membership.js';
 import {isDocumentImageReference,readCaseStudyDocumentImage} from './caseStudyDocumentImages.js';
@@ -727,7 +728,7 @@ export default function MobileCaseStudies({
   };
 
   if (libraryState?.status === 'loading') {
-    return <div className="mcs-root"><div className="mcs-loading">Loading case studies…</div></div>;
+    return <div className="mcs-root"><PhoneSkeleton variant="list" rows={6} label="Loading case studies"/></div>;
   }
   if (libraryState?.status === 'error') {
     return (

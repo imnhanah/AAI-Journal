@@ -6,6 +6,7 @@ import './themeTokens.css?theme-tokens=4';
 import './typographyTokens.css';
 import './analyticsLayout.css';
 import TradingJournal from "./TradingJournal.jsx?header-controls=161";
+import PhoneSkeleton from './PhoneSkeleton.jsx';
 import {ConfirmationProvider} from './ConfirmationDialog.jsx';
 import {MobileAlertProvider} from './MobileAlert.jsx';
 import './shellAlignment.css';
@@ -78,7 +79,7 @@ const appRoot = import.meta.hot?.data.root || ReactDOM.createRoot(document.getEl
 if (import.meta.hot) import.meta.hot.data.root = appRoot;
 appRoot.render(
   <React.StrictMode>
-    <React.Suspense fallback={<div role="status" style={{padding: '24px', color: 'var(--text)', background: 'var(--bg)'}}>Loading…</div>}>
+    <React.Suspense fallback={<div style={{minHeight: '100dvh', background: 'var(--bg)'}}><PhoneSkeleton variant="page" label="Loading"/></div>}>
       <AppEntry />
     </React.Suspense>
   </React.StrictMode>

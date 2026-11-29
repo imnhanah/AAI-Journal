@@ -10,5 +10,6 @@ test('backtest and challenge screens load directly with visible preparation stat
   assert.match(source,/role="status">Preparing backtests/);
   const entry = readFileSync(new URL('./main.jsx', import.meta.url), 'utf8');
   assert.match(entry, /React\.Suspense fallback/);
-  assert.match(entry, /role="status"/);
+  assert.match(entry, /<PhoneSkeleton variant="page"/);
+  assert.match(readFileSync(new URL('./PhoneSkeleton.jsx', import.meta.url), 'utf8'), /role="status"/);
 });
