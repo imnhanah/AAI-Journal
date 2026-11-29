@@ -7936,10 +7936,21 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
   const headerScroll = useRef({hidden:false, anchorY:0});
   useEffect(() => {
     const isBrowserDocument = () => document.documentElement.dataset.tjDisplayMode !== 'standalone';
-    const updateHeader = ({y, viewport, height}) => {
+    // Scroll events can arrive faster than the screen draws. Keep only the latest reading and
+    // act on it once per frame, so the header check never piles up layout work while scrolling.
+    let pendingReading = null, headerFrame = 0;
+    const applyHeader = () => {
+      headerFrame = 0;
+      if (!pendingReading) return;
+      const {y, viewport, height} = pendingReading;
+      pendingReading = null;
       const header = document.querySelector('.tj-topbar');
       headerScroll.current = nextHeaderState({...headerScroll.current, y, headerHeight:header?.offsetHeight || 0, atBottom:y + viewport >= height - 2});
       setHeaderHidden(headerScroll.current.hidden);
+    };
+    const updateHeader = reading => {
+      pendingReading = reading;
+      if (!headerFrame) headerFrame = requestAnimationFrame(applyHeader);
     };
     const onScroll = (event) => {
       const content = event.target;
@@ -7954,7 +7965,7 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
     };
     document.addEventListener('scroll', onScroll, {capture:true, passive:true});
     window.addEventListener('scroll', onDocumentScroll, {passive:true});
-    return () => { document.removeEventListener('scroll', onScroll, {capture:true}); window.removeEventListener('scroll', onDocumentScroll); };
+    return () => { if (headerFrame) cancelAnimationFrame(headerFrame); document.removeEventListener('scroll', onScroll, {capture:true}); window.removeEventListener('scroll', onDocumentScroll); };
   }, []);
   useEffect(() => { headerScroll.current = {hidden:false, anchorY:0}; setHeaderHidden(false); }, [page, activeId]);
   // Full-screen pages (Account, Profile, Daily routine) start with the header and dock showing.
