@@ -13,6 +13,12 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <!-- The system bars and the strip behind the page are the app's own dark colour,
+             not the default white of the light theme. -->
+        <item name="android:windowBackground">@color/aaiWindowBackground</item>
+        <item name="android:statusBarColor">@color/aaiWindowBackground</item>
+        <item name="android:navigationBarColor">@color/aaiWindowBackground</item>
+        <item name="android:windowLightStatusBar">false</item>
     </style>
 
 
