@@ -23,6 +23,9 @@ const config: CapacitorConfig = {
     backgroundColor: '#0b1016',
   },
   plugins: {
+    // The page draws under the status bar and gesture bar; the site's own safe-area spacing keeps content clear.
+    SystemBars: { insetsHandling: 'css', initialViewportFitValueHint: 'cover' },
+    StatusBar: { overlaysWebView: true },
     SplashScreen: { launchShowDuration: 0, launchAutoHide: false, backgroundColor: '#0b1016', androidScaleType: 'CENTER_INSIDE' },
   },
 };

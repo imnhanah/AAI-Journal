@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { handleBack, isNativeApp } from './nativeShell.js';
+import { handleBack, isNativeApp, isLightColor } from './nativeShell.js';
 
 const root = name => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
 
@@ -32,4 +32,25 @@ test('the app shell loads the live site and has an offline fallback', () => {
 test('taps do not flash the Android blue highlight', () => {
   assert.match(root('index.html'), /-webkit-tap-highlight-color: transparent/);
   assert.match(root('public/offline.html'), /-webkit-tap-highlight-color:transparent/);
+});
+
+test('the page runs under the Android system bars and they follow the theme', () => {
+  const config = root('capacitor.config.ts');
+  assert.match(config, /SystemBars: \{ insetsHandling: 'css', initialViewportFitValueHint: 'cover' \}/);
+  assert.match(config, /StatusBar: \{ overlaysWebView: true \}/);
+  const styles = root('android/app/src/main/res/values/styles.xml');
+  assert.match(styles, /statusBarColor">@android:color\/transparent/);
+  assert.match(styles, /navigationBarColor">@android:color\/transparent/);
+  const activity = root('android/app/src/main/java/com/iaadigitalhub/aaicorefx/MainActivity.java');
+  assert.match(activity, /registerPlugin\(AaiWindowPlugin\.class\)/);
+  assert.match(activity, /setDecorFitsSystemWindows\(getWindow\(\), false\)/);
+  const plugin = root('android/app/src/main/java/com/iaadigitalhub/aaicorefx/AaiWindowPlugin.java');
+  assert.match(plugin, /setAppearanceLightStatusBars\(darkIcons\)/);
+  assert.match(plugin, /setAppearanceLightNavigationBars\(darkIcons\)/);
+  assert.match(root('index.html'), /viewport-fit=cover/);
+});
+
+test('light backgrounds get dark icons and dark backgrounds get light icons', () => {
+  assert.equal(isLightColor('#f4f1fa'), true);
+  assert.equal(isLightColor('#1a0c23'), false);
 });
