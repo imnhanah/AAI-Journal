@@ -161,9 +161,13 @@ export function planPhoneNotifications({
       const incomplete = pending.filter((n) => n.kind === 'inc').length;
       const waiting = pending.filter((n) => n.kind === 'rev').length;
       const overdue = pending.some((n) => n.kind === 'over');
-      const bits = [incomplete && `${incomplete} to finish`, waiting && `${waiting} review${waiting === 1 ? '' : 's'} waiting`, overdue && 'reviews overdue'].filter(Boolean);
+      const bits = [
+        incomplete && `${incomplete} trade${incomplete === 1 ? ' is' : 's are'} still running. Mark TP or SL.`,
+        waiting && `${waiting} review${waiting === 1 ? ' is' : 's are'} waiting.`,
+        overdue && 'Some trades have gone 3+ trading days without a review.',
+      ].filter(Boolean);
       const route = incomplete ? pending.find((n) => n.kind === 'inc').to : (pending.find((n) => n.kind === 'rev')?.to || 'review');
-      for (const d of days) if (weekdayOf(d)) add(`finish:${d.year}-${d.month}-${d.day}`, dayAt(d, s.finish.time), 'Trades to finish', bits.join(' · '), route);
+      for (const d of days) if (weekdayOf(d)) add(`finish:${d.year}-${d.month}-${d.day}`, dayAt(d, s.finish.time), 'Trades to finish', bits.join(' '), route);
     }
   }
 
