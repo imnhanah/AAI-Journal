@@ -45,6 +45,9 @@ export default function PhoneNotificationsSection() {
   const toggleMinute = (minute) => news?.setSettings((current) => ({...current, minutes: current.minutes.includes(minute) ? current.minutes.filter((value) => value !== minute) : [...current.minutes, minute].sort((a, b) => a - b)}));
   const sessionsOn = SESSION_LIST.filter(({id}) => settings.sessions[id]);
   const runTest = async () => {
+    try { await runTestSteps(); } catch (error) { setTest(`Test failed: ${String(error?.message || error)}`); }
+  };
+  const runTestSteps = async () => {
     setTest('Sending…');
     const sent = await sendTestNotification(setTest);
     setTest(sent.ok ? 'Checking…' : `${sent.error} Checking the phone…`);

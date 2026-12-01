@@ -80,10 +80,10 @@ export async function phoneDiagnostics() {
 const within = (promise, label, ms = 6000) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error(`${label} did not answer in ${ms / 1000}s`)), ms))]);
 
 export async function sendTestNotification(onStep = () => {}) {
-  onStep('Loading the notification plugin…');
-  const ln = await within(load(), 'Loading the plugin');
-  if (!ln) return { ok: false, error: 'This app version cannot schedule alerts yet.' };
   try {
+    onStep('Loading the notification plugin…');
+    const ln = await within(load(), 'Loading the plugin');
+    if (!ln) return { ok: false, error: 'This app version cannot schedule alerts yet.' };
     onStep('Checking permission…');
     let permission = (await within(ln.checkPermissions(), 'Checking permission')).display;
     if (permission !== 'granted') {
