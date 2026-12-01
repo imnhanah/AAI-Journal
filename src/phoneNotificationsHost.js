@@ -8,7 +8,9 @@ const OWNED = 'aai';
 let plugin = null;
 const load = async () => {
   if (!isNativeApp()) return null;
-  if (!plugin) plugin = (await import('@capacitor/local-notifications')).LocalNotifications;
+  // An APK built before this feature has no native side for the plugin.
+  if (window.Capacitor?.isPluginAvailable?.('LocalNotifications') === false) return null;
+  try { if (!plugin) plugin = (await import('@capacitor/local-notifications')).LocalNotifications; } catch { return null; }
   return plugin;
 };
 
@@ -16,13 +18,13 @@ export const phoneNotificationsAvailable = () => isNativeApp();
 
 export async function phonePermission() {
   const ln = await load();
-  if (!ln) return 'unavailable';
+  if (!ln) return isNativeApp() ? 'needs-update' : 'unavailable';
   try { return (await ln.checkPermissions()).display; } catch { return 'denied'; }
 }
 
 export async function requestPhonePermission() {
   const ln = await load();
-  if (!ln) return 'unavailable';
+  if (!ln) return isNativeApp() ? 'needs-update' : 'unavailable';
   try {
     const current = await ln.checkPermissions();
     if (current.display === 'granted') return 'granted';

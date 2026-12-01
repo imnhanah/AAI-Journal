@@ -35,8 +35,8 @@ export default function PhoneNotificationsSection() {
   if (!phoneNotificationsAvailable()) return null;
   const save = (patch) => setSettings(writePhoneSettings({...settings, ...patch}));
   const master = async (on) => {
-    if (on) setPermission(await requestPhonePermission());
     save({enabled: on});
+    if (on) setPermission(await requestPhonePermission());
   };
   const newsOn = news?.settings.delivery?.phone !== false;
   const minutes = news?.settings.minutes || [15, 5];
@@ -50,7 +50,8 @@ export default function PhoneNotificationsSection() {
     <div className="tj-mp-sec"><h2>Notifications</h2><span>This phone</span></div>
     <div className="tj-ma-group">
       <div className="tj-ma-row is-static"><Tile glyph={BellRing}/><span className="tj-ma-copy"><strong>Phone notifications</strong><small>Alerts on your lock screen, even when the app is closed</small></span><Switch label="Phone notifications" on={settings.enabled} onChange={master}/></div>
-      {settings.enabled && permission !== 'granted' && <p className="tj-pn-note" role="status">Notifications are blocked for AAICOREFX. Allow them in Android Settings → Apps → AAICOREFX → Notifications.</p>}
+      {settings.enabled && permission === 'needs-update' && <p className="tj-pn-note" role="status">This version of the app can't schedule alerts yet. Install the latest AAICOREFX app update, then they will start.</p>}
+      {settings.enabled && permission !== 'granted' && permission !== 'needs-update' && <p className="tj-pn-note" role="status">Notifications are blocked for AAICOREFX. Allow them in Android Settings → Apps → AAICOREFX → Notifications.</p>}
       {settings.enabled && <>
         <Row glyph={Newspaper} label="News events" value={newsOn ? `${minutes.length ? minutes.join(', ') + ' min' : 'At release'}` : 'Off'}>
           <SwitchLine label="News alerts" note="Uses your News filters" on={newsOn} onChange={setNewsPhone}/>
