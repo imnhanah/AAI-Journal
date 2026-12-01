@@ -4,7 +4,7 @@ import {Popup} from './MobileAccountSettings';
 import {useNewsAlertData} from './NewsAlerts.jsx';
 import {NEWS_ALERT_MINUTES} from './newsAlertModel.js';
 import {PHONE_NOTIFICATIONS_EVENT, SESSION_LIST, readPhoneSettings, writePhoneSettings} from './phoneNotifications.js';
-import {phoneNotificationsAvailable, phonePermission, requestPhonePermission} from './phoneNotificationsHost.js';
+import {openExactAlarmSettings, phoneDiagnostics, phoneNotificationsAvailable, phonePermission, requestPhonePermission, sendTestNotification} from './phoneNotificationsHost.js';
 
 const Tile = ({glyph: Glyph}) => <span className="tj-ma-icon"><Glyph size={19}/></span>;
 const Switch = ({label, on, onChange}) => <button type="button" className="tj-ma-switch" role="switch" aria-label={label} aria-checked={on} onClick={() => onChange(!on)}><i aria-hidden="true"/></button>;
@@ -26,6 +26,7 @@ export default function PhoneNotificationsSection() {
   const news = useNewsAlertData();
   const [settings, setSettings] = useState(() => readPhoneSettings());
   const [permission, setPermission] = useState('granted');
+  const [test, setTest] = useState('');
   useEffect(() => {
     const sync = () => setSettings(readPhoneSettings());
     window.addEventListener(PHONE_NOTIFICATIONS_EVENT, sync);
@@ -43,6 +44,15 @@ export default function PhoneNotificationsSection() {
   const setNewsPhone = (on) => news?.setSettings((current) => ({...current, delivery: {...current.delivery, phone: on}}));
   const toggleMinute = (minute) => news?.setSettings((current) => ({...current, minutes: current.minutes.includes(minute) ? current.minutes.filter((value) => value !== minute) : [...current.minutes, minute].sort((a, b) => a - b)}));
   const sessionsOn = SESSION_LIST.filter(({id}) => settings.sessions[id]);
+  const runTest = async () => {
+    setTest('Sending…');
+    const sent = await sendTestNotification();
+    const info = await phoneDiagnostics();
+    setPermission(info.permission === 'unknown' ? permission : info.permission);
+    const facts = `Permission: ${info.permission}. Exact alarms: ${info.exact}. Scheduled alerts: ${info.pending}.${info.error ? ` Error: ${info.error}` : ''}`;
+    setTest(sent.ok ? `Test alert is coming in about 10 seconds. Lock your phone or leave the app to see it. ${facts}` : `${sent.error} ${facts}`);
+    if (sent.ok && info.exact === 'denied') openExactAlarmSettings();
+  };
   const state = (on) => on ? 'On' : 'Off';
   const timed = (key) => settings[key].on ? clock12(settings[key].time) : 'Off';
 
@@ -79,6 +89,8 @@ export default function PhoneNotificationsSection() {
         <Row glyph={PiggyBank} label="Savings reminder" value={state(settings.savings)}>
           <SwitchLine label="Savings reminder" note="When your profit allocation is due" on={settings.savings} onChange={(on) => save({savings: on})}/>
         </Row>
+        <button type="button" className="tj-ma-row" onClick={runTest}><Tile glyph={BellRing}/><span className="tj-ma-copy"><strong>Send a test alert</strong><small>Arrives in about 10 seconds</small></span></button>
+        {test && <p className="tj-pn-note" role="status">{test}</p>}
         <p className="tj-pn-note">Times follow your time zone. On Samsung phones, set AAICOREFX battery to Unrestricted so alerts always arrive.</p>
       </>}
     </div>

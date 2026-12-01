@@ -63,3 +63,31 @@ export async function startPhoneNotificationTaps() {
     if (route) window.dispatchEvent(new CustomEvent(PHONE_TAP_EVENT, { detail: { route } }));
   });
 }
+
+// For the "Send a test alert" button: what the phone allows right now, and one alert in ~10 seconds.
+export async function phoneDiagnostics() {
+  const ln = await load();
+  if (!ln) return { available: false };
+  const out = { available: true, permission: 'unknown', exact: 'unknown', pending: 0, error: '' };
+  try { out.permission = (await ln.checkPermissions()).display; } catch (error) { out.error = String(error?.message || error); }
+  try { out.exact = (await ln.checkExactNotificationSetting()).exact_alarm; } catch { /* older Android: no setting */ }
+  try { out.pending = ((await ln.getPending()).notifications || []).filter((n) => n.extra?.owner === OWNED).length; } catch (error) { out.error = out.error || String(error?.message || error); }
+  return out;
+}
+
+export async function sendTestNotification() {
+  const ln = await load();
+  if (!ln) return { ok: false, error: 'This app version cannot schedule alerts yet.' };
+  try {
+    const permission = (await ln.checkPermissions()).display === 'granted' ? 'granted' : (await ln.requestPermissions()).display;
+    if (permission !== 'granted') return { ok: false, error: 'Android notifications are blocked for AAICOREFX.' };
+    await ln.createChannel?.({ id: CHANNEL, name: 'Reminders', description: 'News, sessions and journal reminders', importance: 4, visibility: 1 });
+    await ln.schedule({ notifications: [{ id: 2000000001, title: 'Test alert', body: 'Phone notifications are working.', channelId: CHANNEL, schedule: { at: new Date(Date.now() + 10000), allowWhileIdle: true }, extra: { owner: 'test', route: 'dashboard' } }] });
+    return { ok: true };
+  } catch (error) { return { ok: false, error: String(error?.message || error) }; }
+}
+
+export async function openExactAlarmSettings() {
+  const ln = await load();
+  try { await ln?.changeExactNotificationSetting(); } catch { /* not available */ }
+}
