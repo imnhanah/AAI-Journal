@@ -9,6 +9,7 @@ import {phoneScrollTarget} from './phoneScroll.js';
 import {PHONE_LOG_TITLE, PHONE_REVIEW_NEEDED} from './mobileTradeFilters.js';
 import {journalActiveFilters, journalClearFilter, journalFilterOptions, journalHeldLabel, journalMonths, journalNewestFirst, journalTradeMoney} from './mobileJournalTimeline.js';
 import './mobileJournalTimeline.css';
+import './phoneTabTransition.css';
 
 const PAGE_SIZE = 40, TAPE_LIMIT = 30;
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];

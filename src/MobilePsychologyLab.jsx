@@ -3,6 +3,7 @@ import {ArrowRight, Brain, ChevronDown, Coins, Flag, Shield, Star, Target, Trend
 import {growthChart, holdComparison, holdWidths, moodBarTone} from './mobilePsychologyModel.js';
 import {scrollPhoneTo} from './phoneScroll.js';
 import './mobilePsychologyLab.css';
+import './phoneTabTransition.css';
 
 const percentage = value => value == null ? '—' : `${value.toFixed(0)}%`;
 const ACCORDION = {

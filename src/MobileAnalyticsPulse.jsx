@@ -200,6 +200,8 @@ export default function MobileAnalyticsPulse({tab, onTabChange, account, balance
   const source = useMemo(() => ({tagStats, confluenceStats, instrumentStats, sessionStats, trades, markups:periodMarkups, gradeFor}), [tagStats, confluenceStats, instrumentStats, sessionStats, trades, periodMarkups, gradeFor]);
   const notes = useMemo(() => pulseInsights({tagStats, confluenceStats, equityData, guardrails:liveGuardrails, currency}), [tagStats, confluenceStats, equityData, liveGuardrails, currency]);
   const view = ANALYTICS_TABS.some(([id]) => id === tab) ? tab : 'overview';
+  const lastView = useRef(view), direction = ANALYTICS_TABS.findIndex(([id]) => id === view) >= ANALYTICS_TABS.findIndex(([id]) => id === lastView.current) ? 1 : -1;
+  useEffect(() => { lastView.current = view; }, [view]);
   const chooseTab = id => { onTabChange?.(id); scrollPhoneTo(rootRef.current, {top:0}); };
   const chooseBy = id => { setBy(id); setOpen(null); };
   const runNote = note => {
@@ -218,6 +220,7 @@ export default function MobileAnalyticsPulse({tab, onTabChange, account, balance
       <section className="tj-ma5-period-panel" aria-label="Analytics period"><div>{monthOptions.map(month => <button key={month.key} type="button" aria-pressed={selectedMonths.includes(month.key)} onClick={() => onToggleMonth(month.key)}>{month.short}<small>{month.count}</small></button>)}</div><footer><span>{selectedMonths.length ? `${selectedMonths.length} selected` : 'Whole year'}</span><button type="button" onClick={onClearMonths}>Clear</button></footer></section>
     </PhoneSheet>
     <nav className="tj-pulse-tabs" role="tablist" aria-label="Analytics sections">{ANALYTICS_TABS.map(([id, text]) => <button key={id} type="button" role="tab" aria-selected={view === id} className={view === id ? 'is-on' : ''} onClick={() => onTabChange?.(id)}>{text}</button>)}</nav>
+    <div className="tj-at-pane" key={view} style={{'--tab-from':`${direction * 18}px`}}>
     {view === 'performance' && <EdgeTab source={source} trades={trades} currency={currency}/>}
     {view === 'rhythm' && <RhythmTab source={source} trades={trades} currency={currency}/>}
     {view === 'guardrails' && <RiskTab trades={trades} stats={stats} equityData={equityData} guardrailCard={guardrailCard} currency={currency} onOpenAccountSettings={onOpenAccountSettings}/>}
@@ -234,5 +237,6 @@ export default function MobileAnalyticsPulse({tab, onTabChange, account, balance
     <PulseNotes count={notes.length}>{notes.map(note => { const Icon = NOTE_ICONS[note.icon]; return <button key={note.id} type="button" className={`tj-pulse-note is-${note.tone}`} onClick={() => runNote(note)}><span className="tj-pulse-note-icon"><Icon size={18}/></span><h3>{note.title}</h3><p>{note.lead}<b>{note.strong}</b>{note.text}</p><span className="tj-pulse-note-go">{note.action}<ChevronRight size={14}/></span></button>; })}</PulseNotes>
     <OverviewJumps source={source} trades={trades} stats={stats} currency={currency} onTab={chooseTab}/>
     </>}
+    </div>
   </main>;
 }

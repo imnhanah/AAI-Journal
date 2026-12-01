@@ -1,5 +1,5 @@
 /* Phone Analytics tabs: tab bar, ranked lists, rhythm charts and the risk screen. Theme tokens only. */
-.tj-pulse .tj-pulse-tabs{position:sticky;z-index:6;top:0;display:flex;gap:4px;margin:0 0 12px;padding:4px;border:1px solid var(--border);border-radius:22px;background:var(--card);box-shadow:0 0 0 8px var(--bg)}
+.tj-pulse .tj-pulse-tabs{display:flex;gap:4px;margin:0 0 12px;padding:4px;border:1px solid var(--border);border-radius:22px;background:var(--card)}
 .tj-pulse .tj-pulse-tabs button{flex:1;min-width:0;min-height:40px;padding:0 6px;border:0;border-radius:18px;background:transparent;color:var(--muted);font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer}
 .tj-pulse .tj-pulse-tabs button.is-on{background:var(--phone-pill);color:var(--phone-on-pill)}
 .tj-pulse .tj-pulse-tabs button:focus-visible{outline:2px solid var(--phone-pill);outline-offset:2px}
