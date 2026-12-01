@@ -9,6 +9,8 @@ import {Bell,ChevronRight,Monitor,X,Zap} from 'lucide-react';
 import './newsAlertPanel.css';
 import PhoneNewsAlertSheet from './PhoneNewsAlertSheet.jsx';
 import {MOBILE_MEDIA} from './mobileNavigation.js';
+import {PHONE_NOTIFICATIONS_EVENT,readPhoneSettings} from './phoneNotifications.js';
+import {isNativeApp} from './nativeShell.js';
 
 const NewsAlertContext = createContext(null);
 export const NEWS_FOCUS_EVENT_KEY = "tj:news-focus-event";
@@ -45,7 +47,15 @@ export function NewsAlertsProvider({children,activePage,onViewEvent,userId}) {
     window.addEventListener("storage",refresh);
     return ()=>{window.removeEventListener("tj-news-filters-changed",refresh);window.removeEventListener("storage",refresh);};
   },[userId]);
-  const fetchEnabled=settings.enabled || activePage==="news";
+  // The Android app also needs the calendar to schedule news alerts on the phone while the app is closed.
+  const [phoneOn,setPhoneOn] = useState(()=>{try{return isNativeApp() && readPhoneSettings(window.localStorage).enabled;}catch{return false;}});
+  useEffect(()=>{
+    if(!isNativeApp())return undefined;
+    const sync=()=>{try{setPhoneOn(readPhoneSettings(window.localStorage).enabled);}catch{}};
+    window.addEventListener(PHONE_NOTIFICATIONS_EVENT,sync);
+    return ()=>window.removeEventListener(PHONE_NOTIFICATIONS_EVENT,sync);
+  },[]);
+  const fetchEnabled=settings.enabled || activePage==="news" || (phoneOn && settings.delivery?.phone!==false);
   useEffect(()=>{
     if(!fetchEnabled)return;
     let cancelled=false;
@@ -141,7 +151,7 @@ export function NewsAlertsProvider({children,activePage,onViewEvent,userId}) {
     if(!settings.enabled && settings.sound)await unlockSound();
     setSettings(current=>({...current,enabled:!current.enabled}));
   };
-  return <NewsAlertContext.Provider value={{settings,setSettings,enable,testAlert,unlockSound,previewTone,setBrowserDelivery,filters,soundReady,message,now,next:nextNewsRelease(eligible,now),loading:calendar.loading,available:calendar.results.filter(result=>Array.isArray(result.events)).length}}>
+  return <NewsAlertContext.Provider value={{events:eligible,settings,setSettings,enable,testAlert,unlockSound,previewTone,setBrowserDelivery,filters,soundReady,message,now,next:nextNewsRelease(eligible,now),loading:calendar.loading,available:calendar.results.filter(result=>Array.isArray(result.events)).length}}>
     {children}
     {banner && <aside className="na2-toasts" aria-label="News notifications">{banner.alerts.slice(0,3).map(({event,minute},index)=>{
       const impact=["high","medium","low"].includes(event.impact)?event.impact:"medium";
@@ -238,3 +248,6 @@ function NewsAlertPanel({alert,onClose}){
     <div className="na2-f"><button type="button" className="na2-test" onClick={()=>alert.testAlert()}><Zap size={15} aria-hidden="true"/>Send test alert</button><button type="button" className="na2-done" onClick={onClose}>Done</button></div>
   </div>;
 }
+
+// Phone notifications read the member's filtered calendar and the shared news alert settings from here.
+export function useNewsAlertData(){return useContext(NewsAlertContext);}
