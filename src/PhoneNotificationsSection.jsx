@@ -95,7 +95,6 @@ export default function PhoneNotificationsSection() {
         </Row>
         <button type="button" className="tj-ma-row" onClick={runTest}><Tile glyph={BellRing}/><span className="tj-ma-copy"><strong>Send a test alert</strong><small>Arrives in about 10 seconds</small></span></button>
         {test && <p className="tj-pn-note" role="status">{test}</p>}
-        <p className="tj-pn-note">Times follow your time zone. On Samsung phones, set AAICOREFX battery to Unrestricted so alerts always arrive.</p>
       </>}
     </div>
   </>;

@@ -11,7 +11,8 @@ const config: CapacitorConfig = {
   webDir: 'dist',
   backgroundColor: '#0b1016',
   server: {
-    ...(url ? { url, cleartext: false } : {}),
+    // AAI_CLEARTEXT=1 is only for testing against a dev server on the local network.
+    ...(url ? { url, cleartext: process.env.AAI_CLEARTEXT === '1' } : {}),
     androidScheme: 'https',
     // Keep Cloudflare Access sign-in pages inside the app instead of handing them to Chrome.
     allowNavigation: ['aaijournal.trade', '*.aaijournal.trade', '*.cloudflareaccess.com'],
@@ -26,6 +27,8 @@ const config: CapacitorConfig = {
     // The page draws under the status bar and gesture bar; the site's own safe-area spacing keeps content clear.
     SystemBars: { insetsHandling: 'css', initialViewportFitValueHint: 'cover' },
     StatusBar: { overlaysWebView: true },
+    // Lock-screen alerts use the AAI monogram and the app's green.
+    LocalNotifications: { smallIcon: 'ic_stat_aai', iconColor: '#3ecf8e' },
     SplashScreen: { launchShowDuration: 0, launchAutoHide: false, backgroundColor: '#0b1016', androidScaleType: 'CENTER_INSIDE' },
   },
 };
