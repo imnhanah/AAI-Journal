@@ -21,3 +21,5 @@
 .tj-ab-btn {display:inline-flex;align-items:center;justify-content:center;gap:6px;}
 .tj-ab-btn:disabled {opacity:.55;}
 @media (max-width:380px) {.tj-up {flex-wrap:wrap;} .tj-up-actions {width:100%;justify-content:flex-end;}}
+/* The Profile area restyles plain buttons; keep the primary action filled there too. */
+.tj-root .tj-ab .tj-ab-btn:not(.is-ghost) {background:var(--accent);color:var(--on-accent);}

@@ -20,7 +20,7 @@
   .tj-ma .tj-ma-tabs button {display:flex;align-items:center;min-height:44px;}
   .tj-ma-tabs button.is-danger {margin-left:auto;}
   .tj-ma-tabs span {display:block;height:36px;padding:0 15px;border:.5px solid var(--border);border-radius:18px;background:var(--card);color:var(--muted);font-size:13px;font-weight:700;line-height:35px;white-space:nowrap;}
-  .tj-ma-tabs button[aria-selected=true] span {border-color:transparent;background:var(--text);color:var(--bg);}
+  .tj-ma-tabs button[aria-selected=true] span {border-color:transparent;background:var(--phone-pill);color:var(--phone-on-pill);}
   .tj-ma-tabs .is-danger span {color:var(--phone-loss);}
   .tj-ma-tabs .is-danger[aria-selected=true] span {background:var(--phone-drop);color:var(--phone-plus-icon);}
 
@@ -43,7 +43,7 @@
   .tj-ma-seg button>span {display:block;height:30px;padding:0 12px;background:var(--bg);color:var(--muted);font-size:12px;font-weight:700;line-height:30px;}
   .tj-ma-seg button:first-child>span {border-radius:15px 0 0 15px;}
   .tj-ma-seg button:last-child>span {border-radius:0 15px 15px 0;}
-  .tj-ma-seg button[aria-pressed=true]>span {border-radius:15px;background:var(--text);color:var(--bg);}
+  .tj-ma-seg button[aria-pressed=true]>span {border-radius:15px;background:var(--phone-pill);color:var(--phone-on-pill);}
 
   /* Lists */
   .tj-root .tj-ma-label {margin:22px 6px 8px;color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;}

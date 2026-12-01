@@ -107,3 +107,24 @@
 @media (max-width:767px) and (prefers-reduced-motion: reduce) {
   .tj-pulse-lens>i,.tj-pulse-dots i,.tj-pulse-chips span{transition:none}
 }
+
+  /* New balance card: themed glow, peak/low tags, scrub bubble and a pill switch. */
+  .tj-pulse-hero{padding-top:16px;border:1px solid color-mix(in srgb,var(--phone-chart) 28%,var(--border));background:radial-gradient(150px 110px at 100% 0,color-mix(in srgb,var(--phone-chart) 20%,transparent),transparent 70%),linear-gradient(160deg,color-mix(in srgb,var(--phone-chart) 7%,var(--phone-surface)),var(--phone-surface) 62%);box-shadow:0 10px 30px -14px color-mix(in srgb,var(--phone-chart) 45%,transparent)}
+  .tj-pulse-hero-top{padding:0 16px}
+  .tj-pulse-label{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:700}
+  .tj-pulse-dot{width:7px;height:7px;border-radius:50%;background:var(--phone-chart);box-shadow:0 0 0 3px color-mix(in srgb,var(--phone-chart) 22%,transparent)}
+  .tj-pulse-pill{font-weight:700}
+  .tj-pulse-big{margin:8px 16px 0;font-weight:700;letter-spacing:-.03em}
+  .tj-pulse-sub{margin:4px 16px 10px}
+  .tj-pulse-line{filter:drop-shadow(0 3px 6px color-mix(in srgb,var(--phone-chart) 55%,transparent))}
+  .tj-pulse-chart text.tj-pulse-tag{fill:var(--text);font-size:12px;font-weight:700}
+  .tj-pulse-chart .tj-pulse-tag-bg{fill:var(--card);stroke:var(--border);stroke-width:1}
+  .tj-pulse-chart .tj-pulse-tip-bg{fill:var(--phone-chart)}
+  .tj-pulse-chart text.tj-pulse-tip{fill:var(--phone-on-pill);font-size:12px;font-weight:700}
+  .tj-pulse-lens{margin:10px 14px 14px;padding:3px;border:0;border-radius:20px;background:var(--phone-raised)}
+  .tj-pulse-lens>i{inset:3px auto 3px 3px;width:calc((100% - 6px) / 3);border-radius:17px;background:var(--phone-pill);box-shadow:0 6px 14px -6px color-mix(in srgb,var(--phone-pill) 70%,transparent)}
+  .tj-pulse-lens button{min-height:40px;border-radius:17px;font-size:13px}
+  .tj-pulse-lens button+button{box-shadow:none}
+  .tj-pulse .tj-pulse-lens button.is-on{color:var(--phone-on-pill);font-weight:800}
+  .tj-pulse-vital,.tj-pulse-row{border-color:color-mix(in srgb,var(--phone-chart) 16%,var(--border))}
+

@@ -6,6 +6,7 @@ import {activeBalances} from './balanceModel.js';
 import {challengeStartingBalance} from './challengeLifecycle.js';
 import {buildChallengePlan, isChallengeEnabled} from './challengeModel.js';
 import {mobileChallengeJourney, mobileChartLine, mobileCoreScoreAxes, mobileDashboardCumulative, mobileDashboardEquity, mobileDashboardMomentum, mobileDashboardRecent, mobileSmoothPath} from './mobileDashboardV6.js';
+import PhoneAccountPill from './PhoneAccountPill.jsx';
 import './mobileDashboardV6.css';
 
 const money = (value, currency = 'USD') => new Intl.NumberFormat(undefined, {style:'currency',currency,minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(value) || 0);
@@ -18,23 +19,6 @@ function Meter({parts}) {
 
 // Only the number re-renders while it counts, never the charts around it.
 function Count({value,format}) { return format(useCountUp(value)); }
-
-function AccountPicker({balances, value, onChange}) {
-  const [open,setOpen] = useState(false), ref = useRef(null);
-  const selected = balances.find(balance => balance.id === value);
-  useEffect(()=>{
-    if(!open)return undefined;
-    const dismiss = event => { if(!ref.current?.contains(event.target))setOpen(false); };
-    const escape = event => { if(event.key === 'Escape')setOpen(false); };
-    document.addEventListener('pointerdown',dismiss);document.addEventListener('keydown',escape);
-    return()=>{document.removeEventListener('pointerdown',dismiss);document.removeEventListener('keydown',escape);};
-  },[open]);
-  if(!balances.length)return null;
-  return <div className="tj-md6-account-picker" ref={ref}>
-    <button type="button" aria-haspopup="listbox" aria-expanded={open} onClick={()=>setOpen(current=>!current)}><span>{selected?.name || 'All balances'}<ChevronDown size={14}/></span></button>
-    {open&&<div role="listbox" aria-label="Dashboard balance" className="tj-md6-account-menu"><button type="button" role="option" aria-selected={!value} onClick={()=>{onChange('');setOpen(false);}}>All balances</button>{balances.map(balance=><button key={balance.id} type="button" role="option" aria-selected={balance.id===value} onClick={()=>{onChange(balance.id);setOpen(false);}}>{balance.name}</button>)}</div>}
-  </div>;
-}
 
 function ChallengeDots({plan,journey}) {
   const {activeLevel,complete}=journey;
@@ -125,7 +109,12 @@ function DailyBars({days}) {
 export default function MobileDashboardV6({account,workspace,stats,balances,selectedBalanceId,onSelectBalance,monthCursor,userId,challenge,onViewChallenge,onViewTrades,liveBalance}) {
   const currency=account.baseCurrency || 'USD';
   const cumulative=useMemo(()=>mobileDashboardCumulative(stats.sorted || []),[stats.sorted]);
-  const heroLine=useMemo(()=>cumulative.length>1?mobileSmoothPath(mobileChartLine(cumulative.map(point=>point.cumulative),320,70,6,6).points):'',[cumulative]);
+  const heroGeometry=useMemo(()=>cumulative.length>1?mobileChartLine(cumulative.map(point=>point.cumulative),320,70,6,6).points:null,[cumulative]);
+  const heroLine=useMemo(()=>heroGeometry?mobileSmoothPath(heroGeometry):'',[heroGeometry]);
+  const heroEnd=heroGeometry?heroGeometry[heroGeometry.length-1]:null;
+  const firstDate=(stats.sorted||[])[0]?.date;
+  const sinceLabel=firstDate?new Date(`${String(firstDate).slice(0,10)}T00:00:00`).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'';
+  const tradeCount=stats.total||0;
   const monthKey=`${monthCursor.getFullYear()}-${String(monthCursor.getMonth()+1).padStart(2,'0')}`;
   const allTimeReturn=account.balance ? stats.netPnl / account.balance * 100 : 0;
   const days=stats.dayClasses || [];
@@ -135,7 +124,7 @@ export default function MobileDashboardV6({account,workspace,stats,balances,sele
   const winCount=stats.wins ?? 0, lossCount=stats.losses ?? 0, profitFactor=Number.isFinite(stats.profitFactor)?stats.profitFactor:null;
   const returnBadge=<span className={`tj-md6-badge ${allTimeReturn<0?'is-loss':'is-gain'}`}>{allTimeReturn>0?'+':''}<Count value={allTimeReturn} format={v=>v.toFixed(2)}/>%{' overall'}</span>;
   return <main className="tj-mobile-dashboard-v6" aria-label="Dashboard">
-    <section className="tj-md6-hero"><div className="tj-md6-hero-head"><span>All-time net P&amp;L</span><AccountPicker balances={balances} value={selectedBalanceId} onChange={onSelectBalance}/></div><strong className={tone(stats.netPnl)}><Count value={stats.netPnl} format={v=>signedMoney(v,currency)}/></strong>{returnBadge}{heroLine&&<svg className="tj-md6-spark" viewBox="0 0 320 70" width="100%" height="70" preserveAspectRatio="none" role="img" aria-label="All-time cumulative profit and loss"><path data-chart-area d={`${heroLine} L314,70 L6,70 Z`} fill="var(--phone-chart-fill)"/><path data-chart-line pathLength="1" d={heroLine} fill="none" stroke="var(--phone-chart)" strokeWidth="2.2" vectorEffect="non-scaling-stroke"/></svg>}<footer><div><small>Live balance</small><b><Count value={liveBalance} format={v=>money(v,currency)}/></b></div><div><small>Realized P&amp;L</small><b className={tone(stats.netPnl)}><Count value={stats.netPnl} format={v=>signedMoney(v,currency)}/></b></div></footer></section>
+    <section className="tj-md6-hero"><div className="tj-md6-hero-head"><span><i className="tj-md6-dot" aria-hidden="true"/>All-time net P&amp;L</span>{balances.length>0&&<PhoneAccountPill title="Choose account" value={selectedBalanceId||''} onChange={next=>onSelectBalance?.(next)} options={[{value:'',label:'All balances'},...balances.map(balance=>({value:balance.id,label:balance.name}))]}/>}</div><div className="tj-md6-hero-main"><strong className={tone(stats.netPnl)}><Count value={stats.netPnl} format={v=>signedMoney(v,currency)}/></strong>{returnBadge}</div>{sinceLabel&&<p className="tj-md6-hero-sub">Since {sinceLabel}{tradeCount?` · ${tradeCount} trade${tradeCount===1?'':'s'}`:''}</p>}{heroLine&&<div className="tj-md6-spark-wrap"><svg className="tj-md6-spark" viewBox="0 0 320 70" width="100%" height="70" preserveAspectRatio="none" role="img" aria-label="All-time cumulative profit and loss"><defs><linearGradient id="tjMd6HeroFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--phone-chart)" stopOpacity=".34"/><stop offset="1" stopColor="var(--phone-chart)" stopOpacity="0"/></linearGradient></defs><path data-chart-area d={`${heroLine} L314,70 L6,70 Z`} fill="url(#tjMd6HeroFill)"/><path data-chart-line className="tj-md6-spark-line" pathLength="1" d={heroLine} fill="none" stroke="var(--phone-chart)" strokeWidth="2.4" strokeLinecap="round" vectorEffect="non-scaling-stroke"/></svg>{heroEnd&&<i className="tj-md6-spark-dot" aria-hidden="true" style={{left:`${heroEnd[0]/320*100}%`,top:`${heroEnd[1]/70*100}%`}}/>}</div>}{heroLine&&sinceLabel&&<div className="tj-md6-spark-axis" aria-hidden="true"><span>{new Date(`${String(firstDate).slice(0,10)}T00:00:00`).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span><span>Today</span></div>}<footer><div><small>Live balance</small><b><Count value={liveBalance} format={v=>money(v,currency)}/></b></div><div><small>Realized P&amp;L</small><b className={tone(stats.netPnl)}><Count value={stats.netPnl} format={v=>signedMoney(v,currency)}/></b></div></footer></section>
     <section className="tj-md6-section"><div className="tj-md6-section-head"><h2>Performance snapshot</h2></div><div className="tj-md6-insights"><article className="tj-md6-insight"><header><small>Profit factor</small><Gauge size={16}/></header><strong>{profitFactor==null?'—':<Count value={profitFactor} format={v=>v.toFixed(2)}/>}<em>×</em></strong><Meter parts={[{value:Math.min(100,(profitFactor||0)/3*100)}]}/><p>{profitFactorStatus(stats.profitFactor)} · Recovery {Math.round(Number(stats.recovery)||0)}%</p></article><article className="tj-md6-insight"><header><small>Win rate</small><Target size={16}/></header><strong><Count value={stats.winRate} format={v=>v.toFixed(1)}/>%</strong><Meter parts={[{value:winCount},{value:lossCount,loss:true}]}/><p>{winCount} wins · {lossCount} losses</p></article><article className="tj-md6-insight"><header><small>Day win</small><Activity size={16}/></header><strong><Count value={stats.dayWinRate} format={v=>v.toFixed(1)}/>%</strong><div className="tj-md6-meter is-days" aria-hidden="true">{recentDays.map(day=><i key={day.date} data-chart-fill="horizontal" className={day.pnl>0?'':day.pnl<0?'is-loss':'is-flat'}/>)}</div><p>{days.length} trading day{days.length===1?'':'s'}</p></article><article className="tj-md6-insight"><header><small>Avg win / loss</small><Scale size={16}/></header><strong className="is-compact"><b className="is-profit"><Count value={stats.avgWin} format={v=>money(v,currency)}/></b><em>/</em><b className="is-loss"><Count value={stats.avgLoss} format={v=>money(-v,currency)}/></b></strong><Meter parts={[{value:stats.avgWin},{value:stats.avgLoss,loss:true}]}/><p>Best run {stats.bestWinStreak||0}W · Max loss {stats.bestLossStreak||0}L</p></article></div></section>
     <ChallengeJourney workspace={workspace} selectedBalanceId={selectedBalanceId} userId={userId} fallbackChallenge={challenge} onOpen={onViewChallenge}/>
     <PerformanceFlow stats={stats} currency={currency} monthKey={monthKey} openingBalance={account.balance} onViewTrades={onViewTrades}/>

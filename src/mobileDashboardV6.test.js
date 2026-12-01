@@ -44,7 +44,7 @@ test('V6 dashboard is isolated to phones and uses shared theme tokens rather tha
   assert.match(journal, /function DashboardSurface\(props\)/);
   assert.match(journal, /phone \? <MobileDashboardV6 \{\.\.\.props\}/);
   assert.match(journal, /workspace=\{account\}/);
-  assert.match(view, /<AccountPicker balances=\{balances\}/);
+  assert.match(view, /<PhoneAccountPill title="Choose account"/);
   assert.doesNotMatch(view, /<select\b/);
   assert.match(css, /@media \(max-width:767px\)/);
   assert.match(css, /var\(--accent\)/);

@@ -2,7 +2,7 @@
 // finger, closes when released past the distance or with a quick flick, and springs back otherwise.
 export const SHEET_CLOSE_DISTANCE = 110;
 export const SHEET_CLOSE_VELOCITY = 0.6;
-export const SHEET_HANDLE_SELECTOR = '.tj-routine-sheet-handle,.tj-mc6-sheet-handle,.tj-st6-sheet-handle,.tj-phone-finance-handle,.tj-phone-picker-handle,.tj-mobile-sheet-handle,.tj-day-sheet-handle,.tj-sheet-handle';
+export const SHEET_HANDLE_SELECTOR = '.tj-routine-sheet-handle,.tj-mc6-sheet-handle,.tj-st6-sheet-handle,.tj-phone-finance-handle,.tj-phone-picker-handle,.tj-mobile-sheet-handle,.tj-day-sheet-handle,.tj-sheet-handle,.tj-apill-grab,.tj-phone-challenge-handle,.tj-phone-log-handle,.tj-phone-workspace-danger-handle';
 
 export function shouldCloseSheet({distance, elapsed}) {
   if (distance <= 0) return false;
@@ -21,7 +21,10 @@ export function sheetFor(handle) {
 function closeSheet(handle, sheet) {
   if (handle.tagName === 'BUTTON') { handle.click(); return; }
   const host = sheet.parentElement;
-  const scrim = host && [...host.children].find((el) => el !== sheet && /backdrop|scrim|blur/i.test(String(el.className)));
+  const others = host ? [...host.children].filter((el) => el !== sheet) : [];
+  const dismiss = others.find((el) => /dismiss/i.test(String(el.className)));
+  if (dismiss) { dismiss.click(); return; }
+  const scrim = others.find((el) => /backdrop|scrim|blur|-dim\b/i.test(String(el.className)));
   if (scrim) { scrim.dispatchEvent(new MouseEvent('mousedown', {bubbles:true})); scrim.click(); return; }
   sheet.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true}));
 }

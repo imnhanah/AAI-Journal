@@ -150,7 +150,7 @@
   .tj-nx-chips::-webkit-scrollbar{display:none}
   .tj-nx-chip{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:99px;border:.5px solid var(--border);background:var(--card);font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap;flex:none;transition:.15s}
   .tj-nx-chip.is-on{background:color-mix(in oklab,var(--accent) 11%,var(--card));color:var(--accent);border-color:color-mix(in oklab,var(--accent) 30%,transparent)}
-  .tj-nx-chip-fb{background:var(--text);color:var(--bg);border-color:transparent}
+  .tj-nx-chip-fb{background:var(--phone-pill);color:var(--phone-on-pill);border-color:transparent}
   .tj-nx-chip-fb.is-counted em{display:grid;place-items:center;min-width:18px;height:18px;padding:0 4px;border-radius:99px;background:var(--accent);color:var(--phone-plus-icon);font-size:var(--text-min);font-style:normal;font-weight:600}
 
   /* Search + view-toggle toolbar */
