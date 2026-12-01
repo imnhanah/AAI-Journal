@@ -130,3 +130,7 @@ html.tj-bell-open .tj-mobile-bottom .tj-mobile-add, html.tj-sheet-open .tj-mobil
 @keyframes tj-nb-banner{0%{opacity:0;transform:translateY(-60px) scale(.96)}65%{opacity:1;transform:translateY(4px)}100%{opacity:1;transform:none}}
 @keyframes tj-nb-drain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 @media (prefers-reduced-motion:reduce){.tj-nb-panel,.tj-nb-dim,.tj-nb-row,.tj-nb-toast,.tj-nb-undo,.tj-bell b,.tj-bell.ring svg{animation:none!important}}
+
+.tj-nb-phone {display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px;padding:8px 14px;border-top:1px solid var(--border);text-align:left;color:inherit;}
+.tj-nb-phone span {display:grid;gap:2px;}
+.tj-nb-phone small {color:var(--muted);font-size:12px;}

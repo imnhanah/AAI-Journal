@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlarmClock, ArrowLeft, Bell, CalendarDays, ClipboardCheck, Clock, Flag, Hourglass, Megaphone, Newspaper, PiggyBank, ShieldAlert, ShieldCheck, Target, Trophy, X } from 'lucide-react';
+import { AlarmClock, ArrowLeft, Bell, CalendarDays, ChevronRight, ClipboardCheck, Clock, Flag, Hourglass, Megaphone, Newspaper, PiggyBank, ShieldAlert, ShieldCheck, Target, Trophy, X } from 'lucide-react';
 import { clearNotification, fetchMyNotifications, markNotificationRead, memberAccessUiEnabled } from './memberAccess.js';
 import { claimNoticeKey, NOTICE_EVENT, NOTICE_TOAST_MS, NOTICE_UNDO_MS, addNotice, adminToNotice, mergeCountNotice, groupNotices, markAllRead, markRead, noticeTime, noticesSwitchedOn, normalizeNotice, readNotices, removeIds, restoreItems, saveNoticesSwitch, writeNotices } from './appNotices.js';
+import { phoneNotificationsAvailable } from './phoneNotificationsHost.js';
 import './memberAccess.css';
 
 const ICONS = { guard: ShieldAlert, claim: Trophy, fail: Flag, savings: PiggyBank, missed: Clock, goal: Target, news: Newspaper, admin: Megaphone, week: CalendarDays, inc: Hourglass, rev: ClipboardCheck, over: AlarmClock };
@@ -264,6 +265,7 @@ export default function MemberBell({ userId, onAction }) {
           {needNow.length > 0 && <><h5>Needs you now</h5><ul>{needNow.map(renderRow)}</ul></>}
           {earlier.length > 0 && <><h5>Earlier</h5><ul>{earlier.map((row, index) => renderRow(row, index + needNow.length))}</ul></>}
         </div>
+        {phoneNotificationsAvailable() && onAction && <button type="button" className="tj-nb-phone" onClick={() => { setOpen(false); onAction('phone-settings'); }}><span><b>Phone notifications</b><small>Lock-screen alerts</small></span><ChevronRight size={16} aria-hidden="true"/></button>}
         <div className="tj-nb-foot"><span><b>App notifications</b><small>Admin messages always show.</small></span><button type="button" role="switch" aria-checked={on} aria-label="App notifications" className={`tj-nb-switch${on ? ' is-on' : ''}`} onClick={flip}><i/></button></div>
       </>}
     </div></>, mount)}

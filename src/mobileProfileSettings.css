@@ -83,3 +83,12 @@
   .tj-ma-sheet:focus {outline:0;}
   .tj-ma-sheet-body:last-child {padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));}
 }
+
+/* Phone notifications (Android app) */
+.tj-ma-layer .tj-pn-line {min-height:60px;}
+.tj-ma-layer .tj-pn-time {display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;padding:0 14px;font-size:15px;font-weight:600;}
+.tj-ma-layer .tj-pn-time input {min-height:40px;padding:0 10px;border:.5px solid var(--border);border-radius:12px;background:var(--phone-raised, transparent);color:inherit;font:inherit;}
+.tj-ma-layer .tj-pn-chips {display:flex;flex-wrap:wrap;gap:8px;padding:6px 14px 10px;}
+.tj-ma-layer .tj-pn-chips button {min-height:40px;padding:0 14px;border:.5px solid var(--border);border-radius:20px;font-size:14px;font-weight:600;}
+.tj-ma-layer .tj-pn-chips button[aria-pressed=true] {background:var(--mp-soft);color:var(--accent);}
+.tj-pn-hint, .tj-pn-note {display:block;margin:0;padding:8px 16px 12px;color:var(--muted);font-size:12.5px;line-height:1.45;}

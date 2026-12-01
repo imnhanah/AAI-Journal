@@ -6,6 +6,8 @@
 .tpp-card:hover .tpp-duo{transform:translateY(-2px)}
 .tpp-card.is-on .tpp-duo{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--accent)}
 .tpp-card:focus-visible{outline:0}
+/* The tile is the only thing that reacts: no box, fill or border appears around the tile and its name. */
+.tj-root.tj-root.tj-root .tpp-card,.tj-root.tj-root.tj-root .tpp-card:hover,.tj-root.tj-root.tj-root .tpp-card:focus,.tj-root.tj-root.tj-root .tpp-card:focus-visible,.tj-root.tj-root.tj-root .tpp-card:active{background:transparent!important;border:0!important;border-radius:0;box-shadow:none!important;outline:0!important}
 .tpp-card:focus-visible .tpp-duo{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--focus,var(--accent))}
 .tpp-mini{position:relative;display:block;background:var(--bg)}
 .tpp-side,.tpp-page u{display:none}

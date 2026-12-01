@@ -202,3 +202,8 @@
   }
 }
 
+
+/* No box around things you clicked or tapped; the ring comes back as soon as you press Tab or an arrow key. */
+html[data-tj-input="pointer"] .tj-root.tj-root :is(button, a, input, textarea, select, summary, [role="button"], [role="tab"], [tabindex]):focus-visible {
+  outline: 0 !important;
+}
