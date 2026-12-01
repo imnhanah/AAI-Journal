@@ -46,8 +46,9 @@ export default function PhoneNotificationsSection() {
   const sessionsOn = SESSION_LIST.filter(({id}) => settings.sessions[id]);
   const runTest = async () => {
     setTest('Sending…');
-    const sent = await sendTestNotification();
-    const info = await phoneDiagnostics();
+    const sent = await sendTestNotification(setTest);
+    setTest(sent.ok ? 'Checking…' : `${sent.error} Checking the phone…`);
+    const info = await Promise.race([phoneDiagnostics(), new Promise((resolve) => setTimeout(() => resolve({permission: 'no answer', exact: 'no answer', pending: 0, error: ''}), 6000))]);
     setPermission(info.permission === 'unknown' ? permission : info.permission);
     const facts = `Permission: ${info.permission}. Exact alarms: ${info.exact}. Scheduled alerts: ${info.pending}.${info.error ? ` Error: ${info.error}` : ''}`;
     setTest(sent.ok ? `Test alert is coming in about 10 seconds. Lock your phone or leave the app to see it. ${facts}` : `${sent.error} ${facts}`);

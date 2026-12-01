@@ -75,14 +75,24 @@ export async function phoneDiagnostics() {
   return out;
 }
 
-export async function sendTestNotification() {
-  const ln = await load();
+const within = (promise, label, ms = 6000) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error(`${label} did not answer in ${ms / 1000}s`)), ms))]);
+
+export async function sendTestNotification(onStep = () => {}) {
+  onStep('Loading the notification plugin…');
+  const ln = await within(load(), 'Loading the plugin');
   if (!ln) return { ok: false, error: 'This app version cannot schedule alerts yet.' };
   try {
-    const permission = (await ln.checkPermissions()).display === 'granted' ? 'granted' : (await ln.requestPermissions()).display;
+    onStep('Checking permission…');
+    let permission = (await within(ln.checkPermissions(), 'Checking permission')).display;
+    if (permission !== 'granted') {
+      onStep('Asking Android for permission…');
+      permission = (await within(ln.requestPermissions(), 'The permission request', 20000)).display;
+    }
     if (permission !== 'granted') return { ok: false, error: 'Android notifications are blocked for AAICOREFX.' };
-    await ln.createChannel?.({ id: CHANNEL, name: 'Reminders', description: 'News, sessions and journal reminders', importance: 4, visibility: 1 });
-    await ln.schedule({ notifications: [{ id: 2000000001, title: 'Test alert', body: 'Phone notifications are working.', channelId: CHANNEL, schedule: { at: new Date(Date.now() + 10000), allowWhileIdle: true }, extra: { owner: 'test', route: 'dashboard' } }] });
+    onStep('Creating the alert channel…');
+    await within(Promise.resolve(ln.createChannel?.({ id: CHANNEL, name: 'Reminders', description: 'News, sessions and journal reminders', importance: 4, visibility: 1 })), 'Creating the channel');
+    onStep('Scheduling the alert…');
+    await within(ln.schedule({ notifications: [{ id: 2000000001, title: 'Test alert', body: 'Phone notifications are working.', channelId: CHANNEL, schedule: { at: new Date(Date.now() + 10000), allowWhileIdle: true }, extra: { owner: 'test', route: 'dashboard' } }] }), 'Scheduling');
     return { ok: true };
   } catch (error) { return { ok: false, error: String(error?.message || error) }; }
 }
