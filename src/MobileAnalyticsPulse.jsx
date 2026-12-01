@@ -1,110 +1,115 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {CalendarDays, ChevronDown, ChevronRight, ChevronUp, LineChart, ShieldCheck, TriangleAlert} from 'lucide-react';
 import PhoneAccountPill from './PhoneAccountPill.jsx';
+import PhoneSheet from './PhoneSheet.jsx';
 import {markupStatus} from './markupLifecycle.js';
 import {mobileChartLine, mobileSmoothPath} from './mobileDashboardV6.js';
 import {pulseBreakdown, pulseInsights, pulseMoney, pulseMonthly, pulseTicks} from './mobileAnalyticsPulse.js';
 import {scrollPhoneTo} from './phoneScroll.js';
 import {PhoneGuardrailsCard} from './GuardrailsCard.jsx';
+import {ANALYTICS_TABS, EdgeTab, OverviewJumps, RhythmTab, RiskTab} from './MobileAnalyticsTabs.jsx';
 import './mobileAnalyticsPulse.css';
 
 const tone = value => Number(value) > 0 ? 'pos' : Number(value) < 0 ? 'neg' : '';
 const NOTE_ICONS = {chart:LineChart, warn:TriangleAlert, shield:ShieldCheck};
-const LENSES = [['equity','Equity'],['daily','Daily'],['monthly','Monthly']];
 const BREAKDOWNS = [['model','Entry model'],['conf','Confluence'],['inst','Instrument'],['session','Session'],['plan','Markup plan']];
 const LIST_LIMIT = 5, DAILY_LIMIT = 14;
-const CHART = {width:340, height:170, top:12, bottom:40};
+const CHART = {width:340, height:116, top:10, bottom:24};
 
 function Ring({percent, size = 38, stroke = 5}) {
   const radius = (size - stroke) / 2, length = 2 * Math.PI * radius, middle = size / 2;
   return <svg data-chart-ring viewBox={`0 0 ${size} ${size}`} width={size} height={size} aria-hidden="true"><circle cx={middle} cy={middle} r={radius} fill="none" stroke="var(--phone-track)" strokeWidth={stroke}/><circle cx={middle} cy={middle} r={radius} fill="none" stroke="var(--pulse-tone)" strokeWidth={stroke} strokeLinecap="round" strokeDasharray={`${(length * Math.min(100, Math.max(0, percent)) / 100).toFixed(1)} ${length.toFixed(1)}`} transform={`rotate(-90 ${middle} ${middle})`}/></svg>;
 }
 
-function EquityChart({points, index, onIndex}) {
+function EquityChart({points, index, onIndex, currency}) {
   const ref = useRef(null);
   const values = points.map(point => Number(point.equity) || 0);
-  const low = Math.min(...values), high = Math.max(...values), pad = ((high - low) || Math.abs(high) || 1) * .12;
-  const floor = low - pad, ceil = high + pad, plot = CHART.height - CHART.top - CHART.bottom;
-  const y = value => CHART.top + (ceil - value) / (ceil - floor) * plot;
+  const low = Math.min(...values), high = Math.max(...values), pad = ((high - low) || Math.abs(high) || 1) * .14;
+  const floor = low - pad, ceil = high + pad, top = 14, base = CHART.height - 6, plot = base - top;
+  const y = value => top + (ceil - value) / (ceil - floor) * plot;
   const x = position => 6 + position * (CHART.width - 12) / Math.max(1, points.length - 1);
   const coords = values.map((value, position) => [x(position), y(value)]);
-  const path = mobileSmoothPath(coords), base = CHART.height - CHART.bottom;
-  const grid = [0, .5, 1].map(share => floor + (ceil - floor) * (.15 + share * .7));
+  const path = mobileSmoothPath(coords);
   const inspect = event => {
     const rect = ref.current.getBoundingClientRect();
     const viewX = (event.clientX - rect.left) / rect.width * CHART.width;
     onIndex(Math.max(0, Math.min(points.length - 1, Math.round((viewX - 6) / (CHART.width - 12) * (points.length - 1)))));
   };
-  const active = coords[index];
-  return <svg ref={ref} className="tj-pulse-chart" viewBox={`0 0 ${CHART.width} ${CHART.height}`} role="img" aria-label={`Account balance after each event, from ${values[0].toFixed(2)} to ${values.at(-1).toFixed(2)}. Drag to read each balance.`}
+  const active = coords[index], atRest = index === points.length - 1;
+  const iLow = values.indexOf(low);
+  const bubbleText = atRest ? '' : `${points[index].label} · ${pulseMoney(values[index], currency, false)}`;
+  const bubbleWidth = bubbleText.length * 6 + 16;
+  const bubbleLeft = Math.max(4, Math.min(CHART.width - bubbleWidth - 4, active[0] - bubbleWidth / 2));
+  return <svg ref={ref} className="tj-ph-svg" viewBox={`0 0 ${CHART.width} ${CHART.height}`} role="img" aria-label={`Account balance after each event, from ${values[0].toFixed(2)} to ${values.at(-1).toFixed(2)}. Drag to read each balance.`}
     onPointerDown={event => { event.currentTarget.setPointerCapture?.(event.pointerId); inspect(event); }} onPointerMove={event => { if(event.buttons || event.pointerType === 'touch') inspect(event); }}>
-    <defs><linearGradient id="tjPulseEquityFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--phone-purple)" stopOpacity=".3"/><stop offset="1" stopColor="var(--phone-purple)" stopOpacity="0"/></linearGradient></defs>
-    {grid.map(value => <g key={value}><line x1="0" x2={CHART.width} y1={y(value)} y2={y(value)} stroke="var(--phone-track)" strokeDasharray="3 4"/><text x="3" y={y(value) - 3}>{Math.round(value).toLocaleString()}</text></g>)}
-    <path data-chart-area d={`${path} L${coords.at(-1)[0]},${base} L${coords[0][0]},${base} Z`} fill="url(#tjPulseEquityFill)"/>
-    <path data-chart-line pathLength="1" d={path} fill="none" stroke="var(--phone-purple)" strokeWidth="2.3" strokeLinecap="round"/>
-    <line x1={active[0]} x2={active[0]} y1="8" y2={base} stroke="var(--phone-muted)" strokeDasharray="2 3" opacity=".7"/>
-    <circle cx={active[0]} cy={active[1]} r="5.5" fill="var(--phone-purple)" stroke="var(--card)" strokeWidth="2.5"/>
-    <text x="6" y="158">{points[0].label || 'Start'}</text><text x={CHART.width - 6} y="158" textAnchor="end">{points.at(-1).label}</text>
+    <defs><linearGradient id="tjPulseEquityFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--phone-chart)" stopOpacity=".34"/><stop offset="1" stopColor="var(--phone-chart)" stopOpacity="0"/></linearGradient></defs>
+    <path data-chart-area d={`${path} L${coords.at(-1)[0]},${CHART.height} L${coords[0][0]},${CHART.height} Z`} fill="url(#tjPulseEquityFill)"/>
+    <path data-chart-line className="tj-pulse-line" pathLength="1" d={path} fill="none" stroke="var(--phone-chart)" strokeWidth="2.6" strokeLinecap="round"/>
+    {!atRest && <line x1={active[0]} x2={active[0]} y1="22" y2={CHART.height} stroke="var(--phone-muted)" strokeDasharray="2 3" opacity=".7"/>}
+    {points.length > 2 && high > low && iLow !== points.length - 1 && <circle cx={coords[iLow][0]} cy={coords[iLow][1]} r="4" fill="var(--card)" stroke="var(--phone-chart)" strokeWidth="2"/>}
+    {!atRest && <circle cx={active[0]} cy={active[1]} r="11" fill="var(--phone-chart)" opacity=".18"/>}
+    <circle cx={active[0]} cy={active[1]} r="6" fill="var(--phone-chart)" stroke="var(--card)" strokeWidth="3"/>
+    {!atRest && <g><rect className="tj-pulse-tip-bg" x={bubbleLeft} y="2" width={bubbleWidth} height="19" rx="9.5"/><text className="tj-pulse-tip" x={bubbleLeft + bubbleWidth / 2} y="15.5" textAnchor="middle">{bubbleText}</text></g>}
   </svg>;
 }
 
 function BarsChart({values, labels, selected, onSelect, currency}) {
-  const {ticks, high, low} = pulseTicks(values);
-  const width = 340, height = 190, left = 46, right = 336, plot = height - 40, count = values.length;
-  const y = value => 10 + (high - value) / ((high - low) || 1) * plot;
-  const step = (right - left) / count, bar = Math.min(24, step * .62), labelEvery = Math.max(1, Math.ceil(count / 6));
-  const short = value => { const size = Math.abs(value); const text = size >= 1000 ? `${(size / 1000).toFixed(size >= 10000 ? 0 : 1)}K` : `${size}`; return `${value < 0 ? '-' : value > 0 ? '+' : ''}${text}`; };
-  return <svg className="tj-pulse-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`Bar chart in ${currency}. Tap a bar for detail.`}>
-    {ticks.map(tick => <g key={tick}><line x1={left} x2={right} y1={y(tick)} y2={y(tick)} stroke="var(--phone-track)" strokeDasharray={tick === 0 ? undefined : '3 4'}/><text x={left - 6} y={y(tick) + 4} textAnchor="end">{short(tick)}</text></g>)}
-    {values.map((value, index) => { const size = Math.max(3, Math.abs(y(value) - y(0))), center = left + step * index + step / 2, top = value >= 0 ? y(0) - size : y(0); return <g key={`${labels[index]}-${index}`}>
-      <rect data-chart-bar={value >= 0 ? 'up' : 'down'} x={center - bar / 2} y={top} width={bar} height={size} rx={Math.min(5, bar / 2)} fill={value >= 0 ? 'var(--phone-gain)' : 'var(--phone-drop)'} opacity={index === selected ? 1 : .55}/>
-      {index === selected && <rect x={center - bar / 2 - 2} y={top - 2} width={bar + 4} height={size + 4} rx="7" fill="none" stroke="var(--text)" strokeWidth="1.2"/>}
-      {(index % labelEvery === 0 || index === count - 1 && labelEvery === 1) && <text x={center} y={height - 8} textAnchor="middle">{labels[index]}</text>}
-      <rect x={center - step / 2} y="0" width={step} height={height - 24} fill="transparent" style={{cursor:'pointer'}} onClick={() => onSelect(index)}/>
+  const width = 340, height = 118, plotTop = 8, plotBottom = 92, count = values.length;
+  const high = Math.max(0, ...values), low = Math.min(0, ...values), range = (high - low) || 1;
+  const y = value => plotTop + (high - value) / range * (plotBottom - plotTop);
+  const step = width / count, bar = Math.min(20, step * .6), labelEvery = Math.max(1, Math.ceil(count / 7));
+  return <svg className="tj-ph-svg" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`Bar chart in ${currency}. Tap a bar for detail.`}>
+    <line x1="0" x2={width} y1={y(0)} y2={y(0)} stroke="var(--phone-track)"/>
+    {values.map((value, index) => { const size = Math.max(4, Math.abs(y(value) - y(0))), center = step * index + step / 2, topY = value >= 0 ? y(0) - size : y(0); return <g key={`${labels[index]}-${index}`}>
+      <rect data-chart-bar={value >= 0 ? 'up' : 'down'} x={center - bar / 2} y={topY} width={bar} height={size} rx={Math.min(6, bar / 2)} fill={value >= 0 ? 'var(--phone-gain)' : 'var(--phone-drop)'} opacity={index === selected ? 1 : .45}/>
+      {(index % labelEvery === 0 || index === count - 1 && labelEvery === 1) && <text x={center} y={height - 6} textAnchor="middle">{labels[index]}</text>}
+      <rect x={center - step / 2} y="0" width={step} height={height - 18} fill="transparent" style={{cursor:'pointer'}} onClick={() => onSelect(index)}/>
     </g>; })}
   </svg>;
 }
 
-function Hero({points, days, months, currency, periodLabel, netPnl, openingBalance}) {
-  const [lens,setLens] = useState('equity');
+function Hero({lens, points, days, months, currency, periodLabel, netPnl, openingBalance}) {
   const [equityIndex,setEquityIndex] = useState(null);
   const shownDays = days.slice(-DAILY_LIMIT);
   const [dayIndex,setDayIndex] = useState(null), [monthIndex,setMonthIndex] = useState(null);
   useEffect(() => { setEquityIndex(null); setDayIndex(null); setMonthIndex(null); }, [points, days, months]);
-  const lensIndex = LENSES.findIndex(([id]) => id === lens);
   const averageDay = days.length ? days.reduce((sum, day) => sum + day.pnl, 0) / days.length : 0;
-  let label, big, bigTone = '', sub, pill, pillTone = '', chart = null;
+  let label, big, bigTone = '', sub, pill, pillTone = '', chart = null, axis = null;
   if(lens === 'equity') {
     const index = equityIndex ?? points.length - 1, point = points[index];
     const change = point && openingBalance ? (point.equity / openingBalance - 1) * 100 : 0;
     label = 'Account balance';
     big = point ? pulseMoney(point.equity, currency, false) : pulseMoney(openingBalance, currency, false);
-    sub = !point || index === points.length - 1 ? <><b className={tone(netPnl)}>{pulseMoney(netPnl, currency)}</b> {periodLabel}{points.length > 1 ? ' · drag the chart' : ''}</> : point.kind === 'start' ? `${point.label} · starting balance` : <>{point.label} · <b className={tone(point.change)}>{pulseMoney(point.change, currency)}</b> {point.kind === 'trade' ? 'trade' : 'cash'}</>;
-    pill = `${change > 0 ? '+' : ''}${change.toFixed(2)}%`; pillTone = tone(change);
-    chart = points.length > 1 ? <EquityChart points={points} index={index} onIndex={setEquityIndex}/> : <p className="tj-pulse-empty">Log trades to draw your equity curve.</p>;
+    sub = !point || index === points.length - 1 ? <><b className={tone(netPnl)}>{pulseMoney(netPnl, currency)}</b> {periodLabel}</> : point.kind === 'start' ? `${point.label} · starting balance` : <><b className={tone(point.pnl)}>{pulseMoney(point.pnl, currency)}</b> {point.label}</>;
+    pill = `${change > 0 ? '▲ ' : change < 0 ? '▼ ' : ''}${Math.abs(change).toFixed(2)}%`; pillTone = tone(change);
+    chart = points.length > 1 ? <EquityChart points={points} index={index} onIndex={setEquityIndex} currency={currency}/> : <p className="tj-pulse-empty">Log trades to draw your equity curve.</p>;
+    if(points.length > 2) {
+      const values = points.map(item => Number(item.equity) || 0);
+      axis = <><span>Start {pulseMoney(values[0], currency, false)}</span><span>Low {pulseMoney(Math.min(...values), currency, false)} · Peak {pulseMoney(Math.max(...values), currency, false)}</span></>;
+    }
   } else if(lens === 'daily') {
     const index = dayIndex ?? shownDays.length - 1, day = shownDays[index];
-    label = 'Daily P&L';
+    label = day ? String(day.date) : 'Daily P&L';
     big = day ? pulseMoney(day.pnl, currency) : '—'; bigTone = tone(day?.pnl);
-    sub = day ? `${day.date} · average day ${pulseMoney(averageDay, currency)} · tap a bar` : 'No trading days yet';
+    sub = day ? `Average day ${pulseMoney(averageDay, currency)}` : 'No trading days yet';
     pill = day ? `${day.count || 1} trade${(day.count || 1) === 1 ? '' : 's'}` : '—';
-    chart = shownDays.length ? <div className="tj-pulse-chart-pad"><BarsChart values={shownDays.map(item => item.pnl)} labels={shownDays.map(item => String(item.date).slice(5))} selected={index} onSelect={setDayIndex} currency={currency}/></div> : null;
+    chart = shownDays.length ? <BarsChart values={shownDays.map(item => item.pnl)} labels={shownDays.map(item => String(item.date).slice(5))} selected={index} onSelect={setDayIndex} currency={currency}/> : null;
   } else {
     const index = monthIndex ?? months.length - 1, month = months[index];
     const best = months.length ? months.reduce((top, item) => item.value > top.value ? item : top) : null;
     const average = months.length ? months.reduce((sum, item) => sum + item.value, 0) / months.length : 0;
-    label = 'Monthly P&L';
-    big = month ? (month.value ? pulseMoney(month.value, currency) : pulseMoney(0, currency)) : '—'; bigTone = tone(month?.value);
-    sub = month ? `${month.key.slice(0, 4)} · best ${best.label} ${pulseMoney(best.value, currency)} · average ${pulseMoney(average, currency)}` : 'No months yet';
-    pill = month?.label || '—';
-    chart = months.length ? <div className="tj-pulse-chart-pad"><BarsChart values={months.map(item => item.value)} labels={months.map(item => item.label)} selected={index} onSelect={setMonthIndex} currency={currency}/></div> : null;
+    label = month ? `${month.label} ${month.key.slice(0, 4)}` : 'Monthly P&L';
+    big = month ? pulseMoney(month.value || 0, currency) : '—'; bigTone = tone(month?.value);
+    sub = month ? `Best ${best.label} ${pulseMoney(best.value, currency)} · average ${pulseMoney(average, currency)}` : 'No months yet';
+    pill = month && best && month.key === best.key ? 'Best month' : month?.label || '—';
+    chart = months.length ? <BarsChart values={months.map(item => item.value)} labels={months.map(item => item.label)} selected={index} onSelect={setMonthIndex} currency={currency}/> : null;
   }
-  return <section className="tj-pulse-hero">
-    <div className="tj-pulse-hero-top"><span className="tj-pulse-label">{label}</span><span className={`tj-pulse-pill ${pillTone}`}>{pill}</span></div>
-    <div className={`tj-pulse-big ${bigTone}`}>{big}</div>
-    <div className="tj-pulse-sub">{sub}</div>
-    <div className="tj-pulse-chart-wrap">{chart}</div>
-    <div className="tj-pulse-lens" role="group" aria-label="Chart view" style={{'--lens-index':lensIndex}}><i aria-hidden="true"/>{LENSES.map(([id,text]) => <button key={id} type="button" className={id === lens ? 'is-on' : ''} aria-pressed={id === lens} onClick={() => setLens(id)}>{text}</button>)}</div>
+  return <section className={`tj-ph is-${lens}`}>
+    <div className="tj-ph-top"><span className="tj-ph-k">{label}</span><span className={`tj-pulse-pill ${pillTone}`}>{pill}</span></div>
+    <div className={`tj-ph-big ${bigTone}`}>{big}</div>
+    <div className="tj-ph-sub">{sub}</div>
+    <div className="tj-ph-chart">{chart}</div>
+    {axis && <div className="tj-ph-axis">{axis}</div>}
   </section>;
 }
 
@@ -183,7 +188,7 @@ function PulseNotes({count,children}) {
   return <><div className="tj-pulse-notes" data-scroll-row="true" onScroll={onScroll}>{children}</div>{count > 1 && <div className="tj-pulse-note-dots" aria-hidden="true">{Array.from({length:count},(_,index) => <i key={index} className={index === active ? 'is-on' : ''}/>)}</div>}</>;
 }
 
-export default function MobileAnalyticsPulse({account, balances, selectedBalanceId, onSelectBalance, periodLabel, periodOpen, onPeriodToggle, monthOptions, selectedMonths, onToggleMonth, onClearMonths, stats, trades, markups, openingBalance, equityData, tagStats, confluenceStats, instrumentStats, sessionStats, tradingDays, gradeFor, liveGuardrails, guardrailCard, onOpenAccountSettings}) {
+export default function MobileAnalyticsPulse({tab, onTabChange, account, balances, selectedBalanceId, onSelectBalance, periodLabel, periodOpen, onPeriodToggle, monthOptions, selectedMonths, onToggleMonth, onClearMonths, stats, trades, markups, openingBalance, equityData, tagStats, confluenceStats, instrumentStats, sessionStats, tradingDays, gradeFor, liveGuardrails, guardrailCard, onOpenAccountSettings}) {
   const currency = account.baseCurrency || 'USD';
   const rootRef = useRef(null), listRef = useRef(null);
   const [by,setBy] = useState('model'), [open,setOpen] = useState(null);
@@ -194,6 +199,8 @@ export default function MobileAnalyticsPulse({account, balances, selectedBalance
   }, [markups, selectedMonths, periodLabel]);
   const source = useMemo(() => ({tagStats, confluenceStats, instrumentStats, sessionStats, trades, markups:periodMarkups, gradeFor}), [tagStats, confluenceStats, instrumentStats, sessionStats, trades, periodMarkups, gradeFor]);
   const notes = useMemo(() => pulseInsights({tagStats, confluenceStats, equityData, guardrails:liveGuardrails, currency}), [tagStats, confluenceStats, equityData, liveGuardrails, currency]);
+  const view = ANALYTICS_TABS.some(([id]) => id === tab) ? tab : 'overview';
+  const chooseTab = id => { onTabChange?.(id); scrollPhoneTo(rootRef.current, {top:0}); };
   const chooseBy = id => { setBy(id); setOpen(null); };
   const runNote = note => {
     if(note.settings) return onOpenAccountSettings?.();
@@ -203,16 +210,29 @@ export default function MobileAnalyticsPulse({account, balances, selectedBalance
     return undefined;
   };
   return <main className="tj-pulse" aria-label="Analytics" ref={rootRef}>
-    <div className="tj-ctx">
-      {balances.length > 1 && <PhoneAccountPill label="Account" title="Choose account" value={selectedBalanceId || ''} onChange={next => onSelectBalance?.(next)} options={[{value:'',label:'All accounts',sub:`${balances.length} accounts`},...balances.map(balance => ({value:balance.id,label:balance.name}))]}/>}
-      <div className="tj-ctx-side is-button"><button type="button" className="tj-pulse-period" aria-expanded={periodOpen} onClick={onPeriodToggle}><CalendarDays size={16}/>{periodLabel}<ChevronDown size={15}/></button></div>
+    <div className="tj-pulse-filters">
+      {balances.length > 1 && <PhoneAccountPill block label="Account" title="Choose account" value={selectedBalanceId || ''} onChange={next => onSelectBalance?.(next)} options={[{value:'',label:'All accounts',sub:`${balances.length} accounts`},...balances.map(balance => ({value:balance.id,label:balance.name}))]}/>}
+      <button type="button" className="tj-apill is-block tj-apill-period" aria-haspopup="dialog" aria-expanded={periodOpen} onClick={onPeriodToggle}><span className="tj-apill-tile" aria-hidden="true"><CalendarDays size={15}/></span><span className="tj-apill-text"><small>Year</small><b>{periodLabel}</b></span><ChevronDown size={15} className="tj-apill-chev" aria-hidden="true"/></button>
     </div>
-    {periodOpen && <section className="tj-ma5-period-panel" aria-label="Analytics period"><div>{monthOptions.map(month => <button key={month.key} type="button" aria-pressed={selectedMonths.includes(month.key)} onClick={() => onToggleMonth(month.key)}>{month.short}<small>{month.count}</small></button>)}</div><footer><span>{selectedMonths.length ? `${selectedMonths.length} selected` : 'Whole year'}</span><button type="button" onClick={onClearMonths}>Clear</button></footer></section>}
-    <Hero points={equityData} days={tradingDays} months={months} currency={currency} periodLabel={periodLabel} netPnl={stats.netPnl} openingBalance={openingBalance}/>
+    <PhoneSheet open={!!periodOpen} title="Choose period" subtitle="Pick a year, then any months." onClose={onPeriodToggle}>
+      <section className="tj-ma5-period-panel" aria-label="Analytics period"><div>{monthOptions.map(month => <button key={month.key} type="button" aria-pressed={selectedMonths.includes(month.key)} onClick={() => onToggleMonth(month.key)}>{month.short}<small>{month.count}</small></button>)}</div><footer><span>{selectedMonths.length ? `${selectedMonths.length} selected` : 'Whole year'}</span><button type="button" onClick={onClearMonths}>Clear</button></footer></section>
+    </PhoneSheet>
+    <nav className="tj-pulse-tabs" role="tablist" aria-label="Analytics sections">{ANALYTICS_TABS.map(([id, text]) => <button key={id} type="button" role="tab" aria-selected={view === id} className={view === id ? 'is-on' : ''} onClick={() => onTabChange?.(id)}>{text}</button>)}</nav>
+    {view === 'performance' && <EdgeTab source={source} trades={trades} currency={currency}/>}
+    {view === 'rhythm' && <RhythmTab source={source} trades={trades} currency={currency}/>}
+    {view === 'guardrails' && <RiskTab trades={trades} stats={stats} equityData={equityData} guardrailCard={guardrailCard} currency={currency} onOpenAccountSettings={onOpenAccountSettings}/>}
+    {view === 'overview' && <>
+    <Hero lens="equity" points={equityData} days={tradingDays} months={months} currency={currency} periodLabel={periodLabel} netPnl={stats.netPnl} openingBalance={openingBalance}/>
+    <div className="tj-pulse-section"><h2>Daily P&amp;L</h2><span>Last {DAILY_LIMIT} days</span></div>
+    <Hero lens="daily" points={equityData} days={tradingDays} months={months} currency={currency} periodLabel={periodLabel} netPnl={stats.netPnl} openingBalance={openingBalance}/>
+    <div className="tj-pulse-section"><h2>Monthly P&amp;L</h2><span>{String(periodLabel || '').match(/\d{4}/)?.[0] || 'All time'}</span></div>
+    <Hero lens="monthly" points={equityData} days={tradingDays} months={months} currency={currency} periodLabel={periodLabel} netPnl={stats.netPnl} openingBalance={openingBalance}/>
     <PhoneGuardrailsCard view={guardrailCard} currency={currency}/>
     <Vitals stats={stats} points={equityData} currency={currency}/>
     <Breakdown listRef={listRef} by={by} onBy={chooseBy} open={open} onOpen={setOpen} source={source} currency={currency}/>
     <div className="tj-pulse-section"><h2>Worth a look</h2><span>{notes.length} note{notes.length === 1 ? '' : 's'}</span></div>
     <PulseNotes count={notes.length}>{notes.map(note => { const Icon = NOTE_ICONS[note.icon]; return <button key={note.id} type="button" className={`tj-pulse-note is-${note.tone}`} onClick={() => runNote(note)}><span className="tj-pulse-note-icon"><Icon size={18}/></span><h3>{note.title}</h3><p>{note.lead}<b>{note.strong}</b>{note.text}</p><span className="tj-pulse-note-go">{note.action}<ChevronRight size={14}/></span></button>; })}</PulseNotes>
+    <OverviewJumps source={source} trades={trades} stats={stats} currency={currency} onTab={chooseTab}/>
+    </>}
   </main>;
 }

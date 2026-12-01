@@ -113,3 +113,23 @@
 }
 .tj-md6-empty-challenge{flex-wrap:wrap;}
 .tj-md6-start-btn{margin-left:auto;min-height:40px;padding:0 16px;border:0;border-radius:14px;background:var(--accent);color:var(--on-accent);font:inherit;font-weight:700;}
+
+  /* New all-time net P&L card: themed glow, side-by-side value and badge, end dot, two tiles. */
+  .tj-root .tj-md6-hero{position:relative;overflow:hidden;padding:16px 16px 14px;border:1px solid color-mix(in srgb,var(--phone-chart) 28%,var(--phone-hero-line));background:radial-gradient(150px 110px at 100% 0,color-mix(in srgb,var(--phone-chart) 20%,transparent),transparent 70%),linear-gradient(160deg,color-mix(in srgb,var(--phone-chart) 7%,var(--phone-surface)),var(--phone-surface) 62%);box-shadow:0 10px 30px -14px color-mix(in srgb,var(--phone-chart) 45%,transparent)}
+  .tj-md6-hero-head{margin:0}
+  .tj-md6-hero-head>span{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:700;letter-spacing:.08em}
+  .tj-md6-dot{width:7px;height:7px;border-radius:50%;background:var(--phone-chart);box-shadow:0 0 0 3px color-mix(in srgb,var(--phone-chart) 22%,transparent)}
+  .tj-md6-hero-main{display:flex;align-items:center;gap:10px;margin:12px 0 0}
+  .tj-root .tj-md6-hero-main>strong{display:block;min-width:0;margin:0;font-size:clamp(32px,10.4vw,40px);font-weight:700;letter-spacing:-.02em;line-height:1.05;font-variant-numeric:tabular-nums}
+  .tj-md6-hero-main .tj-md6-badge{flex:none;font-weight:700}
+  .tj-md6-hero-sub{margin:5px 0 0;color:var(--muted);font-size:12px}
+  .tj-md6-spark-wrap{position:relative;margin:8px -2px 0}
+  .tj-md6-spark-wrap .tj-md6-spark{height:92px;margin:0}
+  .tj-md6-spark-line{filter:drop-shadow(0 3px 6px color-mix(in srgb,var(--phone-chart) 55%,transparent))}
+  .tj-md6-spark-dot{position:absolute;width:11px;height:11px;border:2.5px solid var(--phone-surface);border-radius:50%;background:var(--phone-chart);box-shadow:0 0 0 6px color-mix(in srgb,var(--phone-chart) 20%,transparent);transform:translate(-50%,-50%)}
+  .tj-md6-spark-axis{display:flex;justify-content:space-between;margin:2px 2px 0;color:var(--muted);font-size:12px}
+  .tj-root .tj-md6-hero footer{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;padding-top:0;border-top:0}
+  .tj-md6-hero footer>div,.tj-md6-hero footer>div+div{padding:11px 13px;border:0;border-radius:18px;background:color-mix(in srgb,var(--phone-chart) 7%,var(--phone-raised))}
+  .tj-md6-hero footer b{font-size:18px;font-weight:700}
+  /* Neighbouring cards pick up a light tint of the theme, so the page reads as one design. */
+  .tj-root .tj-md6-card,.tj-root .tj-md6-insight{border-color:color-mix(in srgb,var(--phone-chart) 16%,var(--border));background:linear-gradient(160deg,color-mix(in srgb,var(--phone-chart) 4%,var(--card)),var(--card) 62%)}

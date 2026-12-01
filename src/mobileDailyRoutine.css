@@ -54,13 +54,13 @@
   .tj-mr-sech small {color:var(--muted);font-size:12.5px;}
   .tj-mr .tj-mr-sech button {display:flex;flex:none;align-items:center;min-height:44px;}
   .tj-mr-sech button>span {display:block;height:34px;padding:0 14px;border:.5px solid var(--border);border-radius:17px;background:var(--card);font-size:13px;font-weight:700;line-height:33px;}
-  .tj-mr-sech button[aria-pressed=true]>span {background:var(--text);color:var(--bg);}
+  .tj-mr-sech button[aria-pressed=true]>span {background:var(--phone-pill);color:var(--phone-on-pill);}
   .tj-mr-tabs {display:flex;gap:8px;margin:0 -16px 8px;padding:0 16px;overflow-x:auto;}
   .tj-mr .tj-mr-tabs button {display:flex;flex:none;align-items:center;min-height:44px;}
   .tj-mr .tj-mr-tabs button:disabled {opacity:.45;}
   .tj-mr-tabs button>span {display:flex;align-items:center;gap:7px;height:38px;padding:0 14px;border:.5px solid var(--border);border-radius:19px;background:var(--card);color:var(--muted);font-size:13.5px;font-weight:700;white-space:nowrap;}
   .tj-mr-tabs i {display:grid;min-width:22px;height:20px;padding:0 6px;place-items:center;border-radius:10px;background:var(--phone-raised);font-size:12px;font-style:normal;}
-  .tj-mr-tabs button[aria-pressed=true]>span {border-color:transparent;background:var(--text);color:var(--bg);}
+  .tj-mr-tabs button[aria-pressed=true]>span {border-color:transparent;background:var(--phone-pill);color:var(--phone-on-pill);}
   .tj-mr-tabs button[aria-pressed=true] i {background:color-mix(in srgb,var(--bg) 18%,transparent);}
 
   .tj-mr-list {overflow:hidden;border:.5px solid var(--border);border-radius:26px;background:var(--card);}

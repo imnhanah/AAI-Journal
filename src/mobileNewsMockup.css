@@ -26,7 +26,7 @@
   .tj-nx .tj-nx-chips{display:flex;gap:8px;overflow-x:auto;margin:10px -14px 12px;padding:2px 14px;scroll-snap-type:x proximity;overscroll-behavior-x:contain}
   .tj-nx .tj-nx-chip{display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:none;height:40px;min-width:0;padding:0 14px;border:.5px solid var(--border);border-radius:99px;background:var(--card);color:var(--muted);font-size:13px;font-weight:600;line-height:1;white-space:nowrap}
   .tj-nx .tj-nx-chip.is-on{background:color-mix(in oklab,var(--accent) 12%,var(--card));border-color:color-mix(in oklab,var(--accent) 32%,transparent);color:var(--accent)}
-  .tj-nx .tj-nx-chip-fb{background:var(--text);border-color:transparent;color:var(--bg)}
+  .tj-nx .tj-nx-chip-fb{background:var(--phone-pill);border-color:transparent;color:var(--phone-on-pill)}
   .tj-nx .tj-nx-chip-fb em{display:grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:99px;background:var(--accent);color:var(--phone-plus-icon);font-size:12px;font-style:normal;font-weight:700}
   .tj-nx .tj-nx-chip u{width:8px;height:8px}
 

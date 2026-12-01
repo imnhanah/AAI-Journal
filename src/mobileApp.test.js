@@ -40,7 +40,7 @@ test('pages move their top controls into the header, which replaces the workspac
   assert.match(read('./MobileStrategyTestingV6.jsx'), /<PhoneHeaderSlot>/);
   // Account choice sits in the page as one shared pill, not in the header; the journal switcher shows on the Dashboard only.
   for (const page of ['./MobileAnalyticsPulse.jsx','./MobileFinance.jsx']) assert.match(read(page), /<PhoneAccountPill/);
-  for (const page of ['./MobileAnalyticsPulse.jsx','./MobileCalendarV2.jsx','./MobileFinance.jsx','./MobilePeriodReviews.jsx']) { const source = read(page); assert.match(source, /className="tj-ctx/); assert.doesNotMatch(source, /<PhoneHeaderSlot>.*(ThemeSelect|tj-phone-month-nav|tj-pr-year)/s); }
+  for (const page of ['./MobileAnalyticsPulse.jsx','./MobileCalendarV2.jsx','./MobileFinance.jsx','./MobilePeriodReviews.jsx']) { const source = read(page); assert.match(source, /className="tj-(ctx|pulse-filters)/); assert.doesNotMatch(source, /<PhoneHeaderSlot>.*(ThemeSelect|tj-phone-month-nav|tj-pr-year)/s); }
   assert.match(read('./TradingJournal.jsx'), /\(!phoneViewport \|\| page === "dashboard"\) && <div className="tj-header-account-control"/);
   const pill = read('./PhoneAccountPill.jsx'), pillCss = read('./phoneAccountPill.css');
   assert.match(pill, /aria-haspopup="dialog"/);
