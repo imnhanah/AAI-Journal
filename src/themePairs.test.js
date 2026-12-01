@@ -77,3 +77,8 @@ test('every dark theme has a raised sidebar: a little lighter than its page, sti
     assert.ok(contrast(get(body, 'sidebar-accent'), bar) >= 4.5, `${pair.id} accent`);
   }
 });
+
+test('hovering or clicking a palette tile draws no box around the tile and its name', () => {
+  const css = readFileSync(new URL('./themePairPicker.css', import.meta.url), 'utf8');
+  assert.match(css, /\.tpp-card:hover[^{]*\{background:transparent!important;border:0!important;[^}]*box-shadow:none!important;outline:0!important\}/);
+});

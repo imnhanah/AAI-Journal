@@ -46,6 +46,7 @@ import { useLanguage } from './LanguageSelector';
 import { loadAccent } from './siteTheme';
 import { installHaptics } from './haptics.js';
 import { installChartReveal } from './chartReveal.js';
+import { installInputMode } from './inputMode.js';
 import { startNativeShell } from './nativeShell.js';
 import { applyPerfTier } from './perfTier.js';
 
@@ -81,6 +82,7 @@ function AppEntry() {
 loadAccent();
 installHaptics();
 installChartReveal();
+installInputMode();
 void startNativeShell();
 applyPerfTier();
 // Keep a single React root when styles or translated copy reload in development.
