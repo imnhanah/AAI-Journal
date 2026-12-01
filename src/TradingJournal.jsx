@@ -209,6 +209,7 @@ import { getCalendarWindow } from "./forexFactory";
 import { newsWeekKey, archivedNewsEvents, readNewsArchive } from "./newsArchive";
 import { NewsAlertsProvider, NewsAlertControls, NEWS_FOCUS_EVENT_KEY } from "./NewsAlerts";
 import PhoneNotificationsRunner from "./PhoneNotificationsRunner.jsx";
+import AppUpdateBanner from "./AppUpdateBanner.jsx";
 import { NEWS_CURRENCIES, readNewsFilters, saveNewsFilters, toggleNewsCurrency, matchesNewsFilters } from "./newsPreferences";
 import { readJournalCache, writeJournalCache } from "./journalCache";
 import { hydrateJournalImages, writeJournalImageCache } from "./journalImageCache";
@@ -9643,6 +9644,7 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
         </header>
         <div className="tj-content">
           <div className="tj-content-inner">
+          {page==="dashboard" && <AppUpdateBanner/>}
           <NavigationSession owner={user.id} workspace={account.id}>
           <BacktestViewSession owner={user.id}>
           <MobilePageStage page={page} account={account.id}>

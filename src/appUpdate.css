@@ -1,0 +1,23 @@
+/* In-app update: Dashboard banner and the About block at the bottom of Profile. */
+.tj-up {display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:12px 14px;border:.5px solid color-mix(in srgb,var(--accent) 38%,var(--border));border-radius:20px;background:linear-gradient(150deg,color-mix(in srgb,var(--accent) 18%,var(--card)),var(--card) 70%);}
+.tj-up-icon,.tj-ab-tile {display:grid;flex:none;place-items:center;width:40px;height:40px;border-radius:14px;background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent);}
+.tj-up-copy {display:grid;flex:1;min-width:0;gap:3px;}
+.tj-up-copy strong {font-size:14px;font-weight:700;color:var(--text);}
+.tj-up-copy small {font-size:12px;color:var(--muted,var(--text));opacity:.75;overflow-wrap:anywhere;}
+.tj-up .tj-up-error,.tj-ab-error {color:var(--phone-loss,var(--loss));opacity:1;}
+.tj-up-actions {display:flex;flex:none;gap:8px;}
+.tj-up-actions button,.tj-ab-btn {min-height:38px;padding:0 14px;border:0;border-radius:12px;background:var(--accent);color:var(--on-accent);font:inherit;font-size:13px;font-weight:700;}
+.tj-up-actions button.is-ghost,.tj-ab-btn.is-ghost {background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);}
+.tj-up-bar {display:block;height:6px;overflow:hidden;border-radius:3px;background:color-mix(in srgb,var(--accent) 18%,transparent);}
+.tj-up-bar b {display:block;height:100%;border-radius:3px;background:var(--accent);transition:width .25s ease;}
+.tj-ab {margin:22px 0 8px;}
+.tj-ab h3 {margin:0 4px 8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.6;}
+.tj-ab-card {display:grid;gap:12px;padding:14px;border:.5px solid var(--border);border-radius:24px;background:var(--card);}
+.tj-ab-row {display:flex;align-items:center;gap:12px;}
+.tj-ab-copy {display:grid;gap:2px;min-width:0;}
+.tj-ab-copy strong {font-size:15px;font-weight:700;}
+.tj-ab-copy small {font-size:12px;opacity:.75;}
+.tj-ab-error {margin:0;font-size:12px;}
+.tj-ab-btn {display:inline-flex;align-items:center;justify-content:center;gap:6px;}
+.tj-ab-btn:disabled {opacity:.55;}
+@media (max-width:380px) {.tj-up {flex-wrap:wrap;} .tj-up-actions {width:100%;justify-content:flex-end;}}

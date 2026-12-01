@@ -63,7 +63,7 @@ test('trades to finish appear only when something is waiting', () => {
   const trades = [{ id: 'a', date: '2026-12-01', time: '10:00', asset: 'EURUSD' }];
   const plan = planPhoneNotifications({ settings, now: NOW, timeZone: 'UTC', trades, isRunning: () => true }).filter((n) => n.title === 'Trades to finish');
   assert.ok(plan.length >= 1);
-  assert.match(plan[0].body, /1 to finish/);
+  assert.match(plan[0].body, /1 trade is still running/);
   assert.equal(plan[0].route, 'trade:a');
 });
 

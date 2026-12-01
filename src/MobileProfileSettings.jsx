@@ -6,6 +6,7 @@ import {Popup, TextField} from './MobileAccountSettings';
 import BackButton from './BackButton.jsx';
 import {useLeaveGuard} from './useLeaveGuard.js';
 import PhoneNotificationsSection from './PhoneNotificationsSection.jsx';
+import AppUpdateSection from './AppUpdateSection.jsx';
 import './mobileProfileSettings.css';
 
 const THEMES = [['light', 'Light', Sun], ['dark', 'Dark', Moon], ['system', 'System', Monitor]];
@@ -107,6 +108,7 @@ export default function MobileProfileSettings({summaryRef, onClose, onDiscard, o
         </div>
         <button type="button" className="tj-mp-delete-solid" onClick={onDelete}><Trash2 size={19} aria-hidden="true"/><span><strong>Delete profile</strong><small>Starts a 14-day countdown. You can still export</small></span></button>
       </div>
+      <AppUpdateSection/>
     </div>
 
     <input ref={library} className="tj-mp-file" type="file" accept="image/*" tabIndex={-1} aria-hidden="true" onChange={upload}/>
