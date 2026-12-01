@@ -1,4 +1,5 @@
 // Talks to the phone's own scheduler (Android app only). The website never loads the plugin.
+import { registerPlugin } from '@capacitor/core';
 import { isNativeApp } from './nativeShell.js';
 
 export const PHONE_TAP_EVENT = 'aai:phone-notification-tap';
@@ -6,11 +7,12 @@ const CHANNEL = 'aai-reminders';
 const OWNED = 'aai';
 
 let plugin = null;
+// Talk to the plugin built into the APK directly. No extra file has to download first.
 const load = async () => {
   if (!isNativeApp()) return null;
   // An APK built before this feature has no native side for the plugin.
   if (window.Capacitor?.isPluginAvailable?.('LocalNotifications') === false) return null;
-  try { if (!plugin) plugin = (await import('@capacitor/local-notifications')).LocalNotifications; } catch { return null; }
+  if (!plugin) plugin = registerPlugin('LocalNotifications');
   return plugin;
 };
 
