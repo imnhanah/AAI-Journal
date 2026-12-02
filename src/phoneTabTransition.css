@@ -1,0 +1,11 @@
+/* Phone pages with tabs: the content under the tab bar eases in whenever a tab changes.
+   Tab content mounts fresh on each switch, so a plain mount animation is enough. */
+@keyframes tj-tab-in { from { opacity: 0; transform: translate3d(var(--tab-from, 0), 10px, 0); } to { opacity: 1; transform: none; } }
+.tj-root .tj-psy-tabs ~ *,
+.tj-root .tj-jr-tabs ~ *,
+.tj-root .tj-st6-tabs ~ *,
+.tj-root .tj-phone-finance-tabs ~ *,
+.tj-root .tj-at-pane { animation: tj-tab-in .24s cubic-bezier(.2, .8, .25, 1) backwards; }
+@media (prefers-reduced-motion: reduce) {
+  .tj-root .tj-psy-tabs ~ *, .tj-root .tj-jr-tabs ~ *, .tj-root .tj-st6-tabs ~ *, .tj-root .tj-phone-finance-tabs ~ *, .tj-root .tj-at-pane { animation: none; }
+}

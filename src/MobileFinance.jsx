@@ -7,6 +7,7 @@ import {DECIMAL_INPUT_MODE} from './mobileFinanceConstants.js';
 import {addToAmount,financeMonthGroups,financeMovementIssue,financeMovementSign} from './mobileFinanceModel.js';
 import SavingsPlanCard from './SavingsPlanCard.jsx';
 import {useDepositCheck,depositBlockText} from './useDepositCheck.js';
+import './phoneTabTransition.css';
 
 const TYPES=[['deposit','Add funds',ArrowDown],['withdrawal','Withdraw',ArrowUp],['transfer','Transfer',ArrowRightLeft]];
 const typeIcon=(type,size=20)=>{const Icon=(TYPES.find(item=>item[0]===type)||TYPES[1])[2];return <Icon size={size} strokeWidth={2} aria-hidden="true"/>;};

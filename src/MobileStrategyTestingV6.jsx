@@ -10,6 +10,7 @@ import {strategyEquityPath, strategyResult, strategyStreakTitle, strategyTotals,
 import {backtestMediaVersion, shouldLoadBacktestMedia} from './backtestSharedMedia.js';
 import {scrollPhoneTo} from './phoneScroll.js';
 import './mobileStrategyTestingV6.css';
+import './phoneTabTransition.css';
 
 const money = (value, currency = 'USD') => new Intl.NumberFormat(undefined, {style:'currency', currency, maximumFractionDigits:2, minimumFractionDigits:2}).format(Number(value) || 0);
 const signedMoney = (value, currency) => `${Number(value) > 0 ? '+' : ''}${money(value, currency)}`;
