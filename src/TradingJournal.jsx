@@ -128,6 +128,7 @@ const MobileDailyRoutine = lazyPage(() => import('./MobileDailyRoutine'), {varia
 import MobileWorkspaceMenu from './MobileWorkspaceMenu';
 import AccountNameEdit from './AccountNameEdit';
 import GuardrailsCard from './GuardrailsCard';
+import GuardrailsRow from './GuardrailsRow.jsx';
 import { guardrailsView } from './guardrailsView.js';
 import MobileNewWorkspace from './MobileNewWorkspace';
 import {isTopLevelPage, OVERLAY_STEP} from './backNavigation.js';
@@ -621,6 +622,30 @@ const wrHex = (wr) => (wr > 50 ? UI_COLORS.primary : wr >= 30 ? UI_COLORS.warnin
 function computeStats(trades, cap = 0) {
   return summarizeClosedTrades(closedTrades(trades), cap);
 }
+// One account's view of a multi-account workspace: its trades, goals, guardrails and finance movements.
+function scopeAccountToBalance(account, balances, balanceId) {
+    if (!account || !balanceId) return account;
+    const selectedBalance = balances.find((balance) => balance.id === balanceId);
+    if (!selectedBalance) return account;
+    const primaryBalanceId = balances[0]?.id;
+    const scopedTrades = (account.trades || []).flatMap((trade) => {
+      const recordedResult = (trade.balanceResults || []).find((item) => item.balanceId === selectedBalance.id);
+      // Workspaces converted before account targets existed have legacy trades
+      // without a balance result. Their original account is Account 1.
+      const result = recordedResult || (!(trade.balanceResults || []).length && selectedBalance.id === primaryBalanceId ? {
+        balanceId: selectedBalance.id,
+        grossPnl: trade.grossPnl ?? trade.pnl,
+        commission: trade.commission ?? 0,
+        swap: trade.swap ?? 0,
+        netPnl: trade.pnl,
+      } : null);
+      if (!result) return [];
+      const netPnl = result.netPnl ?? ((Number(result.grossPnl) || 0) - (Number(result.commission) || 0) - (Number(result.swap) || 0));
+      return [{ ...trade, pnl: Number(netPnl) || 0, grossPnl: result.grossPnl, commission: result.commission, swap: result.swap, balanceResults: [{ ...result, netPnl: Number(netPnl) || 0 }] }];
+    });
+    return { ...account,...selectedBalance.goals,...selectedBalance.guardrails, balance: Number(selectedBalance.startingBalance) || 0, trades: scopedTrades, balances: [selectedBalance], financeMovements: (account.financeMovements || []).filter((movement) => financeMovementBelongsToBalance(account, movement, selectedBalance.id)) };
+}
+
 function accountGuardrails(account, trades, now = new Date()) {
   trades = closedTrades(trades);
   const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
@@ -5316,6 +5341,16 @@ function AnalyticsPage({ account, balances = [], selectedBalanceId = "", onSelec
   const liveGuardrails = accountGuardrails(account, allTrades);
   // One account must be picked: "All accounts" mixes limits and goals that belong to different accounts.
   const showGuardrails = balances.length <= 1 || Boolean(selectedBalanceId);
+  // With "All accounts" picked, show every account that has limits or goals on, side by side (up to four).
+  const guardrailCards = useMemo(() => {
+    if (showGuardrails || balances.length < 2) return [];
+    const todayKey = localDateKey();
+    return balances.flatMap((balance) => {
+      const scoped = scopeAccountToBalance(account, balances, balance.id);
+      const view = guardrailsView(accountGuardrails(scoped, scoped.trades), { trades: closedTrades(scoped.trades), todayKey });
+      return view ? [{ id: balance.id, name: balance.name, view, currency: balance.baseCurrency || account.baseCurrency }] : [];
+    }).slice(0, 4);
+  }, [showGuardrails, balances, account]);
   const liveGuardrailStats = computeStats(trades, cap);
   const [analyticsTab, setAnalyticsTab] = usePageState('analytics', 'tj-nav-analyticsTab', "overview");
   const [engineTab, setEngineTab] = usePageState('analytics', 'tj-nav-engineTab', "overview");
@@ -5572,6 +5607,7 @@ function AnalyticsPage({ account, balances = [], selectedBalanceId = "", onSelec
       dayLabel={dayLabel}
       liveGuardrails={liveGuardrails}
       guardrailCard={showGuardrails ? guardrailsView(liveGuardrails, { trades: allTrades, todayKey: localDateKey() }) : null}
+      guardrailCards={guardrailCards}
       maxDrawdown={maxDrawdown}
       cap={cap}
       onOpenAccountSettings={onOpenAccountSettings}
@@ -5654,6 +5690,7 @@ function AnalyticsPage({ account, balances = [], selectedBalanceId = "", onSelec
   return (
     <div className={`tj-analytics tj-analytics-workspace tj-reference-analytics tj-reference-analytics-${analyticsTab}`} onPointerMoveCapture={followAnalyticsPointer}>
       {showGuardrails && <AccountGuardrailsPanel account={account} guardrails={liveGuardrails} stats={liveGuardrailStats}/>}
+      {!showGuardrails && guardrailCards.length > 0 && <GuardrailsRow cards={guardrailCards}/>}
       <Card className="tj-analytics-deck" id="analytics-overview">
         <div className="tj-analytics-deck-copy"><span>ANALYTICS DECK</span></div>
         <div className="tj-analytics-deck-controls">{balances.length > 1 && <ThemeSelect value={selectedBalanceId} onChange={(event) => onSelectBalance?.(event.target.value)} label="Analytics account" leading={selectedBalanceId ? balances.findIndex((balance) => balance.id === selectedBalanceId) + 1 : "A"} variant="analytics-account"><option value="">All accounts</option>{balances.map((balance) => <option key={balance.id} value={balance.id}>{balance.name}</option>)}</ThemeSelect>}<div className="tj-analytics-deck-tabs" role="tablist" aria-label="Analytics sections">{[["overview", "Overview", "analytics-overview"], ["performance", "Edge", "analytics-performance"], ["rhythm", "Rhythm", "analytics-rhythm"], ["guardrails", "Discipline & Risk", "analytics-guardrails"]].map(([id, label, target]) => <button key={id} type="button" role="tab" aria-selected={analyticsTab === id} className={analyticsTab === id ? "tj-analytics-deck-tab-active" : ""} onClick={() => { setAnalyticsTab(id); if (!window.matchMedia(MOBILE_MEDIA).matches && id !== "performance" && id !== "overview") setTimeout(() => document.getElementById(target)?.scrollIntoView({ behavior: "smooth", block: "start" }), 0); }}><span className="tj-analytics-desktop-tab">{{overview:<BarChart3 size={16} aria-hidden="true"/>,performance:<Star size={16} aria-hidden="true"/>,rhythm:<ClockIcon size={16} aria-hidden="true"/>,guardrails:<ShieldCheck size={16} aria-hidden="true"/>}[id]}{label}</span><span className="tj-analytics-phone-tab">{{overview:"Overview",performance:"Metrics",rhythm:"Rhythm",guardrails:"Risk"}[id]}</span></button>)}</div></div>
@@ -8001,28 +8038,7 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
   useEffect(() => {
     if (dashboardBalanceId && !dashboardBalances.some((balance) => balance.id === dashboardBalanceId)) setDashboardBalanceId("");
   }, [dashboardBalanceId, dashboardBalances]);
-  const dashboardAccount = useMemo(() => {
-    if (!account || !dashboardBalanceId) return account;
-    const selectedBalance = dashboardBalances.find((balance) => balance.id === dashboardBalanceId);
-    if (!selectedBalance) return account;
-    const primaryBalanceId = dashboardBalances[0]?.id;
-    const scopedTrades = (account.trades || []).flatMap((trade) => {
-      const recordedResult = (trade.balanceResults || []).find((item) => item.balanceId === selectedBalance.id);
-      // Workspaces converted before account targets existed have legacy trades
-      // without a balance result. Their original account is Account 1.
-      const result = recordedResult || (!(trade.balanceResults || []).length && selectedBalance.id === primaryBalanceId ? {
-        balanceId: selectedBalance.id,
-        grossPnl: trade.grossPnl ?? trade.pnl,
-        commission: trade.commission ?? 0,
-        swap: trade.swap ?? 0,
-        netPnl: trade.pnl,
-      } : null);
-      if (!result) return [];
-      const netPnl = result.netPnl ?? ((Number(result.grossPnl) || 0) - (Number(result.commission) || 0) - (Number(result.swap) || 0));
-      return [{ ...trade, pnl: Number(netPnl) || 0, grossPnl: result.grossPnl, commission: result.commission, swap: result.swap, balanceResults: [{ ...result, netPnl: Number(netPnl) || 0 }] }];
-    });
-    return { ...account,...selectedBalance.goals,...selectedBalance.guardrails, balance: Number(selectedBalance.startingBalance) || 0, trades: scopedTrades, balances: [selectedBalance], financeMovements: (account.financeMovements || []).filter((movement) => financeMovementBelongsToBalance(account, movement, selectedBalance.id)) };
-  }, [account, dashboardBalanceId, dashboardBalances]);
+  const dashboardAccount = useMemo(() => scopeAccountToBalance(account, dashboardBalances, dashboardBalanceId), [account, dashboardBalanceId, dashboardBalances]);
   const stats = useMemo(() => (account ? computeStats(account.trades, account.breakevenCap) : null), [account]);
   const dashboardStats = useMemo(() => (dashboardAccount ? computeStats(dashboardAccount.trades, dashboardAccount.breakevenCap) : null), [dashboardAccount]);
   const challengeAccount = account;

@@ -2,6 +2,7 @@ import React, {useMemo, useState} from 'react';
 import {ChevronDown, ChevronRight, ChevronUp} from 'lucide-react';
 import PhoneSheet from './PhoneSheet.jsx';
 import {PhoneGuardrailsCard} from './GuardrailsCard.jsx';
+import GuardrailsRow from './GuardrailsRow.jsx';
 import {markupStatus} from './markupLifecycle.js';
 import {currentRun, entryHours, executionScore, weekdayEdge, weeklyPnl} from './mobileAnalyticsTabs.js';
 import {pulseBreakdown, pulseDrawdown, pulseMoney} from './mobileAnalyticsPulse.js';
@@ -117,7 +118,7 @@ function ScoreRing({value}) {
   return <svg className="tj-at-ring" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r={radius} fill="none" stroke="var(--phone-track)" strokeWidth="9"/><circle cx="48" cy="48" r={radius} fill="none" stroke="var(--phone-chart)" strokeWidth="9" strokeLinecap="round" strokeDasharray={length} strokeDashoffset={length * (1 - value / 100)} transform="rotate(-90 48 48)"/><text x="48" y="55" textAnchor="middle">{value}</text></svg>;
 }
 
-export function RiskTab({trades, stats, equityData, guardrailCard, currency, onOpenAccountSettings}) {
+export function RiskTab({trades, stats, equityData, guardrailCard, guardrailCards, currency, onOpenAccountSettings}) {
   const {score, factors} = useMemo(() => executionScore(trades, stats), [trades, stats]);
   const drawdown = useMemo(() => pulseDrawdown(equityData), [equityData]);
   const verdict = score >= 75 ? 'Holding up well' : score >= 50 ? 'Room to tighten' : 'Needs attention';
@@ -126,7 +127,7 @@ export function RiskTab({trades, stats, equityData, guardrailCard, currency, onO
     <Head title="What drives it" note="Four factors"/>
     <div className="tj-at-card">{factors.map(factor => <div className="tj-at-factor" key={factor.label}><span>{factor.label}</span><div className="tj-at-meter"><i className={factor.value < 50 ? 'is-low' : ''} style={{width:`${factor.value}%`}}/></div><b>{factor.value}</b></div>)}</div>
     <Head title="Guardrails" note="Caps from Account Settings"/>
-    {guardrailCard ? <PhoneGuardrailsCard view={guardrailCard} currency={currency}/> : <button type="button" className="tj-at-empty-action" onClick={() => onOpenAccountSettings?.()}><b>Set loss caps and goals</b><span>Add daily and monthly limits in Account Settings to track them here.</span><ChevronRight size={16} aria-hidden="true"/></button>}
+    {guardrailCard ? <PhoneGuardrailsCard view={guardrailCard} currency={currency}/> : guardrailCards?.length ? <GuardrailsRow phone cards={guardrailCards}/> : <button type="button" className="tj-at-empty-action" onClick={() => onOpenAccountSettings?.()}><b>Set loss caps and goals</b><span>Add daily and monthly limits in Account Settings to track them here.</span><ChevronRight size={16} aria-hidden="true"/></button>}
     <Head title="Drawdown" note="From your balance peak"/>
     <div className="tj-at-card">{drawdown
       ? <><div className="tj-at-dd"><small>Below peak</small><b className="neg">{pulseMoney(-drawdown.amount, currency, false)}</b><span>{drawdown.percent.toFixed(1)}%</span></div><div className="tj-at-meter"><i className="is-low" style={{width:`${Math.min(100, drawdown.percent * 4)}%`}}/></div><div className="tj-at-axis"><span>At peak</span><span>Peak {pulseMoney(drawdown.peak, currency, false)}</span></div></>

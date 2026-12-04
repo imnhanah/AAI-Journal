@@ -18,7 +18,7 @@ export function grMoney(value, currency = 'USD', {sign = false, compact = false}
 const STATE_ICON = {ok:ShieldCheck, warn:ShieldAlert, stop:ShieldX, goals:TrendingUp};
 const tone = value => Number(value) > 0 ? 'is-pos' : Number(value) < 0 ? 'is-neg' : '';
 
-function Ring({pct, size = 92, children}) {
+export function Ring({pct, size = 92, children}) {
   const radius = 42, length = 2 * Math.PI * radius;
   return <div className="tj-gr-ring" style={{width:size, height:size}}>
     <svg viewBox="0 0 100 100" aria-hidden="true"><circle className="tj-gr-ring-track" cx="50" cy="50" r={radius}/><circle className="tj-gr-ring-value" cx="50" cy="50" r={radius} strokeDasharray={length} strokeDashoffset={length * (1 - Math.min(1, Math.max(0, pct)))}/></svg>
