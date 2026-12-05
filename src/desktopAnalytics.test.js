@@ -21,7 +21,7 @@ test('Analytics Overview uses the existing figures and opens the other tabs', ()
   assert.match(journal, /onClick=\{\(\) => setAnalyticsTab\("guardrails"\)\}/);
   assert.match(journal, /const anMoney = \(value\) => fmtMoney\(Number\(value\) \|\| 0\);/);
   assert.match(journal, /const shownCurrentEquity = useDashboardBalanceCountUp\(currentEquity\);/);
-  assert.match(journal, /<div className="an2-bal"><b className="an2-num">\{fmtMoney\(shownCurrentEquity\)\}<\/b><span>live balance<\/span><\/div>/);
+  assert.match(journal, /<div className="an2-bal"><b className="an2-num">\{fmtBalance\(shownCurrentEquity\)\}<\/b><span>live balance<\/span><\/div>/);
 });
 
 test('active Analytics retains its shared presentation helpers', () => {
@@ -50,7 +50,7 @@ test('Analytics v2 Edge has entry models, instruments and markups with a section
   assert.match(journal, /<AnSectionNav items=\{\[\["models", "Entry models"\], \["instruments", "Instruments"\], \["markups", "Markups"\]\]\}\/>/);
   assert.match(journal, /const edgeModels = \[\.\.\.tagStats\]\.sort\(\(a, b\) => b\.netPnl - a\.netPnl\);/);
   assert.match(journal, /const topMarkup = markupRows\.length \? markupRows\[0\] : null;/);
-  assert.match(journal, /const reviewMarkup = markupRows\.length \? markupRows\[markupRows\.length - 1\] : null;/);
+  assert.match(journal, /const reviewMarkup = \[\.\.\.markupRows\]\.reverse\(\)\.find\(\(row\) => row\.count && row\.pnl < 0\) \|\| null;/);
   assert.match(journal, /<div className="an2 an2-edge" id="analytics-performance">/);
   assert.match(journal, /className="tj-markup-hover-card"/);
   assert.match(journal, /className="tj-markup-hover-metrics"/);

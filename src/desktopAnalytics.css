@@ -393,3 +393,21 @@
   .an2>* {animation:none;}
   .an2-tz,.an2-go {transition:none;}
 }
+
+
+/* Set your loss caps card (shown while no cap is set) */
+.tj-root .an2-capsetup form {display:flex;flex-direction:column;gap:14px;}
+.tj-root .an2-capsetup-head {display:flex;align-items:center;gap:14px;}
+.tj-root .an2-capsetup-head h3 {margin:0;color:var(--text);font-size:17px;font-weight:700;letter-spacing:-.015em;}
+.tj-root .an2-capsetup-head small {color:var(--muted);font-size:13px;}
+.tj-root .an2-capsetup-ic {display:grid;flex:none;width:44px;height:44px;place-items:center;border-radius:14px;background:color-mix(in oklab,var(--accent) 14%,transparent);color:var(--accent);}
+.tj-root .an2-capsetup-fields {display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;}
+.tj-root .an2-capsetup-fields label {display:flex;flex-direction:column;gap:5px;min-width:150px;}
+.tj-root .an2-capsetup-fields label > span {color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;}
+.tj-root .an2-capsetup-fields label > div {display:flex;align-items:center;gap:6px;padding:0 12px;border:1px solid var(--border);border-radius:12px;background:color-mix(in srgb,var(--text) 3%,var(--surface));}
+.tj-root .an2-capsetup-fields input {width:100%;min-width:0;height:42px;border:0;outline:0;background:transparent;color:var(--text);font:inherit;font-size:15px;font-weight:650;}
+.tj-root .an2-capsetup-fields label > div:focus-within {border-color:var(--accent);}
+.tj-root .an2-capsetup-fields em {color:var(--muted);font-style:normal;}
+.tj-root .an2-capsetup-save {height:42px;padding:0 20px;border:0;border-radius:12px;background:var(--accent);color:var(--on-accent);font:inherit;font-size:13px;font-weight:700;cursor:pointer;}
+.tj-root .an2-capsetup-save:disabled {opacity:.55;cursor:default;}
+.tj-root .an2-capsetup-err {margin:0;color:var(--loss);font-size:12.5px;font-weight:600;}
