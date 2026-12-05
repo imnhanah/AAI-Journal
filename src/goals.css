@@ -474,3 +474,11 @@
 .tj-goals-act2 b{display:block;font-size:14px}.tj-goals-act2 small{display:block;color:var(--g-m);font-size:12px;margin-top:2px}.tj-goals-act2 .go{margin-left:auto;color:var(--g-m)}
 .tj-goals-sumgrid .tj-goals-note b{display:inline;font-size:inherit;margin:0;color:var(--g-t)}
 .tj-goals-sumgrid .tj-goals-note{font-size:13px}
+/* v10 · colour contrast. Text tints lean toward the theme's own text colour so they read on light and dark. */
+.tj-goals button.tj-goals-fab,.tj-goals-layer button.tj-goals-save{color:var(--g-on)}
+.tj-goals-pc.is-low{color:color-mix(in srgb,var(--tj-amber) 55%,var(--g-t))}
+.tj-goals-pc.is-mid{color:color-mix(in srgb,var(--tj-blue) 55%,var(--g-t))}
+.tj-goals-leg2 .is-dn{color:color-mix(in srgb,var(--tj-amber) 55%,var(--g-t))}
+.tj-goals-tag{color:color-mix(in srgb,var(--c,var(--g-acc)) 62%,var(--g-t))}
+.tj-goals-tot{color:color-mix(in srgb,var(--c) 62%,var(--g-t))}
+.tj-goals-svc em{color:color-mix(in srgb,var(--c) 55%,var(--g-t))}

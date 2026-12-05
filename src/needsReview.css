@@ -1,0 +1,38 @@
+/* "Needs review" panel. Theme tokens only. Slide-in on desktop, bottom sheet on phone. */
+.tj-root .rv2-nr-layer{position:fixed;inset:0;z-index:70;display:flex;justify-content:flex-end}
+.tj-root .rv2-nr-scrim{position:absolute;inset:0;border:0;padding:0;background:color-mix(in srgb,var(--bg,#000) 55%,transparent);backdrop-filter:blur(2px);cursor:default}
+.tj-root .rv2-nr-panel{position:relative;display:flex;flex-direction:column;gap:12px;width:min(460px,92vw);height:100%;padding:20px 18px 16px;background:var(--surface);border-left:1px solid var(--border);box-shadow:-24px 0 48px -20px color-mix(in srgb,var(--text) 35%,transparent);animation:rv2-nr-in .22s ease-out}
+.tj-root .rv2-nr-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.tj-root .rv2-nr-head h3{margin:0;color:var(--text);font-size:18px;font-weight:700;letter-spacing:-.015em}
+.tj-root .rv2-nr-head p{margin:2px 0 0;color:var(--muted);font-size:13px}
+.tj-root .rv2-nr-x{border:1px solid var(--border);background:transparent;color:var(--muted);border-radius:99px;padding:6px 12px;font-size:12px;cursor:pointer}
+.tj-root .rv2-nr-chips{display:flex;gap:6px;flex-wrap:wrap}
+.tj-root .rv2-nr-chips button{border:1px solid var(--border);background:transparent;color:var(--muted);border-radius:99px;padding:5px 12px;font-size:12px;cursor:pointer}
+.tj-root .rv2-nr-chips button.is-on{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,var(--border));background:color-mix(in oklab,var(--accent) 12%,transparent)}
+.tj-root .rv2-nr-list{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;overflow-y:auto;scrollbar-width:none}
+.tj-root .rv2-nr-list::-webkit-scrollbar{display:none}
+.tj-root .rv2-nr-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;width:100%;padding:12px;border:1px solid var(--border);border-radius:14px;background:color-mix(in srgb,var(--text) 3%,var(--surface));color:var(--text);cursor:pointer;transition:border-color .15s,transform .15s}
+.tj-root .rv2-nr-row:hover{border-color:color-mix(in srgb,var(--accent) 50%,var(--border));transform:translateY(-1px)}
+.tj-root .rv2-nr-bar{width:4px;height:38px;border-radius:4px}
+.tj-root .rv2-nr-bar.is-win{background:var(--profit)}.tj-root .rv2-nr-bar.is-loss{background:var(--loss)}
+.tj-root .rv2-nr-main{display:flex;flex-direction:column;gap:2px;min-width:0}
+.tj-root .rv2-nr-main b{font-size:14px;font-weight:650}
+.tj-root .rv2-nr-main small{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tj-root .rv2-nr-hints{display:flex;gap:5px;flex-wrap:wrap;margin-top:3px}
+.tj-root .rv2-nr-hints i{font-style:normal;font-size:10.5px;padding:2px 8px;border-radius:99px;background:var(--warn-soft);color:var(--warn)}
+.tj-root .rv2-nr-pnl{font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
+.tj-root .rv2-nr-pnl.is-win{color:var(--profit)}.tj-root .rv2-nr-pnl.is-loss{color:var(--loss)}
+.tj-root .rv2-nr-empty{margin:24px 0;text-align:center;color:var(--muted);font-size:13px}
+.tj-root .rv2-nr-foot{display:flex;flex-direction:column;gap:8px;padding-top:10px;border-top:1px solid var(--border)}
+.tj-root .rv2-nr-foot span{color:var(--muted);font-size:12px}
+.tj-root .rv2-nr-all{border:0;border-radius:12px;padding:11px 14px;font-weight:700;font-size:13px;cursor:pointer;background:var(--accent);color:var(--on-accent,#04170e)}
+.tj-root .rv2-nr-all:disabled{opacity:.45;cursor:default}
+.tj-root .rv2-nr-grab{width:38px;height:4px;border-radius:4px;background:var(--border);margin:-8px auto 0}
+.tj-root .rv2-nr-layer.is-phone{align-items:flex-end;justify-content:stretch}
+.tj-root .rv2-nr-layer.is-phone .rv2-nr-panel{width:100%;height:auto;max-height:80vh;border-left:0;border-top:1px solid var(--border);border-radius:26px 26px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 -18px 40px -16px color-mix(in srgb,var(--text) 40%,transparent);animation:rv2-nr-up .24s ease-out}
+/* Banner buttons that open the panel */
+.tj-root .rv2-nr-open{flex:none;border:0;border-radius:99px;padding:8px 14px;font-weight:700;font-size:12px;cursor:pointer;background:var(--accent);color:var(--on-accent,#04170e)}
+.tj-root .rv2-nr-phonebar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;padding:10px 12px;border:1px solid var(--border);border-radius:16px;background:linear-gradient(90deg,color-mix(in oklab,var(--accent) 12%,transparent),transparent 70%),var(--surface);color:var(--text);font-size:13px;font-weight:650}
+@keyframes rv2-nr-in{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
+@keyframes rv2-nr-up{from{transform:translateY(28px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.tj-root .rv2-nr-panel{animation:none}}

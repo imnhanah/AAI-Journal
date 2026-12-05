@@ -123,6 +123,7 @@ import { AccountCapacityContext } from './capacityContext.js';
 import MemberBell from './MemberBell.jsx';
 import { postNotice } from './appNotices.js';
 import { tradeNotices, tradesToReview } from './tradeNotices.js';
+import NeedsReviewPanel from './NeedsReviewPanel.jsx';
 import { firstRoutineOfWeek, lastWeekTotal, weekPnlPercent, weekStartMs, weeklyChallengeRows } from './weeklyChallenge.js';
 const MobileProfileSettings = lazyPage(() => import('./MobileProfileSettings'), {variant:'list', label:'Loading settings'});
 const MobileDailyRoutine = lazyPage(() => import('./MobileDailyRoutine'), {variant:'list', label:'Loading daily routine'});
@@ -3422,6 +3423,7 @@ function ReviewLibraryPage({ focus = null, onFocused, readOnly = false, account:
   const [phone, setPhone] = useState(() => window.matchMedia(MOBILE_MEDIA).matches);
   useEffect(() => { const media = window.matchMedia(MOBILE_MEDIA), change = () => setPhone(media.matches); media.addEventListener('change', change); return () => media.removeEventListener('change', change); }, []);
   const [monthTrades, setMonthTrades] = useState(null);
+  const [needsOpen, setNeedsOpen] = useState(false);
   const [reviewBalanceId, setReviewBalanceId] = usePageState("reviews", "tj-nav-reviewBalanceId", "");
   const balances = useMemo(() => activeBalances(workspace), [workspace]);
   const currentYear = new Date().getFullYear();
@@ -3567,6 +3569,12 @@ function ReviewLibraryPage({ focus = null, onFocused, readOnly = false, account:
 
   const reviewAnnual = reviewModels.find((model) => model.kind === "year")?.metrics;
   const reviewPendingCount = reviewAnnual ? Math.max(0, (reviewAnnual.trades || 0) - (reviewAnnual.reviewed || 0)) : 0;
+  const waitingTrades = useMemo(() => tradesToReview({ trades, reviews, isRunning: isRunningTrade }).filter((trade) => String(trade.date || "").startsWith(String(reviewYear))), [trades, reviews, reviewYear]);
+  const openWaitingTrade = (trade, list) => {
+    const queue = list?.length ? list : [trade, ...waitingTrades.filter((item) => item !== trade)];
+    setNeedsOpen(false);
+    setMonthTrades(queue);
+  };
   const accountPicker = balances.length > 1 && (phone
     ? <PhoneAccountPill label="Account" title="Choose account" value={reviewBalanceId} onChange={setReviewBalanceId} options={[{value:"",label:"All accounts",sub:`${balances.length} accounts`},...balances.map((balance) => ({value:balance.id,label:balance.name}))]}/>
     : <ThemeSelect variant="account-card" label="Review account" value={reviewBalanceId} onChange={(event) => setReviewBalanceId(event.target.value)}><option value="">All accounts</option>{balances.map((balance) => <option key={balance.id} value={balance.id}>{balance.name}</option>)}</ThemeSelect>);
@@ -3588,10 +3596,13 @@ function ReviewLibraryPage({ focus = null, onFocused, readOnly = false, account:
   return <div className="tj-review-redesign">
     {!phone && <div className="tj-review-redesign-controls rv2-insight">
       <div className="rv2-insight-copy"><h2>{reviewPendingCount ? `Close the loop. ${reviewPendingCount} ${reviewPendingCount === 1 ? "trade still needs" : "trades still need"} a review.` : "The loop is closed. Every trade is reviewed."}</h2><p>Annual, quarterly and monthly reviews turn results into decisions.</p></div>
+      {!readOnly && waitingTrades.length > 0 && <button type="button" className="rv2-nr-open" onClick={() => setNeedsOpen(true)}>Review {waitingTrades.length} →</button>}
       <PhoneHeaderSlot>{accountPicker}
       <div className="tj-review-year-switch"><button className="tj-icon-btn" aria-label="Previous review year" onClick={() => setReviewYear((year) => year - 1)}><ChevronLeft size={17}/></button><strong>{reviewYear}</strong><button className="tj-icon-btn" aria-label="Next review year" onClick={() => setReviewYear((year) => year + 1)}><ChevronRight size={17}/></button></div></PhoneHeaderSlot>
     </div>}
+    {phone && !readOnly && waitingTrades.length > 0 && <button type="button" className="rv2-nr-phonebar" onClick={() => setNeedsOpen(true)}><span>{waitingTrades.length} {waitingTrades.length === 1 ? "trade needs" : "trades need"} a review</span><span className="rv2-nr-open" aria-hidden="true">Open</span></button>}
     <ReviewPage readOnly={readOnly} draftContext={draftContext.forReviewScope(reviewBalanceId || null)} reviews={reviewModels} answers={answers} answerRevisions={Object.fromEntries(reviewModels.map(model=>[model.id,rawPersisted.get(model.id)?.updatedAt??null]))} questions={REVIEW_QUESTIONS} onSave={save} defaultSelectedId={`annual:${reviewYear}`} phoneControls={{year:reviewYear, onYear:setReviewYear, account:accountPicker}} onPhoneTitle={onPhoneTitle} onReviewTrades={readOnly ? undefined : reviewMonthTrades} />
+    <NeedsReviewPanel open={needsOpen && !readOnly} onClose={() => setNeedsOpen(false)} trades={waitingTrades} onOpenTrade={openWaitingTrade} formatMoney={(value) => fmtMoney(value)} phone={phone} label={String(reviewYear)} />
     {monthTrades && <TradeReviewEditorModal trade={monthTrades[0]} trades={monthTrades} account={account} reviews={reviews} markups={markups} onClose={() => setMonthTrades(null)} readOnly={readOnly} onSave={onSaveTrade} />}
   </div>;
 }

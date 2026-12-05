@@ -53,7 +53,7 @@ export function Glance({ctx}) {
         {phone && MONTHS.map(n => <span className="h" key={n}>{n[0]}</span>)}
         {grid.map(({pillar: p, months}) => {
           const list = yearGoals.filter(g => g.pillar === p.id), total = list.length ? avg(list.map(pct)) : null;
-          return phone ? <React.Fragment key={p.id}><div className="tj-goals-pr"><span className="tj-goals-an" style={{'--c': p.tone}}><i/>{p.symbol ? `${p.symbol} ` : ''}{p.name}</span><b style={{color: p.tone}}>{total == null ? '–' : `${total}%`}</b></div>{months.map((v, m) => cell(p, m, v))}</React.Fragment>
+          return phone ? <React.Fragment key={p.id}><div className="tj-goals-pr"><span className="tj-goals-an" style={{'--c': p.tone}}><i/>{p.symbol ? `${p.symbol} ` : ''}{p.name}</span><b style={{color: `color-mix(in srgb, ${p.tone} 62%, var(--tj-text))`}}>{total == null ? '–' : `${total}%`}</b></div>{months.map((v, m) => cell(p, m, v))}</React.Fragment>
             : <React.Fragment key={p.id}><div className="tj-goals-an" style={{'--c': p.tone}}><i/>{p.symbol ? `${p.symbol} ` : ''}{p.name}</div>{months.map((v, m) => cell(p, m, v))}<div className="tj-goals-tot" style={{'--c': p.tone}}>{total == null ? '–' : `${total}%`}</div></React.Fragment>;
         })}
       </div>
