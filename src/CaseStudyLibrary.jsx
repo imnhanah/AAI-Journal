@@ -233,6 +233,14 @@ export const caseStudyProgress = (study) => {
   return { written, total: sections.length };
 };
 const caseSummary = (study) => (study?.sections || []).map((name, index) => caseSectionText(study, name, index)).find(Boolean) || '';
+// The first written section often starts with its own label and repeats the title; show the useful part.
+const continueSummary = (study) => {
+  const raw = caseSummary(study).replace(/\s+/g, ' ').trim();
+  let text = raw.replace(/^[A-Za-z][A-Za-z ]{1,24}:\s*/, '');
+  const title = String(study?.title || '').trim().toLowerCase();
+  if (title && text.toLowerCase().startsWith(title)) text = text.slice(title.length).trim();
+  return text || raw;
+};
 const statusKey = (status) => String(status || 'Draft').toLowerCase().replaceAll(' ', '-');
 function Cs2Status({ status }) { return <span className={`cs2-st is-${statusKey(status)}`}>{status === 'Validated' && <Check size={11} strokeWidth={3} aria-hidden="true"/>}{status || 'Draft'}</span>; }
 function Cs2Ring({ value, total, size = 44 }) { const r = 18, c = 2 * Math.PI * r; return <svg className="cs2-ring" width={size} height={size} viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r={r} className="cs2-ring-track"/><circle cx="22" cy="22" r={r} className="cs2-ring-value" strokeDasharray={`${total ? c * value / total : 0} ${c}`} transform="rotate(-90 22 22)"/></svg>; }
@@ -1330,7 +1338,7 @@ function CaseStudyLibraryReady({ profileWorkspace, sessionOwner='', allowCloudIm
         : tabOf === 'templates' ? <Cs2Templates templates={creationTemplates} onUse={(id) => setCs2NewDialog({ templateId: id })} onDuplicate={duplicateTemplateV2} onRemove={removeTemplate} onNew={() => setCs2TemplateEdit({ sections: ['Overview'] })} onEdit={(template) => setCs2TemplateEdit({ ...template, sections: templateSectionNames(template) })}/>
         : <>
           {(current || pins.length > 0) && <div className="cs2-top">
-            {current ? <section className="cs2-cont"><div className="cs2-ctx"><span className="cs2-eb">Continue researching</span><h2>{studyTitle(current)}</h2><p>{caseSummary(current).slice(0, 140) || 'Pick up where you left off.'}{caseSummary(current).length > 140 ? '…' : ''}</p><div className="cs2-rg"><Cs2Ring value={currentProgress.written} total={currentProgress.total}/><div><b>{currentProgress.written} of {currentProgress.total} sections written</b><span>Updated {dateLabel(current.updatedAt)}</span></div></div><button type="button" className="cs2-btn is-pri" onClick={() => openEditor(current.id)}>Resume study <ArrowRight size={15}/></button></div><div className="cs2-cimg"><StudyCover study={current} evidence={workspace.evidence} notebook={notebookOf(current)}/><i aria-hidden="true"/></div></section>
+            {current ? <section className="cs2-cont"><div className="cs2-ctx"><span className="cs2-eb">Continue researching</span><h2>{studyTitle(current)}</h2><p>{continueSummary(current).slice(0, 140) || 'Pick up where you left off.'}{continueSummary(current).length > 140 ? '…' : ''}</p><div className="cs2-rg"><Cs2Ring value={currentProgress.written} total={currentProgress.total}/><div><b>{currentProgress.total && currentProgress.written >= currentProgress.total ? 'All sections written · ready to validate' : `${currentProgress.written} of ${currentProgress.total} sections written`}</b><span>Updated {dateLabel(current.updatedAt)}</span></div></div><button type="button" className="cs2-btn is-pri" onClick={() => openEditor(current.id)}>{currentProgress.total && currentProgress.written >= currentProgress.total ? 'Review study' : 'Resume study'} <ArrowRight size={15}/></button></div><div className="cs2-cimg"><StudyCover study={current} evidence={workspace.evidence} notebook={notebookOf(current)}/><i aria-hidden="true"/></div></section>
               : <section className="cs2-cont is-empty"><div className="cs2-ctx"><span className="cs2-eb">Continue researching</span><h2>No unfinished studies</h2><p>Start a new study when you have a question to test.</p></div></section>}
             <section className="cs2-pins"><div className="cs2-sh"><b>Pinned playbooks</b><small>Quick access to your key research</small></div>{pins.length ? pins.map((study) => <button type="button" key={study.id} className="cs2-pin" onClick={() => openEditor(study.id)}><span className="cs2-mini"><StudyCover study={study} evidence={workspace.evidence} notebook={notebookOf(study)} compact/></span><span><b>{studyTitle(study)}</b><small>{study.instrument || notebookOf(study)?.name || 'Study'} · {study.status}</small></span><ChevronRight size={15}/></button>) : <p className="cs2-empty is-sm">Pin a study to keep it here.</p>}</section>
           </div>}

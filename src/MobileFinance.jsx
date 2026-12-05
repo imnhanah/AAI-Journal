@@ -12,6 +12,7 @@ import './phoneTabTransition.css';
 const TYPES=[['deposit','Add funds',ArrowDown],['withdrawal','Withdraw',ArrowUp],['transfer','Transfer',ArrowRightLeft]];
 const typeIcon=(type,size=20)=>{const Icon=(TYPES.find(item=>item[0]===type)||TYPES[1])[2];return <Icon size={size} strokeWidth={2} aria-hidden="true"/>;};
 const noPlus=value=>String(value).replace(/^\+/,'');
+const tidyNote=note=>{const raw=String(note||'');if(!raw.startsWith('[Imported account base]'))return raw;const rest=raw.replace('[Imported account base]','').trim().replace(/^Transfer\s+\d+\s*>\s*\d+$/i,'Account transfer');return `Imported · ${rest||'Opening balance'}`;};
 const figureSize=value=>value.length>16?'is-longest':value.length>12?'is-long':'';
 
 export default function MobileFinance(p) {
@@ -51,7 +52,7 @@ export default function MobileFinance(p) {
   const ready=p.savings.reduce((sum,s)=>sum+s.allocation.remaining,0);
   const close=()=>{if(!saving)setOpen(false);};
   const openNew=type=>{if(p.readOnly)return;p.onType(type);setError('');setOpen(true);};
-  const capital=p.money(p.totals.tradingBalance);
+  const capital=noPlus(p.money(p.totals.tradingBalance));
   const flowTotal=p.totals.deposits+p.totals.withdrawals;
   const groups=financeMonthGroups(p.movements,p.allMovements);
   const count=p.savings.length;
@@ -72,7 +73,7 @@ export default function MobileFinance(p) {
       </section>
       <div className="tj-phone-finance-tiles">
         <section className="is-savings"><small>Total savings</small><div><strong className={figureSize(noPlus(p.money(p.totals.savings)))}>{noPlus(p.money(p.totals.savings))}</strong><span>{count} savings account{count===1?'':'s'}</span></div></section>
-        <section className="is-ready"><small>Ready to save</small><div><strong className={figureSize(noPlus(p.money(ready)))}>{noPlus(p.money(ready))}</strong><span>Baseline {p.money(p.baseline)} · profit ignores cash moves</span></div></section>
+        <section className="is-ready"><small>Ready to save</small><div><strong className={figureSize(noPlus(p.money(ready)))}>{noPlus(p.money(ready))}</strong><span>Baseline {noPlus(p.money(p.baseline))} · profit ignores cash moves</span></div></section>
       </div>
       <div className="tj-phone-finance-tabs" role="tablist" aria-label="Finance sections" data-tab={tab}><i aria-hidden="true"/>{[['movements','Cash movements'],['savings','Savings plans']].map(([value,label])=><button key={value} type="button" role="tab" aria-selected={tab===value} onClick={()=>setTab(value)}>{label}</button>)}</div>
       {tab==='movements'&&<>
@@ -84,7 +85,7 @@ export default function MobileFinance(p) {
               <i>{typeIcon(m.type)}</i>
               <strong>{m.title}</strong>
               <b>{financeMovementSign(m.type)}{noPlus(p.money(Math.abs(m.amount)))}</b>
-              <p>{[m.accountName,m.note].filter(Boolean).join(' · ')}</p>
+              <p>{[m.accountName,tidyNote(m.note)].filter(Boolean).join(' · ')}</p>
               <time dateTime={m.isoDate}>{Number(m.day)} {m.month}</time>
               <button type="button" className="tj-phone-finance-more" aria-label={`Options for ${m.title}`} onClick={()=>setMenuId(m.id)}><MoreHorizontal size={16}/></button>
             </div>)}

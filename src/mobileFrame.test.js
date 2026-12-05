@@ -21,7 +21,7 @@ test('the bar stays fixed and full width while only the centre button floats abo
 });
 test('phone navigation includes Case Studies and retains the exact 768px boundary',()=>{
   assert.equal(MOBILE_BREAKPOINT,768);assert.equal(MOBILE_MEDIA,'(max-width:767px)');
-  assert.deepEqual(MOBILE_MORE_PAGES,['case-studies','psychology','news','finance','backtest','management']);
+  assert.deepEqual(MOBILE_MORE_PAGES,['case-studies','psychology','news','goals','finance','backtest','management']);
 });
 test('phone routine badge uses active profile items and the UTC routine day',()=>{
   const routine=normalizeRoutine({customItems:[{id:'custom',label:'Affirmation',group:'before'}]});

@@ -31,6 +31,7 @@ const MobileMarkupsV2 = lazyPage(() => import('./MobileMarkupsV2.jsx'), {variant
 import MarkupsRedesign from './MarkupsRedesign.jsx';
 import ReviewPage, { DEFAULT_QUESTIONS as REVIEW_DEFAULT_QUESTIONS } from './ReviewPage.jsx';
 const CaseStudyLibrary = lazyPage(() => import('./CaseStudyLibrary.jsx'), {variant:'list', label:'Loading case studies'});
+const GoalsPage = lazyPage(() => import('./GoalsPage.jsx'), {variant:'list', label:'Loading goals'});
 const MobileCaseStudies = lazyPage(() => import('./MobileCaseStudies.jsx'), {variant:'list', label:'Loading case studies'});
 import SidebarShell from './SidebarShell?sidebar-divider=2';
 import {lazyPage} from './lazyPage.jsx';
@@ -115,19 +116,23 @@ import SettingsDangerZone from './SettingsDangerZone';
 import SingleAccountSwitchDialog from './SingleAccountSwitchDialog';
 import ProfileDeleteDialog from './ProfileDeleteDialog';
 import MemberAccessNotice, { useMemberAccess } from './MemberAccessNotice.jsx';
-import { accountSlots, accountsFull, applyMemberAccess, brokerImportAccessError, featureOff, imageUploadsAreExplicitlyPaused, memberAccessUiEnabled, writesAreExplicitlyPaused } from './memberAccess.js';
+import { goalsAreReadOnly, accountSlots, accountsFull, applyMemberAccess, brokerImportAccessError, featureOff, imageUploadsAreExplicitlyPaused, memberAccessUiEnabled, writesAreExplicitlyPaused } from './memberAccess.js';
 import FeatureReadOnly from './FeatureReadOnly.jsx';
 import { setCloudWritesPaused } from './db.js';
 import { AccountCapacityContext } from './capacityContext.js';
 import MemberBell from './MemberBell.jsx';
 import { postNotice } from './appNotices.js';
 import { tradeNotices, tradesToReview } from './tradeNotices.js';
+import NeedsReviewPanel from './NeedsReviewPanel.jsx';
+import PlanAdherenceCard from './PlanAdherenceCard.jsx';
+import StackedExposureCard from './StackedExposureCard.jsx';
 import { firstRoutineOfWeek, lastWeekTotal, weekPnlPercent, weekStartMs, weeklyChallengeRows } from './weeklyChallenge.js';
 const MobileProfileSettings = lazyPage(() => import('./MobileProfileSettings'), {variant:'list', label:'Loading settings'});
 const MobileDailyRoutine = lazyPage(() => import('./MobileDailyRoutine'), {variant:'list', label:'Loading daily routine'});
 import MobileWorkspaceMenu from './MobileWorkspaceMenu';
 import AccountNameEdit from './AccountNameEdit';
 import GuardrailsCard from './GuardrailsCard';
+import GuardrailsRow from './GuardrailsRow.jsx';
 import { guardrailsView } from './guardrailsView.js';
 import MobileNewWorkspace from './MobileNewWorkspace';
 import {isTopLevelPage, OVERLAY_STEP} from './backNavigation.js';
@@ -361,6 +366,7 @@ const NAV = [
   { id: "case-studies", label: "Case Studies", icon: BookOpen },
   { id: "analytics", label: "Analytics", icon: BarChart2 },
   { id: "calendar", label: "Calendar", icon: CalendarIcon },
+  { id: "goals", label: "Goals", icon: Target },
   { id: "challenge", label: "Challenge", icon: Trophy },
   { id: "finance", label: "Finance", icon: Landmark },
   { id: "psychology", label: "Psychology", icon: Brain },
@@ -368,9 +374,9 @@ const NAV = [
   { id: "management", label: "Journal Setup", icon: SlidersHorizontal },
   { id: "backtest", label: "Strategy Testing", icon: FlaskConical },
 ];
-const SIDEBAR_ICONS = {dashboard:LayoutGrid,markups:Bookmark,tradelog:List,reviews:CircleCheck,"case-studies":BookOpen,analytics:BarChart2,calendar:CalendarIcon,psychology:Smile,news:Newspaper,challenge:Trophy,finance:Landmark,backtest:FlaskConical,management:SlidersHorizontal};
+const SIDEBAR_ICONS = {dashboard:LayoutGrid,markups:Bookmark,tradelog:List,reviews:CircleCheck,"case-studies":BookOpen,analytics:BarChart2,calendar:CalendarIcon,psychology:Smile,news:Newspaper,goals:Target,challenge:Trophy,finance:Landmark,backtest:FlaskConical,management:SlidersHorizontal};
 function SidebarIcon({id}) { const Icon=SIDEBAR_ICONS[id]; return <Icon size={24} strokeWidth={1.8} aria-hidden="true"/>; }
-const PAGE_GROUPS = {dashboard:"Trading",journal:"Trading",markups:"Trading",tradelog:"Trading",reviews:"Trading","case-studies":"Insights",analytics:"Insights",calendar:"Insights",psychology:"Insights",news:"Insights",challenge:"Grow",finance:"Grow",backtest:"Grow",management:"Setup"};
+const PAGE_GROUPS = {dashboard:"Trading",journal:"Trading",markups:"Trading",tradelog:"Trading",reviews:"Trading","case-studies":"Insights",analytics:"Insights",calendar:"Insights",psychology:"Insights",news:"Insights",goals:"Grow",challenge:"Grow",finance:"Grow",backtest:"Grow",management:"Setup"};
 
 function JournalHeaderSearch({ account, markups, reviews, onNavigate }) {
   const [query, setQuery] = useState("");
@@ -496,11 +502,13 @@ const fmtMoney = (n, currency = activeMoneyCurrency) => {
   const sign = v > 0 ? "+" : v < 0 ? "-" : "";
   return `${sign}${currencySymbol(currency)}${Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 };
+const fmtBalance = (n, currency) => fmtMoney(n, currency).replace(/^\+/, "");
 const fmtMoneyShort = (n, currency = activeMoneyCurrency) => {
   const v = Number(n) || 0;
   const sign = v > 0 ? "+" : v < 0 ? "-" : "";
   return `${sign}${currencySymbol(currency)}${Math.abs(v).toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
 };
+const fmtBalanceShort = (n, currency) => fmtMoneyShort(n, currency).replace(/^\+/, "");
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const importedAccountBaseNote = "[Imported account base]";
 const financeTradingImpact = (movement) => movement.type === "deposit" ? (movement.note?.startsWith(importedAccountBaseNote) ? 0 : movement.amount) : movement.source === "trading" ? -movement.amount : 0;
@@ -621,6 +629,30 @@ const wrHex = (wr) => (wr > 50 ? UI_COLORS.primary : wr >= 30 ? UI_COLORS.warnin
 function computeStats(trades, cap = 0) {
   return summarizeClosedTrades(closedTrades(trades), cap);
 }
+// One account's view of a multi-account workspace: its trades, goals, guardrails and finance movements.
+function scopeAccountToBalance(account, balances, balanceId) {
+    if (!account || !balanceId) return account;
+    const selectedBalance = balances.find((balance) => balance.id === balanceId);
+    if (!selectedBalance) return account;
+    const primaryBalanceId = balances[0]?.id;
+    const scopedTrades = (account.trades || []).flatMap((trade) => {
+      const recordedResult = (trade.balanceResults || []).find((item) => item.balanceId === selectedBalance.id);
+      // Workspaces converted before account targets existed have legacy trades
+      // without a balance result. Their original account is Account 1.
+      const result = recordedResult || (!(trade.balanceResults || []).length && selectedBalance.id === primaryBalanceId ? {
+        balanceId: selectedBalance.id,
+        grossPnl: trade.grossPnl ?? trade.pnl,
+        commission: trade.commission ?? 0,
+        swap: trade.swap ?? 0,
+        netPnl: trade.pnl,
+      } : null);
+      if (!result) return [];
+      const netPnl = result.netPnl ?? ((Number(result.grossPnl) || 0) - (Number(result.commission) || 0) - (Number(result.swap) || 0));
+      return [{ ...trade, pnl: Number(netPnl) || 0, grossPnl: result.grossPnl, commission: result.commission, swap: result.swap, balanceResults: [{ ...result, netPnl: Number(netPnl) || 0 }] }];
+    });
+    return { ...account,...selectedBalance.goals,...selectedBalance.guardrails, balance: Number(selectedBalance.startingBalance) || 0, trades: scopedTrades, balances: [selectedBalance], financeMovements: (account.financeMovements || []).filter((movement) => financeMovementBelongsToBalance(account, movement, selectedBalance.id)) };
+}
+
 function accountGuardrails(account, trades, now = new Date()) {
   trades = closedTrades(trades);
   const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
@@ -717,9 +749,9 @@ function AttachedPnlCalendar({ account, monthCursor, setMonthCursor, onDayClick,
           </button> : <div className="tj-attached-day-empty" key={`empty-${weekIndex}-${dayIndex}`}/>) }
           {(() => { const snapshot = snapshots[weekIndex]; const percent = account.balance ? snapshot.pnl / account.balance * 100 : 0; return <div key={`snapshot-${weekIndex}`} className={`tj-attached-week ${snapshot.count ? `tj-attached-week-active ${snapshot.pnl >= 0 ? "tj-attached-week-win" : "tj-attached-week-loss"}` : ""}`}>
             <small>WEEK {weekIndex + 1}</small>
-            <strong className={!snapshot.count ? "tj-muted-txt" : snapshot.pnl >= 0 ? "tj-green" : "tj-red"}>{snapshot.count ? formatAccountBasePercent(percent) : "0.00%"}</strong>
+            <strong className={!snapshot.count ? "tj-muted-txt" : snapshot.pnl >= 0 ? "tj-green" : "tj-red"}>{snapshot.count ? formatAccountBasePercent(percent) : week.every((cell) => !cell || cell.iso > today) ? "—" : "0.00%"}</strong>
             <i className="tj-attached-week-bar"><b data-chart-fill="horizontal" style={{ width: `${snapshot.count ? snapshot.winRate : 0}%` }}/></i>
-            <span>{snapshot.count ? `${snapshot.count} day${snapshot.count === 1 ? "" : "s"} · ${snapshot.winRate.toFixed(0)}% win` : "Quiet week"}</span>
+            <span>{snapshot.count ? `${snapshot.count} day${snapshot.count === 1 ? "" : "s"} · ${snapshot.winRate.toFixed(0)}% win` : week.every((cell) => !cell || cell.iso > today) ? "Upcoming" : "Quiet week"}</span>
           </div>; })()}
         </React.Fragment>)}
       </div>
@@ -3309,7 +3341,7 @@ const REVIEW_QUESTIONS = {
 function CompactChartTooltip({ active, payload, label, metric, neutral = false }) {
   if (!active || !payload?.length) return null;
   const value = Number(payload[0].value) || 0;
-  return <div className="tj-compact-chart-tooltip"><header><small>{metric}</small><span>Chart point</span></header><div><strong>{label}</strong><b className={neutral ? "" : value >= 0 ? "tj-green" : "tj-red"}>{fmtMoney(value)}</b></div></div>;
+  return <div className="tj-compact-chart-tooltip"><header><small>{metric}</small><span>Chart point</span></header><div><strong>{label}</strong><b className={neutral ? "" : value >= 0 ? "tj-green" : "tj-red"}>{neutral ? fmtBalance(value) : fmtMoney(value)}</b></div></div>;
 }
 
 // Per-account challenge progress remains part of the active dashboard even
@@ -3395,6 +3427,7 @@ function ReviewLibraryPage({ focus = null, onFocused, readOnly = false, account:
   const [phone, setPhone] = useState(() => window.matchMedia(MOBILE_MEDIA).matches);
   useEffect(() => { const media = window.matchMedia(MOBILE_MEDIA), change = () => setPhone(media.matches); media.addEventListener('change', change); return () => media.removeEventListener('change', change); }, []);
   const [monthTrades, setMonthTrades] = useState(null);
+  const [needsOpen, setNeedsOpen] = useState(false);
   const [reviewBalanceId, setReviewBalanceId] = usePageState("reviews", "tj-nav-reviewBalanceId", "");
   const balances = useMemo(() => activeBalances(workspace), [workspace]);
   const currentYear = new Date().getFullYear();
@@ -3470,6 +3503,7 @@ function ReviewLibraryPage({ focus = null, onFocused, readOnly = false, account:
       grossProfit: grossValues.length === rows.length && rows.length ? grossValues.filter((value) => Number(value) > 0).reduce((total, value) => total + Number(value), 0) : null,
       costs,
       mistakes: rows.reduce((count, trade) => count + (trade.mistakes?.length || 0), 0),
+      commonMistakes: (() => { const tally = {}; rows.forEach((trade) => (trade.mistakes || []).forEach((tag) => { tally[tag] = (tally[tag] || 0) + 1; })); const top = Object.entries(tally).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([tag, count]) => `${tag} ×${count}`); return top.length ? top : null; })(),
       moodShifts,
       bestTrade: bestTrade && Number(bestTrade.pnl) > 0 ? { label: `${bestTrade.asset || "Trade"} ${bestTrade.direction || ""}`.trim(), pnl: Number(bestTrade.pnl) } : null,
       worstTrade: worstTrade && Number(worstTrade.pnl) < 0 ? { label: `${worstTrade.asset || "Trade"} ${worstTrade.direction || ""}`.trim(), pnl: Number(worstTrade.pnl) } : null,
@@ -3540,6 +3574,12 @@ function ReviewLibraryPage({ focus = null, onFocused, readOnly = false, account:
 
   const reviewAnnual = reviewModels.find((model) => model.kind === "year")?.metrics;
   const reviewPendingCount = reviewAnnual ? Math.max(0, (reviewAnnual.trades || 0) - (reviewAnnual.reviewed || 0)) : 0;
+  const waitingTrades = useMemo(() => tradesToReview({ trades, reviews, isRunning: isRunningTrade }).filter((trade) => String(trade.date || "").startsWith(String(reviewYear))), [trades, reviews, reviewYear]);
+  const openWaitingTrade = (trade, list) => {
+    const queue = list?.length ? list : [trade, ...waitingTrades.filter((item) => item !== trade)];
+    setNeedsOpen(false);
+    setMonthTrades(queue);
+  };
   const accountPicker = balances.length > 1 && (phone
     ? <PhoneAccountPill label="Account" title="Choose account" value={reviewBalanceId} onChange={setReviewBalanceId} options={[{value:"",label:"All accounts",sub:`${balances.length} accounts`},...balances.map((balance) => ({value:balance.id,label:balance.name}))]}/>
     : <ThemeSelect variant="account-card" label="Review account" value={reviewBalanceId} onChange={(event) => setReviewBalanceId(event.target.value)}><option value="">All accounts</option>{balances.map((balance) => <option key={balance.id} value={balance.id}>{balance.name}</option>)}</ThemeSelect>);
@@ -3561,10 +3601,13 @@ function ReviewLibraryPage({ focus = null, onFocused, readOnly = false, account:
   return <div className="tj-review-redesign">
     {!phone && <div className="tj-review-redesign-controls rv2-insight">
       <div className="rv2-insight-copy"><h2>{reviewPendingCount ? `Close the loop. ${reviewPendingCount} ${reviewPendingCount === 1 ? "trade still needs" : "trades still need"} a review.` : "The loop is closed. Every trade is reviewed."}</h2><p>Annual, quarterly and monthly reviews turn results into decisions.</p></div>
+      {!readOnly && waitingTrades.length > 0 && <button type="button" className="rv2-nr-open" onClick={() => setNeedsOpen(true)}>Review {waitingTrades.length} →</button>}
       <PhoneHeaderSlot>{accountPicker}
       <div className="tj-review-year-switch"><button className="tj-icon-btn" aria-label="Previous review year" onClick={() => setReviewYear((year) => year - 1)}><ChevronLeft size={17}/></button><strong>{reviewYear}</strong><button className="tj-icon-btn" aria-label="Next review year" onClick={() => setReviewYear((year) => year + 1)}><ChevronRight size={17}/></button></div></PhoneHeaderSlot>
     </div>}
+    {phone && !readOnly && waitingTrades.length > 0 && <button type="button" className="rv2-nr-phonebar" onClick={() => setNeedsOpen(true)}><span>{waitingTrades.length} {waitingTrades.length === 1 ? "trade needs" : "trades need"} a review</span><span className="rv2-nr-open" aria-hidden="true">Open</span></button>}
     <ReviewPage readOnly={readOnly} draftContext={draftContext.forReviewScope(reviewBalanceId || null)} reviews={reviewModels} answers={answers} answerRevisions={Object.fromEntries(reviewModels.map(model=>[model.id,rawPersisted.get(model.id)?.updatedAt??null]))} questions={REVIEW_QUESTIONS} onSave={save} defaultSelectedId={`annual:${reviewYear}`} phoneControls={{year:reviewYear, onYear:setReviewYear, account:accountPicker}} onPhoneTitle={onPhoneTitle} onReviewTrades={readOnly ? undefined : reviewMonthTrades} />
+    <NeedsReviewPanel open={needsOpen && !readOnly} onClose={() => setNeedsOpen(false)} trades={waitingTrades} onOpenTrade={openWaitingTrade} formatMoney={(value) => fmtMoney(value)} phone={phone} label={String(reviewYear)} />
     {monthTrades && <TradeReviewEditorModal trade={monthTrades[0]} trades={monthTrades} account={account} reviews={reviews} markups={markups} onClose={() => setMonthTrades(null)} readOnly={readOnly} onSave={onSaveTrade} />}
   </div>;
 }
@@ -3856,7 +3899,7 @@ function DdCalendar({ account, monthCursor, setMonthCursor, onDayClick, balances
             {traded ? <span className="dd-day-value"><span className="dd-num">{short(cell.pnl)}</span><em>{cell.count}</em></span> : cash ? <span className="dd-day-value"><span className="dd-num">{short(cell.cash)}</span><em aria-label="Cash movement">↔</em></span> : null}
           </button>;
         })}
-        {(() => { const snapshot = snapshots[weekIndex]; const percent = account.balance ? snapshot.pnl / account.balance * 100 : 0; const percentLabel = snapshot.count ? formatAccountBasePercent(percent) : "0.00%"; return <div key={`wk-${weekIndex}`} className={`dd-week ${snapshot.count ? snapshot.pnl >= 0 ? "is-win" : "is-loss" : ""}`}>Week {weekIndex + 1}<b className="dd-num" title={percentLabel}>{percentLabel}</b>{snapshot.count ? `${snapshot.count}d · ${snapshot.winRate.toFixed(0)}% win` : "Quiet week"}</div>; })()}
+        {(() => { const snapshot = snapshots[weekIndex]; const percent = account.balance ? snapshot.pnl / account.balance * 100 : 0; const upcoming = !snapshot.count && week.every((cell) => !cell || cell.iso > today); const percentLabel = snapshot.count ? formatAccountBasePercent(percent) : upcoming ? "—" : "0.00%"; return <div key={`wk-${weekIndex}`} className={`dd-week ${snapshot.count ? snapshot.pnl >= 0 ? "is-win" : "is-loss" : ""}`}>Week {weekIndex + 1}<b className="dd-num" title={percentLabel}>{percentLabel}</b>{snapshot.count ? `${snapshot.count}d · ${snapshot.winRate.toFixed(0)}% win` : upcoming ? "Upcoming" : "Quiet week"}</div>; })()}
       </React.Fragment>)}
     </div>
   </>;
@@ -4628,7 +4671,7 @@ function PerformanceMetricsView({ account, trades, monthlyYear, markups = [], ca
     const planChart = [...markupRows].sort((a, b) => String(a.markup.date || "").localeCompare(String(b.markup.date || ""))).slice(-16).map((row) => ({ ...row, label: row.markup.date ? new Date(`${row.markup.date}T00:00:00`).toLocaleDateString(undefined, { day: "2-digit", month: "2-digit" }) : "—" }));
     const planRows = markupRows.slice().sort((a, b) => String(b.markup.date || "").localeCompare(String(a.markup.date || ""))).slice(0, 5);
     const topMarkup = markupRows.length ? markupRows[0] : null;
-    const reviewMarkup = markupRows.length ? markupRows[markupRows.length - 1] : null;
+    const reviewMarkup = [...markupRows].reverse().find((row) => row.count && row.pnl < 0) || null;
     const biasClass = (bias) => /bull/i.test(bias || "") ? "is-bull" : /bear/i.test(bias || "") ? "is-bear" : "";
     return <div className="an2 an2-edge" id="analytics-performance">
       <AnSectionNav items={[["models", "Entry models"], ["instruments", "Instruments"], ["markups", "Markups"]]}/>
@@ -4685,15 +4728,15 @@ function PerformanceMetricsView({ account, trades, monthlyYear, markups = [], ca
             <div className="an2-plan-chart"><ResponsiveContainer width="100%" height={260} debounce={100}><BarChart data={planChart} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}><CartesianGrid stroke="var(--border)" strokeDasharray="3 5" vertical={false}/><XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: "var(--muted)", fontSize: 12 }}/><YAxis width={58} tickLine={false} axisLine={false} tick={{ fill: "var(--muted)", fontSize: 12 }} tickFormatter={(value) => fmtMoneyShort(value)}/><ReferenceLine y={0} stroke="var(--muted)" strokeOpacity={.45}/><Tooltip cursor={{ fill: "var(--raised)" }} content={<MarkupBarTooltip/>}/><Bar {...getChartAnimation("bar")} dataKey="pnl" radius={[5, 5, 5, 5]} maxBarSize={54}>{planChart.map((row) => <Cell key={row.markup.id} fill={row.pnl > 0 ? "var(--tj-green)" : row.pnl < 0 ? "var(--loss)" : "var(--border)"}/>)}</Bar></BarChart></ResponsiveContainer></div>
             <div className="an2-g an2-a2 an2-mini2">
               <AnStat label="Highest linked P&L" value={topMarkup ? fmtMoney(topMarkup.pnl) : "—"} sub={topMarkup ? `${topMarkup.markup.instrument || "Plan"} · ${formatDate(topMarkup.markup.date)}` : ""} tone={anTone(topMarkup?.pnl)}/>
-              <AnStat label="Review first" value={reviewMarkup ? fmtMoney(reviewMarkup.pnl) : "—"} sub={reviewMarkup ? `${reviewMarkup.markup.instrument || "Plan"} · ${formatDate(reviewMarkup.markup.date)}` : ""} tone={reviewMarkup && reviewMarkup.pnl < 0 ? "is-loss" : ""}/>
+              <AnStat label="Review first" value={reviewMarkup ? fmtMoney(reviewMarkup.pnl) : "No losing plans"} sub={reviewMarkup ? `${reviewMarkup.markup.instrument || "Plan"} · ${formatDate(reviewMarkup.markup.date)}` : "Every linked plan closed green"} tone={reviewMarkup && reviewMarkup.pnl < 0 ? "is-loss" : ""}/>
             </div>
           </section>
           <section className="an2-card an2-pad"><div className="an2-sh"><div><h3>Plans</h3><small>Showing {planRows.length} of {markupRows.length}</small></div>{onViewMarkups && <button type="button" className="an2-lnk" onClick={onViewMarkups}>View all plans <ArrowRight size={14} aria-hidden="true"/></button>}</div>
             <div className="an2-ptb" role="table" aria-label="Plans"><div className="an2-pth" role="row"><span role="columnheader">Plan</span><span role="columnheader">State</span><span role="columnheader">Execution</span><span role="columnheader">Match</span><span role="columnheader" className="an2-r">Outcome</span></div>
               {planRows.map((row) => { const state = markupState(row); return <div className="an2-ptr" role="row" key={row.markup.id}>
                 <span role="cell"><b>{row.markup.instrument || "Plan"}</b><small>{formatDate(row.markup.date)} <i className={`an2-bs ${biasClass(row.markup.bias)}`}>{row.markup.bias || "No bias"}</i></small></span>
-                <span role="cell"><b className={state === "Executed" ? "is-gain" : ""}>{state}</b><small>{row.count ? "Trade link active" : "Waiting for trade"}</small></span>
-                <span role="cell"><b>{row.count} trade{row.count === 1 ? "" : "s"}</b><small>{row.winRate.toFixed(0)}% WR</small></span>
+                <span role="cell"><b className={state === "Executed" ? (row.count ? "is-gain" : "is-warn") : ""}>{state === "Executed" && !row.count ? "Marked executed" : state}</b><small>{row.count ? "Trade link active" : state === "Executed" ? "No trade linked yet" : "Waiting for trade"}</small></span>
+                <span role="cell"><b>{row.count} trade{row.count === 1 ? "" : "s"}</b><small>{row.count ? `${row.winRate.toFixed(0)}% WR` : "—"}</small></span>
                 <span role="cell" className="an2-mtc"><div className="an2-bar2 is-s"><i data-chart-fill="horizontal" className="is-gain" style={{ width: `${row.directionMatch}%` }}/></div><b className="an2-num">{Math.round(row.directionMatch)}%</b></span>
                 <span role="cell" className="an2-r"><b className={`an2-num ${row.count ? anTone(row.pnl) : "an2-mut"}`}>{fmtMoney(row.pnl)}</b><small>{row.count ? "Realised" : "Pending"}</small></span>
               </div>; })}
@@ -4825,7 +4868,35 @@ function ExecutionRhythmView({ account, trades, cap, stats, monthlyYear, session
   return <AnalyticsRhythmV2 account={account} trades={trades} cap={cap} stats={stats} monthlyYear={monthlyYear} sessionStats={sessionStats}/>;
 }
 
-function RiskGuardrailsView({ account, trades, cap, stats, confluenceStats, instrumentStats, onOpenAccountSettings }) {
+function LossCapsSetup({ onSave }) {
+  const [daily, setDaily] = useState("");
+  const [monthly, setMonthly] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const submit = async (event) => {
+    event.preventDefault();
+    const d = daily === "" ? 0 : Number(daily), m = monthly === "" ? 0 : Number(monthly);
+    if (!Number.isFinite(d) || !Number.isFinite(m) || d < 0 || m < 0 || d > 100 || m > 100) { setError("Enter a percentage between 0 and 100."); return; }
+    if (!d && !m) { setError("Set a daily or a monthly cap to continue."); return; }
+    setBusy(true); setError("");
+    const res = await onSave({ dailyLossLimitPct: d, monthlyLossLimitPct: m });
+    setBusy(false);
+    if (res?.error) setError(res.error);
+  };
+  return <section className="an2-card an2-pad an2-capsetup">
+    <form onSubmit={submit}>
+      <div className="an2-capsetup-head"><span className="an2-capsetup-ic" aria-hidden="true"><ShieldCheck size={22}/></span><div><h3>Set your loss caps</h3><small>Daily and monthly limits unlock breach tracking, cap use and your next-trade risk ceiling.</small></div></div>
+      <div className="an2-capsetup-fields">
+        <label><span>Daily cap</span><div><input type="number" inputMode="decimal" min="0" max="100" step="0.01" value={daily} onChange={(event) => setDaily(event.target.value)} placeholder="e.g. 3"/><em>%</em></div></label>
+        <label><span>Monthly cap</span><div><input type="number" inputMode="decimal" min="0" max="100" step="0.01" value={monthly} onChange={(event) => setMonthly(event.target.value)} placeholder="e.g. 8"/><em>%</em></div></label>
+        <button type="submit" className="an2-capsetup-save" disabled={busy}>{busy ? "Saving…" : "Save caps"}</button>
+      </div>
+      {error ? <p className="an2-capsetup-err" role="alert">{error}</p> : <p className="an2-mut an2-sml">Saved to this account's loss limits, the same ones as in Account Settings.</p>}
+    </form>
+  </section>;
+}
+
+function RiskGuardrailsView({ account, trades, cap, stats, confluenceStats, instrumentStats, onOpenAccountSettings, onSaveLossCaps, capsSetPerAccount = false }) {
   const dailyCapPct = Number(account.dailyLossLimitPct) || 0;
   const monthlyCapPct = Number(account.monthlyLossLimitPct) || 0;
   const sortedTrades = [...trades].sort((a, b) => `${a.date}${a.time || ""}`.localeCompare(`${b.date}${b.time || ""}`));
@@ -4921,14 +4992,14 @@ function RiskGuardrailsView({ account, trades, cap, stats, confluenceStats, inst
           <div className="an2-chips"><span className="an2-chip">{linkedPct.toFixed(0)}% trades linked to markups</span><span className="an2-chip">{ruleEntries.length ? `${rulePct.toFixed(0)}% rule checks passed` : "No rule checks saved"}</span><span className="an2-chip">{withinLimits ? "Guardrails currently open" : "A guardrail limit is reached"}</span></div>
         </section>
       </div>
-      <section className="an2-card an2-pad"><div className="an2-sh"><div><h3>Guardrail audit</h3><small>Caps you set in Account Settings</small></div><span className={`an2-pill ${breaches.length ? "is-loss" : "is-gain"}`}>{breaches.length} breach{breaches.length === 1 ? "" : "es"}</span></div>
+      {onSaveLossCaps && !capsSetPerAccount && !dailyCapPct && !monthlyCapPct ? <LossCapsSetup onSave={onSaveLossCaps}/> : <section className="an2-card an2-pad"><div className="an2-sh"><div><h3>Guardrail audit</h3><small>Caps you set in Account Settings</small></div><span className={`an2-pill ${breaches.length ? "is-loss" : "is-gain"}`}>{breaches.length} breach{breaches.length === 1 ? "" : "es"}</span></div>
         <div className="an2-kpi4">
           <AnStat extra="is-lg" label="Daily cap" value={dailyCapPct ? `${dailyCapPct.toFixed(2)}%` : "Not set"} sub={`${dayAudit.length} checked trading day${dayAudit.length === 1 ? "" : "s"}`}/>
           <AnStat extra="is-lg" label="Monthly cap" value={monthlyCapPct ? `${monthlyCapPct.toFixed(2)}%` : "Not set"} sub={`${monthAudit.length} checked month${monthAudit.length === 1 ? "" : "s"}`}/>
           <AnStat extra="is-lg" label="Pre-limit days" value={preLimitDays} sub="Reached 75% of a daily cap" tone={preLimitDays ? "is-warn" : "is-gain"}/>
           <AnStat extra="is-lg" label="Breach-free" value={breachFreeDays} sub="Trading days since last breach" tone="is-gain"/>
         </div>
-        {(!dailyCapPct || !monthlyCapPct) && settingsLink && <p className="an2-sml an2-cap-link">{settingsLink}</p>}
+        {capsSetPerAccount && !dailyCapPct && !monthlyCapPct ? <p className="an2-sml an2-cap-link an2-mut">Loss caps are set per account. Choose an account above to see its guardrails.</p> : (!dailyCapPct || !monthlyCapPct) && settingsLink && <p className="an2-sml an2-cap-link">{settingsLink}</p>}
         <div className="an2-g an2-a2b an2-audit">
           <div className="an2-inner"><div className="an2-row"><b>Daily cap utilisation</b><span className="an2-mut an2-sml">Recent trading days</span></div>
             {recentDays.length ? recentDays.map((day) => <div className="an2-ur" key={day.date}><span>{dayLabel(day.date)}</span><div className="an2-bar2"><i data-chart-fill="horizontal" className={usedTone(day.used)} style={{ width: `${Math.min(100, day.used)}%` }}/><u aria-hidden="true"/></div><b className={`an2-num ${usedTone(day.used)}`}>{dailyCapPct ? `${Math.round(day.used)}%` : "—"}</b></div>) : <div className="an2-empty">No trading days yet.</div>}
@@ -4939,7 +5010,7 @@ function RiskGuardrailsView({ account, trades, cap, stats, confluenceStats, inst
             : <div className="an2-okc"><span><Check size={22} aria-hidden="true"/></span><p>{dailyCapPct || monthlyCapPct ? "No configured guardrail was breached in this trading history." : "Set a daily or monthly loss cap to audit breaches here."}</p></div>}
           </div>
         </div>
-      </section>
+      </section>}
       <div className="an2-g an2-a6">
         <section className="an2-card an2-pad"><div className="an2-sh"><div><h3>Risk control</h3><small>Loss capacity and drawdown</small></div><span className={`an2-pill ${withinLimits ? "is-gain" : "is-loss"}`}>{withinLimits ? "Within limits" : "Limit reached"}</span></div>
           <div className="an2-rc">
@@ -4960,6 +5031,7 @@ function RiskGuardrailsView({ account, trades, cap, stats, confluenceStats, inst
           <p className="an2-mut an2-sml">{capLabel} is the active constraint.</p>
         </section>
       </div>
+      <div className="an2-g"><section className="an2-card an2-pad"><StackedExposureCard trades={trades} money={fmtMoney} isRunning={isRunningTrade}/></section></div>
     </div>;
   }
 
@@ -5271,7 +5343,7 @@ export function FinanceReminderModal({ account, savingsPlans, onClose, onOpenFin
   </Modal>;
 }
 
-function AnalyticsPage({ account, balances = [], selectedBalanceId = "", onSelectBalance, reviews = [], markups = [], onSaveTradeReview, onViewMarkups, onOpenAccountSettings }) {
+function AnalyticsPage({ account, balances = [], selectedBalanceId = "", onSelectBalance, reviews = [], markups = [], onSaveTradeReview, onViewMarkups, onOpenAccountSettings, onSaveLossCaps }) {
   const [phone, setPhone] = useState(() => window.matchMedia(MOBILE_MEDIA).matches);
   useEffect(() => {
     const media = window.matchMedia(MOBILE_MEDIA);
@@ -5316,6 +5388,16 @@ function AnalyticsPage({ account, balances = [], selectedBalanceId = "", onSelec
   const liveGuardrails = accountGuardrails(account, allTrades);
   // One account must be picked: "All accounts" mixes limits and goals that belong to different accounts.
   const showGuardrails = balances.length <= 1 || Boolean(selectedBalanceId);
+  // With "All accounts" picked, show every account that has limits or goals on, side by side (up to four).
+  const guardrailCards = useMemo(() => {
+    if (showGuardrails || balances.length < 2) return [];
+    const todayKey = localDateKey();
+    return balances.flatMap((balance) => {
+      const scoped = scopeAccountToBalance(account, balances, balance.id);
+      const view = guardrailsView(accountGuardrails(scoped, scoped.trades), { trades: closedTrades(scoped.trades), todayKey });
+      return view ? [{ id: balance.id, name: balance.name, view, currency: balance.baseCurrency || account.baseCurrency }] : [];
+    }).slice(0, 4);
+  }, [showGuardrails, balances, account]);
   const liveGuardrailStats = computeStats(trades, cap);
   const [analyticsTab, setAnalyticsTab] = usePageState('analytics', 'tj-nav-analyticsTab', "overview");
   const [engineTab, setEngineTab] = usePageState('analytics', 'tj-nav-engineTab', "overview");
@@ -5572,6 +5654,7 @@ function AnalyticsPage({ account, balances = [], selectedBalanceId = "", onSelec
       dayLabel={dayLabel}
       liveGuardrails={liveGuardrails}
       guardrailCard={showGuardrails ? guardrailsView(liveGuardrails, { trades: allTrades, todayKey: localDateKey() }) : null}
+      guardrailCards={guardrailCards}
       maxDrawdown={maxDrawdown}
       cap={cap}
       onOpenAccountSettings={onOpenAccountSettings}
@@ -5612,16 +5695,16 @@ function AnalyticsPage({ account, balances = [], selectedBalanceId = "", onSelec
   const overviewV2 = <div className="an2">
     <div className="an2-g an2-a1">
       <section className="an2-card an2-pad an2-hero">
-        <div className="an2-sh"><div><div className="an2-eb">All-time equity</div><div className="an2-bal"><b className="an2-num">{fmtMoney(shownCurrentEquity)}</b><span>live balance</span></div></div><div className="an2-rt"><b className={`an2-num ${equityChangePct >= 0 ? "is-gain" : "is-loss"}`}>{equityChangePct >= 0 ? "+" : ""}{equityChangePct.toFixed(2)}%</b><small>{stats.total} trades tracked</small><small className={anTone(currentMonthPnl)}>{anMoney(currentMonthPnl)} this month · {currentMonthPct >= 0 ? "+" : ""}{currentMonthPct.toFixed(2)}%</small></div></div>
-        <p className="an2-mut an2-hero-copy">Starts at {fmtMoney(openingBalance)}. Trade results and dated account cash movements roll into this balance line; trade metrics remain trade-only.</p>
-        <div className="an2-equity"><ResponsiveContainer width="100%" height={300} debounce={100}><AreaChart data={anEquityData} margin={{ top: 22, right: 12, bottom: 4, left: 0 }}><defs><linearGradient id="an2Equity" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--accent)" stopOpacity={.28}/><stop offset="100%" stopColor="var(--accent)" stopOpacity={0}/></linearGradient></defs><CartesianGrid stroke="var(--border)" strokeDasharray="3 5" vertical={false}/><XAxis dataKey="index" hide/><YAxis width={64} tickLine={false} axisLine={false} tick={{ fill: "var(--muted)", fontSize: 12 }} tickFormatter={(value) => fmtMoneyShort(value)} domain={["dataMin", "dataMax"]}/><Tooltip content={<CompactChartTooltip metric="Equity" neutral/>}/><ReferenceLine y={openingBalance} stroke="var(--muted)" strokeOpacity={.5} strokeDasharray="2 4" label={{ value: `Base ${fmtMoney(openingBalance)}`, position: "insideTopRight", fill: "var(--muted)", fontSize: 12 }}/><Area {...getChartAnimation("line")} type="monotone" dataKey="equity" stroke="var(--accent)" fill="url(#an2Equity)" strokeWidth={2.6} dot={false}/><ReferenceDot x={anHigh.index} y={anHigh.equity} r={4.5} fill="var(--surface)" stroke="var(--tj-green)" strokeWidth={2} label={{ value: `High-water ${fmtMoney(anHigh.equity)}`, position: "top", fill: "var(--tj-green)", fontSize: 12, fontWeight: 600 }}/><ReferenceDot x={anLow.index} y={anLow.equity} r={4.5} fill="var(--surface)" stroke="var(--loss)" strokeWidth={2} label={{ value: `Low ${fmtMoney(anLow.equity)}`, position: "bottom", fill: "var(--loss)", fontSize: 12, fontWeight: 600 }}/></AreaChart></ResponsiveContainer></div>
+        <div className="an2-sh"><div><div className="an2-eb">All-time equity</div><div className="an2-bal"><b className="an2-num">{fmtBalance(shownCurrentEquity)}</b><span>live balance</span></div></div><div className="an2-rt"><b className={`an2-num ${equityChangePct >= 0 ? "is-gain" : "is-loss"}`}>{equityChangePct >= 0 ? "+" : ""}{equityChangePct.toFixed(2)}%</b><small>{stats.total} trades tracked</small><small className={anTone(currentMonthPnl)}>{anMoney(currentMonthPnl)} this month · {currentMonthPct >= 0 ? "+" : ""}{currentMonthPct.toFixed(2)}%</small></div></div>
+        <p className="an2-mut an2-hero-copy">Starts at {fmtBalance(openingBalance)}. Trade results and dated account cash movements roll into this balance line; trade metrics remain trade-only.</p>
+        <div className="an2-equity"><ResponsiveContainer width="100%" height={300} debounce={100}><AreaChart data={anEquityData} margin={{ top: 22, right: 12, bottom: 4, left: 0 }}><defs><linearGradient id="an2Equity" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--accent)" stopOpacity={.28}/><stop offset="100%" stopColor="var(--accent)" stopOpacity={0}/></linearGradient></defs><CartesianGrid stroke="var(--border)" strokeDasharray="3 5" vertical={false}/><XAxis dataKey="index" hide/><YAxis width={64} tickLine={false} axisLine={false} tick={{ fill: "var(--muted)", fontSize: 12 }} tickFormatter={(value) => fmtBalanceShort(value)} domain={["dataMin", "dataMax"]}/><Tooltip content={<CompactChartTooltip metric="Equity" neutral/>}/><ReferenceLine y={openingBalance} stroke="var(--muted)" strokeOpacity={.5} strokeDasharray="2 4" label={{ value: `Base ${fmtBalance(openingBalance)}`, position: "insideTopRight", fill: "var(--muted)", fontSize: 12 }}/><Area {...getChartAnimation("line")} type="monotone" dataKey="equity" stroke="var(--accent)" fill="url(#an2Equity)" strokeWidth={2.6} dot={false}/><ReferenceDot x={anHigh.index} y={anHigh.equity} r={4.5} fill="var(--surface)" stroke="var(--tj-green)" strokeWidth={2} label={{ value: `High-water ${fmtBalance(anHigh.equity)}`, position: "top", fill: "var(--tj-green)", fontSize: 12, fontWeight: 600 }}/><ReferenceDot x={anLow.index} y={anLow.equity} r={4.5} fill="var(--surface)" stroke="var(--loss)" strokeWidth={2} label={{ value: `Low ${fmtBalance(anLow.equity)}`, position: "bottom", fill: "var(--loss)", fontSize: 12, fontWeight: 600 }}/></AreaChart></ResponsiveContainer></div>
         <div className="an2-strip">
-          <AnStat label="Base" value={fmtMoney(openingBalance)} sub="Original starting balance"/>
-          <AnStat label="Low print" value={fmtMoney(lowestEquity)} sub="Lowest balance so far" tone="is-loss"/>
-          <AnStat label="Month base" value={fmtMoney(monthBase)} sub="Compounding reset point"/>
-          <AnStat label="High-water" value={fmtMoney(highestEquity)} sub="Best balance so far" tone="is-gain"/>
+          <AnStat label="Base" value={fmtBalance(openingBalance)} sub="Original starting balance"/>
+          <AnStat label="Low print" value={fmtBalance(lowestEquity)} sub="Lowest balance so far" tone="is-loss"/>
+          <AnStat label="Month base" value={fmtBalance(monthBase)} sub="Compounding reset point"/>
+          <AnStat label="High-water" value={fmtBalance(highestEquity)} sub="Best balance so far" tone="is-gain"/>
           <AnStat label="Peak to low" value={`−${maxDrawdown.pct.toFixed(2)}%`} sub={`${anMoney(-maxDrawdown.amount)} drawdown`} tone="is-loss"/>
-          <AnStat label="Now" value={fmtMoney(currentEquity)} sub="Live balance right now" extra="is-now"/>
+          <AnStat label="Now" value={fmtBalance(currentEquity)} sub="Live balance right now" extra="is-now"/>
         </div>
       </section>
       <section className="an2-card an2-pad an2-engine">
@@ -5644,6 +5727,7 @@ function AnalyticsPage({ account, balances = [], selectedBalanceId = "", onSelec
       </section>
     </div>
     {anNotes.length > 0 && <section className="an2-card an2-pad"><div className="an2-sh"><div><h3>Coach notes</h3><small>What the data suggests acting on first</small></div><span className="an2-pill is-gain">Live</span></div><div className="an2-notes">{anNotes.map((note) => <div key={note.label} className={`an2-note ${note.tone}`}><small>{note.label}</small><b>{note.title}</b><span>{note.text}</span></div>)}</div></section>}
+    <div className="an2-g"><section className="an2-card an2-pad"><PlanAdherenceCard trades={trades} money={anMoney}/></section></div>
     <div className="an2-g an2-a3">
       <button type="button" className="an2-card an2-pad an2-tz" onClick={() => setAnalyticsTab("performance")}><div className="an2-row"><span className="an2-tzi"><Star size={17}/></span><span className="an2-go">Open Edge <ArrowRight size={14}/></span></div><h3>What you trade</h3><div className="an2-tzv">{anModels[0]?.tag || "No entry model yet"}{anModels[0] && <span className="an2-pill is-gain">leads</span>}</div><p className="an2-mut">{anModels[0] ? `${anMoney(anModels[0].netPnl)} · ${anModels[0].winRate.toFixed(0)}% WR${anModels[1] ? ` vs ${anModels[1].tag} ${anMoney(anModels[1].netPnl)} · ${anModels[1].winRate.toFixed(0)}% WR` : ""}` : "Tag an entry model on your trades to compare them."}</p><div className="an2-dbl"><i className="is-accent" data-chart-fill="horizontal" style={{ width: `${anModelShare}%` }}/><i className="is-warn" data-chart-fill="horizontal" style={{ width: `${100 - anModelShare}%` }}/></div></button>
       <button type="button" className="an2-card an2-pad an2-tz" onClick={() => setAnalyticsTab("rhythm")}><div className="an2-row"><span className="an2-tzi"><ClockIcon size={17}/></span><span className="an2-go">Open Rhythm <ArrowRight size={14}/></span></div><h3>When you trade</h3><div className="an2-tzv"><span className={anTone(bestDay?.pnl)}>Best day {bestDay ? anMoney(bestDay.pnl) : "—"}</span></div><p className="an2-mut">{greenDays} green day{greenDays === 1 ? "" : "s"} · {redDays} red day{redDays === 1 ? "" : "s"} · average day {anMoney(avgPerDay)}</p><div className="an2-days" aria-hidden="true">{anRecentDays.map((day) => <i key={day.date} className={day.pnl >= 0 ? "is-gain" : "is-loss"} style={{ height: `${Math.max(8, Math.abs(day.pnl) / anMaxDay * 42)}px` }}/>)}</div></button>
@@ -5654,6 +5738,7 @@ function AnalyticsPage({ account, balances = [], selectedBalanceId = "", onSelec
   return (
     <div className={`tj-analytics tj-analytics-workspace tj-reference-analytics tj-reference-analytics-${analyticsTab}`} onPointerMoveCapture={followAnalyticsPointer}>
       {showGuardrails && <AccountGuardrailsPanel account={account} guardrails={liveGuardrails} stats={liveGuardrailStats}/>}
+      {!showGuardrails && guardrailCards.length > 0 && <GuardrailsRow cards={guardrailCards}/>}
       <Card className="tj-analytics-deck" id="analytics-overview">
         <div className="tj-analytics-deck-copy"><span>ANALYTICS DECK</span></div>
         <div className="tj-analytics-deck-controls">{balances.length > 1 && <ThemeSelect value={selectedBalanceId} onChange={(event) => onSelectBalance?.(event.target.value)} label="Analytics account" leading={selectedBalanceId ? balances.findIndex((balance) => balance.id === selectedBalanceId) + 1 : "A"} variant="analytics-account"><option value="">All accounts</option>{balances.map((balance) => <option key={balance.id} value={balance.id}>{balance.name}</option>)}</ThemeSelect>}<div className="tj-analytics-deck-tabs" role="tablist" aria-label="Analytics sections">{[["overview", "Overview", "analytics-overview"], ["performance", "Edge", "analytics-performance"], ["rhythm", "Rhythm", "analytics-rhythm"], ["guardrails", "Discipline & Risk", "analytics-guardrails"]].map(([id, label, target]) => <button key={id} type="button" role="tab" aria-selected={analyticsTab === id} className={analyticsTab === id ? "tj-analytics-deck-tab-active" : ""} onClick={() => { setAnalyticsTab(id); if (!window.matchMedia(MOBILE_MEDIA).matches && id !== "performance" && id !== "overview") setTimeout(() => document.getElementById(target)?.scrollIntoView({ behavior: "smooth", block: "start" }), 0); }}><span className="tj-analytics-desktop-tab">{{overview:<BarChart3 size={16} aria-hidden="true"/>,performance:<Star size={16} aria-hidden="true"/>,rhythm:<ClockIcon size={16} aria-hidden="true"/>,guardrails:<ShieldCheck size={16} aria-hidden="true"/>}[id]}{label}</span><span className="tj-analytics-phone-tab">{{overview:"Overview",performance:"Metrics",rhythm:"Rhythm",guardrails:"Risk"}[id]}</span></button>)}</div></div>
@@ -5674,7 +5759,7 @@ function AnalyticsPage({ account, balances = [], selectedBalanceId = "", onSelec
       </Card>
 
       <div className="tj-view-transition" key={analyticsTab}>
-      {analyticsTab === "performance" ? <PerformanceMetricsView account={account} trades={trades} monthlyYear={pickerYear} markups={analyticsMarkups} cap={cap} stats={stats} tagStats={tagStats} confluenceStats={confluenceStats} pairingStats={pairingStats} instrumentStats={instrumentStats} onViewMarkups={onViewMarkups} onOpenTradeReview={(trade) => setTradeEditor({ trade })}/> : analyticsTab === "rhythm" ? <ExecutionRhythmView account={account} trades={trades} cap={cap} stats={stats} monthlyYear={pickerYear} sessionStats={sessionStats}/> : analyticsTab === "guardrails" ? <RiskGuardrailsView onOpenAccountSettings={onOpenAccountSettings} account={account} trades={trades} cap={cap} stats={stats} confluenceStats={confluenceStats} instrumentStats={instrumentStats}/> : overviewV2}
+      {analyticsTab === "performance" ? <PerformanceMetricsView account={account} trades={trades} monthlyYear={pickerYear} markups={analyticsMarkups} cap={cap} stats={stats} tagStats={tagStats} confluenceStats={confluenceStats} pairingStats={pairingStats} instrumentStats={instrumentStats} onViewMarkups={onViewMarkups} onOpenTradeReview={(trade) => setTradeEditor({ trade })}/> : analyticsTab === "rhythm" ? <ExecutionRhythmView account={account} trades={trades} cap={cap} stats={stats} monthlyYear={pickerYear} sessionStats={sessionStats}/> : analyticsTab === "guardrails" ? <RiskGuardrailsView capsSetPerAccount={balances.length > 1 && !selectedBalanceId && balances.some((item) => Number(item.guardrails?.dailyLossLimitPct) > 0 || Number(item.guardrails?.monthlyLossLimitPct) > 0)} onSaveLossCaps={onSaveLossCaps && !(balances.length > 1 && !selectedBalanceId) ? (caps) => onSaveLossCaps(caps, selectedBalanceId || null) : undefined} onOpenAccountSettings={onOpenAccountSettings} account={account} trades={trades} cap={cap} stats={stats} confluenceStats={confluenceStats} instrumentStats={instrumentStats}/> : overviewV2}
       </div>
       {tradeEditor && <TradeReviewEditorModal readOnly trade={tradeEditor.trade} trades={trades} existing={reviews.find((review) => review.tradeId === tradeEditor.trade.id)} reviews={reviews} markups={markups} account={account} onClose={() => setTradeEditor(null)} onSave={onSaveTradeReview}/>} 
     </div>
@@ -5949,7 +6034,7 @@ function DesktopCalendarV2({ account, monthCursor, setMonthCursor, onDayClick, i
                 {traded ? <><span className="cx2-v"><strong className={`cx2-num ${tone(cell.pnl)}`}>{short(cell.pnl)}</strong><span>{cell.count} trade{cell.count === 1 ? "" : "s"}</span></span><i className="cx2-bar"><s data-chart-fill="horizontal" style={{ width: `${Math.max(18, Math.abs(cell.pnl) / monthMax * 100)}%` }}/></i></> : cash ? <span className="cx2-v"><strong className="cx2-num">{short(cell.cash)}</strong><span>Cash movement</span></span> : null}
               </button>;
             })}
-            {(() => { const snap = snapshots[weekIndex] || { pnl: 0, count: 0, winRate: 0 }; return <div key={`wk${weekIndex}`} className={`cx2-w ${snap.count ? (snap.pnl > 0 ? "is-gain" : snap.pnl < 0 ? "is-loss" : "") : ""}`}><small>Week {weekIndex + 1}</small><strong className={`cx2-num ${tone(snap.pnl)}`}>{snap.count ? pct(snap.pnl) : "0.00%"}</strong><i className="cx2-bar"><s data-chart-fill="horizontal" style={{ width: `${snap.count && base ? Math.max(10, Math.min(100, Math.abs(snap.pnl / base * 100) * 4)) : 0}%` }}/></i><span>{snap.count ? `${snap.count} day${snap.count === 1 ? "" : "s"} · ${Math.round(snap.winRate)}% win` : "Quiet week"}</span></div>; })()}
+            {(() => { const snap = snapshots[weekIndex] || { pnl: 0, count: 0, winRate: 0 }; const upcoming = !snap.count && week.every((cell) => !cell || cell.iso > today); return <div key={`wk${weekIndex}`} className={`cx2-w ${snap.count ? (snap.pnl > 0 ? "is-gain" : snap.pnl < 0 ? "is-loss" : "") : ""}`}><small>Week {weekIndex + 1}</small><strong className={`cx2-num ${tone(snap.pnl)}`}>{snap.count ? pct(snap.pnl) : upcoming ? "—" : "0.00%"}</strong><i className="cx2-bar"><s data-chart-fill="horizontal" style={{ width: `${snap.count && base ? Math.max(10, Math.min(100, Math.abs(snap.pnl / base * 100) * 4)) : 0}%` }}/></i><span>{snap.count ? `${snap.count} day${snap.count === 1 ? "" : "s"} · ${Math.round(snap.winRate)}% win` : upcoming ? "Upcoming" : "Quiet week"}</span></div>; })()}
           </React.Fragment>)}
         </div>
         {focus && (focus.count || focus.cashCount ? <div className="cx2-f is-on"><div className="cx2-fd"><small>{label(focus.iso)}</small><b className={`cx2-num ${tone(focus.count ? focus.pnl : focus.cash)}`}>{fmtMoney(focus.count ? focus.pnl : focus.cash)}</b></div><div className="cx2-fs"><span><small>Trades</small><b>{focus.count}</b></span><span><small>Return</small><b className={tone(focus.pnl)}>{focus.count ? pct(focus.pnl) : "—"}</b></span><span><small>vs month net</small><b>{focus.count && monthStats.netPnl ? `${Math.round(Math.abs(focus.pnl / monthStats.netPnl * 100))}%` : "—"}</b></span></div><button type="button" className="cx2-link" onClick={() => onDayClick(focus.iso)}>Open day details <ArrowRight size={14} aria-hidden="true"/></button></div>
@@ -6027,7 +6112,7 @@ function PsychologyPage({ account, challenge }) {
       <Card><small>TOP MISTAKE</small><strong className="tj-red">{topMistake?.name || "None recorded"}</strong><span>{topMistake ? `${topMistake.count} tagged trades` : "No mistake tags saved"}</span></Card>
     </div>
     <div className="tj-psychology-diagnostics">
-      <Card className="tj-psychology-diagnostic">{head("Emotion × Rule Adherence", "Which pre-entry states keep the plan intact.", `${data.moodRows.length} states`)}<div className="tj-psychology-rule-list">{data.moodRows.length ? data.moodRows.map(mood => <div key={mood.mood}><div><strong>{mood.mood}</strong><small>{mood.evaluated} trades evaluated</small></div><b className="tj-green">{percentage(mood.adherence)}</b><i><em data-chart-fill="horizontal" style={{width:`${mood.adherence || 0}%`}}/></i></div>) : <p className="tj-muted-txt">Log moods and rule checks to see this.</p>}</div><div className="tj-psychology-stat-line"><small>Overall rule adherence</small><strong>{percentage(data.overallAdherence)}</strong></div></Card>
+      <Card className="tj-psychology-diagnostic">{head("Emotion × Rule Adherence", "Which pre-entry states keep the plan intact.", `${data.moodRows.length} states`)}<div className="tj-psychology-rule-list">{data.moodRows.length ? data.moodRows.map(mood => <div key={mood.mood}><div><strong>{mood.mood}</strong><small>{mood.evaluated} trade{mood.evaluated === 1 ? "" : "s"} evaluated</small></div><b className="tj-green">{percentage(mood.adherence)}</b><i><em data-chart-fill="horizontal" style={{width:`${mood.adherence || 0}%`}}/></i></div>) : <p className="tj-muted-txt">Log moods and rule checks to see this.</p>}</div><div className="tj-psychology-stat-line"><small>Overall rule adherence</small><strong>{percentage(data.overallAdherence)}</strong></div></Card>
       <Card className="tj-psychology-diagnostic">{head("State Shifts", "What changes between entry and exit.", `${data.changed}/${data.statePairs} changed`)}<div className="tj-psychology-shift-list">{data.shifts.length ? data.shifts.map(shift => <div key={shift.label}><strong>{shift.label}</strong><span><small>{shift.count} trade{shift.count === 1 ? "" : "s"}</small><b className={shift.pnl >= 0 ? "tj-green" : "tj-red"}>{fmtMoney(shift.pnl)}</b></span></div>) : <p className="tj-muted-txt">{data.statePairs ? "No mood shifts recorded." : "Log both entry and exit moods to compare."}</p>}</div><div className="tj-psychology-stat-line"><small>Stable state through execution</small><strong>{percentage(data.stableRate)}</strong></div></Card>
       <Card className="tj-psychology-diagnostic">{head("After-Loss Recovery", "How the next trade behaves after a losing result.", `${data.recoveryCount} next trades`)}<div className="tj-psychology-stat-line"><small>Next-trade win rate</small><strong>{percentage(data.recoveryWinRate)}</strong></div><div className="tj-psychology-stat-line"><small>No mistake tagged</small><strong>{percentage(data.recoveryCleanRate)}</strong></div><div className="tj-psychology-stat-line"><small>Average next P&L</small><strong className={data.recoveryPnl >= 0 ? "tj-green" : "tj-red"}>{data.recoveryPnl == null ? "—" : fmtMoney(data.recoveryPnl)}</strong></div><p className="tj-psychology-reset-note">Use a short reset before the next entry: name the loss, re-check the setup, then decide.</p></Card>
     </div>
@@ -8001,28 +8086,7 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
   useEffect(() => {
     if (dashboardBalanceId && !dashboardBalances.some((balance) => balance.id === dashboardBalanceId)) setDashboardBalanceId("");
   }, [dashboardBalanceId, dashboardBalances]);
-  const dashboardAccount = useMemo(() => {
-    if (!account || !dashboardBalanceId) return account;
-    const selectedBalance = dashboardBalances.find((balance) => balance.id === dashboardBalanceId);
-    if (!selectedBalance) return account;
-    const primaryBalanceId = dashboardBalances[0]?.id;
-    const scopedTrades = (account.trades || []).flatMap((trade) => {
-      const recordedResult = (trade.balanceResults || []).find((item) => item.balanceId === selectedBalance.id);
-      // Workspaces converted before account targets existed have legacy trades
-      // without a balance result. Their original account is Account 1.
-      const result = recordedResult || (!(trade.balanceResults || []).length && selectedBalance.id === primaryBalanceId ? {
-        balanceId: selectedBalance.id,
-        grossPnl: trade.grossPnl ?? trade.pnl,
-        commission: trade.commission ?? 0,
-        swap: trade.swap ?? 0,
-        netPnl: trade.pnl,
-      } : null);
-      if (!result) return [];
-      const netPnl = result.netPnl ?? ((Number(result.grossPnl) || 0) - (Number(result.commission) || 0) - (Number(result.swap) || 0));
-      return [{ ...trade, pnl: Number(netPnl) || 0, grossPnl: result.grossPnl, commission: result.commission, swap: result.swap, balanceResults: [{ ...result, netPnl: Number(netPnl) || 0 }] }];
-    });
-    return { ...account,...selectedBalance.goals,...selectedBalance.guardrails, balance: Number(selectedBalance.startingBalance) || 0, trades: scopedTrades, balances: [selectedBalance], financeMovements: (account.financeMovements || []).filter((movement) => financeMovementBelongsToBalance(account, movement, selectedBalance.id)) };
-  }, [account, dashboardBalanceId, dashboardBalances]);
+  const dashboardAccount = useMemo(() => scopeAccountToBalance(account, dashboardBalances, dashboardBalanceId), [account, dashboardBalanceId, dashboardBalances]);
   const stats = useMemo(() => (account ? computeStats(account.trades, account.breakevenCap) : null), [account]);
   const dashboardStats = useMemo(() => (dashboardAccount ? computeStats(dashboardAccount.trades, dashboardAccount.breakevenCap) : null), [dashboardAccount]);
   const challengeAccount = account;
@@ -8592,6 +8656,45 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
     if (res.error) return showError(res.error);
     const committed = res.data || patch;
     setAccounts((items) => items.map((item) => item.id === account.id ? mergeAccountPatch(item, committed) : item));
+  };
+  // Goals page: a target set there is saved to the same Account Settings goal the Settings page edits.
+  const saveGoalsFromGoals = async (workspaceId, balanceId, patch) => {
+    if (goalsAreReadOnly(memberAccess)) return { error: 'Goals is read-only for this account.' };
+    const workspace = (accounts || []).find((item) => item.id === workspaceId);
+    if (!workspace) return { error: 'Account not found.' };
+    if (balanceId) {
+      const balance = (workspace.balances || []).find((item) => item.id === balanceId);
+      if (!balance) return { error: 'Trading account not found.' };
+      const updatedBalance = { ...balance, goals: { ...(balance.goals || {}), ...(patch.monthlyGoalPct !== undefined ? { monthlyGoalPct: Number(patch.monthlyGoalPct) || 0 } : {}), ...(patch.yearlyGoalPct !== undefined ? { yearlyGoalPct: Number(patch.yearlyGoalPct) || 0 } : {}) } };
+      const saved = await updateWorkspaceBalance(user.id, workspace.id, updatedBalance);
+      if (saved.error) { showError(saved.error); return { error: saved.error }; }
+      setAccounts((items) => items.map((item) => item.id === workspace.id ? { ...item, balances: (item.balances || []).map((target) => target.id === balance.id ? { ...target, ...saved.data } : target) } : item));
+      return {};
+    }
+    const accountFields = createAccountPatch(patch);
+    const res = await updateAccount(workspace.id, accountFields);
+    if (res.error) { showError(res.error); return { error: res.error }; }
+    setAccounts((items) => items.map((item) => item.id === workspace.id ? mergeAccountPatch(item, res.data || accountFields) : item));
+    return {};
+  };
+  // Analytics: loss caps set from the empty Guardrail card are saved to the same loss limits as Account Settings.
+  const saveLossCapsFromAnalytics = async (caps, balanceId) => {
+    const workspace = (accounts || []).find((item) => item.id === account.id);
+    if (!workspace) return { error: 'Account not found.' };
+    const next = { dailyLossLimitPct: Number(caps.dailyLossLimitPct) || 0, monthlyLossLimitPct: Number(caps.monthlyLossLimitPct) || 0 };
+    if (balanceId) {
+      const balance = (workspace.balances || []).find((item) => item.id === balanceId);
+      if (!balance) return { error: 'Trading account not found.' };
+      const saved = await updateWorkspaceBalance(user.id, workspace.id, { ...balance, guardrails: { ...(balance.guardrails || {}), ...next } });
+      if (saved.error) { showError(saved.error); return { error: saved.error }; }
+      setAccounts((items) => items.map((item) => item.id === workspace.id ? { ...item, balances: (item.balances || []).map((target) => target.id === balance.id ? { ...target, ...saved.data } : target) } : item));
+      return {};
+    }
+    const fields = createAccountPatch(next);
+    const res = await updateAccount(workspace.id, fields);
+    if (res.error) { showError(res.error); return { error: res.error }; }
+    setAccounts((items) => items.map((item) => item.id === workspace.id ? mergeAccountPatch(item, res.data || fields) : item));
+    return {};
   };
   const persistPendingCaseStudySnapshot = (workspace, baseRevision=profileCaseStudyRevisionRef.current) => {
     const saved=saveCaseStudySyncOutbox(user.id,pendingCaseStudySnapshot(workspace,baseRevision));
@@ -9597,7 +9700,7 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
           </button>
         </div>
         <div className="tj-sidebar-list-wrap"><div className="tj-sidebar-scroll">
-          {[["Trading", ["dashboard","markups","tradelog","reviews"]],["Insights", ["analytics","calendar","psychology","news","case-studies"]],["Grow", ["challenge","finance","backtest"]],["Setup", ["management"]]].map(([group, ids]) => <div className="tj-sidebar-nav-group" key={group}><div className="tj-nav-label">{group}</div><div className="tj-nav">{ids.map((id) => NAV.find((item) => item.id === id)).map((n) => <button key={n.id} aria-label={n.label} aria-current={page === n.id ? "page" : undefined} className={`tj-nav-item ${page === n.id ? "tj-nav-active" : ""}`} onClick={() => { if (window.location.pathname !== JOURNAL_PATHS[n.id]) window.history.pushState({}, "", JOURNAL_PATHS[n.id]); setPage(n.id); setShowAccountMenu(false); if (window.innerWidth <= 900) updateSidebarOpen(false); }}><SidebarIcon id={n.id}/> <span>{n.label}</span></button>)}</div></div>)}
+          {[["Trading", ["dashboard","markups","tradelog","reviews"]],["Insights", ["analytics","calendar","psychology","news","case-studies"]],["Grow", ["goals","challenge","finance","backtest"]],["Setup", ["management"]]].map(([group, ids]) => <div className="tj-sidebar-nav-group" key={group}><div className="tj-nav-label">{group}</div><div className="tj-nav">{ids.map((id) => NAV.find((item) => item.id === id)).map((n) => <button key={n.id} aria-label={n.label} aria-current={page === n.id ? "page" : undefined} className={`tj-nav-item ${page === n.id ? "tj-nav-active" : ""}`} onClick={() => { if (window.location.pathname !== JOURNAL_PATHS[n.id]) window.history.pushState({}, "", JOURNAL_PATHS[n.id]); setPage(n.id); setShowAccountMenu(false); if (window.innerWidth <= 900) updateSidebarOpen(false); }}><SidebarIcon id={n.id}/> <span>{n.label}</span></button>)}</div></div>)}
         </div><span className="tj-sidebar-scroll-cue tj-sidebar-scroll-cue-top" aria-hidden="true"/><span className="tj-sidebar-scroll-cue tj-sidebar-scroll-cue-bottom" aria-hidden="true"/></div>
         <div className="tj-sidebar-footer">
           <div className="tj-nav tj-sidebar-settings">
@@ -9655,7 +9758,8 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
           {(page === "tradelog" || page === "journal") && <FeatureReadOnly off={tradeLogsReadOnly}>{(account.isPlaceholder ? <div className="tj-panel"><NoWorkspaceState onAdd={() => setModal('addaccount')}/></div> : <TradeLogPage focus={noticeFocus?.page === 'tradelog' ? noticeFocus : null} onFocused={() => setNoticeFocus(null)} readOnly={tradeLogsReadOnly} account={account} reviews={reviews.filter((review) => review.accountId === account.id)} markups={markups.filter((markup) => markup.accountId === account.id)} onSaveReview={handleSaveReview} onNewTrade={() => openNewTrade()} onEdit={(t) => { if (guardrails.tradeEntryLocked) return showInfo("This account is locked by its loss limit. Trade changes resume after the applicable reset period."); beginTradeEntry({editing:t}); }} onRetrySave={(trade) => { void saveTrade(trade); }} onDelete={handleDeleteTrade} onLinkMarkup={(trade, markupId) => saveTrade({ ...trade, premarketMarkupId: markupId })} locked={guardrails.tradeEntryLocked} />)}</FeatureReadOnly>}
           
           {page === "backtest" && <FeatureReadOnly off={featureOff(memberAccess, 'strategy_testing')}>{(backtestSnapshotReady ? <BacktestAccounts key={user.id} user={user} membership={membership} api={localBacktests ? localBacktestApi : backtestCloud} localOnly={localBacktests} presentTrade={trade=>presentBacktestEntryModel(trade,accounts)} initialData={startupBacktestData} onClearLegacy={() => { ['profile', ...accounts.map(item => item.id)].forEach(scope => window.localStorage.removeItem(backtestStorageKey(user.id,scope))); setBacktestTrades([]); }} instruments={knownInstruments} defaultRules={account.rules || []} legacyTrades={readBacktestTrades(user.id,accounts)} onViewImage={setImageViewerSrc} renderLog={props => <BacktestCenterPage {...props} logOnly/>} renderTradeForm={({run,trade,trades,onClose,onSave,busy}) => <NewTradeModal backtest backtestLocalOnly={localBacktests} entryModelWorkspace={account} entryModelWorkspaces={accounts} testType={run.testType} lockedInstrument={run.instrument} saving={busy} editing={trade} draft={trade ? null : {asset:run.instrument,timeframe:run.timeframe}} typeTags={typeTags} mistakeTags={allMistakeTags(mistakeTags)} confluenceSessions={confluenceSessions} instruments={[run.instrument]} markups={[]} rules={run.rules || []} defaultCommission={0} account={{...account,id:run.id,name:run.name,balance:run.startingBalance,baseCurrency:run.currency,defaultRiskPct:run.riskPct,workspaceType:WORKSPACE_TYPES.STANDARD,balances:[],trades,positionSizeEnabled:true}} onClose={onClose} onSave={onSave}/>} /> : <section className="tj-panel" role="status">Preparing backtests…</section>)}</FeatureReadOnly>}
-          {page === "analytics" && (account.isPlaceholder ? <div className="tj-panel"><NoWorkspaceState onAdd={() => setModal('addaccount')}/></div> : financialValidation.valid ? <AnalyticsPage account={dashboardAccount} balances={dashboardBalances} selectedBalanceId={dashboardBalanceId} onSelectBalance={setDashboardBalanceId} reviews={reviews.filter((review) => review.accountId === account.id)} markups={markups.filter((markup) => markup.accountId === account.id)} onSaveTradeReview={handleSaveReview} onViewMarkups={() => setPage("markups")} onOpenAccountSettings={guardrails.tradeEntryLocked ? undefined : () => setModal("account")} /> : <FinancialDataCorrection issues={financialValidation.issues}/>)}
+          {page === "analytics" && (account.isPlaceholder ? <div className="tj-panel"><NoWorkspaceState onAdd={() => setModal('addaccount')}/></div> : financialValidation.valid ? <AnalyticsPage account={dashboardAccount} balances={dashboardBalances} selectedBalanceId={dashboardBalanceId} onSelectBalance={setDashboardBalanceId} reviews={reviews.filter((review) => review.accountId === account.id)} markups={markups.filter((markup) => markup.accountId === account.id)} onSaveTradeReview={handleSaveReview} onViewMarkups={() => setPage("markups")} onOpenAccountSettings={guardrails.tradeEntryLocked ? undefined : () => setModal("account")} onSaveLossCaps={saveLossCapsFromAnalytics} /> : <FinancialDataCorrection issues={financialValidation.issues}/>)}
+          {page === "goals" && (account.isPlaceholder ? <div className="tj-panel"><NoWorkspaceState onAdd={() => setModal('addaccount')}/></div> : <GoalsPage key={user.id} userId={user.id} accounts={accounts || []} readOnly={goalsAreReadOnly(memberAccess)} onSaveGoals={saveGoalsFromGoals} onOpenFinance={() => { if (window.location.pathname !== JOURNAL_PATHS.finance) window.history.pushState({}, "", JOURNAL_PATHS.finance); setPage("finance"); }}/>)}
           {page === "finance" && (account.isPlaceholder ? <div className="tj-panel"><NoWorkspaceState onAdd={() => setModal('addaccount')}/></div> : financialValidation.valid ? <div className={featureOff(memberAccess, 'finance') ? 'tj-feature-off' : 'tj-feature-on'}><FinancePage readOnly={featureOff(memberAccess, 'finance')} account={account} onRecord={handleRecordFinanceMovement} onDelete={handleDeleteFinanceMovement} onSaveSavings={handleSaveSavings} onCheckDeposit={checkDepositFunding} /></div> : <FinancialDataCorrection issues={financialValidation.issues}/>)}
           {page === "challenge" && (account.isPlaceholder ? <div className="tj-panel"><NoWorkspaceState onAdd={() => setModal('addaccount')}/></div> : financialValidation.valid ? <div className={featureOff(memberAccess, 'challenge') ? 'tj-feature-off' : 'tj-feature-on'}><TraderNameContext.Provider value={displayName}><ChallengePage readOnly={featureOff(memberAccess, 'challenge')} key={account.id} account={account} challenge={challenge} challengeProgress={challengeProgress} progressReady={challengeProgressReady} loginQuote={loginQuote} userId={user.id} onDelete={handleDeleteChallenge} onSaveSetup={handleSaveChallengeSetup} onComplete={handleCompleteChallenge}/></TraderNameContext.Provider></div> : <FinancialDataCorrection issues={financialValidation.issues}/>)}
           {page === "calendar" && (account.isPlaceholder ? <div className="tj-panel"><NoWorkspaceState onAdd={() => setModal('addaccount')}/></div> : phoneCalendar

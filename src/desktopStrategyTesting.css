@@ -300,3 +300,12 @@
   /* Drawer dropdowns: same height and left alignment as the other fields. */
   .tj-root .st2-ov .st2-f .tj-picker-trigger {justify-content:space-between;height:44px;min-height:44px;padding:0 14px;border-radius:13px;text-align:left;}
 }
+
+  /* Empty state: three-step guide */
+  .st2-empty {background:radial-gradient(60% 90% at 50% 0,color-mix(in oklab,var(--accent) 9%,transparent),transparent 70%),var(--surface);}
+  .st2-steps {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;max-width:720px;margin:22px 0 0;padding:0;list-style:none;text-align:left;}
+  .st2-steps li {display:flex;flex-direction:column;gap:3px;padding:12px 14px;border:1px solid var(--border);border-radius:14px;background:color-mix(in srgb,var(--text) 3%,var(--surface));}
+  .st2-steps i {color:var(--accent);font-size:12px;font-style:normal;font-weight:800;letter-spacing:.12em;}
+  .st2-steps b {color:var(--text);font-size:14px;}
+  .st2-steps small {color:var(--muted);font-size:12.5px;line-height:1.4;}
+  @media (max-width:760px) {.st2-steps {grid-template-columns:1fr;}}

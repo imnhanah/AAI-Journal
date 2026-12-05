@@ -239,7 +239,7 @@ function ConfirmModal({ title, body, confirmLabel, tone = 'pri', needsReason, ne
 }
 
 function MemberPanel({ row, focusFeatures, onClose, onChanged }) {
-  const toDraft = source => ({ plan: source.plan, journal_sync: source.journal_sync, image_access: source.image_access, features: { ...source.features }, multiple_accounts_allowed: source.multiple_accounts_allowed !== false, account_limit: source.account_limit ?? null });
+  const toDraft = source => ({ plan: source.plan, journal_sync: source.journal_sync, image_access: source.image_access, ...(source.goals_permission_supported === true ? { goals_allowed: source.goals_allowed } : {}), features: { ...source.features }, multiple_accounts_allowed: source.multiple_accounts_allowed !== false, account_limit: source.account_limit ?? null });
   const [draft, setDraft] = useState(() => toDraft(row));
   const [modal, setModal] = useState(null);
   const [apply, setApply] = useState(false);
@@ -252,7 +252,7 @@ function MemberPanel({ row, focusFeatures, onClose, onChanged }) {
   const set = patch => setDraft(current => ({ ...current, ...patch }));
   const done = (saved, message) => { setModal(null); onChanged(saved, message); };
 
-  const save = ({ pin }) => officeApi.updateMember({ user_id: row.user_id, plan: draft.plan, journal_sync: draft.journal_sync, image_access: draft.image_access, features: draft.features, multiple_accounts_allowed: draft.multiple_accounts_allowed, account_limit: draft.account_limit, apply_plan_defaults: apply, expected_revision: row.revision, pin })
+  const save = ({ pin }) => officeApi.updateMember({ user_id: row.user_id, plan: draft.plan, journal_sync: draft.journal_sync, image_access: draft.image_access, ...(row.goals_permission_supported === true ? { goals_allowed: draft.goals_allowed } : {}), features: draft.features, multiple_accounts_allowed: draft.multiple_accounts_allowed, account_limit: draft.account_limit, apply_plan_defaults: apply, expected_revision: row.revision, pin })
     .then(saved => done(saved, 'Saved · logged in the records'));
   const status = (action, message) => ({ pin, reason }) => officeApi.setStatus({ user_id: row.user_id, action, reason, expected_revision: row.revision, pin }).then(saved => done(saved, message));
   const startSave = () => setModal(draft.plan !== row.plan ? { type: 'planq' } : { type: 'save' });
@@ -282,7 +282,7 @@ function MemberPanel({ row, focusFeatures, onClose, onChanged }) {
           <div className="tg"><div>Journal cloud sync<small>Regular journal synchronization</small></div><Switch on={draft.journal_sync} label="Journal cloud sync" onClick={() => set({ journal_sync: !draft.journal_sync })}/></div>
           <div className="tg"><div>Cloud image uploads<small>New screenshot uploads. Separate from journal sync.</small></div><Switch on={draft.image_access} label="Cloud image uploads" onClick={() => set({ image_access: !draft.image_access })}/></div></div>
         <div className="blk" ref={featRef}><h4><span className="h4i"><Check size={16} aria-hidden="true"/></span>Features</h4>
-          {FEATURES.map(([key, name]) => <div className="tg" key={key}><div>{name}<small>{draft.features[key] ? 'Full access' : 'Read-only. Old records stay visible, no new entries.'}</small></div><Switch on={!!draft.features[key]} label={name} onClick={() => set({ features: { ...draft.features, [key]: !draft.features[key] } })}/></div>)}</div>
+          {FEATURES.map(([key, name]) => <div className="tg" key={key}><div>{name}<small>{draft.features[key] ? 'Full access' : 'Read-only. Old records stay visible, no new entries.'}</small></div><Switch on={!!draft.features[key]} label={name} onClick={() => set({ features: { ...draft.features, [key]: !draft.features[key] } })}/></div>)}<div className="tg"><div>Goals<small>{row.goals_permission_supported !== true ? 'Available after the paired Goals permission update.' : draft.goals_allowed ? 'Can edit goals. Cloud saving also needs Cloud Sync.' : 'Read-only. Saved goals stay visible.'}</small></div><Switch on={draft.goals_allowed !== false} disabled={row.goals_permission_supported !== true} label="Goals" onClick={() => set({ goals_allowed: !draft.goals_allowed })}/></div></div>
         <div className="blk"><h4><span className="h4i"><Users size={16} aria-hidden="true"/></span>Accounts</h4>
           <div className="tg"><div>Multiple accounts<small>{draft.multiple_accounts_allowed ? 'Can create Single and Multiple accounts.' : 'Single accounts only. Any Multiple account they already have stays, they just can’t create a new one.'}</small></div><Switch on={draft.multiple_accounts_allowed} label="Multiple accounts" onClick={() => set({ multiple_accounts_allowed: !draft.multiple_accounts_allowed })}/></div>
           <div className="eyebrow" style={{ margin: '10px 0 6px' }}>Account limit</div>

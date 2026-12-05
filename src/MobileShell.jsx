@@ -1,5 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {LayoutDashboard, Calendar, NotebookText, Briefcase, Pencil, BookOpen, CircleCheck, ClipboardCheck, BarChart3, Smile, Newspaper, Trophy, Landmark, FlaskConical, SlidersHorizontal, WalletCards, Lock, ChevronRight, X} from 'lucide-react';
+import {LayoutDashboard, Calendar, NotebookText, Briefcase, Pencil, BookOpen, CircleCheck, ClipboardCheck, BarChart3, Smile, Newspaper, Trophy, Target, Landmark, FlaskConical, SlidersHorizontal, WalletCards, Lock, ChevronRight, X} from 'lucide-react';
 import {MOBILE_MEDIA, MOBILE_MORE_PAGES, mobileRoutineStatus} from './mobileNavigation.js';
 import {translate} from './localization';
 import {isRoutineTradingDay} from './dailyRoutine.js';
@@ -8,8 +8,8 @@ import './mobileMoreMenu.css';
 import './mobileQuickActions.css';
 import './mobileBottomBar.css';
 import './mobileMotion.css';
-const icons = {markups:Pencil,reviews:ClipboardCheck,'case-studies':BookOpen,analytics:BarChart3,psychology:Smile,news:Newspaper,challenge:Trophy,finance:Landmark,backtest:FlaskConical,management:SlidersHorizontal};
-const MORE_TILES = [['case-studies','is-green','Research & evidence'],['backtest','is-blue','Backtest your edge'],['finance','is-amber','Accounts & transfers'],['psychology','is-purple','Mindset & habits']];
+const icons = {markups:Pencil,reviews:ClipboardCheck,'case-studies':BookOpen,analytics:BarChart3,psychology:Smile,news:Newspaper,goals:Target,challenge:Trophy,finance:Landmark,backtest:FlaskConical,management:SlidersHorizontal};
+const MORE_TILES = [['case-studies','is-green','Research & evidence'],['backtest','is-blue','Backtest your edge'],['goals','is-green','Plan & track goals'],['finance','is-amber','Accounts & transfers'],['psychology','is-purple','Mindset & habits']];
 const FLOATING_SHEETS = ['add'];
 
 const RING_LENGTH = 201;

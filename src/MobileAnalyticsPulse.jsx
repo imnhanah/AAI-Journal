@@ -7,6 +7,7 @@ import {mobileChartLine, mobileSmoothPath} from './mobileDashboardV6.js';
 import {pulseBreakdown, pulseInsights, pulseMoney, pulseMonthly, pulseTicks} from './mobileAnalyticsPulse.js';
 import {scrollPhoneTo} from './phoneScroll.js';
 import {PhoneGuardrailsCard} from './GuardrailsCard.jsx';
+import GuardrailsRow from './GuardrailsRow.jsx';
 import {ANALYTICS_TABS, EdgeTab, OverviewJumps, RhythmTab, RiskTab} from './MobileAnalyticsTabs.jsx';
 import './mobileAnalyticsPulse.css';
 
@@ -188,7 +189,7 @@ function PulseNotes({count,children}) {
   return <><div className="tj-pulse-notes" data-scroll-row="true" onScroll={onScroll}>{children}</div>{count > 1 && <div className="tj-pulse-note-dots" aria-hidden="true">{Array.from({length:count},(_,index) => <i key={index} className={index === active ? 'is-on' : ''}/>)}</div>}</>;
 }
 
-export default function MobileAnalyticsPulse({tab, onTabChange, account, balances, selectedBalanceId, onSelectBalance, periodLabel, periodOpen, onPeriodToggle, monthOptions, selectedMonths, onToggleMonth, onClearMonths, stats, trades, markups, openingBalance, equityData, tagStats, confluenceStats, instrumentStats, sessionStats, tradingDays, gradeFor, liveGuardrails, guardrailCard, onOpenAccountSettings}) {
+export default function MobileAnalyticsPulse({tab, onTabChange, account, balances, selectedBalanceId, onSelectBalance, periodLabel, periodOpen, onPeriodToggle, monthOptions, selectedMonths, onToggleMonth, onClearMonths, stats, trades, markups, openingBalance, equityData, tagStats, confluenceStats, instrumentStats, sessionStats, tradingDays, gradeFor, liveGuardrails, guardrailCard, guardrailCards, onOpenAccountSettings}) {
   const currency = account.baseCurrency || 'USD';
   const rootRef = useRef(null), listRef = useRef(null);
   const [by,setBy] = useState('model'), [open,setOpen] = useState(null);
@@ -223,14 +224,14 @@ export default function MobileAnalyticsPulse({tab, onTabChange, account, balance
     <div className="tj-at-pane" key={view} style={{'--tab-from':`${direction * 18}px`}}>
     {view === 'performance' && <EdgeTab source={source} trades={trades} currency={currency}/>}
     {view === 'rhythm' && <RhythmTab source={source} trades={trades} currency={currency}/>}
-    {view === 'guardrails' && <RiskTab trades={trades} stats={stats} equityData={equityData} guardrailCard={guardrailCard} currency={currency} onOpenAccountSettings={onOpenAccountSettings}/>}
+    {view === 'guardrails' && <RiskTab trades={trades} stats={stats} equityData={equityData} guardrailCard={guardrailCard} guardrailCards={guardrailCards} currency={currency} onOpenAccountSettings={onOpenAccountSettings}/>}
     {view === 'overview' && <>
     <Hero lens="equity" points={equityData} days={tradingDays} months={months} currency={currency} periodLabel={periodLabel} netPnl={stats.netPnl} openingBalance={openingBalance}/>
     <div className="tj-pulse-section"><h2>Daily P&amp;L</h2><span>Last {DAILY_LIMIT} days</span></div>
     <Hero lens="daily" points={equityData} days={tradingDays} months={months} currency={currency} periodLabel={periodLabel} netPnl={stats.netPnl} openingBalance={openingBalance}/>
     <div className="tj-pulse-section"><h2>Monthly P&amp;L</h2><span>{String(periodLabel || '').match(/\d{4}/)?.[0] || 'All time'}</span></div>
     <Hero lens="monthly" points={equityData} days={tradingDays} months={months} currency={currency} periodLabel={periodLabel} netPnl={stats.netPnl} openingBalance={openingBalance}/>
-    <PhoneGuardrailsCard view={guardrailCard} currency={currency}/>
+    {guardrailCard ? <PhoneGuardrailsCard view={guardrailCard} currency={currency}/> : <GuardrailsRow phone cards={guardrailCards}/>}
     <Vitals stats={stats} points={equityData} currency={currency}/>
     <Breakdown listRef={listRef} by={by} onBy={chooseBy} open={open} onOpen={setOpen} source={source} currency={currency}/>
     <div className="tj-pulse-section"><h2>Worth a look</h2><span>{notes.length} note{notes.length === 1 ? '' : 's'}</span></div>

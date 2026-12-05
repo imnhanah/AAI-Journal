@@ -13,6 +13,8 @@ import './desktopFinance.css';
 const TYPES = { deposit: ['Add funds', 'Funds added', ArrowDown, 'Record deposit', 'Money coming into your trading account.'], withdrawal: ['Withdraw', 'Funds withdrawn', ArrowUp, 'Record withdrawal', 'Money leaving your trading account or a savings account.'], transfer: ['Transfer', 'Moved to savings', ArrowRightLeft, 'Record transfer', 'Move money from trading capital into savings.'] };
 const TONE = { deposit: 'is-gain', withdrawal: 'is-loss', transfer: 'is-blue' };
 const noPlus = (value) => String(value).replace(/^\+/, '');
+// Imported broker rows carry a technical prefix and account numbers; show them plainly.
+const tidyNote = (note) => { const raw = String(note || ''); if (!raw.startsWith('[Imported account base]')) return raw; const rest = raw.replace('[Imported account base]', '').trim().replace(/^Transfer\s+\d+\s*>\s*\d+$/i, 'Account transfer'); return `Imported · ${rest || 'Opening balance'}`; };
 
 function Ring({ value, size = 170 }) {
   const r = 70, c = 2 * Math.PI * r, [shown, setShown] = useState(0);
@@ -113,11 +115,11 @@ export default function DesktopFinanceV2(p) {
             {p.balances.length < 2 && <p className="fn2-pn">Only one account is connected. Add more in Account Settings.</p>}
           </Popover>}
         </div>
-        <b className={capital < 0 ? 'is-loss' : 'is-gain'}>{p.money(capital)}</b><span>Trading account balance</span>
+        <b className={capital < 0 ? 'is-loss' : 'is-gain'}>{noPlus(p.money(capital))}</b><span>Trading account balance</span>
         <div className="fn2-flow" aria-hidden="true"><u style={{ width: `${flowIn}%` }}/><s style={{ width: `${flow ? 100 - flowIn : 0}%` }}/></div>
         <div className="fn2-fl"><span className="is-gain">{p.money(p.totals.deposits)} deposits</span><span className="is-loss">{p.money(-p.totals.withdrawals)} withdrawals</span></div>
         <div className="fn2-bs"><div><small>Total savings</small><b className="is-pu">{noPlus(p.money(p.totals.savings))}</b></div><div><small>Net cash flow</small><b className={p.totals.deposits - p.totals.withdrawals < 0 ? 'is-loss' : 'is-gain'}>{p.money(p.totals.deposits - p.totals.withdrawals)}</b></div><div><small>Ready to save</small><b>{noPlus(p.money(ready))}</b></div></div>
-        <p className="fn2-base">Cash-adjusted baseline {p.money(p.baseline)} · savings profit ignores cash movements</p>
+        <p className="fn2-base">Cash-adjusted baseline {noPlus(p.money(p.baseline))} · savings profit ignores cash movements</p>
       </div>
     </section>
 
@@ -131,7 +133,7 @@ export default function DesktopFinanceV2(p) {
         <div className="fn2-gh"><b>{group.label}</b><span>{group.count} movement{group.count === 1 ? '' : 's'}</span><em className={net < 0 ? 'is-loss' : 'is-gain'}>{net ? `${p.money(net)} net` : 'Transfers only'}</em></div>
         {group.items.map((movement) => { const Icon = TYPES[movement.type]?.[2] || ArrowUp; return <div className={`fn2-mv${p.balanceAfter ? '' : ' is-nobal'}`} key={movement.id}>
           <div className="fn2-dt"><b>{movement.day}</b><small>{movement.month}</small></div>
-          <div className="fn2-mt"><span className={`fn2-ti ${TONE[movement.type]}`}><Icon size={17}/></span><div><b>{movement.title}</b><span>{[movement.accountName, movement.note].filter(Boolean).join(' · ') || 'No note'}</span></div></div>
+          <div className="fn2-mt"><span className={`fn2-ti ${TONE[movement.type]}`}><Icon size={17}/></span><div><b>{movement.title}</b><span>{[movement.accountName, tidyNote(movement.note)].filter(Boolean).join(' · ') || 'No note'}</span></div></div>
           <strong className={TONE[movement.type]}>{movement.type === 'transfer' ? '→ ' : financeMovementSign(movement.type)}{noPlus(p.money(Math.abs(movement.amount)))}</strong>
           {p.balanceAfter && <span className="fn2-rb">{p.balanceAfter[movement.id] == null ? '—' : noPlus(p.money(p.balanceAfter[movement.id]))}</span>}
           <span className="fn2-mw"><button type="button" className="fn2-ic2" aria-label={`Options for ${movement.title}`} aria-haspopup="menu" aria-expanded={menu?.id === movement.id} onClick={(event) => setMenu(menu?.id === movement.id ? null : { id: movement.id, anchor: event.currentTarget })}><MoreHorizontal size={16}/></button>
