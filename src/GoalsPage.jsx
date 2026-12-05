@@ -83,6 +83,7 @@ export default function GoalsPage({userId, accounts: workspaces = [], readOnly =
     else if (syncStatus === 'backup-error') say('Cloud sync stopped. Your goals are safe on this device.', null, 7000);
     else if (syncStatus === 'paused') say('Cloud saving is paused. Your goals are saved on this device.', null, 7000);
     else if (syncStatus === 'synced' && (prev === 'offline' || prev === 'backup-error' || prev === 'paused')) say('Back online. Your goals are saved to your account.', null, 4000);
+    else if (syncStatus === 'synced' && prev === 'saving') say('Saved to your account.', null, 2200);
   }, [syncStatus, say]);
   const mutate = useCallback(fn => { if (!readOnly) setStore(s => ({...s, ...fn(s)})); }, [readOnly]);
   const setGoals = useCallback(fn => mutate(s => ({goals: fn(s.goals)})), [mutate]);
