@@ -124,6 +124,7 @@ import MemberBell from './MemberBell.jsx';
 import { postNotice } from './appNotices.js';
 import { tradeNotices, tradesToReview } from './tradeNotices.js';
 import NeedsReviewPanel from './NeedsReviewPanel.jsx';
+import PlanAdherenceCard from './PlanAdherenceCard.jsx';
 import { firstRoutineOfWeek, lastWeekTotal, weekPnlPercent, weekStartMs, weeklyChallengeRows } from './weeklyChallenge.js';
 const MobileProfileSettings = lazyPage(() => import('./MobileProfileSettings'), {variant:'list', label:'Loading settings'});
 const MobileDailyRoutine = lazyPage(() => import('./MobileDailyRoutine'), {variant:'list', label:'Loading daily routine'});
@@ -5724,6 +5725,7 @@ function AnalyticsPage({ account, balances = [], selectedBalanceId = "", onSelec
       </section>
     </div>
     {anNotes.length > 0 && <section className="an2-card an2-pad"><div className="an2-sh"><div><h3>Coach notes</h3><small>What the data suggests acting on first</small></div><span className="an2-pill is-gain">Live</span></div><div className="an2-notes">{anNotes.map((note) => <div key={note.label} className={`an2-note ${note.tone}`}><small>{note.label}</small><b>{note.title}</b><span>{note.text}</span></div>)}</div></section>}
+    <div className="an2-g"><section className="an2-card an2-pad"><PlanAdherenceCard trades={trades} money={anMoney}/></section></div>
     <div className="an2-g an2-a3">
       <button type="button" className="an2-card an2-pad an2-tz" onClick={() => setAnalyticsTab("performance")}><div className="an2-row"><span className="an2-tzi"><Star size={17}/></span><span className="an2-go">Open Edge <ArrowRight size={14}/></span></div><h3>What you trade</h3><div className="an2-tzv">{anModels[0]?.tag || "No entry model yet"}{anModels[0] && <span className="an2-pill is-gain">leads</span>}</div><p className="an2-mut">{anModels[0] ? `${anMoney(anModels[0].netPnl)} · ${anModels[0].winRate.toFixed(0)}% WR${anModels[1] ? ` vs ${anModels[1].tag} ${anMoney(anModels[1].netPnl)} · ${anModels[1].winRate.toFixed(0)}% WR` : ""}` : "Tag an entry model on your trades to compare them."}</p><div className="an2-dbl"><i className="is-accent" data-chart-fill="horizontal" style={{ width: `${anModelShare}%` }}/><i className="is-warn" data-chart-fill="horizontal" style={{ width: `${100 - anModelShare}%` }}/></div></button>
       <button type="button" className="an2-card an2-pad an2-tz" onClick={() => setAnalyticsTab("rhythm")}><div className="an2-row"><span className="an2-tzi"><ClockIcon size={17}/></span><span className="an2-go">Open Rhythm <ArrowRight size={14}/></span></div><h3>When you trade</h3><div className="an2-tzv"><span className={anTone(bestDay?.pnl)}>Best day {bestDay ? anMoney(bestDay.pnl) : "—"}</span></div><p className="an2-mut">{greenDays} green day{greenDays === 1 ? "" : "s"} · {redDays} red day{redDays === 1 ? "" : "s"} · average day {anMoney(avgPerDay)}</p><div className="an2-days" aria-hidden="true">{anRecentDays.map((day) => <i key={day.date} className={day.pnl >= 0 ? "is-gain" : "is-loss"} style={{ height: `${Math.max(8, Math.abs(day.pnl) / anMaxDay * 42)}px` }}/>)}</div></button>
