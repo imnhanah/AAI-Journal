@@ -1,7 +1,7 @@
 // Desktop Journal Setup v2 (SETUP_V2 in TradingJournal.jsx), after aaicorefx-desktop-journal-setup.html.
 // Phones keep the existing Setup screens. Every change goes through the same handlers as the old page.
 import { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, ArrowLeftRight, ArrowRight, Award, CalendarDays, CandlestickChart, Check, ChevronDown, Database, Download, Flame, GripVertical, Info, Layers, ListChecks, LogIn, Pencil, Plus, Search, ShieldCheck, Sun, Trash2, Upload, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeftRight, ArrowRight, Award, CalendarDays, CandlestickChart, Check, ChevronDown, ChevronLeft, ChevronRight, Database, Download, Flame, GripVertical, Info, Layers, ListChecks, LogIn, Pencil, Plus, Search, ShieldCheck, Sun, Trash2, Upload, X } from 'lucide-react';
 import CertificateArchive from './CertificateArchive.jsx';
 import { ThemeSelect } from './JournalControls';
 import { DEFAULT_INSTRUMENTS, INSTRUMENT_GROUPS, instrumentGroup, normalizeInstrument, sameInstrument } from './instrumentCatalog';
@@ -261,6 +261,17 @@ export default function DesktopJournalSetup({ entrySettings, confluenceSettings,
   const stringList = (items, handler) => ({ items: items.map((item) => ({ id: item, label: item })), onAdd: (text) => saveWith(handler)([...items, text]), onRename: (id, text) => saveWith(handler)(items.map((item) => item === id ? text : item)), onDelete: (id) => saveWith(handler)(items.filter((item) => item !== id)) });
   const groups = membershipAdmin ? [...SECTIONS, ['Administration', [['memberships', 'Memberships', ShieldCheck]]]] : SECTIONS;
   const navRef = useRef(null);
+  const [navEdge, setNavEdge] = useState({ left: false, right: false });
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return undefined;
+    const measure = () => setNavEdge({ left: nav.scrollLeft > 4, right: nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 4 });
+    measure();
+    nav.addEventListener('scroll', measure, { passive: true });
+    window.addEventListener('resize', measure);
+    const later = setTimeout(measure, 300);
+    return () => { nav.removeEventListener('scroll', measure); window.removeEventListener('resize', measure); clearTimeout(later); };
+  }, []);
   useEffect(() => { const nav = navRef.current, tab = nav?.querySelector('[aria-selected="true"]'); if (!nav || !tab) return; const n = nav.getBoundingClientRect(), t = tab.getBoundingClientRect(); if (t.left < n.left + 24) nav.scrollLeft += t.left - n.left - 24; else if (t.right > n.right - 24) nav.scrollLeft += t.right - n.right + 24; }, [section]);
   const tabKeys = (event) => {
     const ids = groups.flatMap(([, list]) => list.map(([id]) => id)), at = ids.indexOf(section);
@@ -279,7 +290,7 @@ export default function DesktopJournalSetup({ entrySettings, confluenceSettings,
     : <ListSection orderControls={ruleOrdering?.controls} orderStatus={ruleOrdering?.status} id="rules" title="Trading rules" one="trading rule" many="trading rules" placeholder="Add a trading rule…" desc="Your rules. Link them to a trade or a test to measure how often you follow them." toast={toast} items={rules.map((rule) => ({ id: rule.id, label: rule.text }))} onAdd={(text) => void run(() => onAddRule(text))} onRename={(id, text) => void run(() => onUpdateRule(id, text))} onDelete={(id) => void run(() => onRemoveRule(id))}/>;
   return <div className="js2">
     <section className="js2-hd"><div><span className="js2-eb">Setup</span><h1>Journal Setup</h1><p>Customize your trading workflow, rules, and journal preferences.</p></div><span className={`js2-sv ${pending ? 'is-saving' : ''} ${error ? 'is-err' : ''}`} role="status" aria-live="polite">{pending ? <><i/>Saving…</> : error ? <><AlertTriangle size={13}/>{error}</> : <><Check size={13}/>All changes saved</>}</span></section>
-    <nav className="js2-nv" aria-label="Journal Setup sections"><div className="js2-navin" ref={navRef} role="tablist" aria-label="Journal Setup sections" onKeyDown={tabKeys}>{groups.map(([group, list]) => <div className={`js2-grp${group === 'Administration' ? ' is-last' : ''}`} key={group} role="presentation">{list.map(([id, label, Icon]) => <button type="button" key={id} role="tab" id={`js2-tab-${id}`} aria-selected={section === id} tabIndex={section === id ? 0 : -1} className={`js2-tab${section === id ? ' is-on' : ''}`} onClick={() => onSection(id)}><Icon size={15} aria-hidden="true"/>{label}</button>)}</div>)}</div></nav>
+    <nav className="js2-nv" aria-label="Journal Setup sections"><div className="js2-navin" ref={navRef} role="tablist" aria-label="Journal Setup sections" onKeyDown={tabKeys}>{groups.map(([group, list]) => <div className={`js2-grp${group === 'Administration' ? ' is-last' : ''}`} key={group} role="presentation">{list.map(([id, label, Icon]) => <button type="button" key={id} role="tab" id={`js2-tab-${id}`} aria-selected={section === id} tabIndex={section === id ? 0 : -1} className={`js2-tab${section === id ? ' is-on' : ''}`} onClick={() => onSection(id)}><Icon size={15} aria-hidden="true"/>{label}</button>)}</div>)}</div>{navEdge.left && <button type="button" className="js2-arw is-l" aria-label="Scroll sections left" onClick={() => navRef.current?.scrollBy({ left: -260, behavior: 'smooth' })}><ChevronLeft size={16}/></button>}{navEdge.right && <button type="button" className="js2-arw is-r" aria-label="Scroll sections right" onClick={() => navRef.current?.scrollBy({ left: 260, behavior: 'smooth' })}><ChevronRight size={16}/></button>}</nav>
     <section className="js2-card js2-pn" key={section} role="tabpanel" aria-labelledby={`js2-tab-${section}`}>{body}</section>
     <div className={`js2-toast ${message ? 'is-on' : ''}`} role="status" aria-live="polite">{message}</div>
   </div>;

@@ -124,7 +124,7 @@
   .nw2-dd {display:flex;flex-wrap:wrap;align-items:center;gap:3px;min-height:11px;margin:4px 0 2px;}
   .nw2-dd .nw2-dot {width:8px;height:8px;}
   .nw2-dd em {color:var(--muted);font-size:12px;font-style:normal;}
-  .nw2-th,.nw2-rb {display:grid;grid-template-columns:5px 28px 84px 62px 96px minmax(0,1fr) 84px 84px 84px;align-items:center;gap:10px;}
+  .nw2-th,.nw2-rb {display:grid;grid-template-columns:5px 28px 84px 84px 96px minmax(0,1fr) 84px 84px 84px;align-items:center;gap:10px;}
   .nw2-th {padding:10px 20px 10px 0;border-block:1px solid var(--border);background:var(--raised);color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;}
   .nw2-r {text-align:right;}
   .nw2-day {border-bottom:1px solid var(--border);}
