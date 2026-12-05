@@ -11,7 +11,7 @@ function DeleteBar({goal, ctx, compact}) {
   return <div className={cx('tj-goals-acts is-delete', compact && 'is-compact')}>
     <span>Delete “{goal.title}”{count ? ` and the ${count} goals under it` : ''}? You can undo it right after.</span>
     <button type="button" className="tj-goals-ib" aria-label="Cancel" title="Cancel" onClick={() => ctx.ui.setDelAsk(null)}><Icon.X size={17}/></button>
-    <button type="button" className="tj-goals-ib is-danger" aria-label="Delete" title="Delete" onClick={() => ctx.actions.remove(goal)}><Icon.Trash2 size={17}/></button>
+    <button type="button" className="tj-goals-ib is-danger" disabled={ctx.readOnly} aria-label="Delete" title="Delete" onClick={() => ctx.actions.remove(goal)}><Icon.Trash2 size={17}/></button>
   </div>;
 }
 
@@ -25,15 +25,15 @@ export function Row({goal, depth, top, ctx, index}) {
   const nx = nextLevel[goal.L];
   return <div className={cx('tj-goals-lr', top && 'is-top', open && 'is-open', leaf && p >= 100 && 'is-done')} style={{'--c': pillar.tone, '--d': depth, ...ordinal(index)}}>
     <div className="tj-goals-lm" role={kids.length ? 'button' : undefined} tabIndex={kids.length ? 0 : undefined} onClick={() => kids.length && ctx.ui.toggle(goal.id)} onKeyDown={event => { if (kids.length && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); ctx.ui.toggle(goal.id); } }}>
-      {leaf ? <button type="button" className="tj-goals-ck" aria-label="Toggle done" onClick={event => { event.stopPropagation(); ctx.actions.tick(goal); }}>✓</button> : <span className={cx('tj-goals-cr', !kids.length && 'is-none', open && 'is-open')}><Icon.ChevronRight size={14}/></span>}
+      {leaf ? <button type="button" className="tj-goals-ck" disabled={ctx.readOnly} aria-label="Toggle done" onClick={event => { event.stopPropagation(); ctx.actions.tick(goal); }}>✓</button> : <span className={cx('tj-goals-cr', !kids.length && 'is-none', open && 'is-open')}><Icon.ChevronRight size={14}/></span>}
       <div className="tj-goals-ttl"><b><span className="tj-goals-tag">{leaf ? 'Day' : LEVEL_NAMES[goal.L]}{['M', 'Q', 'W'].includes(goal.L) ? ` · ${labelOf(goal, ctx.now)}` : ''}</span>{goal.title}</b><small>{sub}</small></div>
       <div className="tj-goals-rt">{leaf ? (auto ? <><span className="tj-goals-badge">Auto</span><b>{p}%</b></> : null) : <>{auto && <span className="tj-goals-badge">Auto</span>}<b>{p}%</b><Bar value={p}/><small>{shortDate(dueOf(goal))}</small></>}</div>
       <button type="button" className="tj-goals-more" aria-label="Goal actions" aria-expanded={menu} onClick={event => { event.stopPropagation(); ctx.ui.setMenu(menu ? null : goal.id); ctx.ui.setDelAsk(null); }}>⋯</button>
     </div>
     {menu && (asking ? <DeleteBar goal={goal} ctx={ctx}/> : <div className="tj-goals-acts">
-      {nx && <button type="button" className="tj-goals-ib" aria-label="Add under this" title="Add under this" onClick={() => ctx.actions.addUnder(goal)}><Icon.Plus size={17}/></button>}
-      <button type="button" className="tj-goals-ib" aria-label="Edit" title="Edit" onClick={() => ctx.actions.edit(goal)}><Icon.Pencil size={17}/></button>
-      <button type="button" className="tj-goals-ib is-danger" aria-label="Delete" title="Delete" onClick={() => ctx.ui.setDelAsk(goal.id)}><Icon.Trash2 size={17}/></button>
+      {nx && <button type="button" className="tj-goals-ib" disabled={ctx.readOnly} aria-label="Add under this" title="Add under this" onClick={() => ctx.actions.addUnder(goal)}><Icon.Plus size={17}/></button>}
+      <button type="button" className="tj-goals-ib" disabled={ctx.readOnly} aria-label="Edit" title="Edit" onClick={() => ctx.actions.edit(goal)}><Icon.Pencil size={17}/></button>
+      <button type="button" className="tj-goals-ib is-danger" disabled={ctx.readOnly} aria-label="Delete" title="Delete" onClick={() => ctx.ui.setDelAsk(goal.id)}><Icon.Trash2 size={17}/></button>
     </div>)}
     {kids.length > 0 && open && <div className="tj-goals-kids">{kids.map((k, i) => <Row key={k.id} goal={k} depth={depth + 1} ctx={ctx} index={i}/>)}</div>}
   </div>;
@@ -43,7 +43,7 @@ export function EmptyPlan({ctx, text}) {
   return <div className="tj-goals-card tj-goals-empty">
     <b>{text || 'Your plan starts here'}</b>
     <p>Pick one thing that matters, then let it run from the year down to today. Progress rolls up by itself.</p>
-    <div className="tj-goals-row"><button type="button" className="tj-goals-btn is-primary" onClick={ctx.actions.wizard}>Build a plan</button><button type="button" className="tj-goals-btn" onClick={ctx.actions.templates}>Templates</button><button type="button" className="tj-goals-btn" onClick={ctx.actions.create}>New goal</button></div>
+    <div className="tj-goals-row"><button type="button" className="tj-goals-btn is-primary" disabled={ctx.readOnly} onClick={ctx.actions.wizard}>Build a plan</button><button type="button" className="tj-goals-btn" disabled={ctx.readOnly} onClick={ctx.actions.templates}>Templates</button><button type="button" className="tj-goals-btn" disabled={ctx.readOnly} onClick={ctx.actions.create}>New goal</button></div>
   </div>;
 }
 
@@ -72,8 +72,8 @@ export function TodayView({ctx}) {
     <div className="tj-goals-card"><h3>This week</h3><p className="tj-goals-sb">Weekly goals the tasks below belong to.</p>
       {weekly.length ? <div className="tj-goals-wkc">{weekly.map((g, i) => <div key={g.id} style={{'--c': ctx.pillarOf(g.pillar).tone, ...ordinal(i)}}>
         <div className="tj-goals-wkline"><div><div className="tj-goals-wkt"><b>{g.title}</b><span>{pct(g)}%</span></div><Bar value={pct(g)}/></div>
-          <button type="button" className="tj-goals-ib is-sm" aria-label="Edit" title="Edit" onClick={() => ctx.actions.edit(g)}><Icon.Pencil size={15}/></button>
-          <button type="button" className="tj-goals-ib is-sm is-danger" aria-label="Delete" title="Delete" onClick={() => ui.setDelAsk(g.id)}><Icon.Trash2 size={15}/></button></div>
+          <button type="button" className="tj-goals-ib is-sm" disabled={ctx.readOnly} aria-label="Edit" title="Edit" onClick={() => ctx.actions.edit(g)}><Icon.Pencil size={15}/></button>
+          <button type="button" className="tj-goals-ib is-sm is-danger" disabled={ctx.readOnly} aria-label="Delete" title="Delete" onClick={() => ui.setDelAsk(g.id)}><Icon.Trash2 size={15}/></button></div>
         {ui.delAsk === g.id && <DeleteBar goal={g} ctx={ctx} compact/>}
       </div>)}</div> : <div className="tj-goals-none">No weekly goal for this week yet.</div>}
     </div>
@@ -83,9 +83,9 @@ export function TodayView({ctx}) {
       if (!list.length) return null;
       return <div key={p.id}><div className="tj-goals-grp" style={{'--c': p.tone}}><i/>{p.symbol ? `${p.symbol} ` : ''}{p.name}</div>
         {list.map((g, i) => <div key={g.id}><div className={cx('tj-goals-task', pct(g) >= 100 && 'is-done')} style={{'--c': p.tone, ...ordinal(i)}}>
-          <button type="button" className="tj-goals-tmain" onClick={() => ctx.actions.tick(g)}><span className="tj-goals-ck">✓</span><span className="tj-goals-tt">{g.title}<small>{g.note || ''}</small></span></button>
-          <button type="button" className="tj-goals-ib is-sm" aria-label="Edit" title="Edit" onClick={() => ctx.actions.edit(g)}><Icon.Pencil size={15}/></button>
-          <button type="button" className="tj-goals-ib is-sm is-danger" aria-label="Delete" title="Delete" onClick={() => ui.setDelAsk(g.id)}><Icon.Trash2 size={15}/></button></div>
+          <button type="button" disabled={ctx.readOnly} className="tj-goals-tmain" onClick={() => ctx.actions.tick(g)}><span className="tj-goals-ck">✓</span><span className="tj-goals-tt">{g.title}<small>{g.note || ''}</small></span></button>
+          <button type="button" className="tj-goals-ib is-sm" disabled={ctx.readOnly} aria-label="Edit" title="Edit" onClick={() => ctx.actions.edit(g)}><Icon.Pencil size={15}/></button>
+          <button type="button" className="tj-goals-ib is-sm is-danger" disabled={ctx.readOnly} aria-label="Delete" title="Delete" onClick={() => ui.setDelAsk(g.id)}><Icon.Trash2 size={15}/></button></div>
           {ui.delAsk === g.id && <DeleteBar goal={g} ctx={ctx} compact/>}</div>)}</div>;
     })}
     {!tasks.length && <div className="tj-goals-none">Nothing planned for today. Add a daily goal under a weekly goal.</div>}
@@ -103,7 +103,7 @@ export function BoardView({ctx, level}) {
     cols = [...set].sort((a, b) => a - b);
   }
   const name = p => level === 'Y' ? String(year) : level === 'Q' ? `Q${p + 1} · ${MONTHS[p * 3]}–${MONTHS[p * 3 + 2]}` : level === 'M' ? MONTHS_LONG[p] : `Week ${p}`;
-  const drop = p => { const g = goals.find(x => x.id === drag); setDrag(null); setOver(null); if (g && g.p !== p) ctx.actions.move(g, p, name(p)); };
+  const drop = p => { const g = goals.find(x => x.id === drag); setDrag(null); setOver(null); if (!ctx.readOnly && g && g.p !== p) ctx.actions.move(g, p, name(p)); };
   if (!goals.some(g => g.y === year)) return <EmptyPlan ctx={ctx}/>;
   return <>
     <p className="tj-goals-note">{ctx.phone ? 'Swipe across the columns. Drag to reschedule works on desktop.' : 'Scroll sideways or use the arrows for more columns. Drag a card into another column to reschedule it.'}</p>
@@ -111,7 +111,7 @@ export function BoardView({ctx, level}) {
       const items = goals.filter(g => g.y === year && g.L === level && g.p === p && (pillar === 'all' || g.pillar === pillar));
       return <div key={p} className={cx('tj-goals-col', over === p && 'is-over')} style={ordinal(ci)} onDragOver={event => { if (drag) { event.preventDefault(); setOver(p); } }} onDragLeave={() => setOver(o => o === p ? null : o)} onDrop={event => { event.preventDefault(); drop(p); }}>
         <h5>{name(p)}<em>{items.length ? `${avg(items.map(ctx.pct))}%` : ''}</em></h5>
-        {items.map((g, j) => <div key={g.id} className={cx('tj-goals-bc', drag === g.id && 'is-drag', ctx.landed === g.id && 'is-land')} style={{'--c': ctx.pillarOf(g.pillar).tone, '--i': ci * 2 + j}} draggable onDragStart={event => { setDrag(g.id); event.dataTransfer.effectAllowed = 'move'; try { event.dataTransfer.setData('text/plain', g.id); } catch { /* ignore */ } }} onDragEnd={() => { setDrag(null); setOver(null); }}>
+        {items.map((g, j) => <div key={g.id} className={cx('tj-goals-bc', drag === g.id && 'is-drag', ctx.landed === g.id && 'is-land')} style={{'--c': ctx.pillarOf(g.pillar).tone, '--i': ci * 2 + j}} draggable={!ctx.readOnly} onDragStart={event => { if (ctx.readOnly) { event.preventDefault(); return; } setDrag(g.id); event.dataTransfer.effectAllowed = 'move'; try { event.dataTransfer.setData('text/plain', g.id); } catch { /* ignore */ } }} onDragEnd={() => { setDrag(null); setOver(null); }}>
           <b>{g.title}</b><small><span>{ctx.pillarOf(g.pillar).name}</span><span>{ctx.pct(g)}%</span></small><Bar value={ctx.pct(g)}/></div>)}
       </div>;
     })}</div></Rail>
@@ -150,7 +150,7 @@ export function MapView({ctx}) {
     return {pos, nodes, links, W: 4 * width + 160, H: Math.max(1, row) * rowH + 10};
   }, [ctx.index, pid, year]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!goals.some(g => g.y === year)) return <EmptyPlan ctx={ctx}/>;
-  if (!roots.length) return <div className="tj-goals-card tj-goals-empty"><b>{pid ? `${ctx.pillarOf(pid).name} has no goals yet` : 'No goals to map yet'}</b><p>Add a goal and the map will draw its whole tree.</p><div className="tj-goals-row"><button type="button" className="tj-goals-btn is-primary" onClick={ctx.actions.create}>New goal</button></div></div>;
+  if (!roots.length) return <div className="tj-goals-card tj-goals-empty"><b>{pid ? `${ctx.pillarOf(pid).name} has no goals yet` : 'No goals to map yet'}</b><p>Add a goal and the map will draw its whole tree.</p><div className="tj-goals-row"><button type="button" className="tj-goals-btn is-primary" disabled={ctx.readOnly} onClick={ctx.actions.create}>New goal</button></div></div>;
   const z = ui.zoom, {pos, nodes, links, W, H} = layout;
   return <>
     <div className="tj-goals-mt"><span className="tj-goals-note">{ctx.pillarOf(pid).name} · {nodes.length} goals, {links.length} links{pillar === 'all' ? ' · pick an area to switch' : ''}</span><span style={{flex: 1}}/>

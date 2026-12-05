@@ -74,7 +74,7 @@ export default function GoalsPage({userId, accounts: workspaces = [], readOnly =
   const yearOptions = useMemo(() => { const ys = new Set([now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1, year]); goals.forEach(g => ys.add(g.y)); return [...ys].sort(); }, [goals, year, now]);
 
   const say = useCallback((text, undo) => { setToast({text, undo}); clearTimeout(toastTimer.current); toastTimer.current = setTimeout(() => { setToast(null); undoRef.current = null; }, undo ? 6000 : 2800); }, []);
-  const mutate = useCallback(fn => setStore(s => ({...s, ...fn(s)})), []);
+  const mutate = useCallback(fn => { if (!readOnly) setStore(s => ({...s, ...fn(s)})); }, [readOnly]);
   const setGoals = useCallback(fn => mutate(s => ({goals: fn(s.goals)})), [mutate]);
 
   const newForm = useCallback((o = {}) => {
@@ -83,7 +83,7 @@ export default function GoalsPage({userId, accounts: workspaces = [], readOnly =
   }, [lv, pillar, pillars, per]);
   const ctxCount = id => { const g = index.byId.get(id); return g ? descendants(index, g).length : 0; };
 
-  const actions = {
+  const editActions = {
     create: () => { setForm(newForm()); setSheet('goal'); },
     addUnder: g => {
       const L = {Y: 'Q', Q: 'M', M: 'W', W: 'D'}[g.L];
@@ -106,9 +106,11 @@ export default function GoalsPage({userId, accounts: workspaces = [], readOnly =
     replan: a => { const plan = plans[a.id]; const r = replanPlan(plan, a, year, now); mutate(s => ({plans: {...s.plans, [a.id]: r.plan}})); const sym = currencySymbol(a.baseCurrency); say(`Re-plan: ${money(r.left, sym)} left, spread over ${r.monthsLeft} months, ${money(r.value, sym)} a month. Earlier months keep their targets.`); },
     rebase: a => { const plan = plans[a.id]; mutate(s => ({plans: {...s.plans, [a.id]: rebasePlan(plan, a, now)}})); say('Re-base: targets now follow today’s balance. Earlier months keep their targets.'); },
   };
+  const actions = Object.fromEntries(Object.entries(editActions).map(([key, action]) => [key, (...args) => readOnly ? undefined : action(...args)]));
+  useEffect(() => { if (readOnly) { setSheet(null); setForm(null); setWiz(null); setMenu(null); setDelAsk(null); } }, [readOnly]);
   function wizFor(id) { const z = SUGGESTIONS[id] || genericSuggestion(); return {step: 0, pillar: id, ann: z.ann, q: [...z.q], m: z.m, w: z.w, d: z.d}; }
 
-  const save = () => {
+  const save = () => { if (readOnly) return;
     const f = form, title = f.title.trim(); if (!title) return;
     if (f.edit) {
       setGoals(list => list.map(g => g.id === f.edit ? {...g, title, note: f.note, par: f.par || undefined, type: f.type, tg: f.tg, tgv: f.tgv, cu: f.cu, accs: f.accs.length ? f.accs : undefined, sav: f.sav || undefined, sm: f.sav ? f.sm : undefined, own: f.own} : g));
@@ -122,7 +124,7 @@ export default function GoalsPage({userId, accounts: workspaces = [], readOnly =
     if (f.par) setExp(e => new Set(e).add(f.par));
     say(`Goal added under ${pillarOf(f.pillar).name}.`);
   };
-  const applyTemplates = picks => {
+  const applyTemplates = picks => { if (readOnly) return;
     if (!picks.length) return;
     const known = [...pillars], fresh = [], made = [];
     picks.forEach(pk => {
@@ -138,25 +140,25 @@ export default function GoalsPage({userId, accounts: workspaces = [], readOnly =
     setSheet(null); setView('list'); setPillar('all'); go('G');
     say(`${picks.length} plan${picks.length > 1 ? 's' : ''} created${fresh.length ? `, with ${fresh.length} new area${fresh.length > 1 ? 's' : ''}` : ''}.`);
   };
-  const createPlan = () => {
+  const createPlan = () => { if (readOnly) return;
     const made = planGoals({pillar: wiz.pillar, year, today: now, ann: wiz.ann.trim(), q: wiz.q.map(x => x.trim()), m: wiz.m.trim(), w: wiz.w.trim(), d: wiz.d.trim()});
     setGoals(list => [...list, ...made]);
     setSheet(null); setLv('Y'); setView('list'); setPillar(wiz.pillar);
     setExp(e => { const n = new Set(e); made.filter(g => g.L === 'Y' || g.L === 'Q' && g.p === Math.floor(now.getMonth() / 3)).forEach(g => n.add(g.id)); return n; });
     say('Plan created: 1 annual, 4 quarterly, 1 monthly, 1 weekly and 1 daily goal.');
   };
-  const addNextYear = () => {
+  const addNextYear = () => { if (readOnly) return;
     if (goals.some(g => g.y === year + 1)) { setYear(year + 1); return; }
     const copies = copyYear(goals, year, year + 1);
     if (!copies.length) { say('Add some goals to this year first.'); return; }
     setGoals(list => [...list, ...copies]); setYear(year + 1); say(`${year + 1} plan created from ${year}. Progress starts on 1 January.`);
   };
-  const undo = () => { const back = undoRef.current; if (back) { setGoals(list => [...list, ...back]); undoRef.current = null; } setToast(null); clearTimeout(toastTimer.current); };
+  const undo = () => { if (readOnly) return; const back = undoRef.current; if (back) { setGoals(list => [...list, ...back]); undoRef.current = null; } setToast(null); clearTimeout(toastTimer.current); };
 
   const ui = {per, exp, menu, delAsk, cal, zoom, acct: acct || accounts[0]?.id, setMenu, setDelAsk, setZoom, setAcct,
     toggle: id => setExp(e => { const n = new Set(e); n.has(id) ? n.delete(id) : n.add(id); return n; }),
     stepCal: d => setCal(c => { const t = new Date(c.y, c.m + d, 1); return {y: t.getFullYear(), m: t.getMonth()}; })};
-  const ctx = {goals, index, pct, autoOf, savings, onOpenFinance, pillars, pillarOf, year, now, accounts, plans, fromSettings: id => !store.plans[id] && !!plans[id], monthConfirmed: id => store.plans[id]?.mt?.[curKey] != null, phone, pillar, ui, actions, landed, countUnder: ctxCount};
+  const ctx = {readOnly, goals, index, pct, autoOf, savings, onOpenFinance, pillars, pillarOf, year, now, accounts, plans, fromSettings: id => !store.plans[id] && !!plans[id], monthConfirmed: id => store.plans[id]?.mt?.[curKey] != null, phone, pillar, ui, actions, landed, countUnder: ctxCount};
 
   const go = key => { const idx = TABS.findIndex(t => t[0] === key); dirRef.current = {idx, dir: idx >= dirRef.current.idx ? 1 : -1}; setLv(key); setMenu(null); setDelAsk(null); };
   const showBar = LEVELS.includes(lv);
@@ -186,14 +188,15 @@ export default function GoalsPage({userId, accounts: workspaces = [], readOnly =
   const pageKey = [lv, view, pillar, lv === 'Q' || lv === 'M' || lv === 'W' ? per[lv] : '', year, acct || ''].join('|');
 
   return <div className={cx('tj-goals', phone ? 'is-phone' : 'is-desk')} data-readonly={readOnly || undefined} style={{'--sx': `${dirRef.current.dir * 30}px`}}>
+    {readOnly && <div className="tj-goals-readonly" role="status">Goals are read-only. Your saved goals remain available.</div>}
     <div className="tj-goals-year">
       <label>Plan year</label>
       <button type="button" className="tj-goals-btn" onClick={() => setYearPick(true)}>{year} ▾</button>
-      <button type="button" className="tj-goals-btn" onClick={addNextYear}><Icon.Plus size={15}/> Add next year</button>
-      <button type="button" className="tj-goals-btn" onClick={actions.wizard}>✦ Build a plan</button>
-      <button type="button" className="tj-goals-btn" onClick={actions.templates}>▦ Templates</button>
+      <button type="button" className="tj-goals-btn" disabled={readOnly} onClick={addNextYear}><Icon.Plus size={15}/> Add next year</button>
+      <button type="button" className="tj-goals-btn" disabled={readOnly} onClick={actions.wizard}>✦ Build a plan</button>
+      <button type="button" className="tj-goals-btn" disabled={readOnly} onClick={actions.templates}>▦ Templates</button>
       <span className={cx('tj-goals-sync', `is-${syncStatus}`)} role="status" aria-live="polite"><i/>{STATUS_TEXT[syncStatus]}</span>
-      {!phone && <button type="button" className="tj-goals-btn is-primary tj-goals-new" onClick={actions.create}><Icon.Plus size={16}/> New goal</button>}
+      {!phone && <button type="button" className="tj-goals-btn is-primary tj-goals-new" disabled={readOnly} onClick={actions.create}><Icon.Plus size={16}/> New goal</button>}
     </div>
     <div className="tj-goals-strip">
       <div className="tj-goals-st"><small>Plan health</small><b>{stats.health}%</b><span>{stats.total} connected goals</span></div>
@@ -209,12 +212,12 @@ export default function GoalsPage({userId, accounts: workspaces = [], readOnly =
     </div>}
     {showBar && perChips()}
     <div className="tj-goals-pgc" key={pageKey}>{content}</div>
-    {phone && <button type="button" className="tj-goals-fab" onClick={actions.create}><Icon.Plus size={18}/> New goal</button>}
+    {phone && <button type="button" className="tj-goals-fab" disabled={readOnly} onClick={actions.create}><Icon.Plus size={18}/> New goal</button>}
     <GoalSheet ctx={{...ctx, countUnder: ctxCount}} form={form || newForm()} setForm={setForm} open={sheet === 'goal'} onClose={() => setSheet(null)} onSave={save} onDelete={() => { const g = index.byId.get(form.edit); setSheet(null); if (g) actions.remove(g); }}/>
     <TemplatesSheet ctx={ctx} open={sheet === 'tpl'} onClose={() => setSheet(null)} onCreate={applyTemplates}/>
     {wiz && <WizardSheet ctx={ctx} wiz={wiz} setWiz={setWiz} open={sheet === 'wiz'} onClose={() => setSheet(null)} onCreate={createPlan}/>}
-    <PlanSheet ctx={ctx} account={planFor} open={sheet === 'plan'} onClose={() => setSheet(null)} onSave={(a, {mt: _mt, ms: _ms, ...plan}) => { mutate(s => ({plans: {...s.plans, [a.id]: {...(rawPlan(a) || {}), ...plan, fromSettings: undefined}}})); setSheet(null); say(`Targets saved for ${accountLabel(a)}.`); if (year === now.getFullYear()) pushToSettings(a, {yearly: planTargets(plan, a, year).yearly}).then(r => r?.error && say('Saved here, but the account goal could not be updated.')); }}/>
-    <MonthTargetSheet ctx={ctx} account={planFor} open={sheet === 'month'} onClose={() => setSheet(null)} onSave={(a, m, amount) => { mutate(s => ({plans: {...s.plans, [a.id]: {...rawPlan(a), mt: {...(rawPlan(a)?.mt || {}), [monthKey(year, m)]: amount}, fromSettings: undefined}}})); setSheet(null); say(`${MONTHS_LONG[m]} target saved for ${accountLabel(a)}.`); }}/>
+    <PlanSheet ctx={ctx} account={planFor} open={sheet === 'plan'} onClose={() => setSheet(null)} onSave={(a, {mt: _mt, ms: _ms, ...plan}) => { if (readOnly) return; mutate(s => ({plans: {...s.plans, [a.id]: {...(rawPlan(a) || {}), ...plan, fromSettings: undefined}}})); setSheet(null); say(`Targets saved for ${accountLabel(a)}.`); if (year === now.getFullYear()) pushToSettings(a, {yearly: planTargets(plan, a, year).yearly}).then(r => r?.error && say('Saved here, but the account goal could not be updated.')); }}/>
+    <MonthTargetSheet ctx={ctx} account={planFor} open={sheet === 'month'} onClose={() => setSheet(null)} onSave={(a, m, amount) => { if (readOnly) return; mutate(s => ({plans: {...s.plans, [a.id]: {...rawPlan(a), mt: {...(rawPlan(a)?.mt || {}), [monthKey(year, m)]: amount}, fromSettings: undefined}}})); setSheet(null); say(`${MONTHS_LONG[m]} target saved for ${accountLabel(a)}.`); }}/>
     <PickerSheet open={yearPick} title="Plan year" options={yearOptions.map(y => ({value: y, label: String(y), sub: y === now.getFullYear() ? 'This year' : goals.some(g => g.y === y) ? 'Has a plan' : 'Empty'}))} value={year} onClose={() => setYearPick(false)} onPick={y => { setYear(y); setYearPick(false); }}/>
     <Toast toast={toast} onUndo={undo}/>
   </div>;

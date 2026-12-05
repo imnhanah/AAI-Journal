@@ -494,3 +494,7 @@
 .tj-goals-sync.is-offline,.tj-goals-sync.is-paused{color:color-mix(in srgb,var(--tj-amber) 70%,var(--g-t))}
 @keyframes tj-goals-pulse{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){.tj-goals-sync.is-saving i{animation:none}}
+
+/* Goals permission: reading/navigation remain available. */
+.tj-goals .tj-goals-readonly{padding:10px 14px;border:1px solid var(--tj-border);border-radius:12px;background:var(--tj-panel-alt);color:var(--tj-muted);font-size:12px;margin-bottom:12px}
+.tj-goals button:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}

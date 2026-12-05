@@ -61,6 +61,8 @@ export function reconcile({local, meta, cloud}) {
 
 export const STATUS_TEXT = {
   synced: 'Synced to your account',
+  readonly: 'Read-only · saved goals available',
+  'backup-error': 'Sync stopped · could not preserve the other copy',
   saving: 'Saving…',
   offline: 'Offline · saved on this device',
   local: 'Saved on this device',

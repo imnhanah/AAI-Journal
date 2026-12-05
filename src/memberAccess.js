@@ -26,12 +26,14 @@ export function normalizeAccess(raw) {
   const deletionOk = raw.status === 'deleting' ? !!deletionAt : raw.deletion_at == null;
   const limitOk = raw.account_limit === null || count(raw.account_limit);
   if (!featuresOk || !deletionOk || !limitOk || typeof raw.multiple_accounts_allowed !== 'boolean' || !count(raw.accounts_used)
+    || (Object.hasOwn(raw, 'goals_allowed') && typeof raw.goals_allowed !== 'boolean')
     || typeof raw.journal_cloud_write_allowed !== 'boolean' || typeof raw.image_upload_allowed !== 'boolean') return unavailableAccess();
   return {
     available: true,
     status: raw.status,
     deletionAt,
     features: { ...features },
+    goalsAllowed: raw.goals_allowed !== false,
     multipleAccountsAllowed: raw.multiple_accounts_allowed,
     accountLimit: raw.account_limit,
     accountsUsed: raw.accounts_used,
@@ -47,7 +49,7 @@ export async function fetchMyAccess({ client } = {}) {
   if (demoParams) {
     const state = demoParams.get('state') || 'active';
     if (state === 'unavailable') return unavailableAccess();
-    return normalizeAccess({ available: true, status: state, deletion_at: state === 'deleting' ? new Date(Date.now() + 11 * 86400000).toISOString() : null, features: Object.fromEntries(FEATURE_KEYS.map(key => [key, !(demoParams.get('off') || '').split(',').includes(key)])), multiple_accounts_allowed: demoParams.get('multi') !== '0', account_limit: Number.isInteger(Number(demoParams.get('limit'))) && demoParams.get('limit') ? Number(demoParams.get('limit')) : null, accounts_used: 1, journal_cloud_write_allowed: state === 'active', image_upload_allowed: state === 'active', support_email: SUPPORT_EMAIL });
+    return normalizeAccess({ available: true, status: state, deletion_at: state === 'deleting' ? new Date(Date.now() + 11 * 86400000).toISOString() : null, features: Object.fromEntries(FEATURE_KEYS.map(key => [key, !(demoParams.get('off') || '').split(',').includes(key)])), multiple_accounts_allowed: demoParams.get('multi') !== '0', account_limit: Number.isInteger(Number(demoParams.get('limit'))) && demoParams.get('limit') ? Number(demoParams.get('limit')) : null, accounts_used: 1, journal_cloud_write_allowed: state === 'active', image_upload_allowed: state === 'active', goals_allowed: !(demoParams.get('off') || '').split(',').includes('goals'), support_email: SUPPORT_EMAIL });
   }
   try {
     const { data, error } = await (await getClient(client)).rpc('my_access');
@@ -113,6 +115,12 @@ export function applyMemberAccess(membership, access, enabled = memberAccessUiEn
 // True only when the server says this feature is off for an otherwise active account. Missing or unknown answers leave it on (RLS stays the authority).
 export function featureOff(access, key, enabled = memberAccessUiEnabled) {
   return !!enabled && !!access && access.available === true && access.status === 'active' && access.features?.[key] === false;
+}
+
+// Goals is a separate optional field: the five-key feature map stays compatible with old clients.
+export function goalsAreReadOnly(access, enabled = memberAccessUiEnabled) {
+  if (!enabled) return false;
+  return !access || access.available !== true || access.status !== 'active' || access.goalsAllowed === false;
 }
 
 // Trading-account capacity. A single-account plan counts as a limit of 1; account_limit null means no limit.

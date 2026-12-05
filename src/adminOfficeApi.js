@@ -26,10 +26,12 @@ const fail = (code, extra = {}) => Object.assign(new Error(code), { code }, extr
 
 // off_count = features off + Multiple off + over the account limit (contract section 3).
 export const offCount = row => FEATURES.filter(([key]) => !row.features[key]).length
+  + (row.goals_allowed === false ? 1 : 0)
   + (row.multiple_accounts_allowed === false ? 1 : 0)
   + (row.account_limit != null && row.accounts_used > row.account_limit ? 1 : 0);
 export const offReasons = row => [
   ...FEATURES.filter(([key]) => !row.features[key]).map(([, name]) => `${name} off`),
+  ...(row.goals_allowed === false ? ['Goals off'] : []),
   ...(row.multiple_accounts_allowed === false ? ['Single accounts only'] : []),
   ...(row.account_limit != null && row.accounts_used > row.account_limit ? ['Over account limit'] : []),
 ];
@@ -77,7 +79,7 @@ const dayLabel = at => {
 };
 
 const mock = (() => {
-  let rows = mockRows();
+  let rows = mockRows().map(row => ({ ...row, goals_allowed: true, goals_permission_supported: true }));
   let log = seedLog();
   let nextLog = 100;
   const note = (a, target, ok, cat, who = 'aaicorefx') => { log = [{ id: nextLog++, at: Date.now(), who, a, tg: target, ok, cat }, ...log]; };
@@ -106,7 +108,7 @@ const mock = (() => {
       return { expiresAt: Date.now() + 15 * 60 * 1000 };
     },
     async lock() { return true; },
-    async updateMember({ user_id, plan, journal_sync, image_access, features, multiple_accounts_allowed, account_limit, apply_plan_defaults = false, expected_revision, pin }) {
+    async updateMember({ user_id, plan, journal_sync, image_access, features, goals_allowed, multiple_accounts_allowed, account_limit, apply_plan_defaults = false, expected_revision, pin }) {
       await wait(250);
       const who0 = rows.find(r => r.user_id === user_id);
       guardPin(pin, 'member change', who0?.email || 'member', 'mem');
@@ -117,6 +119,7 @@ const mock = (() => {
       const base = apply_plan_defaults ? PLAN_DEFAULTS[plan] : null;
       Object.assign(row, {
         plan, journal_sync, image_access,
+        goals_allowed: typeof goals_allowed === 'boolean' ? goals_allowed : row.goals_allowed,
         features: { ...(base ? base.features : features) },
         multiple_accounts_allowed: base ? base.multiple_accounts_allowed : multiple_accounts_allowed,
         account_limit: base ? base.account_limit : account_limit,
@@ -272,11 +275,17 @@ const createLiveApi = () => {
     async lock() { try { await call('admin_lock'); } catch { /* already locked */ } return true; },
     async listMembers({ search = '', filter = 'all', after = null } = {}) {
       const result = await call('admin_list_members', { search, filter, after: after || undefined, page_size: 50 });
-      remember(result.rows);
-      return { rows: result.rows, counts: result.counts, hasMore: !!result.next_after, nextAfter: result.next_after };
+      const rows = result.rows.map(row => ({ ...row, goals_permission_supported: result.goals_permission_supported === true && typeof row.goals_allowed === 'boolean' }));
+      remember(rows);
+      return { rows, counts: result.counts, hasMore: !!result.next_after, nextAfter: result.next_after };
     },
-    async updateMember(fields) { const result = await call('admin_update_member', fields); remember(result.member); return result.member; },
-    async setStatus(fields) { const result = await call('admin_set_status', fields); remember(result.member); return result.member; },
+    async updateMember(fields) {
+      const result = await call('admin_update_member', fields);
+      if (typeof fields.goals_allowed === 'boolean' && (result.goals_permission_supported !== true || result.member?.goals_allowed !== fields.goals_allowed)) throw fail('goals_permission_unavailable');
+      const member = { ...result.member, goals_permission_supported: result.goals_permission_supported === true && typeof result.member?.goals_allowed === 'boolean' };
+      remember(member); return member;
+    },
+    async setStatus(fields) { const result = await call('admin_set_status', fields); remember(result.member); return { ...result.member, goals_permission_supported: result.goals_permission_supported === true && typeof result.member?.goals_allowed === 'boolean' }; },
     async sendAnnouncement(fields) { const result = await call('admin_send_announcement', fields); return { id: result.id, recipients: result.recipient_count }; },
     async listAnnouncements() {
       const result = await call('admin_list_announcements', { page_size: 50 });

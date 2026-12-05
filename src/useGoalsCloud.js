@@ -7,16 +7,17 @@ const SAVE_DELAY = 1500, RETRY_DELAY = 20000;
 // Keeps the Goals store in step with the user's cloud copy. Local storage stays the first, instant copy.
 export function useGoalsCloud({userId, store, setStore, readOnly = false}) {
   const [status, setStatus] = useState('local');
-  const r = useRef({meta: null, loaded: false, unavailable: false, busy: false, again: false, timer: null, retry: null, seenFp: null, userId: null});
+  const r = useRef({meta: null, loaded: false, unavailable: false, busy: false, again: false, timer: null, retry: null, seenFp: null, userId: null, epoch: 0});
   const storeRef = useRef(store); storeRef.current = store;
+  const readOnlyRef = useRef(readOnly); readOnlyRef.current = readOnly;
   const live = useRef(true);
-  useEffect(() => () => { live.current = false; clearTimeout(r.current.timer); clearTimeout(r.current.retry); }, []);
+  useEffect(() => { live.current = true; return () => { live.current = false; r.current.epoch++; clearTimeout(r.current.timer); clearTimeout(r.current.retry); }; }, []);
 
   const setMeta = (patch) => { const next = {revision: null, baseFp: null, editedAt: 0, ...(r.current.meta || {}), ...patch}; r.current.meta = next; writeMeta(userId, next); };
-  const say = s => { if (live.current) setStatus(s); };
+  const say = s => { if (live.current) setStatus(readOnlyRef.current && s !== 'backup-error' ? 'readonly' : s); };
 
   const apply = (res, depth = 0) => {
-    if (res.backup) pushBackup(userId, res.backup);
+    if (res.backup && !pushBackup(userId, res.backup)) { say('backup-error'); return; }
     if (res.action === 'adopt') {
       const s = normalizeStore(res.store);
       r.current.seenFp = fingerprint(s);
@@ -30,13 +31,15 @@ export function useGoalsCloud({userId, store, setStore, readOnly = false}) {
   };
 
   const push = async (expected, depth = 0) => {
-    if (readOnly || r.current.unavailable) return;
+    if (readOnlyRef.current || r.current.unavailable) { if (readOnlyRef.current) say('readonly'); return; }
     if (r.current.busy) { r.current.again = true; return; }
     r.current.busy = true; say('saving');
+    const epoch = r.current.epoch;
     const sent = storeRef.current, sentFp = fingerprint(sent);
     const res = await saveUserGoals(userId, sent, expected === undefined ? (r.current.meta?.revision ?? null) : expected);
+    if (!live.current || r.current.epoch !== epoch) return;
     r.current.busy = false;
-    if (!live.current) return;
+    if (readOnlyRef.current) { say('readonly'); return; }
     if (res.paused) { say('paused'); return; }
     if (res.unavailable) { r.current.unavailable = true; say('local'); return; }
     if (res.error) { say('offline'); clearTimeout(r.current.retry); r.current.retry = setTimeout(() => push(), RETRY_DELAY); return; }
@@ -54,20 +57,27 @@ export function useGoalsCloud({userId, store, setStore, readOnly = false}) {
   // First read: compare the cloud copy with this device
   const load = async () => {
     if (!userId) return;
+    const epoch = r.current.epoch;
     const res = await loadUserGoals(userId);
-    if (!live.current) return;
+    if (!live.current || r.current.epoch !== epoch) return;
     if (res.unavailable) { r.current.unavailable = true; say('local'); return; }
     if (res.error) { say('offline'); clearTimeout(r.current.retry); r.current.retry = setTimeout(load, RETRY_DELAY); return; }
     r.current.loaded = true;
     apply(reconcile({local: storeRef.current, meta: r.current.meta, cloud: res}));
   };
   useEffect(() => {
+    r.current.epoch++; r.current.busy = false; r.current.again = false;
     r.current.meta = readMeta(userId); r.current.loaded = false; r.current.unavailable = false; r.current.seenFp = fingerprint(storeRef.current);
     load();
     const online = () => { if (!r.current.loaded) load(); else push(); };
     window.addEventListener('online', online);
-    return () => { window.removeEventListener('online', online); clearTimeout(r.current.timer); clearTimeout(r.current.retry); };
+    return () => { r.current.epoch++; window.removeEventListener('online', online); clearTimeout(r.current.timer); clearTimeout(r.current.retry); };
   }, [userId]);
+
+  useEffect(() => {
+    if (readOnly) { clearTimeout(r.current.timer); clearTimeout(r.current.retry); say('readonly'); }
+    else if (r.current.loaded && !r.current.unavailable && fingerprint(storeRef.current) !== r.current.meta?.baseFp) schedule();
+  }, [readOnly]);
 
   // Any edit on this device is stamped and queued for the cloud
   useEffect(() => {
