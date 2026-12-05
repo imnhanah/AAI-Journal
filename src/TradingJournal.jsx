@@ -125,6 +125,7 @@ import { postNotice } from './appNotices.js';
 import { tradeNotices, tradesToReview } from './tradeNotices.js';
 import NeedsReviewPanel from './NeedsReviewPanel.jsx';
 import PlanAdherenceCard from './PlanAdherenceCard.jsx';
+import StackedExposureCard from './StackedExposureCard.jsx';
 import { firstRoutineOfWeek, lastWeekTotal, weekPnlPercent, weekStartMs, weeklyChallengeRows } from './weeklyChallenge.js';
 const MobileProfileSettings = lazyPage(() => import('./MobileProfileSettings'), {variant:'list', label:'Loading settings'});
 const MobileDailyRoutine = lazyPage(() => import('./MobileDailyRoutine'), {variant:'list', label:'Loading daily routine'});
@@ -5030,6 +5031,7 @@ function RiskGuardrailsView({ account, trades, cap, stats, confluenceStats, inst
           <p className="an2-mut an2-sml">{capLabel} is the active constraint.</p>
         </section>
       </div>
+      <div className="an2-g"><section className="an2-card an2-pad"><StackedExposureCard trades={trades} money={fmtMoney} isRunning={isRunningTrade}/></section></div>
     </div>;
   }
 

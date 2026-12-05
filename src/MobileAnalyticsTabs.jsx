@@ -2,6 +2,7 @@ import React, {useMemo, useState} from 'react';
 import {ChevronDown, ChevronRight, ChevronUp} from 'lucide-react';
 import PhoneSheet from './PhoneSheet.jsx';
 import PlanAdherenceCard from './PlanAdherenceCard.jsx';
+import StackedExposureCard from './StackedExposureCard.jsx';
 import {PhoneGuardrailsCard} from './GuardrailsCard.jsx';
 import GuardrailsRow from './GuardrailsRow.jsx';
 import {markupStatus} from './markupLifecycle.js';
@@ -129,6 +130,8 @@ export function RiskTab({trades, stats, equityData, guardrailCard, guardrailCard
     <div className="tj-at-card">{factors.map(factor => <div className="tj-at-factor" key={factor.label}><span>{factor.label}</span><div className="tj-at-meter"><i className={factor.value < 50 ? 'is-low' : ''} style={{width:`${factor.value}%`}}/></div><b>{factor.value}</b></div>)}</div>
     <Head title="Plan adherence" note="Rule checks"/>
     <div className="tj-at-card"><PlanAdherenceCard phone trades={trades} money={value => pulseMoney(value, currency)}/></div>
+    <Head title="Stacked exposure" note="Same-way trades in a day"/>
+    <div className="tj-at-card"><StackedExposureCard phone trades={trades} money={value => pulseMoney(value, currency)}/></div>
     <Head title="Guardrails" note="Caps from Account Settings"/>
     {guardrailCard ? <PhoneGuardrailsCard view={guardrailCard} currency={currency}/> : guardrailCards?.length ? <GuardrailsRow phone cards={guardrailCards}/> : <button type="button" className="tj-at-empty-action" onClick={() => onOpenAccountSettings?.()}><b>Set loss caps and goals</b><span>Add daily and monthly limits in Account Settings to track them here.</span><ChevronRight size={16} aria-hidden="true"/></button>}
     <Head title="Drawdown" note="From your balance peak"/>
