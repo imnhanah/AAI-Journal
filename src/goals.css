@@ -482,3 +482,15 @@
 .tj-goals-tag{color:color-mix(in srgb,var(--c,var(--g-acc)) 62%,var(--g-t))}
 .tj-goals-tot{color:color-mix(in srgb,var(--c) 62%,var(--g-t))}
 .tj-goals-svc em{color:color-mix(in srgb,var(--c) 55%,var(--g-t))}
+
+/* v11 · cloud sync badge */
+.tj-goals-sync{display:inline-flex;align-items:center;gap:7px;margin-left:auto;padding:5px 11px;border:1px solid var(--g-line,var(--g-raised));border-radius:99px;color:var(--g-m);font-size:12px;font-weight:700;white-space:nowrap}
+.tj-goals-sync + .tj-goals-new{margin-left:0}
+.tj-goals-sync i{width:7px;height:7px;border-radius:50%;background:var(--g-m);flex:none}
+.tj-goals-sync.is-synced i{background:var(--g-acc)}
+.tj-goals-sync.is-synced{color:color-mix(in srgb,var(--g-acc) 65%,var(--g-t))}
+.tj-goals-sync.is-saving i{background:var(--g-acc);animation:tj-goals-pulse 1s ease-in-out infinite}
+.tj-goals-sync.is-offline i,.tj-goals-sync.is-paused i{background:#d98a00}
+.tj-goals-sync.is-offline,.tj-goals-sync.is-paused{color:color-mix(in srgb,#b36b00 70%,var(--g-t))}
+@keyframes tj-goals-pulse{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.tj-goals-sync.is-saving i{animation:none}}
