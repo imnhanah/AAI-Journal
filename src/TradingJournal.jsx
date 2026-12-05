@@ -31,6 +31,7 @@ const MobileMarkupsV2 = lazyPage(() => import('./MobileMarkupsV2.jsx'), {variant
 import MarkupsRedesign from './MarkupsRedesign.jsx';
 import ReviewPage, { DEFAULT_QUESTIONS as REVIEW_DEFAULT_QUESTIONS } from './ReviewPage.jsx';
 const CaseStudyLibrary = lazyPage(() => import('./CaseStudyLibrary.jsx'), {variant:'list', label:'Loading case studies'});
+const GoalsPage = lazyPage(() => import('./GoalsPage.jsx'), {variant:'list', label:'Loading goals'});
 const MobileCaseStudies = lazyPage(() => import('./MobileCaseStudies.jsx'), {variant:'list', label:'Loading case studies'});
 import SidebarShell from './SidebarShell?sidebar-divider=2';
 import {lazyPage} from './lazyPage.jsx';
@@ -362,6 +363,7 @@ const NAV = [
   { id: "case-studies", label: "Case Studies", icon: BookOpen },
   { id: "analytics", label: "Analytics", icon: BarChart2 },
   { id: "calendar", label: "Calendar", icon: CalendarIcon },
+  { id: "goals", label: "Goals", icon: Target },
   { id: "challenge", label: "Challenge", icon: Trophy },
   { id: "finance", label: "Finance", icon: Landmark },
   { id: "psychology", label: "Psychology", icon: Brain },
@@ -369,9 +371,9 @@ const NAV = [
   { id: "management", label: "Journal Setup", icon: SlidersHorizontal },
   { id: "backtest", label: "Strategy Testing", icon: FlaskConical },
 ];
-const SIDEBAR_ICONS = {dashboard:LayoutGrid,markups:Bookmark,tradelog:List,reviews:CircleCheck,"case-studies":BookOpen,analytics:BarChart2,calendar:CalendarIcon,psychology:Smile,news:Newspaper,challenge:Trophy,finance:Landmark,backtest:FlaskConical,management:SlidersHorizontal};
+const SIDEBAR_ICONS = {dashboard:LayoutGrid,markups:Bookmark,tradelog:List,reviews:CircleCheck,"case-studies":BookOpen,analytics:BarChart2,calendar:CalendarIcon,psychology:Smile,news:Newspaper,goals:Target,challenge:Trophy,finance:Landmark,backtest:FlaskConical,management:SlidersHorizontal};
 function SidebarIcon({id}) { const Icon=SIDEBAR_ICONS[id]; return <Icon size={24} strokeWidth={1.8} aria-hidden="true"/>; }
-const PAGE_GROUPS = {dashboard:"Trading",journal:"Trading",markups:"Trading",tradelog:"Trading",reviews:"Trading","case-studies":"Insights",analytics:"Insights",calendar:"Insights",psychology:"Insights",news:"Insights",challenge:"Grow",finance:"Grow",backtest:"Grow",management:"Setup"};
+const PAGE_GROUPS = {dashboard:"Trading",journal:"Trading",markups:"Trading",tradelog:"Trading",reviews:"Trading","case-studies":"Insights",analytics:"Insights",calendar:"Insights",psychology:"Insights",news:"Insights",goals:"Grow",challenge:"Grow",finance:"Grow",backtest:"Grow",management:"Setup"};
 
 function JournalHeaderSearch({ account, markups, reviews, onNavigate }) {
   const [query, setQuery] = useState("");
@@ -8609,6 +8611,25 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
     const committed = res.data || patch;
     setAccounts((items) => items.map((item) => item.id === account.id ? mergeAccountPatch(item, committed) : item));
   };
+  // Goals page: a target set there is saved to the same Account Settings goal the Settings page edits.
+  const saveGoalsFromGoals = async (workspaceId, balanceId, patch) => {
+    const workspace = (accounts || []).find((item) => item.id === workspaceId);
+    if (!workspace) return { error: 'Account not found.' };
+    if (balanceId) {
+      const balance = (workspace.balances || []).find((item) => item.id === balanceId);
+      if (!balance) return { error: 'Trading account not found.' };
+      const updatedBalance = { ...balance, goals: { ...(balance.goals || {}), ...(patch.monthlyGoalPct !== undefined ? { monthlyGoalPct: Number(patch.monthlyGoalPct) || 0 } : {}), ...(patch.yearlyGoalPct !== undefined ? { yearlyGoalPct: Number(patch.yearlyGoalPct) || 0 } : {}) } };
+      const saved = await updateWorkspaceBalance(user.id, workspace.id, updatedBalance);
+      if (saved.error) { showError(saved.error); return { error: saved.error }; }
+      setAccounts((items) => items.map((item) => item.id === workspace.id ? { ...item, balances: (item.balances || []).map((target) => target.id === balance.id ? { ...target, ...saved.data } : target) } : item));
+      return {};
+    }
+    const accountFields = createAccountPatch(patch);
+    const res = await updateAccount(workspace.id, accountFields);
+    if (res.error) { showError(res.error); return { error: res.error }; }
+    setAccounts((items) => items.map((item) => item.id === workspace.id ? mergeAccountPatch(item, res.data || accountFields) : item));
+    return {};
+  };
   const persistPendingCaseStudySnapshot = (workspace, baseRevision=profileCaseStudyRevisionRef.current) => {
     const saved=saveCaseStudySyncOutbox(user.id,pendingCaseStudySnapshot(workspace,baseRevision));
     if (saved.error) { setProfileCaseStudySyncStatus('Local save failed'); throw new Error(saved.error); }
@@ -9613,7 +9634,7 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
           </button>
         </div>
         <div className="tj-sidebar-list-wrap"><div className="tj-sidebar-scroll">
-          {[["Trading", ["dashboard","markups","tradelog","reviews"]],["Insights", ["analytics","calendar","psychology","news","case-studies"]],["Grow", ["challenge","finance","backtest"]],["Setup", ["management"]]].map(([group, ids]) => <div className="tj-sidebar-nav-group" key={group}><div className="tj-nav-label">{group}</div><div className="tj-nav">{ids.map((id) => NAV.find((item) => item.id === id)).map((n) => <button key={n.id} aria-label={n.label} aria-current={page === n.id ? "page" : undefined} className={`tj-nav-item ${page === n.id ? "tj-nav-active" : ""}`} onClick={() => { if (window.location.pathname !== JOURNAL_PATHS[n.id]) window.history.pushState({}, "", JOURNAL_PATHS[n.id]); setPage(n.id); setShowAccountMenu(false); if (window.innerWidth <= 900) updateSidebarOpen(false); }}><SidebarIcon id={n.id}/> <span>{n.label}</span></button>)}</div></div>)}
+          {[["Trading", ["dashboard","markups","tradelog","reviews"]],["Insights", ["analytics","calendar","psychology","news","case-studies"]],["Grow", ["goals","challenge","finance","backtest"]],["Setup", ["management"]]].map(([group, ids]) => <div className="tj-sidebar-nav-group" key={group}><div className="tj-nav-label">{group}</div><div className="tj-nav">{ids.map((id) => NAV.find((item) => item.id === id)).map((n) => <button key={n.id} aria-label={n.label} aria-current={page === n.id ? "page" : undefined} className={`tj-nav-item ${page === n.id ? "tj-nav-active" : ""}`} onClick={() => { if (window.location.pathname !== JOURNAL_PATHS[n.id]) window.history.pushState({}, "", JOURNAL_PATHS[n.id]); setPage(n.id); setShowAccountMenu(false); if (window.innerWidth <= 900) updateSidebarOpen(false); }}><SidebarIcon id={n.id}/> <span>{n.label}</span></button>)}</div></div>)}
         </div><span className="tj-sidebar-scroll-cue tj-sidebar-scroll-cue-top" aria-hidden="true"/><span className="tj-sidebar-scroll-cue tj-sidebar-scroll-cue-bottom" aria-hidden="true"/></div>
         <div className="tj-sidebar-footer">
           <div className="tj-nav tj-sidebar-settings">
@@ -9672,6 +9693,7 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
           
           {page === "backtest" && <FeatureReadOnly off={featureOff(memberAccess, 'strategy_testing')}>{(backtestSnapshotReady ? <BacktestAccounts key={user.id} user={user} membership={membership} api={localBacktests ? localBacktestApi : backtestCloud} localOnly={localBacktests} presentTrade={trade=>presentBacktestEntryModel(trade,accounts)} initialData={startupBacktestData} onClearLegacy={() => { ['profile', ...accounts.map(item => item.id)].forEach(scope => window.localStorage.removeItem(backtestStorageKey(user.id,scope))); setBacktestTrades([]); }} instruments={knownInstruments} defaultRules={account.rules || []} legacyTrades={readBacktestTrades(user.id,accounts)} onViewImage={setImageViewerSrc} renderLog={props => <BacktestCenterPage {...props} logOnly/>} renderTradeForm={({run,trade,trades,onClose,onSave,busy}) => <NewTradeModal backtest backtestLocalOnly={localBacktests} entryModelWorkspace={account} entryModelWorkspaces={accounts} testType={run.testType} lockedInstrument={run.instrument} saving={busy} editing={trade} draft={trade ? null : {asset:run.instrument,timeframe:run.timeframe}} typeTags={typeTags} mistakeTags={allMistakeTags(mistakeTags)} confluenceSessions={confluenceSessions} instruments={[run.instrument]} markups={[]} rules={run.rules || []} defaultCommission={0} account={{...account,id:run.id,name:run.name,balance:run.startingBalance,baseCurrency:run.currency,defaultRiskPct:run.riskPct,workspaceType:WORKSPACE_TYPES.STANDARD,balances:[],trades,positionSizeEnabled:true}} onClose={onClose} onSave={onSave}/>} /> : <section className="tj-panel" role="status">Preparing backtests…</section>)}</FeatureReadOnly>}
           {page === "analytics" && (account.isPlaceholder ? <div className="tj-panel"><NoWorkspaceState onAdd={() => setModal('addaccount')}/></div> : financialValidation.valid ? <AnalyticsPage account={dashboardAccount} balances={dashboardBalances} selectedBalanceId={dashboardBalanceId} onSelectBalance={setDashboardBalanceId} reviews={reviews.filter((review) => review.accountId === account.id)} markups={markups.filter((markup) => markup.accountId === account.id)} onSaveTradeReview={handleSaveReview} onViewMarkups={() => setPage("markups")} onOpenAccountSettings={guardrails.tradeEntryLocked ? undefined : () => setModal("account")} /> : <FinancialDataCorrection issues={financialValidation.issues}/>)}
+          {page === "goals" && (account.isPlaceholder ? <div className="tj-panel"><NoWorkspaceState onAdd={() => setModal('addaccount')}/></div> : <GoalsPage userId={user.id} accounts={accounts || []} readOnly={false} onSaveGoals={saveGoalsFromGoals} onOpenFinance={() => { if (window.location.pathname !== JOURNAL_PATHS.finance) window.history.pushState({}, "", JOURNAL_PATHS.finance); setPage("finance"); }}/>)}
           {page === "finance" && (account.isPlaceholder ? <div className="tj-panel"><NoWorkspaceState onAdd={() => setModal('addaccount')}/></div> : financialValidation.valid ? <div className={featureOff(memberAccess, 'finance') ? 'tj-feature-off' : 'tj-feature-on'}><FinancePage readOnly={featureOff(memberAccess, 'finance')} account={account} onRecord={handleRecordFinanceMovement} onDelete={handleDeleteFinanceMovement} onSaveSavings={handleSaveSavings} onCheckDeposit={checkDepositFunding} /></div> : <FinancialDataCorrection issues={financialValidation.issues}/>)}
           {page === "challenge" && (account.isPlaceholder ? <div className="tj-panel"><NoWorkspaceState onAdd={() => setModal('addaccount')}/></div> : financialValidation.valid ? <div className={featureOff(memberAccess, 'challenge') ? 'tj-feature-off' : 'tj-feature-on'}><TraderNameContext.Provider value={displayName}><ChallengePage readOnly={featureOff(memberAccess, 'challenge')} key={account.id} account={account} challenge={challenge} challengeProgress={challengeProgress} progressReady={challengeProgressReady} loginQuote={loginQuote} userId={user.id} onDelete={handleDeleteChallenge} onSaveSetup={handleSaveChallengeSetup} onComplete={handleCompleteChallenge}/></TraderNameContext.Provider></div> : <FinancialDataCorrection issues={financialValidation.issues}/>)}
           {page === "calendar" && (account.isPlaceholder ? <div className="tj-panel"><NoWorkspaceState onAdd={() => setModal('addaccount')}/></div> : phoneCalendar
