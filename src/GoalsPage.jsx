@@ -9,7 +9,6 @@ import {AREA_TEMPLATES} from './goalsTemplates.js';
 import {collectSavings} from './goalsSavings.js';
 import {collectTradingAccounts, goalsPatch, accountLabel} from './goalsAccounts.js';
 import {useGoalsCloud} from './useGoalsCloud.js';
-import {STATUS_TEXT} from './goalsSync.js';
 import './goals.css';
 
 const TABS = [['G', 'Glance'], ['A', 'Accounts'], ['D', 'Today'], ['W', 'Week'], ['M', 'Month'], ['Q', 'Quarter'], ['Y', 'Year']];
@@ -71,9 +70,20 @@ export default function GoalsPage({userId, accounts: workspaces = [], readOnly =
       });
     });
   }, [accounts, store.plans, curKey, onSaveGoals, readOnly, pushToSettings]);
-  const yearOptions = useMemo(() => { const ys = new Set([now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1, year]); goals.forEach(g => ys.add(g.y)); return [...ys].sort(); }, [goals, year, now]);
+  const yearOptions = useMemo(() => { const ys = new Set([now.getFullYear(), now.getFullYear() + 1, year]); goals.forEach(g => ys.add(g.y)); return [...ys].sort(); }, [goals, year, now]);
 
-  const say = useCallback((text, undo) => { setToast({text, undo}); clearTimeout(toastTimer.current); toastTimer.current = setTimeout(() => { setToast(null); undoRef.current = null; }, undo ? 6000 : 2800); }, []);
+  const say = useCallback((text, undo, ms) => { setToast({text, undo}); clearTimeout(toastTimer.current); toastTimer.current = setTimeout(() => { setToast(null); undoRef.current = null; }, ms || (undo ? 6000 : 2800)); }, []);
+
+  // Tell her when goals could not reach her account, and when they are back; stay quiet otherwise.
+  const lastSync = useRef(syncStatus);
+  useEffect(() => {
+    const prev = lastSync.current; lastSync.current = syncStatus;
+    if (prev === syncStatus) return;
+    if (syncStatus === 'offline') say("Couldn't reach your account. Your goals are saved on this device and will sync when you're back online.", null, 7000);
+    else if (syncStatus === 'backup-error') say('Cloud sync stopped. Your goals are safe on this device.', null, 7000);
+    else if (syncStatus === 'paused') say('Cloud saving is paused. Your goals are saved on this device.', null, 7000);
+    else if (syncStatus === 'synced' && (prev === 'offline' || prev === 'backup-error' || prev === 'paused')) say('Back online. Your goals are saved to your account.', null, 4000);
+  }, [syncStatus, say]);
   const mutate = useCallback(fn => { if (!readOnly) setStore(s => ({...s, ...fn(s)})); }, [readOnly]);
   const setGoals = useCallback(fn => mutate(s => ({goals: fn(s.goals)})), [mutate]);
 
@@ -195,7 +205,6 @@ export default function GoalsPage({userId, accounts: workspaces = [], readOnly =
       <button type="button" className="tj-goals-btn" disabled={readOnly} onClick={addNextYear}><Icon.Plus size={15}/> Add next year</button>
       <button type="button" className="tj-goals-btn" disabled={readOnly} onClick={actions.wizard}>✦ Build a plan</button>
       <button type="button" className="tj-goals-btn" disabled={readOnly} onClick={actions.templates}>▦ Templates</button>
-      <span className={cx('tj-goals-sync', `is-${syncStatus}`)} role="status" aria-live="polite"><i/>{STATUS_TEXT[syncStatus]}</span>
       {!phone && <button type="button" className="tj-goals-btn is-primary tj-goals-new" disabled={readOnly} onClick={actions.create}><Icon.Plus size={16}/> New goal</button>}
     </div>
     <div className="tj-goals-strip">

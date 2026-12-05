@@ -171,7 +171,8 @@
 .tj-goals-ck{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--c);display:grid;place-items:center;color:transparent;font-size:13px;font-weight:900;background:transparent;padding:0;cursor:pointer;transition:transform .3s var(--g-spring),background .2s,color .2s}
 .tj-goals-lr.is-done .tj-goals-ck,.tj-goals-task.is-done .tj-goals-ck{background:var(--c);color:var(--tj-bg)}
 .tj-goals-acts{display:flex;gap:8px;align-items:center;justify-content:flex-end;padding:4px 10px 10px;animation:tjgKid .3s var(--g-ease) both}
-.tj-goals-acts.is-delete{justify-content:space-between;border:1px solid color-mix(in srgb,var(--tj-red) 40%,var(--g-bd));border-radius:14px;background:color-mix(in srgb,var(--tj-red) 8%,transparent);margin:2px 8px 8px;padding:8px 10px;font-size:13px}
+.tj-goals-acts.is-delete{justify-content:flex-end;border:1px solid color-mix(in srgb,var(--tj-red) 40%,var(--g-bd));border-radius:14px;background:color-mix(in srgb,var(--tj-red) 8%,transparent);margin:2px 8px 8px;padding:8px 10px;font-size:13px}
+.tj-goals-acts.is-delete>span{flex:1 1 auto;min-width:0;line-height:1.4}
 .tj-goals-acts.is-compact{margin:4px 0 8px}
 .tj-goals-ib{flex:none;width:38px;height:38px;border-radius:12px;border:1px solid var(--g-bd);background:var(--g-raised);display:inline-grid;place-items:center;cursor:pointer;color:var(--g-t)}
 .tj-goals-ib.is-sm{width:32px;height:32px;border-radius:10px}
