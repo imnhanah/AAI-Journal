@@ -28,6 +28,16 @@ export default function GoalsPage({userId, accounts: workspaces = [], readOnly =
   const [yearPick, setYearPick] = useState(false), [toast, setToast] = useState(null), [landed, setLanded] = useState(null);
   const undoRef = useRef(null), toastTimer = useRef(null), dirRef = useRef({idx: 0, dir: 1}), firstSave = useRef(true);
 
+  // A plan year other than this one opens on its own first period, not on today's date.
+  const yearSeen = useRef(year);
+  useEffect(() => {
+    if (yearSeen.current === year) return;
+    yearSeen.current = year;
+    const first = (L, fallback) => { const ps = goals.filter(g => g.y === year && g.L === L).map(g => g.p); return ps.length ? Math.min(...ps) : fallback; };
+    const here = year === now.getFullYear();
+    const next = here ? {Q: Math.floor(now.getMonth() / 3), M: now.getMonth(), W: isoWeekOf(now).week} : {Q: first('Q', 0), M: first('M', 0), W: first('W', 1)};
+    setPer(next); setCal({y: year, m: next.M});
+  }, [year]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (firstSave.current) { firstSave.current = false; return; } writeStore(userId, store); }, [store, userId]);
   useEffect(() => () => clearTimeout(toastTimer.current), []);
   const goals = store.goals;
@@ -167,6 +177,7 @@ export default function GoalsPage({userId, accounts: workspaces = [], readOnly =
   const undo = () => { if (readOnly) return; const back = undoRef.current; if (back) { setGoals(list => [...list, ...back]); undoRef.current = null; } setToast(null); clearTimeout(toastTimer.current); };
 
   const ui = {per, exp, menu, delAsk, cal, zoom, acct: acct || accounts[0]?.id, setMenu, setDelAsk, setZoom, setAcct,
+    setWeek: w => setPer(q => ({...q, W: w})),
     toggle: id => setExp(e => { const n = new Set(e); n.has(id) ? n.delete(id) : n.add(id); return n; }),
     stepCal: d => setCal(c => { const t = new Date(c.y, c.m + d, 1); return {y: t.getFullYear(), m: t.getMonth()}; })};
   const ctx = {readOnly, goals, index, pct, autoOf, savings, onOpenFinance, pillars, pillarOf, year, now, accounts, plans, fromSettings: id => !store.plans[id] && !!plans[id], monthConfirmed: id => store.plans[id]?.mt?.[curKey] != null, phone, pillar, ui, actions, landed, countUnder: ctxCount};
