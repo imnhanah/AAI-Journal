@@ -54,11 +54,13 @@ export function Row({goal, depth, top, ctx, index}) {
   const parent = kids.length > 0, nested = depth > 0, chip = nested && !parent && !leaf ? chipOf(goal) : '';
   const linkText = linked.length ? `Linked ${linked.join(' + ')}` : '';
   const subText = leaf ? (goal.note || '') : nested ? [rangeText(goal), linkText, goal.note].filter(Boolean).join(' · ') : sub;
+  // A month or quarter listed on its own with nothing under it yet keeps the same card, with a soft empty chip.
+  const hollow = !parent && !nested && (L === 'Q' || L === 'M'), shell = parent || hollow;
   const toggle = () => kids.length && ctx.ui.toggle(goal.id);
   const more = <button type="button" className="tj-goals-more" aria-label="Goal actions" aria-expanded={menu} onClick={event => { event.stopPropagation(); ctx.ui.setMenu(menu ? null : goal.id); ctx.ui.setDelAsk(null); }}>⋯</button>;
   let head = null;
-  if (parent) {
-    const segs = L === 'W' ? null : segsOf(kids, ctx);
+  if (shell) {
+    const segs = L === 'W' ? null : parent ? segsOf(kids, ctx) : [];
     const days = L === 'W' ? Array.from({length: 7}, (_, i) => { const day = ymd(addDays(isoWeekStart(goal.y, goal.p), i)), list = kids.filter(k => k.date === day); return !list.length ? 'none' : list.every(k => ctx.pct(k) >= 100) ? 'done' : 'open'; }) : null;
     const months = L === 'Y' ? descendants(ctx.index, goal).filter(d => d.L === 'M').length : 0;
     const crumb = L === 'Y' ? 'Annual' : L === 'W' ? rangeText(goal) : crumbOf(goal, ctx.index.byId, ctx.now);
@@ -70,19 +72,20 @@ export function Row({goal, depth, top, ctx, index}) {
       <div className="tj-goals-pbody">
         <span className="tj-goals-crumb">{crumb} · Parent</span>
         <b>{goal.title}</b>
-        {(L === 'Y' || L === 'Q') && <div className="tj-goals-segs" style={{'--n': segs.length}}>{segs.map(sg => <div key={sg.key}><i style={{'--w': `${sg.pct}%`}}/><small>{sg.label} · {sg.pct}%</small></div>)}</div>}
-        {L === 'M' && <div className="tj-goals-wks">{segs.map(sg => <span key={sg.key}>{sg.label}</span>)}<small>{kids.length} {nounOf(kids[0].L, kids.length)} inside</small></div>}
+        {parent && (L === 'Y' || L === 'Q') && <div className="tj-goals-segs" style={{'--n': segs.length}}>{segs.map(sg => <div key={sg.key}><i style={{'--w': `${sg.pct}%`}}/><small>{sg.label} · {sg.pct}%</small></div>)}</div>}
+        {hollow && <div className="tj-goals-wks"><span className="is-none">No {L === 'M' ? 'weeks' : 'months'} yet</span><small>{L === 'M' ? `add them when ${MONTHS[goal.p]} starts` : `due ${shortDate(dueOf(goal))}`}</small></div>}
+        {parent && L === 'M' && <div className="tj-goals-wks">{segs.map(sg => <span key={sg.key}>{sg.label}</span>)}<small>{kids.length} {nounOf(kids[0].L, kids.length)} inside</small></div>}
         {L === 'W' && <div className="tj-goals-days">{days.map((st, i) => <span key={i} className={`is-${st}`}>{DAYL[i]}</span>)}</div>}
-        {L === 'Y' && <div className="tj-goals-ychips"><span>{kids.length} {nounOf(kids[0].L, kids.length)}</span>{months > 0 && <span>{months} months</span>}<span className="is-due">due {shortDate(dueOf(goal))}</span></div>}
-        {L === 'Q' && <small className="tj-goals-pmeta">{kids.length} {nounOf(kids[0].L, kids.length)} inside · due {shortDate(dueOf(goal))}</small>}
+        {parent && L === 'Y' && <div className="tj-goals-ychips"><span>{kids.length} {nounOf(kids[0].L, kids.length)}</span>{months > 0 && <span>{months} months</span>}<span className="is-due">due {shortDate(dueOf(goal))}</span></div>}
+        {parent && L === 'Q' && <small className="tj-goals-pmeta">{kids.length} {nounOf(kids[0].L, kids.length)} inside · due {shortDate(dueOf(goal))}</small>}
         {[linkText, goal.note].filter(Boolean).length > 0 && <small className="tj-goals-pnote">{[linkText, goal.note].filter(Boolean).join(' · ')}</small>}
       </div>
       <div className="tj-goals-ptail">{auto && <span className="tj-goals-badge">Auto</span>}<b className="tj-goals-ppct">{p}%</b><span className={cx('tj-goals-cr', open && 'is-open')}><Icon.ChevronRight size={14}/></span>{more}</div>
     </div>;
   }
   const day = leaf ? parseYmd(goal.date) : null, today = leaf && goal.date === ymd(ctx.now);
-  return <div className={cx('tj-goals-lr', top && 'is-top', open && 'is-open', parent && 'is-parent', parent && `lv-${L}`, chip && 'is-kid', nested && leaf && 'is-dkid', leaf && p >= 100 && 'is-done')} style={{'--c': pillar.tone, '--d': depth, ...ordinal(index)}}>
-    {parent ? head : <div className="tj-goals-lm" onClick={undefined}>
+  return <div className={cx('tj-goals-lr', top && 'is-top', open && 'is-open', shell && 'is-parent', shell && `lv-${L}`, chip && 'is-kid', nested && leaf && 'is-dkid', leaf && p >= 100 && 'is-done')} style={{'--c': pillar.tone, '--d': depth, ...ordinal(index)}}>
+    {shell ? head : <div className="tj-goals-lm" onClick={undefined}>
       {leaf ? <button type="button" className="tj-goals-ck" disabled={ctx.readOnly} aria-label="Toggle done" onClick={event => { event.stopPropagation(); ctx.actions.tick(goal); }}>✓</button> : chip ? <span className="tj-goals-chip2" aria-hidden="true">{chip}</span> : <span className="tj-goals-cr is-none"><Icon.ChevronRight size={14}/></span>}
       <div className="tj-goals-ttl"><b>{!nested && <span className="tj-goals-tag">{LEVEL_NAMES[L]}{['M', 'Q', 'W'].includes(L) ? ` · ${labelOf(goal, ctx.now)}` : ''}</span>}{goal.title}</b>{subText && <small>{subText}</small>}</div>
       <div className="tj-goals-rt">{leaf ? <>{auto && <span className="tj-goals-badge">Auto</span>}{day && <span className={cx('tj-goals-dtag', today && 'is-today')}>{today ? 'TODAY' : `${DOW[day.getDay()]} ${day.getDate()}`}</span>}</> : <>{auto && <span className="tj-goals-badge">Auto</span>}<b>{p}%</b><Bar value={p}/><small>{shortDate(dueOf(goal))}</small></>}</div>

@@ -664,3 +664,5 @@
 .tj-goals-orow.is-tap.is-open::after{transform:rotate(45deg)}
 .tj-goals-orow.is-open{box-shadow:0 4px 18px color-mix(in srgb,var(--c) 14%,transparent)}
 @media (prefers-reduced-motion:reduce){.tj-goals-okids::before,.tj-goals-oit,.tj-goals-oit::before,.tj-goals-mbar.is-row i{animation:none!important}.tj-goals-orow,.tj-goals-orow::after{transition:none!important}}
+
+.tj-goals-wks span.is-none{background:transparent;border:1px dashed color-mix(in srgb,var(--c) 55%,var(--g-bd));color:var(--g-m);font-weight:700}
