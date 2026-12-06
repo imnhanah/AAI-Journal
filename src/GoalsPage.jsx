@@ -1,5 +1,5 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {LEVELS, LEVEL_SHORT, MONTHS, MONTHS_LONG, STARTER_PILLARS, SUGGESTIONS, genericSuggestion, makeIndex, makePct, goalAuto, descendants, kidsOf, newId, planGoals, copyYear, readStore, writeStore, isoWeekOf, isoWeekStart, weeksInYear, monthWeeks, shortDate, ymd, addDays, currencySymbol, replanPlan, rebasePlan, defaultAccountPlan, accountGoals, monthKey, planTargets, avg, parseTarget} from './goalsModel.js';
+import {LEVELS, LEVEL_SHORT, MONTHS, MONTHS_LONG, STARTER_PILLARS, SUGGESTIONS, genericSuggestion, makeIndex, makePct, goalAuto, pendingCarry, labelOf, parseYmd, descendants, kidsOf, newId, planGoals, copyYear, readStore, writeStore, isoWeekOf, isoWeekStart, weeksInYear, monthWeeks, shortDate, ymd, addDays, currencySymbol, replanPlan, rebasePlan, defaultAccountPlan, accountGoals, monthKey, planTargets, avg, parseTarget} from './goalsModel.js';
 import {Rail, Icon, SlidePill, PickerSheet, Toast, cx, money, useMedia} from './goalsUi.jsx';
 import {ListView, TodayView, BoardView, CalendarView, MapView} from './GoalsViews.jsx';
 import {Glance, AccountsView} from './GoalsGlance.jsx';
@@ -28,6 +28,16 @@ export default function GoalsPage({userId, accounts: workspaces = [], readOnly =
   const [yearPick, setYearPick] = useState(false), [toast, setToast] = useState(null), [landed, setLanded] = useState(null);
   const undoRef = useRef(null), toastTimer = useRef(null), dirRef = useRef({idx: 0, dir: 1}), firstSave = useRef(true);
 
+  // A plan year other than this one opens on its own first period, not on today's date.
+  const yearSeen = useRef(year);
+  useEffect(() => {
+    if (yearSeen.current === year) return;
+    yearSeen.current = year;
+    const first = (L, fallback) => { const ps = goals.filter(g => g.y === year && g.L === L).map(g => g.p); return ps.length ? Math.min(...ps) : fallback; };
+    const here = year === now.getFullYear();
+    const next = here ? {Q: Math.floor(now.getMonth() / 3), M: now.getMonth(), W: isoWeekOf(now).week} : {Q: first('Q', 0), M: first('M', 0), W: first('W', 1)};
+    setPer(next); setCal({y: year, m: next.M});
+  }, [year]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (firstSave.current) { firstSave.current = false; return; } writeStore(userId, store); }, [store, userId]);
   useEffect(() => () => clearTimeout(toastTimer.current), []);
   const goals = store.goals;
@@ -36,7 +46,9 @@ export default function GoalsPage({userId, accounts: workspaces = [], readOnly =
   const index = useMemo(() => makeIndex(goals), [goals]);
   const accounts = useMemo(() => collectTradingAccounts(workspaces), [workspaces]);
   const savings = useMemo(() => collectSavings(workspaces), [workspaces]);
-  const pct = useMemo(() => makePct(index, accounts, savings), [index, accounts, savings]);
+  const dayKey = new Date().toDateString();
+  const carry = useMemo(() => ({goals: store.goals, now: new Date()}), [store.goals, dayKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pct = useMemo(() => makePct(index, accounts, savings, carry), [index, accounts, savings, carry]);
   // An account with goals in Account Settings starts on them. A plan saved here always wins.
   const curKey = monthKey(now.getFullYear(), now.getMonth());
   const rawPlan = useCallback(a => store.plans[a.id] || (accountGoals(a, year).yearly ? defaultAccountPlan(a, year) : undefined), [store.plans, year]);
@@ -47,7 +59,7 @@ export default function GoalsPage({userId, accounts: workspaces = [], readOnly =
     accounts.forEach(a => { const p = all[a.id], gm = accountGoals(a, year).monthly, pending = p?.mt?.[curKey] != null && p?.ms?.[curKey] !== p.mt[curKey]; if (p && !pending && year === now.getFullYear() && gm?.amount > 0) all[a.id] = {...p, mt: {...(p.mt || {}), [curKey]: +gm.amount.toFixed(2)}}; });
     return all;
   }, [accounts, store.plans, year, curKey, now]);
-  const autoOf = useCallback(g => goalAuto(g, accounts, savings), [accounts, savings]);
+  const autoOf = useCallback(g => goalAuto(g, accounts, savings, carry), [accounts, savings, carry]);
   // Targets set here reach Account Settings: the month's target when its month is the current one, and the yearly target on save.
   const syncing = useRef(new Set());
   const pushToSettings = useCallback(async (a, amounts) => {
@@ -90,7 +102,7 @@ export default function GoalsPage({userId, accounts: workspaces = [], readOnly =
 
   const newForm = useCallback((o = {}) => {
     const L = o.L || (LEVELS.includes(lv) ? lv : 'M');
-    return {edit: null, pillar: pillar === 'all' ? pillars[0].id : pillar, L, p: L === 'Q' ? per.Q : L === 'M' ? per.M : L === 'W' ? per.W : 0, day: 'today', par: '', title: '', note: '', type: 'Task', tg: 'Percent', tgv: '', cu: '₵', accs: [], sav: '', sm: 'bal', own: 0, confirmDelete: false, ...o};
+    return {edit: null, pillar: pillar === 'all' ? pillars[0].id : pillar, L, p: L === 'Q' ? per.Q : L === 'M' ? per.M : L === 'W' ? per.W : 0, day: 'today', par: '', title: '', note: '', type: 'Task', tg: 'Percent', tgv: '', cu: '₵', accs: [], sav: '', sm: 'bal', cf: '', own: 0, confirmDelete: false, ...o};
   }, [lv, pillar, pillars, per]);
   const ctxCount = id => { const g = index.byId.get(id); return g ? descendants(index, g).length : 0; };
 
@@ -103,12 +115,22 @@ export default function GoalsPage({userId, accounts: workspaces = [], readOnly =
       const p = L === 'Q' ? per.Q : L === 'M' ? inQuarter : L === 'W' ? (g.L === 'M' ? weekOfMonth : per.W) : 0;
       setForm(newForm({pillar: g.pillar, L, par: g.id, p})); setSheet('goal'); setMenu(null);
     },
-    edit: g => { setForm(newForm({edit: g.id, pillar: g.pillar, L: g.L, p: g.p, par: g.par || '', title: g.title, note: g.note || '', type: g.type || 'Task', tg: g.tg || 'Percent', tgv: g.tgv || '', cu: g.cu || '₵', accs: g.accs || [], sav: g.sav || '', sm: g.sm || 'bal', own: g.own || 0})); setSheet('goal'); setMenu(null); },
+    edit: g => { setForm(newForm({edit: g.id, pillar: g.pillar, L: g.L, p: g.p, par: g.par || '', title: g.title, note: g.note || '', type: g.type || 'Task', tg: g.tg || 'Percent', tgv: g.tgv || '', cu: g.cu || '₵', accs: g.accs || [], cf: g.cf || '', sav: g.sav || '', sm: g.sm || 'bal', own: g.own || 0})); setSheet('goal'); setMenu(null); },
     templates: () => setSheet('tpl'),
     wizard: () => { const id = pillar === 'all' ? pillars[0].id : pillar; setWiz(wizFor(id)); setSheet('wiz'); },
     wizardPillar: id => setWiz(w => ({...wizFor(id), step: w?.step || 0})),
     addPillar: data => { const id = `p${Date.now().toString(36)}`; mutate(s => ({pillars: [...s.pillars, {id, name: data.name, c: data.c, sym: data.sym}]})); say(`${data.name} area created. Pick a level and add its first goal.`); return id; },
     tick: g => { setGoals(list => list.map(x => x.id === g.id ? {...x, own: pct(g) >= 100 ? 0 : 100} : x)); },
+    next: g => {
+      if (g.L === 'D') { const d = ymd(addDays(parseYmd(g.date) || now, 1)); setGoals(list => list.map(x => x.id === g.id ? {...x, date: d} : x)); say(`Moved “${g.title}” to tomorrow.`); return; }
+      const last = {Q: 3, M: 11, W: weeksInYear(g.y)}[g.L];
+      if (last == null || g.p >= last) { say(`“${g.title}” is in the last period of ${g.y}. Add next year to move it there.`); return; }
+      const name = g.L === 'Q' ? `Q${g.p + 2}` : g.L === 'M' ? MONTHS_LONG[g.p + 1] : `week ${g.p + 1}`;
+      setGoals(list => list.map(x => x.id === g.id ? {...x, p: g.p + 1} : x)); setLanded(g.id); setTimeout(() => setLanded(null), 900); say(`Moved “${g.title}” to ${name}.`, () => setGoals(list => list.map(x => x.id === g.id ? {...x, p: g.p} : x)));
+    },
+    carry: (item, yes) => { setGoals(list => list.map(x => x.id === item.goal.id ? {...x, cfd: yes ? 'carried' : 'left'} : x)); setCarried(yes ? {id: item.goal.id, amt: item.amt, early: item.early, title: item.next.title, to: labelOf(item.next, now), goal: item.goal, sym: item.sym} : null); },
+    wait: item => { setGoals(list => list.map(x => x.id === item.goal.id ? {...x, cfw: true} : x)); setCarried({id: item.goal.id, wait: true, to: labelOf(item.next, now)}); },
+    uncarry: id => { setGoals(list => list.map(x => x.id === id ? {...x, cfd: undefined, cfw: undefined} : x)); setCarried(null); },
     move: (g, p, name) => { setGoals(list => list.map(x => x.id === g.id ? {...x, p} : x)); setLanded(g.id); setTimeout(() => setLanded(null), 900); say(`Moved “${g.title}” to ${name}.`); },
     remove: g => { const gone = [g, ...descendants(index, g)]; undoRef.current = gone; setGoals(list => list.filter(x => !gone.includes(x))); setMenu(null); setDelAsk(null); say(`Deleted “${g.title}”${gone.length > 1 ? ` and ${gone.length - 1} goals under it` : ''}.`, true); },
     editPlan: a => { setPlanFor(a); setSheet('plan'); },
@@ -124,11 +146,11 @@ export default function GoalsPage({userId, accounts: workspaces = [], readOnly =
   const save = () => { if (readOnly) return;
     const f = form, title = f.title.trim(); if (!title) return;
     if (f.edit) {
-      setGoals(list => list.map(g => g.id === f.edit ? {...g, title, note: f.note, par: f.par || undefined, type: f.type, tg: f.tg, tgv: f.tgv, cu: f.cu, accs: f.accs.length ? f.accs : undefined, sav: f.sav || undefined, sm: f.sav ? f.sm : undefined, own: f.own} : g));
+      setGoals(list => list.map(g => g.id === f.edit ? {...g, title, note: f.note, par: f.par || undefined, type: f.type, tg: f.tg, tgv: f.tgv, cu: f.cu, accs: f.accs.length ? f.accs : undefined, cf: f.cf && f.tg === 'Amount' && f.accs.length ? f.cf : undefined, sav: f.sav || undefined, sm: f.sav ? f.sm : undefined, own: f.own} : g));
       setSheet(null); say(`Saved changes to “${title}”.`); return;
     }
     const date = f.L === 'D' ? ymd(addDays(now, f.day === 'tomorrow' ? 1 : 0)) : undefined;
-    const goal = {id: newId(), y: year, pillar: f.pillar, L: f.L, p: f.L === 'D' ? 0 : f.L === 'Y' ? 0 : f.p, date, title, note: f.note, own: 0, par: f.par || undefined, type: f.type, tg: f.tg, tgv: f.tgv, cu: f.cu, accs: f.accs.length ? f.accs : undefined, sav: f.sav || undefined, sm: f.sav ? f.sm : undefined};
+    const goal = {id: newId(), y: year, pillar: f.pillar, L: f.L, p: f.L === 'D' ? 0 : f.L === 'Y' ? 0 : f.p, date, title, note: f.note, own: 0, par: f.par || undefined, type: f.type, tg: f.tg, tgv: f.tgv, cu: f.cu, accs: f.accs.length ? f.accs : undefined, cf: f.cf && f.tg === 'Amount' && f.accs.length ? f.cf : undefined, sav: f.sav || undefined, sm: f.sav ? f.sm : undefined};
     setGoals(list => [...list, goal]);
     setSheet(null); setLv(f.L === 'D' ? 'D' : f.L); setView('list'); setPillar(f.pillar);
     if (f.L !== 'D' && f.L !== 'Y') setPer(p => ({...p, [f.L]: goal.p}));
@@ -167,13 +189,21 @@ export default function GoalsPage({userId, accounts: workspaces = [], readOnly =
   const undo = () => { if (readOnly) return; const back = undoRef.current; if (back) { setGoals(list => [...list, ...back]); undoRef.current = null; } setToast(null); clearTimeout(toastTimer.current); };
 
   const ui = {per, exp, menu, delAsk, cal, zoom, acct: acct || accounts[0]?.id, setMenu, setDelAsk, setZoom, setAcct,
+    setWeek: w => setPer(q => ({...q, W: w})),
     toggle: id => setExp(e => { const n = new Set(e); n.has(id) ? n.delete(id) : n.add(id); return n; }),
     stepCal: d => setCal(c => { const t = new Date(c.y, c.m + d, 1); return {y: t.getFullYear(), m: t.getMonth()}; })};
-  const ctx = {readOnly, goals, index, pct, autoOf, savings, onOpenFinance, pillars, pillarOf, year, now, accounts, plans, fromSettings: id => !store.plans[id] && !!plans[id], monthConfirmed: id => store.plans[id]?.mt?.[curKey] != null, phone, pillar, ui, actions, landed, countUnder: ctxCount};
+  const clearAccountGoal = useCallback(async (a, which) => {
+    const patch = {[`${which}GoalPct`]: 0, ...(a.balanceId ? {} : {[`${which}GoalAmount`]: 0, [`${which}GoalSource`]: 'pct'})};
+    const r = onSaveGoals && !readOnly ? await onSaveGoals(a.workspaceId, a.balanceId || null, patch) : {error: 'read-only'};
+    say(r?.error ? `Could not clear the ${which} goal.` : `Cleared the ${which} goal.`);
+  }, [onSaveGoals, readOnly, say]);
+  const ctx = {clearAccountGoal, readOnly, goals, index, pct, autoOf, savings, onOpenFinance, pillars, pillarOf, year, now, accounts, plans, fromSettings: id => !store.plans[id] && !!plans[id], monthConfirmed: id => store.plans[id]?.mt?.[curKey] != null, phone, pillar, ui, actions, landed, countUnder: ctxCount};
 
   const go = key => { const idx = TABS.findIndex(t => t[0] === key); dirRef.current = {idx, dir: idx >= dirRef.current.idx ? 1 : -1}; setLv(key); setMenu(null); setDelAsk(null); };
   const showBar = LEVELS.includes(lv);
   const showView = ['Y', 'Q', 'M', 'W'].includes(lv);
+  const [carried, setCarried] = useState(null);
+  const pend = useMemo(() => pendingCarry(goals, accounts, now).map(it => ({...it, sym: currencySymbol(accounts.find(a => it.goal.accs.includes(a.id) || it.goal.accs.includes(a.workspaceId))?.baseCurrency)})), [goals, accounts, now]);
   const stats = useMemo(() => {
     const plan = goals.filter(g => g.y === year), yearly = plan.filter(g => g.L === 'Y');
     const todayTasks = goals.filter(g => g.L === 'D' && g.date === ymd(now)), wk = isoWeekOf(now);
@@ -208,6 +238,8 @@ export default function GoalsPage({userId, accounts: workspaces = [], readOnly =
       <button type="button" className="tj-goals-btn" disabled={readOnly} onClick={actions.templates}>▦ Templates</button>
       {!phone && <button type="button" className="tj-goals-btn is-primary tj-goals-new" disabled={readOnly} onClick={actions.create}><Icon.Plus size={16}/> New goal</button>}
     </div>
+    {!readOnly && (carried ? <div className="tj-goals-carry is-done" role="status"><i>✓</i><div>{carried.wait ? <><b>Okay, I will ask again when the period ends</b><small>Nothing moves until it is final.</small></> : <><b>{money(carried.amt, carried.sym)} {carried.early ? 'will carry' : 'carried'} into {carried.to}</b><small>{carried.early ? 'If you trade more before it ends, the amount shrinks to what is really left.' : `${carried.title} now needs it on top of its own target, spread over its weeks.`}</small></>}</div><button type="button" className="tj-goals-btn" onClick={() => actions.uncarry(carried.id)}>Undo</button></div>
+      : pend[0] && <div className="tj-goals-carry" role="status"><i>!</i><div><b>{pend[0].early ? `On track to finish ${money(pend[0].amt, pend[0].sym)} short` : `${labelOf(pend[0].goal, now)} finished ${money(pend[0].amt, pend[0].sym)} short`}</b><small>{pend[0].goal.title} · made {money(Math.max(0, pend[0].actual), pend[0].sym)} of {money(pend[0].target, pend[0].sym)}{pend[0].early ? ` · ${pend[0].days + 1} day${pend[0].days ? 's' : ''} left` : ''}</small></div><span className="tj-goals-carrybtns"><button type="button" className="tj-goals-btn is-primary" onClick={() => actions.carry(pend[0], true)}>Carry {money(pend[0].amt, pend[0].sym)} into {labelOf(pend[0].next, now)}{pend[0].early ? ' now' : ''}</button>{pend[0].early && <button type="button" className="tj-goals-btn" onClick={() => actions.wait(pend[0])}>Wait to the end</button>}<button type="button" className="tj-goals-btn" onClick={() => actions.carry(pend[0], false)}>Leave it</button></span></div>)}
     <div className="tj-goals-strip">
       <div className="tj-goals-st"><small>Plan health</small><b>{stats.health}%</b><span>{stats.total} connected goals</span></div>
       <div className="tj-goals-st"><small>Levels</small><b>5</b><span>Annual down to daily</span></div>

@@ -135,27 +135,76 @@ export function savingsAuto(goal, savings) {
   return {savings: true, share: false, name: s.name, currency: s.currency, actual: s.saved, target: s.target, pct: Math.round(clamp(s.saved / s.target * 100))};
 }
 // Number goals tied to accounts fill themselves from closed trades in the goal's own period.
-export function goalAuto(goal, accounts, savings = []) {
+const accKey = g => (g.accs || []).slice().sort().join('|');
+function prevOf(goal, goals) {
+  let y = goal.y, p = goal.p;
+  if (goal.L === 'Y') y -= 1;
+  else if (goal.L === 'Q') { p -= 1; if (p < 0) { y -= 1; p = 3; } }
+  else if (goal.L === 'M') { p -= 1; if (p < 0) { y -= 1; p = 11; } }
+  else if (goal.L === 'W') { p -= 1; if (p < 1) { y -= 1; p = weeksInYear(y); } }
+  else return null;
+  return goals.find(x => x.y === y && x.L === goal.L && x.p === (goal.L === 'Y' ? 0 : p) && x.pillar === goal.pillar && x.type === 'Number' && accKey(x) === accKey(goal) && x.id !== goal.id) || null;
+}
+// The unfinished part of an earlier period that moves into this one (Amount goals only).
+export function carryIn(goal, goals, accounts, now = new Date(), depth = 0) {
+  if (!goals || depth > 60 || goal.type !== 'Number' || !goal.accs?.length) return null;
+  const prev = prevOf(goal, goals);
+  if (!prev || !prev.cf || prev.tg !== 'Amount') return null;
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (dueOf(prev) >= today && prev.cfd !== 'carried') return null;
+  if (!(prev.cf === 'auto' || prev.cfd === 'carried')) return null;
+  const linked = accounts.filter(a => prev.accs.includes(a.id) || prev.accs.includes(a.workspaceId));
+  const tgv = parseTarget(prev.tgv);
+  if (!linked.length || !tgv) return null;
+  const [from, to] = periodRange(prev);
+  const actual = linked.reduce((s, a) => s + pnlBetween(a, from, to), 0);
+  const inn = carryIn(prev, goals, accounts, now, depth + 1);
+  const target = tgv + (inn ? inn.amt : 0);
+  const amt = Math.round(Math.max(0, target - actual) * 100) / 100;
+  return amt > 0 ? {amt, from: prev} : null;
+}
+// A finished period with a "carry shortfall" goal that fell short and is still waiting for an answer.
+export function pendingCarry(goals, accounts, now = new Date()) {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()), out = [];
+  goals.forEach(g => {
+    if (g.cf !== 'ask' || g.cfd || g.type !== 'Number' || g.tg !== 'Amount' || !g.accs?.length) return;
+    const left = dueOf(g) - today, early = left >= 0;
+    if (early && (g.cfw || left > 6 * 86400000)) return;
+    if (!early && -left > 45 * 86400000) return;
+    const linked = accounts.filter(a => g.accs.includes(a.id) || g.accs.includes(a.workspaceId));
+    const tgv = parseTarget(g.tgv); if (!linked.length || !tgv) return;
+    const [from, to] = periodRange(g);
+    const actual = linked.reduce((s, a) => s + pnlBetween(a, from, to), 0);
+    const inn = carryIn(g, goals, accounts, now);
+    const amt = Math.round(Math.max(0, tgv + (inn ? inn.amt : 0) - actual) * 100) / 100;
+    const next = goals.find(x => x.type === 'Number' && x.L === g.L && x.pillar === g.pillar && accKey(x) === accKey(g) && prevOf(x, goals)?.id === g.id);
+    if (amt > 0 && next) out.push({goal: g, next, amt, actual, target: tgv + (inn ? inn.amt : 0), early, days: Math.round(left / 86400000)});
+  });
+  return out;
+}
+export function goalAuto(goal, accounts, savings = [], carry = null) {
   const sv = savingsAuto(goal, savings);
   if (sv) return sv;
   if (goal.type !== 'Number' || !goal.accs?.length) return null;
   // an older link to a whole workspace still counts every trading account inside it
   const linked = accounts.filter(a => goal.accs.includes(a.id) || goal.accs.includes(a.workspaceId));
-  const tgv = parseTarget(goal.tgv);
+  const baseTgv = parseTarget(goal.tgv);
+  const cin = carry && goal.tg === 'Amount' ? carryIn(goal, carry.goals, accounts, carry.now) : null;
+  const tgv = baseTgv ? baseTgv + (cin ? cin.amt : 0) : baseTgv;
   if (!linked.length || !tgv) return null;
   const [from, to] = periodRange(goal);
   const actual = linked.reduce((s, a) => s + pnlBetween(a, from, to), 0);
   const mixed = new Set(linked.map(a => String(a.baseCurrency || 'USD'))).size > 1;
   if (goal.tg === 'Amount') {
     if (mixed) return null;
-    return {actual, target: tgv, pct: Math.round(clamp(actual / tgv * 100)), amount: true, currency: linked[0].baseCurrency};
+    return {actual, target: tgv, pct: Math.round(clamp(actual / tgv * 100)), amount: true, currency: linked[0].baseCurrency, carried: cin ? cin.amt : 0, carriedFrom: cin ? cin.from : null};
   }
   const base = linked.reduce((s, a) => s + yearStartBalance(a, goal.y), 0);
   const target = base * tgv / 100;
   if (target <= 0) return null;
   return {actual, target, pct: Math.round(clamp(actual / target * 100)), amount: false};
 }
-export function makePct(index, accounts, savings = []) {
+export function makePct(index, accounts, savings = [], carry = null) {
   const memo = new Map();
   const pct = g => {
     if (memo.has(g.id)) return memo.get(g.id);
@@ -164,7 +213,7 @@ export function makePct(index, accounts, savings = []) {
     const linked = g.sav ? savingsAuto(g, savings) : null;
     if (linked) v = linked.pct;
     else if (k.length) v = avg(k.map(pct));
-    else { const auto = goalAuto(g, accounts, savings); v = auto ? auto.pct : clamp(Math.round(Number(g.own) || 0)); }
+    else { const auto = goalAuto(g, accounts, savings, carry); v = auto ? auto.pct : clamp(Math.round(Number(g.own) || 0)); }
     memo.set(g.id, v);
     return v;
   };

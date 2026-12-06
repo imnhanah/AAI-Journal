@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {MONTHS, MONTHS_LONG, LEVEL_NAMES, avg, weekValues, monthGrid, dayValues, isoWeekOf, isoWeekStart, addDays, weeksInYear, accountStats, accountGoals, currencySymbol, defaultAccountPlan} from './goalsModel.js';
 import {Ring, Bar, SlidePill, cx, money, useMedia} from './goalsUi.jsx';
 import {EmptyPlan} from './GoalsViews.jsx';
@@ -7,6 +7,7 @@ import {accountLabel} from './goalsAccounts.js';
 const ordinal = i => ({'--i': i});
 const mix = (c, pct) => `color-mix(in srgb, ${c} ${pct}%, var(--tj-panel-alt))`;
 const quarterOf = now => Math.floor(now.getMonth() / 3);
+const SHOW_KEY = 'aaicorefx:goals:summary-view';
 
 export function Glance({ctx}) {
   const {goals, year, pct, pillars, now, phone} = ctx;
@@ -91,8 +92,27 @@ function SavingsCard({ctx}) {
   </div>;
 }
 
+// Page dots under a row that swipes sideways on a phone. It reads the row just before it.
+function SnapDots() {
+  const box = useRef(null), [n, setN] = useState(0), [i, setI] = useState(0);
+  useEffect(() => {
+    const row = box.current && box.current.previousElementSibling;
+    if (!row) return undefined;
+    const upd = () => { const k = row.children.length; setN(k); setI(k ? Math.min(k - 1, Math.round(row.scrollLeft / (row.scrollWidth / k))) : 0); };
+    const cur = row.querySelector('.is-cur');
+    if (cur && row.scrollWidth > row.clientWidth + 4) row.scrollLeft = cur.offsetLeft - (row.clientWidth - cur.offsetWidth) / 2;
+    upd(); row.addEventListener('scroll', upd, {passive: true}); window.addEventListener('resize', upd);
+    return () => { row.removeEventListener('scroll', upd); window.removeEventListener('resize', upd); };
+  }, []);
+  return <div className="tj-goals-snapd" ref={box} aria-hidden="true">{Array.from({length: n}, (_, k) => <i key={k} className={k === i ? 'on' : ''}/>)}</div>;
+}
+
 export function AccountsView({ctx}) {
   const {accounts, plans, now, year} = ctx, ui = ctx.ui;
+  const [clr, setClr] = useState(null);
+  const [manage, setManage] = useState(false);
+  const [mode, setMode] = useState(() => { try { return localStorage.getItem(SHOW_KEY) === 'pct' ? 'pct' : 'fig'; } catch { return 'fig'; } });
+  const pick = m => { setMode(m); try { localStorage.setItem(SHOW_KEY, m); } catch { /* storage unavailable */ } };
   const current = accounts.find(a => a.id === ui.acct) || accounts[0];
   if (!accounts.length) return <div className="tj-goals-card tj-goals-empty"><b>No trading account yet</b><p>Add a journal first, then set its yearly target here and it tracks itself from your closed trades.</p></div>;
   const chip = a => <button type="button" key={a.id} className={cx('tj-goals-chip', a.id === current.id && 'is-on')} style={{'--c': 'var(--tj-accent)'}} onClick={() => ui.setAcct(a.id)}><i/>{a.name} · {currencySymbol(a.baseCurrency)}</button>;
@@ -107,25 +127,46 @@ export function AccountsView({ctx}) {
   const names = {Y: 'Year', Q: `Q${s.ladder[1].quarter + 1}`, M: MONTHS[s.ladder[2].month], W: `Week ${s.ladder[3].week}`};
   const titles = {Y: `Grow ${current.name} by ${money(t.yearly, sym)}`, Q: `Quarter share, ${plan.qp}% of the year`, M: `Month share, ${plan.mp}% of the year`, W: `Week share, ${plan.wp}% of the year`};
   const maxV = Math.max(t.month(now.getMonth()) * 2, ...s.months.map(m => m.actual), 1) * 1.1;
-  const W = 340, H = 156, pad = 14, bw = 18, gap = (W - pad * 2 - 12 * bw) / 11, ch = H - 44;
+  const phone = !!ctx.phone, W = phone ? 500 : 1000, H = phone ? 250 : 190, pad = 14, bw = phone ? 22 : 44, gap = (W - pad * 2 - 12 * bw) / 11, ch = H - 44;
   const ty = H - 26 - t.month(Math.min(11, now.getMonth())) / maxV * ch;
   return <>{chips}<div key={current.id}>
-    <SummaryCard ctx={ctx} current={current} s={s} sym={sym}/>
+    <SummaryCard ctx={ctx} current={current} s={s} sym={sym} mode={mode} pick={pick}/>
+    {(ag.yearly || ag.monthly) && <button type="button" className="tj-goals-managebtn" aria-expanded={manage} onClick={() => { setManage(v => !v); setClr(null); }}>{manage ? 'Hide account goals' : 'Manage account goals'}</button>}
+    {manage && (ag.yearly || ag.monthly) && <div className="tj-goals-card tj-goals-clr"><div className="tj-goals-clrh"><b>{accountLabel(current)} · Goals</b></div>
+      {[['yearly', 'Yearly goal', ag.yearly], ['monthly', 'Monthly goal', ag.monthly]].filter(r => r[2]).map(([k, label, x]) => <div className="tj-goals-clrr" key={k}><div><small>{label}</small><b>{x.pct != null ? `+${+x.pct.toFixed(2)}%` : ''}{x.pct != null && x.amount != null ? ' · ' : ''}{x.amount != null ? money(x.amount, sym) : ''}</b></div><button type="button" className="tj-goals-btn is-danger" disabled={ctx.readOnly} onClick={() => setClr(k)}>Clear</button></div>)}
+      {clr && <div className="tj-goals-clra" role="alertdialog"><b>Clear the {clr} goal?</b><span>It is removed from this account everywhere. Your trades are not touched.</span><div className="tj-goals-carrybtns"><button type="button" className="tj-goals-btn is-danger is-solid" onClick={() => { ctx.clearAccountGoal(current, clr); setClr(null); }}>Yes, clear it</button><button type="button" className="tj-goals-btn" onClick={() => setClr(null)}>Keep it</button></div></div>}
+    </div>}
     {year === now.getFullYear() && !ctx.monthConfirmed(current.id) && <div className="tj-goals-card tj-goals-newm"><div><b>Set {MONTHS_LONG[now.getMonth()]}’s target for {accountLabel(current)}?</b><small>{s.ladder[2].target > 0 ? `Last month’s ${money(s.ladder[2].target, sym)} is filled in. Keep it, or type a new amount.` : 'Type the amount you want to make this month.'}</small></div><div className="tj-goals-row">{s.ladder[2].target > 0 && <button type="button" className="tj-goals-btn is-primary" disabled={ctx.readOnly} onClick={() => ctx.actions.keepMonth(current)}>Keep {money(s.ladder[2].target, sym)}</button>}<button type="button" className="tj-goals-btn" disabled={ctx.readOnly} onClick={() => ctx.actions.editMonth(current)}>{s.ladder[2].target > 0 ? 'Change' : 'Set target'}</button></div></div>}
-    <div className="tj-goals-two">
-      <div className="tj-goals-card"><h3>Goal ladder</h3><p className="tj-goals-sb">Each goal is tagged to {current.name} and counts its closed trades in its own period.</p>
-        {s.ladder.map((r, i) => <div className="tj-goals-ld" key={r.L} style={ordinal(i)}><div className="tj-goals-ldh"><span className="tj-goals-tag">{names[r.L]}</span><b>{titles[r.L]}</b></div>
-          <div className="tj-goals-ldn"><b>{money(r.actual, sym)}</b><span> of {money(r.target, sym)}</span><span className={cx('tj-goals-pc', `is-${r.pace.tone}`)}>{r.pace.label}{r.actual > r.target && r.target > 0 ? ` · +${money(r.actual - r.target, sym)}` : ''}</span></div>
-          <Bar value={r.pct}/><div className="tj-goals-note">{r.pct}%{r.remaining > 0 ? ` · ${r.L === 'W' ? `${money(r.perDay, sym)} a day for the rest of the week` : `${money(r.perWeek, sym)} a week to finish`}` : ' · anything extra is a bonus'}</div></div>)}
-      </div>
-      <div>
-        <div className="tj-goals-card"><h3>Monthly result vs target</h3><p className="tj-goals-sb">{s.metMonths} of {s.closedMonths} closed months met the {money(t.month(Math.min(11, now.getMonth())), sym)} target.</p>
-          <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Monthly result against the monthly target">{s.months.map((m, i) => { const h = Math.max(2, Math.max(0, m.actual) / maxV * ch), x = pad + i * (bw + gap); return <g key={i}><rect className={cx('tj-goals-bb', m.state === 'met' && 'is-up', m.state === 'below' && 'is-dn', m.state === 'current' && 'is-cur', m.state === 'future' && 'is-future')} x={x} y={H - 26 - h} width={bw} height={h} rx="5" style={ordinal(i)}><title>{MONTHS_LONG[i]}: {money(m.actual, sym)} of {money(m.target, sym)}</title></rect><text x={x + bw / 2} y={H - 8} textAnchor="middle" className="tj-goals-bl">{MONTHS[i][0]}</text></g>; })}
-            <line x1={pad - 4} x2={W - pad + 4} y1={ty} y2={ty} className="tj-goals-tl"/><text x={W - pad} y={ty - 5} textAnchor="end" className="tj-goals-bl">Target {money(t.month(Math.min(11, now.getMonth())), sym)}</text></svg>
-          <div className="tj-goals-leg2"><span className="is-up">■</span> met <span className="is-dn">■</span> below <span>▭</span> this month</div></div>
-        <div className="tj-goals-card"><h3>Quarters</h3><p className="tj-goals-sb">Surplus stays in the total and the next target does not shrink.</p><div className="tj-goals-qs is-flat">{s.quarters.map((q, i) => { const p = q.closed ? (q.actual >= q.target ? {l: 'Above', tone: 'ok', d: `+${money(q.diff, sym)}`} : {l: 'Below', tone: 'low', d: `−${money(-q.diff, sym)}`}) : q.future ? {l: 'Upcoming', tone: 'mid', d: ''} : {...{l: s.ladder[1].pace.label, tone: s.ladder[1].pace.tone}, d: ''}; return <div key={i} className="tj-goals-q" style={ordinal(i)}><div><h4>Q{i + 1}</h4><small>{money(q.actual, sym)} of {money(q.target, sym)}</small><span className={cx('tj-goals-pc', `is-${p.tone}`)}>{p.l} {p.d}</span></div></div>; })}</div></div>
-      </div>
+    <div className="tj-goals-sect">Goal ladder<small>Each goal is tagged to {current.name} and counts its closed trades in its own period.</small></div>
+    <div className="tj-goals-ladder2">{s.ladder.map((r, i) => <div className="tj-goals-lstep" key={r.L} style={ordinal(i)}>
+      <div className="tj-goals-lsh"><span className="tj-goals-tag">{names[r.L]}</span><span className={cx('tj-goals-pc', `is-${r.pace.tone}`)}>{r.pace.label}{r.actual > r.target && r.target > 0 ? (mode === 'fig' ? ` · +${money(r.actual - r.target, sym)}` : '') : ''}</span></div>
+      <h4>{titles[r.L]}</h4>
+      <div className="tj-goals-lsn">{mode === 'fig' ? <><b>{money(r.actual, sym)}</b><span> of {money(r.target, sym)}</span></> : <><b>{r.pct}%</b><span> of the {names[r.L].toLowerCase()} target</span></>}</div>
+      <Bar value={r.pct}/>
+      <div className="tj-goals-note">{mode === 'fig' ? `${r.pct}%` : money(r.actual, sym)}{r.remaining > 0 ? ` · ${r.L === 'W' ? `${mode === 'fig' ? money(r.perDay, sym) : `${r.target > 0 ? +(r.perDay / r.target * 100).toFixed(1) : 0}% of the target`} a day for the rest of the week` : `${mode === 'fig' ? money(r.perWeek, sym) : `${r.target > 0 ? +(r.perWeek / r.target * 100).toFixed(1) : 0}% of the target`} a week to finish`}` : ' · anything extra is a bonus'}</div></div>)}</div>
+    <SnapDots/>
+    <div className="tj-goals-sect">Balance, profit and target</div>
+    <div className="tj-goals-nums">
+      <div className="tj-goals-nc is-bal"><small>Balance</small><b className="tj-goals-nb">{money(s.balance, sym)}</b><span>{accountLabel(current)}</span>
+        <svg viewBox="0 0 200 90" preserveAspectRatio="none" aria-hidden="true"><path className="ar" d="M0 70 C30 66 50 72 80 58 S130 40 160 30 S190 18 200 14 L200 90 L0 90Z"/><path className="ln" d="M0 70 C30 66 50 72 80 58 S130 40 160 30 S190 18 200 14"/></svg></div>
+      <div className="tj-goals-nc is-pro"><small>Profit this year</small><b className="tj-goals-nb">{s.ladder[0].actual > 0 ? '+' : ''}{mode === 'fig' ? money(s.ladder[0].actual, sym) : `${s.ladder[0].target > 0 ? +(s.ladder[0].actual / s.ladder[0].target * 100).toFixed(2) : 0}%`}</b>
+        <em className={cx(s.ladder[0].actual < 0 && 'is-neg')}>{s.ladder[0].actual < 0 ? '▼' : '▲'} {s.ladder[0].target > 0 ? +(Math.abs(s.ladder[0].actual) / s.ladder[0].target * 100).toFixed(2) : 0}% of the yearly goal</em><span>Closed trades since 1 January</span></div>
+      <div className="tj-goals-nc is-tg"><small>Yearly target</small><b className="tj-goals-nb">{mode === 'fig' ? money(s.ladder[0].target, sym) : `${s.ladder[0].pct}% reached`}</b>
+        <div className="tj-goals-trk"><u style={{width: `${Math.max(2, Math.min(100, s.ladder[0].pct))}%`}}/><i style={{left: '25%'}}/><i style={{left: '50%'}}/><i style={{left: '75%'}}/></div>
+        <div className="tj-goals-tks"><span>0</span><span>Q1</span><span>Q2</span><span>Q3</span><span>Goal</span></div>
+        <span>{s.ladder[0].remaining > 0 ? (mode === 'fig' ? `${money(s.ladder[0].remaining, sym)} to go · about ${money(s.ladder[0].perWeek, sym)} a week` : `${Math.max(0, 100 - s.ladder[0].pct)}% to go`) : 'Goal reached. Anything extra is a bonus.'}</span></div>
     </div>
+    <div className="tj-goals-card"><h3>Monthly result vs target</h3><p className="tj-goals-sb">{s.metMonths} of {s.closedMonths} closed months met the {mode === 'fig' ? money(t.month(Math.min(11, now.getMonth())), sym) : 'monthly'} target.</p>
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Monthly result against the monthly target">{s.months.map((m, i) => { const h = Math.max(4, Math.max(0, m.actual) / maxV * ch), x = pad + i * (bw + gap); return <g key={i}><rect className={cx('tj-goals-bb', m.state === 'met' && 'is-up', m.state === 'below' && 'is-dn', m.state === 'current' && 'is-cur', m.state === 'future' && 'is-future')} x={x} y={H - 26 - h} width={bw} height={h} rx="8" style={ordinal(i)}><title>{MONTHS_LONG[i]}: {money(m.actual, sym)} of {money(m.target, sym)}</title></rect><text x={x + bw / 2} y={H - 8} textAnchor="middle" className="tj-goals-bl">{MONTHS[i][0]}</text></g>; })}
+        <line x1={pad - 4} x2={W - pad + 4} y1={ty} y2={ty} className="tj-goals-tl"/><text x={W - pad} y={ty - 6} textAnchor="end" className="tj-goals-bl">Target {mode === 'fig' ? money(t.month(Math.min(11, now.getMonth())), sym) : '100%'}</text></svg>
+      <div className="tj-goals-leg2"><span className="is-up">■</span> met <span className="is-dn">■</span> below <span>▭</span> this month</div></div>
+    <div className="tj-goals-sect">Quarters<small>Surplus stays in the total and the next target does not shrink.</small></div>
+    <div className="tj-goals-qrow">{s.quarters.map((q, i) => { const p = q.closed ? (q.actual >= q.target ? {l: 'Closed · above', tone: 'ok', d: ''} : {l: 'Closed · below', tone: 'low', d: ''}) : q.future ? {l: 'Upcoming', tone: 'mid', d: ''} : {l: 'In progress', tone: 'mid', d: ''}; const qp = q.target > 0 ? Math.max(0, Math.min(100, Math.round(q.actual / q.target * 100))) : 0; return <div key={i} className={cx('tj-goals-qc2', !q.closed && !q.future && 'is-cur', q.future && 'is-fut')} style={ordinal(i)}>
+      <div className="tj-goals-qhd"><b>Q{i + 1}</b><span className={cx('tj-goals-pc', `is-${p.tone}`)}>{p.l}{mode === 'fig' ? ` ${p.d}` : ''}</span></div>
+      <div className="tj-goals-gauge"><svg viewBox="0 0 120 70" aria-hidden="true"><path className="tr" d="M10 62 A50 50 0 0 1 110 62" pathLength="100"/>{qp > 0 && <path className="vl" d="M10 62 A50 50 0 0 1 110 62" pathLength="100" strokeDasharray={`${qp} 100`}/>}</svg><div><b>{qp}%</b><small>of target</small></div></div>
+      <div className="tj-goals-ms">{[0, 1, 2].map(k => <span key={k} className={`is-${s.months[i * 3 + k].state}`}>{MONTHS[i * 3 + k]}</span>)}</div>
+      <div className="tj-goals-amq"><b>{mode === 'fig' ? money(q.actual, sym) : `${qp}%`}</b><small>{mode === 'fig' ? `of ${money(q.target, sym)}` : 'of the quarter'}</small></div></div>; })}</div>
+    <SnapDots/>
     <div className="tj-goals-card"><h3>Your plan</h3><p className="tj-goals-sb">Changes only happen when you choose.</p>
       <div className="tj-goals-acts2">{[
         ['is-pri', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z', 'Edit targets', 'Change the yearly goal and its shares', () => ctx.actions.editPlan(current)],
@@ -137,23 +178,18 @@ export function AccountsView({ctx}) {
   </div></>;
 }
 
-const SHOW_KEY = 'aaicorefx:goals:summary-view';
-function SummaryCard({ctx, current, s, sym}) {
-  const [mode, setMode] = useState(() => { try { return localStorage.getItem(SHOW_KEY) === 'pct' ? 'pct' : 'fig'; } catch { return 'fig'; } });
-  const pick = m => { setMode(m); try { localStorage.setItem(SHOW_KEY, m); } catch { /* storage unavailable */ } };
-  const fig = mode === 'fig', mo = s.ladder[2], yr = s.ladder[0];
+function SummaryCard({ctx, current, s, sym, mode, pick}) {
+  const fig = mode === 'fig', mo = s.ladder[2];
   const base = s.balance > 0 ? s.balance : s.start;
   const v = n => fig ? money(n, sym) : base > 0 ? `${+(n / base * 100).toFixed(2)}%` : '–';
   const monthName = MONTHS_LONG[mo.month];
   return <div className="tj-goals-card tj-goals-hero is-sum">
     <div className="tj-goals-sumtop"><small>{accountLabel(current)} · {String(current.baseCurrency || 'USD').toUpperCase()}</small>
-      <div className="tj-goals-sumr"><span className={cx('tj-goals-pc', `is-${mo.pace.tone}`)}>{mo.pace.label}</span>
-        <div className="tj-goals-vsw" role="group" aria-label="Show figures or percent">{[['fig', 'Figures'], ['pct', 'Percent']].map(([k, n]) => <button type="button" key={k} className={cx(mode === k && 'is-on')} aria-pressed={mode === k} onClick={() => pick(k)}>{n}</button>)}</div></div></div>
-    <div className="tj-goals-sumgrid">
+      <div className="tj-goals-sumr"><div className="tj-goals-vsw" role="group" aria-label="Show figures or percent">{[['fig', 'Figures'], ['pct', 'Percent']].map(([k, n]) => <button type="button" key={k} className={cx(mode === k && 'is-on')} aria-pressed={mode === k} onClick={() => pick(k)}>{n}</button>)}</div></div></div>
+    <div className="tj-goals-sumgrid2">
+      <Ring value={mo.pct} size={ctx.phone ? 104 : 130} stroke={ctx.phone ? 11 : 13} label={`${mo.pct}%`}/>
       <div><small>{monthName} target</small>
         <div className="tj-goals-sbig"><b>{v(mo.actual)}</b><span> of {v(mo.target)}</span></div>
-        <Bar value={mo.pct}/>
         <div className="tj-goals-note">{mo.remaining > 0 ? <>{mo.daysLeft} day{mo.daysLeft === 1 ? '' : 's'} left · about <b>{v(mo.perDay)} a day</b> to hit it</> : 'Target met. Anything extra is a bonus.'}</div></div>
-      <div className="tj-goals-sidep"><div><span>Balance</span><b>{money(s.balance, sym)}</b></div><div><span>Profit this year</span><b>{v(yr.actual)}</b></div><div><span>Yearly target</span><b>{v(yr.target)}</b></div></div>
     </div></div>;
 }

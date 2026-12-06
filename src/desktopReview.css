@@ -131,3 +131,23 @@
 @media (min-width:768px) and (prefers-reduced-motion:reduce) {
   .tj-root .rv :is(.rv2-qt,.rv2-mt) {transition:none;}
 }
+
+/* Size the week panels by the detail pane itself, not the whole workspace:
+   beside the list the pane is narrow even when the window is wide. */
+@media (min-width:768px) {
+  .tj-root .rv .rv-detail {container:rvd / inline-size;}
+  .tj-root .rv .rv2-wdays {container:rvdays / inline-size;}
+  @container rvd (max-width:980px) {
+    .tj-root .rv .rv2-wgrid {grid-template-columns:minmax(0,1fr);}
+    .tj-root .rv .rv2-wdays {grid-row:auto;}
+    .tj-root .rv .rv-stats {grid-template-columns:repeat(3,minmax(0,1fr));}
+    .tj-root .rv .rv2-wform-fields {grid-template-columns:minmax(0,1fr);}
+  }
+  @container rvdays (max-width:540px) {
+    .tj-root .rv .rv2-days {grid-template-columns:minmax(0,1fr);gap:6px;}
+    .tj-root .rv .rv2-day {flex-direction:row;align-items:center;justify-content:space-between;gap:12px;min-height:0;padding:9px 12px;}
+    .tj-root .rv .rv2-day-n {justify-content:flex-start;gap:8px;min-width:64px;font-weight:700;}
+    .tj-root .rv .rv2-day>span:last-child {display:flex;align-items:baseline;gap:10px;text-align:right;}
+    .tj-root .rv .rv2-day.is-out {display:none;}
+  }
+}
