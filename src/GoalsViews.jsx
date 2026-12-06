@@ -1,6 +1,6 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
-import {LEVEL_NAMES, MONTHS, MONTHS_LONG, kidsOf, descendants, labelOf, dueOf, shortDate, periodRange, parseYmd, isoWeekOf, isoWeekStart, monthWeeks, ymd, addDays, avg} from './goalsModel.js';
-import {Rail, Icon, Ring, Bar, cx} from './goalsUi.jsx';
+import {LEVEL_NAMES, currencySymbol, MONTHS, MONTHS_LONG, kidsOf, descendants, labelOf, dueOf, shortDate, periodRange, parseYmd, isoWeekOf, isoWeekStart, monthWeeks, ymd, addDays, avg} from './goalsModel.js';
+import {Rail, Icon, Ring, Bar, cx, money} from './goalsUi.jsx';
 import {accountLabel} from './goalsAccounts.js';
 
 const nextLevel = {Y: 'Q', Q: 'M', M: 'W', W: 'D'};
@@ -80,7 +80,7 @@ export function Row({goal, depth, top, ctx, index}) {
         {parent && L === 'Q' && <small className="tj-goals-pmeta">{kids.length} {nounOf(kids[0].L, kids.length)} inside · due {shortDate(dueOf(goal))}</small>}
         {[linkText, goal.note].filter(Boolean).length > 0 && <small className="tj-goals-pnote">{[linkText, goal.note].filter(Boolean).join(' · ')}</small>}
       </div>
-      <div className="tj-goals-ptail">{auto && <span className="tj-goals-badge">Auto</span>}<b className="tj-goals-ppct">{p}%</b><span className="tj-goals-pring"><Ring value={p} size={60} stroke={7} tone="var(--c)" small/></span><span className={cx('tj-goals-cr', open && 'is-open')}><Icon.ChevronRight size={14}/></span>{more}</div>
+      <div className="tj-goals-ptail">{auto?.carried > 0 && <span className="tj-goals-badge is-carry">+{money(auto.carried, currencySymbol(auto.currency))} carried</span>}{auto && <span className="tj-goals-badge">Auto</span>}<b className="tj-goals-ppct">{p}%</b><span className="tj-goals-pring"><Ring value={p} size={60} stroke={7} tone="var(--c)" small/></span><span className={cx('tj-goals-cr', open && 'is-open')}><Icon.ChevronRight size={14}/></span>{more}</div>
     </div>;
   }
   const day = leaf ? parseYmd(goal.date) : null, today = leaf && goal.date === ymd(ctx.now);
@@ -88,11 +88,12 @@ export function Row({goal, depth, top, ctx, index}) {
     {shell ? head : <div className="tj-goals-lm" onClick={undefined}>
       {leaf ? <button type="button" className="tj-goals-ck" disabled={ctx.readOnly} aria-label="Toggle done" onClick={event => { event.stopPropagation(); ctx.actions.tick(goal); }}>✓</button> : chip ? <span className="tj-goals-chip2" aria-hidden="true">{chip}</span> : <span className="tj-goals-cr is-none"><Icon.ChevronRight size={14}/></span>}
       <div className="tj-goals-ttl"><b>{!nested && <span className="tj-goals-tag">{LEVEL_NAMES[L]}{['M', 'Q', 'W'].includes(L) ? ` · ${labelOf(goal, ctx.now)}` : ''}</span>}{goal.title}</b>{subText && <small>{subText}</small>}</div>
-      <div className="tj-goals-rt">{leaf ? <>{auto && <span className="tj-goals-badge">Auto</span>}{day && <span className={cx('tj-goals-dtag', today && 'is-today')}>{today ? 'TODAY' : `${DOW[day.getDay()]} ${day.getDate()}`}</span>}</> : <>{auto && <span className="tj-goals-badge">Auto</span>}<b>{p}%</b><Bar value={p}/><small>{shortDate(dueOf(goal))}</small></>}</div>
+      <div className="tj-goals-rt">{leaf ? <>{auto?.carried > 0 && <span className="tj-goals-badge is-carry">+{money(auto.carried, currencySymbol(auto.currency))} carried</span>}{auto && <span className="tj-goals-badge">Auto</span>}{day && <span className={cx('tj-goals-dtag', today && 'is-today')}>{today ? 'TODAY' : `${DOW[day.getDay()]} ${day.getDate()}`}</span>}</> : <>{auto && <span className="tj-goals-badge">Auto</span>}<b>{p}%</b><Bar value={p}/><small>{shortDate(dueOf(goal))}</small></>}</div>
       {more}
     </div>}
     {menu && (asking ? <DeleteBar goal={goal} ctx={ctx}/> : <div className="tj-goals-acts">
       {nx && <button type="button" className="tj-goals-ib" disabled={ctx.readOnly} aria-label="Add under this" title="Add under this" onClick={() => ctx.actions.addUnder(goal)}><Icon.Plus size={17}/></button>}
+      {goal.type !== 'Number' && !kids.length && p < 100 && L !== 'Y' && <button type="button" className="tj-goals-ib" disabled={ctx.readOnly} aria-label="Move to next period" title="Move to next period" onClick={() => ctx.actions.next(goal)}><Icon.ChevronRight size={17}/></button>}
       <button type="button" className="tj-goals-ib" disabled={ctx.readOnly} aria-label="Edit" title="Edit" onClick={() => ctx.actions.edit(goal)}><Icon.Pencil size={17}/></button>
       <button type="button" className="tj-goals-ib is-danger" disabled={ctx.readOnly} aria-label="Delete" title="Delete" onClick={() => ctx.ui.setDelAsk(goal.id)}><Icon.Trash2 size={17}/></button>
     </div>)}
