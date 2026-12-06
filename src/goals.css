@@ -937,3 +937,15 @@
 .tj-goals-lach button{padding:7px 14px;border-radius:14px;border:1px solid var(--g-bd);background:var(--g-card);font-weight:700;cursor:pointer}
 .tj-goals-lach button.is-on{background:var(--g-acc);border-color:var(--g-acc);color:var(--g-on)}
 @media(max-width:767px){.tj-goals-lag{grid-template-columns:1fr 1fr}.tj-goals-la>b{font-size:17px}}
+
+/* clear account goals */
+.tj-goals-clr{display:grid;gap:10px;margin-top:14px}
+.tj-goals-clrh b{font-size:15px}
+.tj-goals-clrr{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:var(--g-raised);flex-wrap:wrap}
+.tj-goals-clrr small{display:block;font-size:12px;color:var(--g-m)}.tj-goals-clrr b{font-size:17px}
+.tj-goals-btn.is-danger{color:var(--tj-red);border-color:color-mix(in srgb,var(--tj-red) 40%,transparent)}
+.tj-goals-btn.is-danger.is-solid{background:var(--tj-red);border-color:var(--tj-red);color:var(--g-on)}
+.tj-goals-clra{display:grid;gap:10px;padding:14px;border-radius:16px;border:1px solid color-mix(in srgb,var(--tj-red) 40%,transparent);background:color-mix(in srgb,var(--tj-red) 8%,var(--g-card))}
+.tj-goals-clra span{font-size:12px;color:var(--g-m)}
+.tj-goals-managebtn{display:block;margin:12px auto 0;background:none;border:0;color:var(--g-m);font-size:12px;font-weight:700;cursor:pointer;padding:6px 10px;border-radius:10px}
+.tj-goals-managebtn:hover{color:var(--g-t)}

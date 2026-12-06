@@ -192,7 +192,12 @@ export default function GoalsPage({userId, accounts: workspaces = [], readOnly =
     setWeek: w => setPer(q => ({...q, W: w})),
     toggle: id => setExp(e => { const n = new Set(e); n.has(id) ? n.delete(id) : n.add(id); return n; }),
     stepCal: d => setCal(c => { const t = new Date(c.y, c.m + d, 1); return {y: t.getFullYear(), m: t.getMonth()}; })};
-  const ctx = {readOnly, goals, index, pct, autoOf, savings, onOpenFinance, pillars, pillarOf, year, now, accounts, plans, fromSettings: id => !store.plans[id] && !!plans[id], monthConfirmed: id => store.plans[id]?.mt?.[curKey] != null, phone, pillar, ui, actions, landed, countUnder: ctxCount};
+  const clearAccountGoal = useCallback(async (a, which) => {
+    const patch = {[`${which}GoalPct`]: 0, ...(a.balanceId ? {} : {[`${which}GoalAmount`]: 0, [`${which}GoalSource`]: 'pct'})};
+    const r = onSaveGoals && !readOnly ? await onSaveGoals(a.workspaceId, a.balanceId || null, patch) : {error: 'read-only'};
+    say(r?.error ? `Could not clear the ${which} goal.` : `Cleared the ${which} goal.`);
+  }, [onSaveGoals, readOnly, say]);
+  const ctx = {clearAccountGoal, readOnly, goals, index, pct, autoOf, savings, onOpenFinance, pillars, pillarOf, year, now, accounts, plans, fromSettings: id => !store.plans[id] && !!plans[id], monthConfirmed: id => store.plans[id]?.mt?.[curKey] != null, phone, pillar, ui, actions, landed, countUnder: ctxCount};
 
   const go = key => { const idx = TABS.findIndex(t => t[0] === key); dirRef.current = {idx, dir: idx >= dirRef.current.idx ? 1 : -1}; setLv(key); setMenu(null); setDelAsk(null); };
   const showBar = LEVELS.includes(lv);

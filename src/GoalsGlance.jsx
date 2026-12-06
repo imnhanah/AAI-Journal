@@ -109,6 +109,8 @@ function SnapDots() {
 
 export function AccountsView({ctx}) {
   const {accounts, plans, now, year} = ctx, ui = ctx.ui;
+  const [clr, setClr] = useState(null);
+  const [manage, setManage] = useState(false);
   const [mode, setMode] = useState(() => { try { return localStorage.getItem(SHOW_KEY) === 'pct' ? 'pct' : 'fig'; } catch { return 'fig'; } });
   const pick = m => { setMode(m); try { localStorage.setItem(SHOW_KEY, m); } catch { /* storage unavailable */ } };
   const current = accounts.find(a => a.id === ui.acct) || accounts[0];
@@ -129,6 +131,11 @@ export function AccountsView({ctx}) {
   const ty = H - 26 - t.month(Math.min(11, now.getMonth())) / maxV * ch;
   return <>{chips}<div key={current.id}>
     <SummaryCard ctx={ctx} current={current} s={s} sym={sym} mode={mode} pick={pick}/>
+    {(ag.yearly || ag.monthly) && <button type="button" className="tj-goals-managebtn" aria-expanded={manage} onClick={() => { setManage(v => !v); setClr(null); }}>{manage ? 'Hide account goals' : 'Manage account goals'}</button>}
+    {manage && (ag.yearly || ag.monthly) && <div className="tj-goals-card tj-goals-clr"><div className="tj-goals-clrh"><b>{accountLabel(current)} · Goals</b></div>
+      {[['yearly', 'Yearly goal', ag.yearly], ['monthly', 'Monthly goal', ag.monthly]].filter(r => r[2]).map(([k, label, x]) => <div className="tj-goals-clrr" key={k}><div><small>{label}</small><b>{x.pct != null ? `+${+x.pct.toFixed(2)}%` : ''}{x.pct != null && x.amount != null ? ' · ' : ''}{x.amount != null ? money(x.amount, sym) : ''}</b></div><button type="button" className="tj-goals-btn is-danger" disabled={ctx.readOnly} onClick={() => setClr(k)}>Clear</button></div>)}
+      {clr && <div className="tj-goals-clra" role="alertdialog"><b>Clear the {clr} goal?</b><span>It is removed from this account everywhere. Your trades are not touched.</span><div className="tj-goals-carrybtns"><button type="button" className="tj-goals-btn is-danger is-solid" onClick={() => { ctx.clearAccountGoal(current, clr); setClr(null); }}>Yes, clear it</button><button type="button" className="tj-goals-btn" onClick={() => setClr(null)}>Keep it</button></div></div>}
+    </div>}
     {year === now.getFullYear() && !ctx.monthConfirmed(current.id) && <div className="tj-goals-card tj-goals-newm"><div><b>Set {MONTHS_LONG[now.getMonth()]}’s target for {accountLabel(current)}?</b><small>{s.ladder[2].target > 0 ? `Last month’s ${money(s.ladder[2].target, sym)} is filled in. Keep it, or type a new amount.` : 'Type the amount you want to make this month.'}</small></div><div className="tj-goals-row">{s.ladder[2].target > 0 && <button type="button" className="tj-goals-btn is-primary" disabled={ctx.readOnly} onClick={() => ctx.actions.keepMonth(current)}>Keep {money(s.ladder[2].target, sym)}</button>}<button type="button" className="tj-goals-btn" disabled={ctx.readOnly} onClick={() => ctx.actions.editMonth(current)}>{s.ladder[2].target > 0 ? 'Change' : 'Set target'}</button></div></div>}
     <div className="tj-goals-sect">Goal ladder<small>Each goal is tagged to {current.name} and counts its closed trades in its own period.</small></div>
     <div className="tj-goals-ladder2">{s.ladder.map((r, i) => <div className="tj-goals-lstep" key={r.L} style={ordinal(i)}>
