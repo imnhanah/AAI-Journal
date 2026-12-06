@@ -1,7 +1,8 @@
 import React, {useState} from 'react';
-import {LEVELS, LEVEL_NAMES, LEVEL_SHORT, MONTHS, MONTHS_LONG, TEMPLATES, PILLAR_COLOURS, PILLAR_SYMBOLS, CURRENCIES, currencySymbol, isoWeekOf, weeksInYear, isoWeekStart, shortDate, addDays, planTargets, defaultAccountPlan, labelOf, savingsAuto, ymd, accountGoals, currentBalance} from './goalsModel.js';
+import {LEVELS, LEVEL_NAMES, LEVEL_SHORT, MONTHS, MONTHS_LONG, TEMPLATES, PILLAR_COLOURS, PILLAR_SYMBOLS, CURRENCIES, currencySymbol, isoWeekOf, weeksInYear, isoWeekStart, monthWeeks, shortDate, addDays, planTargets, defaultAccountPlan, labelOf, savingsAuto, ymd, accountGoals, currentBalance} from './goalsModel.js';
 import {Sheet, Icon, cx, money} from './goalsUi.jsx';
 import {accountLabel} from './goalsAccounts.js';
+import {crumbOf, nounOf} from './GoalsViews.jsx';
 
 const parentLevel = {Q: 'Y', M: 'Q', W: 'M', D: 'W'};
 
@@ -32,6 +33,14 @@ export function GoalSheet({ctx, form, setForm, open, onClose, onSave, onDelete})
   const {goals, year, now, accounts} = ctx;
   const parents = goals.filter(g => g.y === year && g.L === parentLevel[f.L] && g.pillar === f.pillar);
   const parent = goals.find(g => g.id === f.par);
+  // The parent that fits the chosen period goes first, so a week is never filed under the wrong month by accident.
+  const dayWeek = f.L === 'D' ? isoWeekOf(addDays(now, f.day === 'tomorrow' ? 1 : 0)) : null;
+  const fits = g => f.L === 'W' ? monthWeeks(year, g.p).includes(f.p) : f.L === 'M' ? g.p === Math.floor(f.p / 3) : f.L === 'D' ? (g.y === dayWeek.year && g.p === dayWeek.week) : true;
+  const fitLabel = f.L === 'W' ? `Fits Week ${f.p} · ${MONTHS[addDays(isoWeekStart(year, f.p), 3).getMonth()]}` : f.L === 'M' ? `Fits ${MONTHS_LONG[f.p]}` : f.L === 'D' ? 'Fits this week' : '';
+  const otherLabel = ({W: 'Other months', M: 'Other quarters', D: 'Other weeks'})[f.L] || 'Others';
+  const kidCount = g => ctx.index.kids.get(g.id)?.length || 0;
+  const fitting = parents.filter(fits), others = parents.filter(g => !fits(g));
+  const pickParent = (g, other) => <button type="button" key={g.id} className={cx('tj-goals-pk', f.par === g.id && 'is-on', other && 'is-other')} onClick={() => { set({par: g.id}); setPicker(null); }}><span>{g.title}<small>{crumbOf(g, ctx.index.byId, now, false)} · {kidCount(g)} {nounOf(f.L, kidCount(g))} inside</small></span>{f.par === g.id && <span>✓</span>}</button>;
   const sel = accounts.filter(a => f.accs.includes(a.id)), currencies = [...new Set(sel.map(a => String(a.baseCurrency || 'USD')))], mixed = currencies.length > 1, sym = currencySymbol(currencies[0]);
   const wk = isoWeekOf(now).week;
   const periodLabel = f.L === 'Q' ? `Q${f.p + 1} · ${MONTHS[f.p * 3]}–${MONTHS[f.p * 3 + 2]}` : f.L === 'M' ? MONTHS_LONG[f.p] : f.L === 'W' ? `Week ${f.p}` : '';
@@ -63,6 +72,7 @@ export function GoalSheet({ctx, form, setForm, open, onClose, onSave, onDelete})
       {ed && (f.confirmDelete ? <div className="tj-goals-acts is-delete" style={{marginTop: 10}}><span>Delete this goal{ctx.countUnder(f.edit) ? ` and the ${ctx.countUnder(f.edit)} goals under it` : ''}? You can undo it right after.</span><button type="button" className="tj-goals-ib" aria-label="Cancel" title="Cancel" onClick={() => set({confirmDelete: false})}><Icon.X size={17}/></button><button type="button" className="tj-goals-ib is-danger" aria-label="Delete" title="Delete" onClick={onDelete}><Icon.Trash2 size={17}/></button></div>
         : <button type="button" className="tj-goals-ib is-danger" style={{marginTop: 10}} aria-label="Delete goal" title="Delete goal" onClick={() => set({confirmDelete: true})}><Icon.Trash2 size={17}/></button>)}
     </>}>
+      {!ed && parent && f.L !== 'Y' && <div className="tj-goals-addbn"><small>Adding a {({Q: 'quarter', M: 'month', W: 'week', D: 'day'})[f.L]} under</small><b>{parent.title}</b><small>{crumbOf(parent, ctx.index.byId, now, false)} · {kidCount(parent)} {nounOf(f.L, kidCount(parent))} inside</small>{!fits(parent) && <small className="is-warn">{fitLabel ? fitLabel.slice(5) : 'This period'} does not belong under this goal.</small>}</div>}
       {!ed && <div className="tj-goals-tpl is-four">{TEMPLATES.map(t => <button type="button" key={t.name} className="tj-goals-opt" onClick={() => set({pillar: t.pillar, L: t.level, title: t.title, par: '', p: t.level === 'Q' ? ctx.ui.per.Q : t.level === 'M' ? ctx.ui.per.M : ctx.ui.per.W})}>{t.name}</button>)}</div>}
       <div className="tj-goals-fl">Area</div>
       {ed ? <div className="tj-goals-sg"><span className="is-on">{ctx.pillarOf(f.pillar).name}</span></div> : <PillarRow startOpen={f.newPillar} ctx={ctx} value={f.pillar} onPick={id => set({pillar: id, par: ''})} onCreate={data => { const id = ctx.actions.addPillar(data); set({pillar: id, par: ''}); }}/>}
@@ -94,9 +104,13 @@ export function GoalSheet({ctx, form, setForm, open, onClose, onSave, onDelete})
       {leaf && !f.sav && !(f.type === 'Number' && f.pillar === 'trading' && f.accs.length && f.tgv) && <><div className="tj-goals-fl">Progress · {own}%</div><input className="tj-goals-range" type="range" min="0" max="100" step="5" value={own} onChange={event => set({own: +event.target.value})}/></>}
     </Sheet>
     <Sheet open={open && picker === 'parent'} onClose={() => setPicker(null)} title="Parent goal" layer={3}><div className="tj-goals-picks">
-      {[{value: '', label: 'No parent, top-level goal'}, ...parents.map(g => ({value: g.id, label: g.title, sub: `${LEVEL_NAMES[g.L]} · ${labelOf(g, now)}`}))].map(o => <button type="button" key={o.value || 'none'} className={cx('tj-goals-pk', f.par === o.value && 'is-on')} onClick={() => { set({par: o.value}); setPicker(null); }}><span>{o.label}{o.sub && <small>{o.sub}</small>}</span>{f.par === o.value && <span>✓</span>}</button>)}</div></Sheet>
+      <button type="button" className={cx('tj-goals-pk', f.par === '' && 'is-on')} onClick={() => { set({par: ''}); setPicker(null); }}><span>No parent, top-level goal</span>{f.par === '' && <span>✓</span>}</button>
+      {fitting.length > 0 && fitLabel && <div className="tj-goals-pgrp is-fit">{fitLabel}</div>}
+      {fitting.map(g => pickParent(g, false))}
+      {others.length > 0 && <div className="tj-goals-pgrp">{otherLabel}</div>}
+      {others.map(g => pickParent(g, true))}</div></Sheet>
     <Sheet open={open && picker === 'period'} onClose={() => setPicker(null)} title="Period" layer={3} wide><div className="tj-goals-picks is-grid">
-      {periodOptions.map(o => <button type="button" key={o.value} className={cx('tj-goals-pk', f.p === o.value && 'is-on')} onClick={() => { set({p: o.value, par: ''}); setPicker(null); }}><span>{o.label}{o.sub && <small>{o.sub}</small>}</span>{f.p === o.value && <span>✓</span>}</button>)}</div></Sheet>
+      {periodOptions.map(o => <button type="button" key={o.value} className={cx('tj-goals-pk', f.p === o.value && 'is-on')} onClick={() => { set({p: o.value}); setPicker(null); }}><span>{o.label}{o.sub && <small>{o.sub}</small>}</span>{f.p === o.value && <span>✓</span>}</button>)}</div></Sheet>
   </>;
 }
 

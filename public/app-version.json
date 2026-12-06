@@ -1,8 +1,8 @@
 {
-  "versionCode": 1,
-  "versionName": "1.0",
-  "apkUrl": "",
-  "sha256": "",
-  "sizeBytes": 0,
-  "notes": ""
+  "versionCode": 2,
+  "versionName": "1.1",
+  "apkUrl": "https://github.com/imnhanah/AAI-Journal/releases/download/v1.1/AAIjournal-1.1.apk",
+  "sha256": "3a5d00c2141e2ce2591e1cbc70240c7129c33893800c96cf494b0543f76d0d4e",
+  "sizeBytes": 18200300,
+  "notes": "Test update"
 }

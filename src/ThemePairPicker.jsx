@@ -13,10 +13,10 @@ export default function ThemePairPicker({ mode = 'dark', palettes, onPick, onPre
     <div className="tpp-grid" role="group" aria-label="Themes" onMouseLeave={() => onPreview?.(null)}>
       {THEME_PAIRS.map(pair => {
         const on = pair.id === selected.id;
-        return <button key={pair.id} type="button" className={`tpp-card${on ? ' is-on' : ''}`} aria-pressed={on} aria-label={`${pair.name} theme${pair.isNew ? ', new' : ''}, ${pair.sub}`} title={pair.sub}
+        return <button key={pair.id} type="button" className={`tpp-card${on ? ' is-on' : ''}`} aria-pressed={on} aria-label={`${pair.name} theme, ${pair.sub}`} title={pair.sub}
           onMouseEnter={() => onPreview?.(pair)} onFocus={() => onPreview?.(pair)} onBlur={() => onPreview?.(null)} onClick={() => onPick?.(pair)}>
           <span className="tpp-duo"><Mini theme={`light-${pair.light}`}/><Mini theme={`dark-${pair.dark}`}/>{on && <span className="tpp-tick" aria-hidden="true"><Check size={11} strokeWidth={3.4}/></span>}</span>
-          <span className="tpp-name"><b>{pair.name}</b>{pair.isNew && <em>New</em>}</span>
+          <span className="tpp-name"><b>{pair.name}</b></span>
         </button>;
       })}
     </div>

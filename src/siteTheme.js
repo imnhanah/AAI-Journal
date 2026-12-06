@@ -84,12 +84,12 @@ export const PROFILE_THEME_OPTIONS = {
     themeChoice('bold', 'Bold', 'Indigo Field', '#a78bfa', '#1b1538', '#251d4a', '#ece8fd'),
     themeChoice('fresh', 'Fresh', 'Ocean Ink', '#4fd1d9', '#112328', '#1a3036', '#e3f3f4'),
     themeChoice('neutral', 'Neutral', 'Smoke Grid', '#d4d4d4', '#222222', '#2c2c2c', '#ececec'),
-    themeChoice('prestige', 'Prestige', 'Gold ledger', '#facc15', '#1e1b0d', '#2a2512', '#f6f0dc'),
-    themeChoice('volt', 'Volt', 'Electric lime', '#c6f432', '#13200c', '#1c2c12', '#eef7df'),
+    themeChoice('prestige', 'Prestige', 'Gold ledger', '#cfae45', '#1a180e', '#242111', '#eee8d6'),
+    themeChoice('volt', 'Volt', 'Electric lime', '#a3c93d', '#111a0c', '#192413', '#e8f0dc'),
     themeChoice('ink', 'Ink', 'True black and white', '#ffffff', '#0b0b0b', '#161616', '#ffffff'),
     themeChoice('harbor', 'Harbor', 'Navy and sky', '#38bdf8', '#0a2438', '#113149', '#e0f1fb'),
-    themeChoice('orchid', 'Orchid', 'Vivid orchid', '#e879f9', '#28102c', '#35173a', '#f9e6fb'),
-    themeChoice('wine', 'Wine', 'Burgundy and rosé', '#f9a8c0', '#380e1c', '#461526', '#fbe8ee'),
+    themeChoice('orchid', 'Orchid', 'Vivid orchid', '#bd7ccb', '#1d1121', '#281a2d', '#efe5f2'),
+    themeChoice('wine', 'Wine', 'Burgundy and rosé', '#d98ba6', '#27111a', '#321a24', '#f1e4e9'),
   ],
 };
 const paletteTokenNames = [...new Set(Object.values(PROFILE_THEME_OPTIONS).flat().flatMap(option => Object.keys(option.tokens)))];
