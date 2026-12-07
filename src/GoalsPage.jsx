@@ -1,7 +1,7 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {LEVELS, LEVEL_SHORT, MONTHS, MONTHS_LONG, STARTER_PILLARS, SUGGESTIONS, genericSuggestion, makeIndex, makePct, goalAuto, pendingCarry, labelOf, parseYmd, descendants, kidsOf, newId, planGoals, copyYear, readStore, writeStore, isoWeekOf, isoWeekStart, weeksInYear, monthWeeks, shortDate, ymd, addDays, currencySymbol, replanPlan, rebasePlan, defaultAccountPlan, accountGoals, monthKey, planTargets, avg, parseTarget} from './goalsModel.js';
 import {Rail, Icon, SlidePill, PickerSheet, Toast, cx, money, useMedia} from './goalsUi.jsx';
-import {ListView, TodayView, BoardView, CalendarView, MapView} from './GoalsViews.jsx';
+import {ListView, TodayView, CalendarView, MapView} from './GoalsViews.jsx';
 import {Glance, AccountsView} from './GoalsGlance.jsx';
 import {GoalSheet, WizardSheet, PlanSheet, MonthTargetSheet} from './GoalsSheets.jsx';
 import {TemplatesSheet} from './GoalsTemplates.jsx';
@@ -12,9 +12,9 @@ import {useGoalsCloud} from './useGoalsCloud.js';
 import './goals.css';
 
 const TABS = [['G', 'Glance'], ['A', 'Accounts'], ['D', 'Today'], ['W', 'Week'], ['M', 'Month'], ['Q', 'Quarter'], ['Y', 'Year']];
-const VIEWS = [['list', 'List'], ['board', 'Board'], ['cal', 'Calendar'], ['map', 'Map']];
+const VIEWS = [['list', 'List'], ['cal', 'Calendar'], ['map', 'Map']];
 
-export default function GoalsPage({userId, accounts: workspaces = [], readOnly = false, onOpenFinance, onSaveGoals}) {
+export default function GoalsPage({userId, accounts: workspaces = [], readOnly = false, onOpenFinance, onSaveGoals, accountFigures}) {
   const phone = useMedia('(max-width:767px)');
   const now = useMemo(() => new Date(), []);
   const [store, setStore] = useState(() => readStore(userId));
@@ -44,7 +44,7 @@ export default function GoalsPage({userId, accounts: workspaces = [], readOnly =
   const pillars = useMemo(() => [...STARTER_PILLARS, ...store.pillars.map(p => ({id: p.id, name: p.name, tone: p.c, symbol: p.sym}))], [store.pillars]);
   const pillarOf = useCallback(id => pillars.find(p => p.id === id) || pillars[0], [pillars]);
   const index = useMemo(() => makeIndex(goals), [goals]);
-  const accounts = useMemo(() => collectTradingAccounts(workspaces), [workspaces]);
+  const accounts = useMemo(() => collectTradingAccounts(workspaces, accountFigures), [workspaces, accountFigures]);
   const savings = useMemo(() => collectSavings(workspaces), [workspaces]);
   const dayKey = new Date().toDateString();
   const carry = useMemo(() => ({goals: store.goals, now: new Date()}), [store.goals, dayKey]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -190,6 +190,12 @@ export default function GoalsPage({userId, accounts: workspaces = [], readOnly =
 
   const ui = {per, exp, menu, delAsk, cal, zoom, acct: acct || accounts[0]?.id, setMenu, setDelAsk, setZoom, setAcct,
     setWeek: w => setPer(q => ({...q, W: w})),
+    openInList: g => {
+      const t = g.L === 'D' ? index.byId.get(g.par) : g; if (!t) return;
+      const L = t.L; if (L !== 'Y') setPer(q => ({...q, [L]: t.p}));
+      setView('list'); go(L); setExp(e => new Set(e).add(t.id));
+      setTimeout(() => { const el = document.querySelector(`[data-gid="${g.id}"]`) || document.querySelector(`[data-gid="${t.id}"]`); el?.scrollIntoView({behavior: 'smooth', block: 'center'}); el?.classList.add('is-flash'); setTimeout(() => el?.classList.remove('is-flash'), 1600); }, 450);
+    },
     toggle: id => setExp(e => { const n = new Set(e); n.has(id) ? n.delete(id) : n.add(id); return n; }),
     stepCal: d => setCal(c => { const t = new Date(c.y, c.m + d, 1); return {y: t.getFullYear(), m: t.getMonth()}; })};
   const clearAccountGoal = useCallback(async (a, which) => {
@@ -197,7 +203,7 @@ export default function GoalsPage({userId, accounts: workspaces = [], readOnly =
     const r = onSaveGoals && !readOnly ? await onSaveGoals(a.workspaceId, a.balanceId || null, patch) : {error: 'read-only'};
     say(r?.error ? `Could not clear the ${which} goal.` : `Cleared the ${which} goal.`);
   }, [onSaveGoals, readOnly, say]);
-  const ctx = {clearAccountGoal, readOnly, goals, index, pct, autoOf, savings, onOpenFinance, pillars, pillarOf, year, now, accounts, plans, fromSettings: id => !store.plans[id] && !!plans[id], monthConfirmed: id => store.plans[id]?.mt?.[curKey] != null, phone, pillar, ui, actions, landed, countUnder: ctxCount};
+  const ctx = {workspaces, accountFigures, clearAccountGoal, readOnly, goals, index, pct, autoOf, savings, onOpenFinance, pillars, pillarOf, year, now, accounts, plans, fromSettings: id => !store.plans[id] && !!plans[id], monthConfirmed: id => store.plans[id]?.mt?.[curKey] != null, phone, pillar, ui, actions, landed, countUnder: ctxCount};
 
   const go = key => { const idx = TABS.findIndex(t => t[0] === key); dirRef.current = {idx, dir: idx >= dirRef.current.idx ? 1 : -1}; setLv(key); setMenu(null); setDelAsk(null); };
   const showBar = LEVELS.includes(lv);
@@ -217,15 +223,15 @@ export default function GoalsPage({userId, accounts: workspaces = [], readOnly =
     if (lv === 'Q') items = [0, 1, 2, 3].map(q => [q, `Q${q + 1} · ${MONTHS[q * 3]}–${MONTHS[q * 3 + 2]}`]);
     if (lv === 'M') items = MONTHS.map((n, i) => [i, n]);
     if (lv === 'W') {
-      if (view === 'board' || view === 'cal' || view === 'map') return null;
+      if (view === 'cal' || view === 'map') return null;
       const m = addDays(isoWeekStart(year, per.W), 3).getMonth();
       return <Rail className="tj-goals-chips is-per is-weeks">{monthWeeks(year, m).map(v => <button type="button" key={v} className={cx('tj-goals-chip', per.W === v && 'is-on')} onClick={() => setPer(p => ({...p, W: v}))}>{`Wk ${v}`}<small>{shortDate(isoWeekStart(year, v))}–{shortDate(addDays(isoWeekStart(year, v), 6))}</small></button>)}</Rail>;
     }
-    if (!items.length || view === 'board' || view === 'cal' || view === 'map') return null;
+    if (!items.length || view === 'cal' || view === 'map') return null;
     return <Rail className="tj-goals-chips is-per">{items.map(([v, label]) => <button type="button" key={v} className={cx('tj-goals-chip', per[lv] === v && 'is-on')} onClick={() => setPer(p => ({...p, [lv]: v}))}>{label}</button>)}</Rail>;
   };
   const content = lv === 'G' ? <Glance ctx={ctx}/> : lv === 'A' ? <AccountsView ctx={ctx}/> : lv === 'D' ? <TodayView ctx={ctx}/>
-    : view === 'board' ? <BoardView ctx={ctx} level={lv}/> : view === 'cal' ? <CalendarView ctx={ctx}/> : view === 'map' ? <MapView ctx={ctx}/> : <ListView ctx={ctx} level={lv}/>;
+    : view === 'cal' ? <CalendarView ctx={ctx}/> : view === 'map' ? <MapView ctx={ctx}/> : <ListView ctx={ctx} level={lv}/>;
   const pageKey = [lv, view, pillar, lv === 'Q' || lv === 'M' || lv === 'W' ? per[lv] : '', year, acct || ''].join('|');
 
   return <div className={cx('tj-goals', phone ? 'is-phone' : 'is-desk')} data-readonly={readOnly || undefined} style={{'--sx': `${dirRef.current.dir * 30}px`}}>

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validateTradeForm } from './tradeFormValidation.js';
+import { balanceResultsForTradeEditor, hasSavedBalanceResult, hasTradeResult, validateTradeForm } from './tradeFormValidation.js';
 
 const base = { asset:'EUR/USD', direction:'BUY', date:'2026-10-30', time:'16:00', closeDate:'2026-10-30', closeTime:'16:30', grossPnl:'0', commission:'0', swap:'0', calculationMethod:'pips', stopLossPips:'10', exitPips:'0', balanceResults:[] };
 const validate = (form, options={}) => validateTradeForm({ form:{...base,...form}, accountId:'account', isRunning:false, realizedR:0, ...options });
@@ -49,4 +49,24 @@ test('field errors clear when their source values become valid again', () => {
   const corrected = validate({stopLossPips:'10',exitPips:'5'},{realizedR:0.5});
   assert.equal(corrected.errors.stopLossPips,undefined);
   assert.equal(corrected.errors.exitPips,undefined);
+});
+
+test('reopened account targets distinguish an open placeholder from saved or explicitly entered breakeven', () => {
+  const open = Object.freeze({ balanceId: 'one', status: 'open', grossPnl: 0, commission: 2, swap: 1 });
+  const closed = Object.freeze({ balanceId: 'two', status: 'closed', grossPnl: 0 });
+  const [editableOpen, editableClosed] = balanceResultsForTradeEditor([open, closed]);
+  assert.equal(hasSavedBalanceResult(open), false);
+  assert.equal(hasSavedBalanceResult(closed), true);
+  assert.equal(hasSavedBalanceResult({ grossPnl: 0 }), true);
+  assert.equal(open.grossPnl, 0);
+  assert.deepEqual(editableOpen, { ...open, grossPnl: '' });
+  assert.deepEqual(editableClosed, closed);
+
+  const check = grossPnl => validate(
+    { closeDate: '', closeTime: '', balanceResults: [{ ...editableOpen, grossPnl }] },
+    { multiBalance: true, validBalanceIds: ['one'], isRunning: !hasTradeResult(grossPnl) },
+  );
+  assert.equal(check(editableOpen.grossPnl).valid, true);
+  assert.ok(check('0').errors.closeDate);
+  assert.ok(check('0').errors.closeTime);
 });

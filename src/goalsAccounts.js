@@ -3,27 +3,32 @@
 // A multi-balance workspace becomes one trading account per active balance, id "workspaceId::balanceId".
 import {activeBalances, isMultiBalanceWorkspace} from './balanceModel.js';
 import {currentBalance, startingBalance} from './goalsModel.js';
+import {balanceResultNetPnl} from './balanceResultPnl.js';
 
 const num = v => Number.isFinite(Number(v)) ? Number(v) : 0;
 export const accountLabel = a => !a ? '' : a.solo || !a.workspaceName ? a.name : `${a.workspaceName} › ${a.name}`;
 
-export function collectTradingAccounts(workspaces) {
+export function collectTradingAccounts(workspaces, accountFigures) {
+  const live = (workspace, balanceId) => {
+    if (!accountFigures) return {};
+    try { const n = accountFigures(workspace, balanceId || null)?.tradingBalance; return typeof n === 'number' && Number.isFinite(n) ? {goalsLiveBalance:n} : {}; } catch { return {}; }
+  };
   const out = [];
   (workspaces || []).forEach(ws => {
     try {
       if (!ws?.id) return;
       const balances = isMultiBalanceWorkspace(ws) ? (activeBalances(ws) || []) : [];
-      if (balances.length < 1) { out.push({...ws, workspaceId: ws.id, workspaceName: ws.name, solo: true}); return; }
+      if (balances.length < 1) { out.push({...ws, ...live(ws), workspaceId: ws.id, workspaceName: ws.name, solo: true}); return; }
       balances.forEach((b, i) => {
         const trades = (ws.trades || []).flatMap(t => {
           const r = (t.balanceResults || []).find(x => x.balanceId === b.id);
           if (!r && (t.balanceResults?.length || i > 0)) return [];
-          const pnl = r ? num(r.netPnl ?? (num(r.grossPnl) - num(r.commission) - num(r.swap))) : num(t.pnl);
+          const pnl = r ? balanceResultNetPnl(r) : num(t.pnl);
           return [{...t, pnl}];
         });
         const g = b.goals || {};
         out.push({
-          id: `${ws.id}::${b.id}`, name: String(b.name || `Account ${i + 1}`), workspaceId: ws.id, workspaceName: ws.name, balanceId: b.id, solo: false,
+          ...live(ws, b.id), id: `${ws.id}::${b.id}`, name: String(b.name || `Account ${i + 1}`), workspaceId: ws.id, workspaceName: ws.name, balanceId: b.id, solo: false,
           baseCurrency: b.baseCurrency || ws.baseCurrency || 'USD', balance: num(b.startingBalance), trades,
           yearlyGoalPct: g.yearlyGoalPct, monthlyGoalPct: g.monthlyGoalPct,
           yearlyGoalAmount: g.yearlyGoalAmount, monthlyGoalAmount: g.monthlyGoalAmount,

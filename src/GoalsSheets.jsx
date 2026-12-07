@@ -88,6 +88,16 @@ export function GoalSheet({ctx, form, setForm, open, onClose, onSave, onDelete})
       <div className="tj-goals-sg">{['Number', 'Task'].map(t => <button type="button" key={t} className={cx(f.type === t && 'is-on')} onClick={() => set({type: t})}>{t}</button>)}</div>
       {f.type !== 'Number' ? <div className="tj-goals-hint">Tick it off when it is done.</div> : f.pillar === 'trading' ? <div className="tj-goals-box">
         <div className="tj-goals-lahd"><b>Link accounts</b><small>{sel.length} selected</small></div>
+        <details className="tj-goals-link-help">
+          <summary>How account linking works</summary>
+          <div className="tj-goals-hint">
+            <p>Closed trades in the linked accounts update this goal automatically using net profit after commission and swap, within the goal’s dates. Deposits and withdrawals change balances, not profit progress.</p>
+            <p>An Amount target is shared across the selected accounts. A Percent target uses their existing year-start balance basis. Keep different currencies separate when setting an Amount target.</p>
+            <p>At the full target, the profit goal is achieved. Extra profit stays visible above 100%; later losses can bring progress down again. A parent goal averages its subgoals’ completion; its own linked profit is shown separately.</p>
+            <p>The account breakdown shows current balance, balance at the goal, and profit still needed. Future periods use today’s balance as a projection. Past periods keep their own results.</p>
+            <p>Surplus does not reduce the next period’s target. An eligible shortfall carries only when you enable “Carry any shortfall forward”, using Ask me or Add it for me.</p>
+          </div>
+        </details>
         {accounts.length ? (() => {
           const cs = a => currencySymbol(a.baseCurrency);
           const card = a => { const on = f.accs.includes(a.id); return <button type="button" key={a.id} className={cx('tj-goals-la', on && 'is-on')} aria-pressed={on} onClick={() => toggleAcc(a.id)}><span className="tj-goals-lack">✓</span><span className="tj-goals-lan">{a.name}<i>{String(a.baseCurrency || 'USD')}</i></span><small>Balance</small><b>{money(currentBalance(a), cs(a))}</b></button>; };

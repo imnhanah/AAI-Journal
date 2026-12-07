@@ -99,7 +99,7 @@ import { activeRoutineItems, completeRoutine, isRoutineTradingDay, normalizeRout
 import { disclosurePair, disclosureColumns } from './disclosurePairs';
 import { summarizeClosedTrades } from './journalStats';
 import {financeOverdraftWarning, financialValidationMessage, validateAccountFinancialData, validateFinanceMovement, validateTradeFinancialData} from './financialValidation.js';
-import { validateTradeForm } from './tradeFormValidation.js';
+import { balanceResultsForTradeEditor, hasSavedBalanceResult, hasTradeResult, validateTradeForm } from './tradeFormValidation.js';
 import { monthlyPnlRange } from './monthlyPnl';
 import './chartMotion.css';
 import './tradeRuleCards.css';
@@ -576,7 +576,7 @@ const isRunningTrade = (trade) => {
   const accountResults = trade?.balanceResults || [];
   // A multi-account trade is closed when at least one selected account has a
   // recorded result. Older rows may still carry the previous open marker.
-  if (accountResults.some((result) => result?.grossPnl !== "" && result?.grossPnl != null)) return false;
+  if (accountResults.length) return !accountResults.some(hasSavedBalanceResult);
   return trade?.pnl === null || trade?.pnl === "" || String(trade?.context || "").includes(RUNNING_TRADE_MARKER);
 };
 const tradeNote = (trade) => String(trade?.context || "").replace(RUNNING_TRADE_MARKER, "").trim();
@@ -1303,7 +1303,7 @@ export function NewTradeModal({ onClose, onSave, editing, draft, onDraftChange, 
     if (!editing && !draft) return { ...base, balanceResults: defaultBalanceResults };
     const source = rawTradeClassification(backtest ? rawBacktestEntryModel(editing || draft) : editing || draft);
     const openTime = editing ? (source.time || "") : (source.time || currentTime);
-    return { ...base, ...source, ...(!backtest ? {entryType:entryTypeKey(source)} : {}), calculationMethod: editing ? (source.calculationMethod || "legacy") : (source.calculationMethod || base.calculationMethod), balanceResults: Array.isArray(source.balanceResults) && source.balanceResults.length ? source.balanceResults : defaultBalanceResults, grossPnl: isRunningTrade(source) ? "" : source.grossPnl, time: openTime, entryType: source.entryType || source.confluenceSession || "", entrySession: entrySessionFromOpenTime(openTime, source.date) || normalizeSession(source.entrySession || source.session || SESSIONS[2]), confluence: source.confluence || source.types || [], ruleEvaluations: source.ruleEvaluations || [] };
+    return { ...base, ...source, ...(!backtest ? {entryType:entryTypeKey(source)} : {}), calculationMethod: editing ? (source.calculationMethod || "legacy") : (source.calculationMethod || base.calculationMethod), balanceResults: Array.isArray(source.balanceResults) && source.balanceResults.length ? (editing ? balanceResultsForTradeEditor(source.balanceResults) : source.balanceResults) : defaultBalanceResults, grossPnl: isRunningTrade(source) ? "" : source.grossPnl, time: openTime, entryType: source.entryType || source.confluenceSession || "", entrySession: entrySessionFromOpenTime(openTime, source.date) || normalizeSession(source.entrySession || source.session || SESSIONS[2]), confluence: source.confluence || source.types || [], ruleEvaluations: source.ruleEvaluations || [] };
   });
   useEffect(() => { if (!backtest) onDraftChange?.(form); }, [backtest, form, onDraftChange]);
   const initialForm = useRef(null);
@@ -1436,9 +1436,11 @@ export function NewTradeModal({ onClose, onSave, editing, draft, onDraftChange, 
   // Multi-account trades are completed per selected account. The shared
   // workspace P&L field is intentionally empty in that flow, so it must not
   // decide whether the trade is still open.
-  const hasCompletedAccountResult = multiBalance && (form.balanceResults || []).some((result) => result.grossPnl !== "" && result.grossPnl != null);
-  const hasRecordedExit = form.calculationMethod === "pips" ? form.exitPips !== "" && form.exitPips != null : form.calculationMethod === "price" ? form.exitPrice !== "" && form.exitPrice != null : false;
-  const isRunning = multiBalance ? !hasCompletedAccountResult : (form.grossPnl === "" || form.grossPnl == null) && !hasRecordedExit;
+  const hasCompletedAccountResult = (form.balanceResults || []).some(result => hasTradeResult(result.grossPnl));
+  const backtestExit = backtest && (form.calculationMethod === "pips"
+    ? hasTradeResult(form.exitPips)
+    : form.calculationMethod === "price" && hasTradeResult(form.exitPrice));
+  const isRunning = multiBalance ? !hasCompletedAccountResult : !hasTradeResult(form.grossPnl) && !backtestExit;
   const liveNetPnl = (Number(form.grossPnl) || 0) - (Number(form.commission) || 0) - (Number(form.swap) || 0);
   const isLossResult = liveNetPnl < 0;
   const riskCalculation = useMemo(() => {
@@ -1536,8 +1538,8 @@ export function NewTradeModal({ onClose, onSave, editing, draft, onDraftChange, 
     const context = `${manualCTraderOpening ? `${note} [opening-time:manual]` : note}${isRunning ? ` ${RUNNING_TRADE_MARKER}` : ""}`.trim();
     const entrySession = entrySessionFromOpenTime(form.time, form.date) || form.entrySession;
     const balanceResults = multiBalance ? (form.balanceResults || []).map((result) => {
-      const resultIsRunning = result.grossPnl === "" || result.grossPnl == null;
-      return { ...result, entryPrice: result.entryPrice ?? form.entryPrice, exitPrice: result.exitPrice ?? form.exitPrice, closeDate: result.closeDate ?? form.closeDate, closeTime: result.closeTime ?? form.closeTime, grossPnl: resultIsRunning ? 0 : Number(result.grossPnl), commission: Number(result.commission) || 0, swap: Number(result.swap) || 0, netPnl: (Number(result.grossPnl) || 0) - (Number(result.commission) || 0) - (Number(result.swap) || 0), status: resultIsRunning ? "open" : "closed" };
+      const resultIsRunning = !hasTradeResult(result.grossPnl);
+      return { ...result, entryPrice: result.entryPrice ?? form.entryPrice, exitPrice: result.exitPrice ?? form.exitPrice, closeDate: resultIsRunning ? null : result.closeDate || form.closeDate, closeTime: resultIsRunning ? null : result.closeTime || form.closeTime, grossPnl: resultIsRunning ? 0 : Number(result.grossPnl), commission: Number(result.commission) || 0, swap: Number(result.swap) || 0, netPnl: (Number(result.grossPnl) || 0) - (Number(result.commission) || 0) - (Number(result.swap) || 0), status: resultIsRunning ? "open" : "closed" };
     }) : [];
     if (multiBalance && !balanceResults.length) return;
     const multiGrossPnl = balanceResults.reduce((total, result) => total + (Number(result.grossPnl) || 0), 0);
@@ -1546,7 +1548,7 @@ export function NewTradeModal({ onClose, onSave, editing, draft, onDraftChange, 
     const savedGrossPnl = multiBalance ? multiGrossPnl : grossPnl;
     const savedCommission = multiBalance ? multiCommission : commission;
     const savedSwap = multiBalance ? multiSwap : swap;
-    const calculated = riskCalculation.realized;
+    const calculated = isRunning ? null : riskCalculation.realized;
     const legacyRr = form.calculationMethod === "legacy" && form.rr !== "" && form.rr != null ? Number(form.rr) : null;
     const { manualConversionRates, ...savedForm } = form;
     saveInFlight.current=true;
@@ -1786,8 +1788,8 @@ export function NewTradeModal({ onClose, onSave, editing, draft, onDraftChange, 
     <div className="tj-trade-timing-row">
       <Field label="Open date *"><input type="date" value={form.date} onChange={event => setForm((current) => ({ ...current, date: event.target.value, entrySession: entrySessionFromOpenTime(current.time, event.target.value) || current.entrySession }))}/></Field>
       <Field label="Open time *"><input type="time" value={form.time} onChange={event=>setOpenTime(event.target.value)}/></Field>
-      <Field label="Close date *"><input type="date" required value={form.closeDate || ''} onChange={event=>set('closeDate',event.target.value)}/></Field>
-      <Field label="Close time *"><input type="time" required value={form.closeTime || ''} onChange={event=>set('closeTime',event.target.value)}/></Field>
+      <Field label="Close date" required={!isRunning}><input type="date" required={!isRunning} value={form.closeDate || ''} onChange={event=>set('closeDate',event.target.value)}/></Field>
+      <Field label="Close time" required={!isRunning}><input type="time" required={!isRunning} value={form.closeTime || ''} onChange={event=>set('closeTime',event.target.value)}/></Field>
     </div>
     {timingError && <p role="alert" className="tj-trade-timing-error">{timingError}</p>}
     </section>
@@ -8366,7 +8368,7 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
       const { screenshots:_alreadySavedMedia, ...totalsOnlyTrade } = persistedTrade;
       const parentSave = await updateTrade(persistedTrade.id, { ...totalsOnlyTrade, userId:user.id, accountId:account.id, grossPnl, commission, swap, pnl });
       if (parentSave.error) { showWarning(`Trade saved, but its summary totals could not be synchronized: ${parentSave.error}`); return; }
-      persistedTrade = parentSave.error ? { ...persistedTrade, grossPnl, commission, swap, pnl } : { ...persistedTrade, ...(parentSave.data || {}), screenshots:parentSave.data?.screenshots ?? persistedTrade.screenshots, grossPnl, commission, swap, pnl };
+      persistedTrade = parentSave.error ? { ...persistedTrade, grossPnl, commission, swap, pnl } : { ...persistedTrade, ...(parentSave.data || {}), screenshots:persistedTrade.screenshots, grossPnl, commission, swap, pnl };
       setAccounts((accs) => accs.map((item) => item.id !== account.id ? item : { ...item, trades: item.trades.map((itemTrade) => itemTrade.id === persistedTrade.id && (!itemTrade._pendingSaveToken || itemTrade._pendingSaveToken===optimisticTrade._pendingSaveToken) ? { ...persistedTrade, balanceResults:selectedResults } : itemTrade) }));
     }
     if(stagedTrade.receipt.mode==='cloud'&&!cloudMediaComplete(persistedTrade.screenshots)){
@@ -9759,7 +9761,7 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
           
           {page === "backtest" && <FeatureReadOnly off={featureOff(memberAccess, 'strategy_testing')}>{(backtestSnapshotReady ? <BacktestAccounts key={user.id} user={user} membership={membership} api={localBacktests ? localBacktestApi : backtestCloud} localOnly={localBacktests} presentTrade={trade=>presentBacktestEntryModel(trade,accounts)} initialData={startupBacktestData} onClearLegacy={() => { ['profile', ...accounts.map(item => item.id)].forEach(scope => window.localStorage.removeItem(backtestStorageKey(user.id,scope))); setBacktestTrades([]); }} instruments={knownInstruments} defaultRules={account.rules || []} legacyTrades={readBacktestTrades(user.id,accounts)} onViewImage={setImageViewerSrc} renderLog={props => <BacktestCenterPage {...props} logOnly/>} renderTradeForm={({run,trade,trades,onClose,onSave,busy}) => <NewTradeModal backtest backtestLocalOnly={localBacktests} entryModelWorkspace={account} entryModelWorkspaces={accounts} testType={run.testType} lockedInstrument={run.instrument} saving={busy} editing={trade} draft={trade ? null : {asset:run.instrument,timeframe:run.timeframe}} typeTags={typeTags} mistakeTags={allMistakeTags(mistakeTags)} confluenceSessions={confluenceSessions} instruments={[run.instrument]} markups={[]} rules={run.rules || []} defaultCommission={0} account={{...account,id:run.id,name:run.name,balance:run.startingBalance,baseCurrency:run.currency,defaultRiskPct:run.riskPct,workspaceType:WORKSPACE_TYPES.STANDARD,balances:[],trades,positionSizeEnabled:true}} onClose={onClose} onSave={onSave}/>} /> : <section className="tj-panel" role="status">Preparing backtests…</section>)}</FeatureReadOnly>}
           {page === "analytics" && (account.isPlaceholder ? <div className="tj-panel"><NoWorkspaceState onAdd={() => setModal('addaccount')}/></div> : financialValidation.valid ? <AnalyticsPage account={dashboardAccount} balances={dashboardBalances} selectedBalanceId={dashboardBalanceId} onSelectBalance={setDashboardBalanceId} reviews={reviews.filter((review) => review.accountId === account.id)} markups={markups.filter((markup) => markup.accountId === account.id)} onSaveTradeReview={handleSaveReview} onViewMarkups={() => setPage("markups")} onOpenAccountSettings={guardrails.tradeEntryLocked ? undefined : () => setModal("account")} onSaveLossCaps={saveLossCapsFromAnalytics} /> : <FinancialDataCorrection issues={financialValidation.issues}/>)}
-          {page === "goals" && (account.isPlaceholder ? <div className="tj-panel"><NoWorkspaceState onAdd={() => setModal('addaccount')}/></div> : <GoalsPage key={user.id} userId={user.id} accounts={accounts || []} readOnly={goalsAreReadOnly(memberAccess)} onSaveGoals={saveGoalsFromGoals} onOpenFinance={() => { if (window.location.pathname !== JOURNAL_PATHS.finance) window.history.pushState({}, "", JOURNAL_PATHS.finance); setPage("finance"); }}/>)}
+          {page === "goals" && (account.isPlaceholder ? <div className="tj-panel"><NoWorkspaceState onAdd={() => setModal('addaccount')}/></div> : <GoalsPage key={user.id} userId={user.id} accounts={accounts || []} accountFigures={financeTotals} readOnly={goalsAreReadOnly(memberAccess)} onSaveGoals={saveGoalsFromGoals} onOpenFinance={() => { if (window.location.pathname !== JOURNAL_PATHS.finance) window.history.pushState({}, "", JOURNAL_PATHS.finance); setPage("finance"); }}/>)}
           {page === "finance" && (account.isPlaceholder ? <div className="tj-panel"><NoWorkspaceState onAdd={() => setModal('addaccount')}/></div> : financialValidation.valid ? <div className={featureOff(memberAccess, 'finance') ? 'tj-feature-off' : 'tj-feature-on'}><FinancePage readOnly={featureOff(memberAccess, 'finance')} account={account} onRecord={handleRecordFinanceMovement} onDelete={handleDeleteFinanceMovement} onSaveSavings={handleSaveSavings} onCheckDeposit={checkDepositFunding} /></div> : <FinancialDataCorrection issues={financialValidation.issues}/>)}
           {page === "challenge" && (account.isPlaceholder ? <div className="tj-panel"><NoWorkspaceState onAdd={() => setModal('addaccount')}/></div> : financialValidation.valid ? <div className={featureOff(memberAccess, 'challenge') ? 'tj-feature-off' : 'tj-feature-on'}><TraderNameContext.Provider value={displayName}><ChallengePage readOnly={featureOff(memberAccess, 'challenge')} key={account.id} account={account} challenge={challenge} challengeProgress={challengeProgress} progressReady={challengeProgressReady} loginQuote={loginQuote} userId={user.id} onDelete={handleDeleteChallenge} onSaveSetup={handleSaveChallengeSetup} onComplete={handleCompleteChallenge}/></TraderNameContext.Provider></div> : <FinancialDataCorrection issues={financialValidation.issues}/>)}
           {page === "calendar" && (account.isPlaceholder ? <div className="tj-panel"><NoWorkspaceState onAdd={() => setModal('addaccount')}/></div> : phoneCalendar

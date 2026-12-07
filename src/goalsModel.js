@@ -116,7 +116,7 @@ export function pnlBetween(account, from, to) {
   return sum;
 }
 export const yearStartBalance = (account, year) => startingBalance(account) + pnlBetween(account, new Date(1970, 0, 1), new Date(year, 0, 1));
-export const currentBalance = account => startingBalance(account) + (account?.trades || []).reduce((s, t) => s + (Number(t.pnl) || 0), 0);
+export const currentBalance = account => Number.isFinite(account?.goalsLiveBalance) ? account.goalsLiveBalance : startingBalance(account) + (account?.trades || []).reduce((s, t) => s + (Number(t.pnl) || 0), 0);
 
 const within = (events, from, to) => (events || []).reduce((sum, e) => { const d = parseYmd(e.date); return d && d >= from && d < to ? sum + e.amount : sum; }, 0);
 // A goal linked to a savings account either follows the saved balance, or the share of profit moved in its own period.

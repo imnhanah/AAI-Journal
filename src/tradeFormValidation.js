@@ -1,4 +1,12 @@
 const blank = value => value === '' || value == null;
+export const hasTradeResult = grossPnl => !blank(grossPnl);
+
+// Stored open balances can carry a numeric zero for database compatibility.
+export const hasSavedBalanceResult = result => !!result && result.status !== 'open' && hasTradeResult(result.grossPnl);
+export const balanceResultsForTradeEditor = results => results.map(result =>
+  result.status === 'open' ? { ...result, grossPnl: '' } : result
+);
+
 const finite = value => !blank(value) && Number.isFinite(Number(value));
 const dateValue = value => {
   const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
