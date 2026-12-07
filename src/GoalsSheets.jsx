@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, {useEffect, useState} from 'react';
 import {LEVELS, LEVEL_NAMES, LEVEL_SHORT, MONTHS, MONTHS_LONG, TEMPLATES, PILLAR_COLOURS, PILLAR_SYMBOLS, CURRENCIES, currencySymbol, isoWeekOf, weeksInYear, isoWeekStart, monthWeeks, shortDate, addDays, planTargets, defaultAccountPlan, labelOf, savingsAuto, ymd, accountGoals, currentBalance, parseTarget, yearStartBalance} from './goalsModel.js';
 import {Sheet, Icon, cx, money} from './goalsUi.jsx';
 import {accountLabel} from './goalsAccounts.js';
@@ -28,8 +28,12 @@ function PillarRow({ctx, value, onPick, onCreate, startOpen}) {
 }
 
 export function GoalSheet({ctx, form, setForm, open, onClose, onSave, onDelete}) {
-  const [picker, setPicker] = useState(null);
+  const [picker, setPicker] = useState(null), [step, setStep] = useState(0), [dir, setDir] = useState(1);
   const f = form, ed = !!f.edit, set = patch => setForm({...f, ...patch});
+  // On the phone a new goal is made in short steps: where it lives, what it is, then its target.
+  const stepped = !!ctx.phone && !ed, last = f.type === 'Number' ? 2 : 1, at = n => !stepped || step === n;
+  useEffect(() => { if (open) { setStep(stepped ? Math.min(f.step0 || 0, 2) : 0); setDir(1); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const goStep = n => { setDir(n); setStep(x => Math.max(0, Math.min(last, x + n))); };
   const {goals, year, now, accounts} = ctx;
   const parents = goals.filter(g => g.y === year && g.L === parentLevel[f.L] && g.pillar === f.pillar);
   const parent = goals.find(g => g.id === f.par);
@@ -66,11 +70,17 @@ export function GoalSheet({ctx, form, setForm, open, onClose, onSave, onDelete})
   </div>;
   const toggleAcc = id => set({accs: f.accs.includes(id) ? f.accs.filter(x => x !== id) : [...f.accs, id]});
   return <>
-    <Sheet open={open} onClose={onClose} title={ed ? 'Edit goal' : 'New goal'} wide footer={<>
+    <Sheet open={open} onClose={onClose} title={ed ? 'Edit goal' : 'New goal'} subtitle={stepped ? `Step ${Math.min(step, last) + 1} of ${last + 1} · ${['Where it lives', 'What it is', 'Target'][Math.min(step, last)]}` : undefined} wide footer={stepped ? <div className="tj-goals-row is-between">
+      <button type="button" className="tj-goals-btn" disabled={step === 0} onClick={() => goStep(-1)}>Back</button>
+      {step < last ? <button type="button" className="tj-goals-btn is-primary" disabled={step === 1 && !canSave} onClick={() => goStep(1)}>Next</button> : <button type="button" className="tj-goals-save" disabled={!canSave} onClick={onSave}>Create goal</button>}
+    </div> : <>
       <button type="button" className="tj-goals-save" disabled={!canSave} onClick={onSave}>{ed ? 'Save changes' : 'Create goal'}</button>
       {ed && (f.confirmDelete ? <div className="tj-goals-acts is-delete" style={{marginTop: 10}}><span>Delete this goal{ctx.countUnder(f.edit) ? ` and the ${ctx.countUnder(f.edit)} goals under it` : ''}? You can undo it right after.</span><button type="button" className="tj-goals-ib" aria-label="Cancel" title="Cancel" onClick={() => set({confirmDelete: false})}><Icon.X size={17}/></button><button type="button" className="tj-goals-ib is-danger" aria-label="Delete" title="Delete" onClick={onDelete}><Icon.Trash2 size={17}/></button></div>
         : <button type="button" className="tj-goals-ib is-danger" style={{marginTop: 10}} aria-label="Delete goal" title="Delete goal" onClick={() => set({confirmDelete: true})}><Icon.Trash2 size={17}/></button>)}
     </>}>
+      {stepped && <div className="tj-goals-wd">{Array.from({length: last + 1}, (_, i) => <i key={i} className={i <= step ? 'is-on' : ''}/>)}</div>}
+      <div className={cx(stepped && 'tj-goals-sbody')} key={stepped ? step : 'all'} style={stepped ? {'--sx': `${dir * 28}px`} : undefined}>
+      {at(0) && <>
       {!ed && parent && f.L !== 'Y' && <div className="tj-goals-addbn"><small>Adding a {({Q: 'quarter', M: 'month', W: 'week', D: 'day'})[f.L]} under</small><b>{parent.title}</b><small>{crumbOf(parent, ctx.index.byId, now, false)} · {kidCount(parent)} {nounOf(f.L, kidCount(parent))} inside</small>{!fits(parent) && <small className="is-warn">{fitLabel ? fitLabel.slice(5) : 'This period'} does not belong under this goal.</small>}</div>}
       {!ed && <div className="tj-goals-tpl is-four">{TEMPLATES.map(t => <button type="button" key={t.name} className="tj-goals-opt" onClick={() => set({pillar: t.pillar, L: t.level, title: t.title, par: '', p: t.level === 'Q' ? ctx.ui.per.Q : t.level === 'M' ? ctx.ui.per.M : ctx.ui.per.W})}>{t.name}</button>)}</div>}
       <div className="tj-goals-fl">Area</div>
@@ -80,12 +90,16 @@ export function GoalSheet({ctx, form, setForm, open, onClose, onSave, onDelete})
       {!ed && ['Q', 'M', 'W'].includes(f.L) && <><div className="tj-goals-fl">Period</div><button type="button" className="tj-goals-inp tj-goals-pkb" onClick={() => setPicker('period')}><span>{periodLabel}</span><span>▾</span></button></>}
       {f.L === 'D' && !ed && <><div className="tj-goals-fl">Day</div><div className="tj-goals-sg">{[['today', 'Today'], ['tomorrow', 'Tomorrow']].map(([k, n]) => <button type="button" key={k} className={cx(f.day === k && 'is-on')} onClick={() => set({day: k})}>{n}</button>)}</div></>}
       {f.L !== 'Y' && <><div className="tj-goals-fl">Parent goal</div><button type="button" className="tj-goals-inp tj-goals-pkb" onClick={() => setPicker('parent')}><span>{parent ? `${labelOf(parent, now)} · ${parent.title}` : 'No parent, top-level goal'}</span><span>▾</span></button></>}
+      </>}
+      {at(1) && <>
       <div className="tj-goals-fl">Goal title</div>
       <input className="tj-goals-inp" value={f.title} placeholder="What are you building?" onChange={event => set({title: event.target.value})}/>
       <div className="tj-goals-fl">What does done look like?</div>
       <input className="tj-goals-inp" value={f.note} placeholder="Process note" onChange={event => set({note: event.target.value})}/>
       <div className="tj-goals-fl">Type</div>
       <div className="tj-goals-sg">{['Number', 'Task'].map(t => <button type="button" key={t} className={cx(f.type === t && 'is-on')} onClick={() => set({type: t})}>{t}</button>)}</div>
+      </>}
+      {(at(2) || (stepped && step === 1 && f.type !== 'Number')) && <>
       {f.type !== 'Number' ? <div className="tj-goals-hint">Tick it off when it is done.</div> : f.pillar === 'trading' ? <div className="tj-goals-box">
         <div className="tj-goals-lahd"><b>Link accounts</b><small>{sel.length} selected</small></div>
         <details className="tj-goals-link-help">
@@ -116,6 +130,8 @@ export function GoalSheet({ctx, form, setForm, open, onClose, onSave, onDelete})
         </div>}
       </div> : f.pillar === 'money' || f.pillar === 'business' ? <>{f.pillar === 'money' && savingsBox}{!f.sav && <div className="tj-goals-box"><div className="tj-goals-fl" style={{marginTop: 0}}>Currency</div><div className="tj-goals-sg">{CURRENCIES.map(c => <button type="button" key={c.code} className={cx(f.cu === c.symbol && 'is-on')} onClick={() => set({cu: c.symbol})}>{c.symbol}</button>)}</div><div className="tj-goals-hint">Each goal keeps its own currency. Rings use progress, so currencies are never added together.</div></div>}</> : <div className="tj-goals-hint">You update this number yourself.</div>}
       {leaf && !f.sav && !(f.type === 'Number' && f.pillar === 'trading' && f.accs.length && f.tgv) && <><div className="tj-goals-fl">Progress · {own}%</div><input className="tj-goals-range" type="range" min="0" max="100" step="5" value={own} onChange={event => set({own: +event.target.value})}/></>}
+      </>}
+      </div>
     </Sheet>
     <Sheet open={open && picker === 'parent'} onClose={() => setPicker(null)} title="Parent goal" layer={3}><div className="tj-goals-picks">
       <button type="button" className={cx('tj-goals-pk', f.par === '' && 'is-on')} onClick={() => { set({par: ''}); setPicker(null); }}><span>No parent, top-level goal</span>{f.par === '' && <span>✓</span>}</button>

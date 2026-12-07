@@ -1,5 +1,5 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
-import {LEVEL_NAMES, currencySymbol, currentBalance, MONTHS, MONTHS_LONG, kidsOf, descendants, labelOf, dueOf, shortDate, periodRange, parseYmd, isoWeekOf, isoWeekStart, monthWeeks, ymd, addDays, avg} from './goalsModel.js';
+import {LEVEL_NAMES, currencySymbol, currentBalance, pnlBetween, MONTHS, MONTHS_LONG, kidsOf, descendants, labelOf, dueOf, shortDate, periodRange, parseYmd, isoWeekOf, isoWeekStart, monthWeeks, ymd, addDays, avg} from './goalsModel.js';
 import {Rail, Icon, Ring, Bar, Sheet, cx, money} from './goalsUi.jsx';
 import {accountLabel} from './goalsAccounts.js';
 import GoalAccountProgress from './GoalAccountProgress.jsx';
@@ -112,7 +112,63 @@ export function EmptyPlan({ctx, text}) {
   </div>;
 }
 
+// Phone Goals: start at the annual goals and step down one level at a time, each level sliding in.
+function GoalsDrill({ctx}) {
+  const {goals, year, pillar, pct} = ctx;
+  const [stack, setStack] = useState([]), [dir, setDir] = useState(1), [open, setOpen] = useState(null);
+  useEffect(() => { setStack([]); setOpen(null); }, [year, pillar]);
+  if (!goals.some(g => g.y === year)) return <EmptyPlan ctx={ctx}/>;
+  const ids = new Set(goals.filter(g => g.y === year && (pillar === 'all' || g.pillar === pillar)).map(g => g.id));
+  const live = stack.map(id => ctx.index.byId.get(id)).filter(Boolean);
+  const cur = live[live.length - 1];
+  const list = cur ? kidsOf(ctx.index, cur) : goals.filter(g => ids.has(g.id) && !(g.par && ids.has(g.par)));
+  const tag = g => g.L === 'Y' ? String(g.y) : g.L === 'D' ? shortDate(parseYmd(g.date) || dueOf(g)) : chipOf(g);
+  const into = g => { setDir(1); setOpen(null); setStack(s => [...s, g.id]); };
+  const back = n => { setDir(-1); setOpen(null); setStack(s => s.slice(0, n)); };
+  const linked = g => { const a = ctx.autoOf(g); return a?.amount ? a : null; };
+  const cash = (v, c) => money(Math.round((Number(v) || 0) * 100) / 100, currencySymbol(c || 'USD'));
+  const sub = g => { const n = kidsOf(ctx.index, g).length, a = linked(g); return [g.L === 'Y' ? 'Annual' : rangeText(g), n ? `${n} inside` : '', a ? `${cash(a.actual, a.currency)} of ${cash(a.target, a.currency)}` : ''].filter(Boolean).join(' · '); };
+  return <div className="tj-gd">
+    {cur && <div className="tj-gd-nav"><button type="button" className="tj-gd-back" aria-label="Back" onClick={() => back(live.length - 1)}>‹</button>
+      <div className="tj-gd-crumb">{live.map((g, i) => <button type="button" key={g.id} className={cx(i === live.length - 1 && 'is-on')} onClick={() => back(i + 1)}>{tag(g)}</button>)}</div></div>}
+    <div className="tj-gd-page" key={stack.join('/') || 'root'} style={{'--d': dir}}>
+      {cur ? <div className="tj-gd-head" style={{'--c': ctx.pillarOf(cur.pillar).tone}}>
+        <small>{ctx.pillarOf(cur.pillar).name} · {LEVEL_NAMES[cur.L]} goal</small><b>{cur.title}</b>
+        <span className="tj-gt2-bar"><i style={{transform: `scaleX(${Math.max(0, Math.min(100, pct(cur))) / 100})`}}/></span>
+        <p>{pct(cur)}% done · {sub(cur)}</p>
+        {!ctx.readOnly && <div className="tj-gt2-acts tj-gd-hacts">
+          {(cur.L === 'D' || cur.type !== 'Number') && !kidsOf(ctx.index, cur).length && <button type="button" onClick={() => ctx.actions.tick(cur)}>{pct(cur) >= 100 ? 'Not done' : 'Mark done'}</button>}
+          <button type="button" onClick={() => ctx.actions.edit(cur)}>Edit</button>
+          {cur.L !== 'Y' && <button type="button" onClick={() => ctx.actions.next(cur)}>{cur.L === 'D' ? 'Tomorrow' : 'Next period'}</button>}
+          <button type="button" className="is-danger" onClick={() => ctx.ui.setDelAsk(cur.id)}>Delete</button>
+        </div>}
+        {ctx.ui.delAsk === cur.id && <DeleteBar goal={cur} ctx={ctx} compact/>}</div>
+        : <div className="tj-gd-intro"><b>{year} plan</b><span>Tap a goal to step inside it.</span></div>}
+      {list.length ? list.map((g, i) => { const p = pct(g), kids = kidsOf(ctx.index, g).length, isOpen = open === g.id, c = ctx.pillarOf(g.pillar).tone;
+        return <div key={g.id} className="tj-gd-card" style={{'--c': c, '--i': i}}>
+          <button type="button" className="tj-gd-main" onClick={() => (kids ? into(g) : setOpen(o => o === g.id ? null : g.id))}>
+            <span className="tj-gd-tag">{tag(g)}</span>
+            <span className="tj-gd-tt"><b>{g.title}</b><small>{sub(g)}</small></span>
+            <span className="tj-gd-pc">{p}%{kids > 0 && <i>›</i>}</span>
+            <span className="tj-gt2-bar is-sm"><i style={{transform: `scaleX(${Math.max(0, Math.min(100, p)) / 100})`}}/></span>
+          </button>
+          {isOpen && <div className="tj-gt2-acts">
+            {(g.L === 'D' || g.type !== 'Number') && <button type="button" disabled={ctx.readOnly} onClick={() => ctx.actions.tick(g)}>{p >= 100 ? 'Not done' : 'Mark done'}</button>}
+            <button type="button" disabled={ctx.readOnly} onClick={() => ctx.actions.edit(g)}>Edit</button>
+            {nextLevel[g.L] && <button type="button" disabled={ctx.readOnly} onClick={() => ctx.actions.addUnder(g)}>Add under</button>}
+            {g.L !== 'Y' && <button type="button" disabled={ctx.readOnly} onClick={() => ctx.actions.next(g)}>{g.L === 'D' ? 'Tomorrow' : 'Next period'}</button>}
+            <button type="button" className="is-danger" disabled={ctx.readOnly} onClick={() => ctx.ui.setDelAsk(g.id)}>Delete</button>
+          </div>}
+          {isOpen && ctx.ui.delAsk === g.id && <DeleteBar goal={g} ctx={ctx} compact/>}
+        </div>; })
+        : <div className="tj-gt2-empty"><b>Nothing inside yet</b><span>Use + to add a goal under this one.</span></div>}
+      {cur && nextLevel[cur.L] && !ctx.readOnly && <button type="button" className="tj-gd-add" onClick={() => ctx.actions.addUnder(cur)}>+ Add under {cur.title}</button>}
+    </div>
+  </div>;
+}
+
 export function ListView({ctx, level}) {
+  if (ctx.phone) return <GoalsDrill ctx={ctx}/>;
   const {goals, year, ui} = ctx;
   const items = goals.filter(g => g.y === year && g.L === level && (ctx.pillar === 'all' || g.pillar === ctx.pillar) && (level === 'Y' || g.p === ui.per[level]));
   const title = level === 'Y' ? String(year) : level === 'Q' ? `Q${ui.per.Q + 1}` : level === 'M' ? MONTHS_LONG[ui.per.M] : `Week ${ui.per.W}`;
@@ -124,6 +180,56 @@ export function ListView({ctx, level}) {
 }
 
 export function TodayView({ctx}) {
+  if (ctx.phone) return <TodayPhone ctx={ctx}/>;
+  return <TodayDesk ctx={ctx}/>;
+}
+
+// Phone Today: a week strip, one clear card for the day, and a timeline of tasks grouped by area.
+function TodayPhone({ctx}) {
+  const {goals, now, pillars, pct, ui} = ctx;
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const [day, setDay] = useState(today), [menu, setMenu] = useState(null), [pop, setPop] = useState(null);
+  const area = g => ctx.pillar === 'all' || g.pillar === ctx.pillar;
+  const wk = isoWeekOf(day), mon = isoWeekStart(wk.year, wk.week), key = ymd(day), isToday = key === ymd(today);
+  const tasksOf = d => goals.filter(g => g.L === 'D' && g.date === ymd(d) && area(g));
+  const tasks = tasksOf(day), done = tasks.filter(g => pct(g) >= 100).length, share = tasks.length ? Math.round(done / tasks.length * 100) : 0;
+  const weekly = goals.filter(g => g.L === 'W' && g.y === wk.year && g.p === wk.week && area(g));
+  const left = 7 - ((day.getDay() + 6) % 7) - 1;
+  const linked = g => { const a = ctx.autoOf(g); return a?.amount ? a : null; };
+  const cash = (v, c) => money(Math.round((Number(v) || 0) * 100) / 100, currencySymbol(c || 'USD'));
+  const tick = g => { setPop(g.id); setTimeout(() => setPop(null), 420); ctx.actions.tick(g); };
+  const groups = pillars.map(p => ({p, list: tasks.filter(t => t.pillar === p.id)})).filter(x => x.list.length);
+  return <div className="tj-gt2">
+    <div className="tj-gt2-week">{Array.from({length: 7}, (_, i) => { const d = addDays(mon, i), list = tasksOf(d), all = list.length && list.every(g => pct(g) >= 100);
+      return <button type="button" key={i} className={cx(ymd(d) === key && 'is-on', ymd(d) === ymd(today) && 'is-today', all && 'is-done')} onClick={() => setDay(d)}>
+        <span>{DOW[d.getDay()].slice(0, 2)}</span><i>{d.getDate()}</i>{list.length > 0 && !all && <em/>}</button>; })}</div>
+    <div className="tj-gt2-hero" key={key}>
+      <small>{isToday ? 'Today' : day.toLocaleDateString(undefined, {weekday: 'long'})} · Week {wk.week}</small>
+      <b>{tasks.length ? `${done} of ${tasks.length} done` : 'Nothing planned'}</b>
+      <span className="tj-gt2-bar"><i style={{transform: `scaleX(${share / 100})`}}/></span>
+      <p>{left} day{left === 1 ? '' : 's'} left this week{weekly.length ? ` · ${weekly.length} weekly goal${weekly.length === 1 ? '' : 's'}` : ''}</p>
+    </div>
+    {groups.length ? <div className="tj-gt2-tl" key={`t${key}`}>{groups.map(({p, list}) => <div key={p.id} style={{'--c': p.tone}}>
+      <div className="tj-gt2-tp">{p.name}</div>
+      {list.map((g, i) => { const dn = pct(g) >= 100, par = g.par ? ctx.index.byId.get(g.par) : null, a = linked(g);
+        return <div key={g.id} className={cx('tj-gt2-task', dn && 'is-done')} style={{'--i': i}}>
+          <span className="tj-gt2-ic">{p.symbol || p.name[0]}</span>
+          <div className="tj-gt2-tt" onClick={() => setMenu(m => m === g.id ? null : g.id)}><b>{g.title}</b>
+            {par && <small>Feeds <em>{chipOf(par)} · {par.title}</em></small>}
+            {a && <small><b>{cash(a.actual, a.currency)}</b> of {cash(a.target, a.currency)} profit</small>}</div>
+          <button type="button" className={cx('tj-gt2-ck', pop === g.id && 'is-pop')} disabled={ctx.readOnly} aria-label={dn ? 'Mark not done' : 'Mark done'} onClick={() => tick(g)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9"/></svg></button>
+          {menu === g.id && <div className="tj-gt2-acts"><button type="button" onClick={() => { setMenu(null); ctx.actions.edit(g); }}>Edit</button>{!dn && <button type="button" onClick={() => { setMenu(null); ctx.actions.next(g); }}>Tomorrow</button>}{par && <button type="button" onClick={() => { setMenu(null); ui.openInList(par); }}>Open goal</button>}<button type="button" className="is-danger" onClick={() => { setMenu(null); ui.setDelAsk(g.id); }}>Delete</button></div>}
+          {ui.delAsk === g.id && <div className="tj-gt2-del"><DeleteBar goal={g} ctx={ctx} compact/></div>}
+        </div>; })}
+    </div>)}</div>
+      : <div className="tj-gt2-empty"><b>{isToday ? 'A clear day' : 'Nothing on this day'}</b><span>Tap + to add a task under one of this week’s goals.</span></div>}
+    {weekly.length > 0 && <><div className="tj-gt2-tp is-plain">This week · W{wk.week}</div>
+      {weekly.map(g => { const p = pct(g), a = linked(g); return <button type="button" key={g.id} className="tj-gt2-wg" style={{'--c': ctx.pillarOf(g.pillar).tone}} onClick={() => ui.openInList(g)}>
+        <span><b>{g.title}</b><small>{a ? `${cash(a.actual, a.currency)} of ${cash(a.target, a.currency)}` : `${p}% done`}</small></span><strong>{p}%</strong><span className="tj-gt2-bar is-sm"><i style={{transform: `scaleX(${Math.max(0, Math.min(100, p)) / 100})`}}/></span></button>; })}</>}
+  </div>;
+}
+
+function TodayDesk({ctx}) {
   const {goals, now, pillars, pct, ui} = ctx;
   const [menu, setMenu] = useState(null);
   if (!goals.length) return <EmptyPlan ctx={ctx}/>;
@@ -151,7 +257,7 @@ export function TodayView({ctx}) {
         <div className="tj-gt-bh"><div><b>Today’s tasks</b><small>Tick them off as you go</small></div><button type="button" className="tj-gt-add" disabled={ctx.readOnly} onClick={ctx.actions.create}>+ Add task</button></div>
         {tasks.length ? tasks.map(g => { const p = pct(g), par = g.par ? ctx.index.byId.get(g.par) : null, a = linked(g), names = accName(g) || (par && accName(par));
           return <div key={g.id}><div className={cx('tj-gt-task', p >= 100 && 'is-done')} style={{'--c': ctx.pillarOf(g.pillar).tone}}>
-            <button type="button" className="tj-gt-ck" disabled={ctx.readOnly} aria-label={p >= 100 ? 'Mark not done' : 'Mark done'} onClick={() => ctx.actions.tick(g)}>✓</button>
+            <button type="button" className="tj-gt-ck" disabled={ctx.readOnly} aria-label={p >= 100 ? 'Mark not done' : 'Mark done'} onClick={() => ctx.actions.tick(g)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9"/></svg></button>
             <div className="tj-gt-tt"><b>{g.title}</b>
               {par && <button type="button" className="tj-gt-link" onClick={() => ui.openInList(par)}>Feeds <span>{chipOf(par)}</span>{par.title}{names ? ` · ${names}` : ''}</button>}
               {a && <div className="tj-gt-mini"><span><b>{cash(a.actual, a.currency)}</b> of {cash(a.target, a.currency)} profit</span><span>Bal <b>{cash(bal(g), a.currency)}</b></span></div>}</div>
@@ -182,6 +288,77 @@ const readReview = () => { try { return JSON.parse(globalThis.localStorage?.getI
 // Calendar: daily tasks sit on their day, weekly goals run across their week, monthly goals sit in a strip on top,
 // and every Sunday carries a weekly review.
 export function CalendarView({ctx}) {
+  if (ctx.phone) return <ReviewPhone ctx={ctx}/>;
+  return <CalendarGrid ctx={ctx}/>;
+}
+
+// Phone Review: a week grid of what got done, the weekend review, and the month calendar.
+function ReviewPhone({ctx}) {
+  const {goals, now, pct, pillars} = ctx;
+  const [tab, setTab] = useState('week'), [off, setOff] = useState(0), [reviewed, setReviewed] = useState(readReview);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const mon = addDays(addDays(today, -((today.getDay() + 6) % 7)), off * 7), wk = isoWeekOf(addDays(mon, 3));
+  const area = g => ctx.pillar === 'all' || g.pillar === ctx.pillar;
+  const days = Array.from({length: 7}, (_, i) => addDays(mon, i));
+  const dayTasks = d => goals.filter(g => g.L === 'D' && g.date === ymd(d) && area(g));
+  const rows = pillars.filter(p => area({pillar: p.id}) && (goals.some(g => g.pillar === p.id && g.L === 'D' && days.some(d => g.date === ymd(d))) || goals.some(g => g.pillar === p.id && g.L === 'W' && g.y === wk.year && g.p === wk.week)));
+  const cell = (p, d) => { const t = dayTasks(d).filter(g => g.pillar === p.id); return !t.length ? 'none' : t.every(g => pct(g) >= 100) ? 'full' : t.some(g => pct(g) >= 100) ? 'part' : 'open'; };
+  const all = days.flatMap(dayTasks), doneN = all.filter(g => pct(g) >= 100).length;
+  const perDay = days.map(d => dayTasks(d).filter(g => pct(g) >= 100).length), best = Math.max(0, ...perDay);
+  let streak = 0, run = 0; days.forEach(d => { const t = dayTasks(d); if (t.length && t.every(g => pct(g) >= 100)) { run += 1; streak = Math.max(streak, run); } else if (t.length) run = 0; });
+  const weekly = goals.filter(g => g.L === 'W' && g.y === wk.year && g.p === wk.week && area(g));
+  const key = `${wk.year}-W${wk.week}`, rev = !!reviewed[key];
+  const setRev = on => { const n = {...reviewed}; if (on) n[key] = 1; else delete n[key]; setReviewed(n); try { globalThis.localStorage?.setItem(REVIEW_KEY, JSON.stringify(n)); } catch { /* storage unavailable */ } };
+  const linked = g => { const a = ctx.autoOf(g); return a?.amount ? a : null; };
+  const cash = (v, c) => money(Math.round((Number(v) || 0) * 100) / 100, currencySymbol(c || 'USD'));
+  return <div className="tj-rv2">
+    <div className="tj-rv2-seg"><button type="button" className={cx(tab === 'week' && 'is-on')} onClick={() => setTab('week')}>Week</button><button type="button" className={cx(tab === 'month' && 'is-on')} onClick={() => setTab('month')}>Month</button><i style={{transform: `translate3d(${tab === 'week' ? 0 : 100}%,0,0)`}}/></div>
+    {tab === 'month' ? <div className="tj-rv2-page" key="m"><CalendarGrid ctx={ctx}/></div> : <div className="tj-rv2-page" key={`w${off}`}>
+      <div className="tj-rv2-card">
+        <div className="tj-rv2-hd"><button type="button" aria-label="Previous week" onClick={() => setOff(o => o - 1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><b>W{wk.week} · {shortDate(mon)} – {shortDate(addDays(mon, 6))}</b><button type="button" aria-label="Next week" onClick={() => setOff(o => o + 1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button></div>
+        <div className="tj-rv2-grid"><span/>{days.map(d => <span key={ymd(d)} className={cx('tj-rv2-d', ymd(d) === ymd(today) && 'is-today')}>{DOW[d.getDay()][0]}</span>)}
+          {rows.length ? rows.map(p => <React.Fragment key={p.id}><b style={{'--c': p.tone}}>{p.name}</b>{days.map(d => <i key={ymd(d)} className={`is-${cell(p, d)}`} style={{'--c': p.tone}}/>)}</React.Fragment>) : <em>No tasks this week yet.</em>}</div>
+        <div className="tj-rv2-big"><div><b className="is-a">{all.length ? Math.round(doneN / all.length * 100) : 0}<small>%</small></b><small>Met</small></div><div><b className="is-b">{best}</b><small>Best day</small></div><div><b className="is-c">{doneN}</b><small>Done</small></div><div><b className="is-d">{streak}<small>d</small></b><small>Streak</small></div></div>
+      </div>
+      <div className="tj-rv2-review">
+        <div className="tj-rv2-hd2"><b>Weekend review</b><small>{rev ? '✓ Reviewed' : 'Saturday or Sunday'}</small></div>
+        <span className="tj-gt2-bar"><i style={{transform: `scaleX(${weekly.length ? weekly.filter(g => pct(g) >= 100).length / weekly.length : 0})`}}/></span>
+        <p>{weekly.length} weekly goal{weekly.length === 1 ? '' : 's'} · {weekly.filter(g => pct(g) >= 100).length} finished</p>
+        {weekly.map(g => { const a = linked(g), p = pct(g); return <button type="button" key={g.id} className="tj-gt2-wg" style={{'--c': ctx.pillarOf(g.pillar).tone}} onClick={() => ctx.ui.openInList(g)}><span><b>{g.title}</b><small>{a ? `${cash(a.actual, a.currency)} of ${cash(a.target, a.currency)}` : `${p}% done`}</small></span><strong>{p}%</strong></button>; })}
+        <button type="button" className={cx('tj-rv2-btn', rev && 'is-done')} onClick={() => setRev(!rev)}>{rev ? '✓ Week reviewed' : 'Review this week'}</button>
+      </div>
+    </div>}
+  </div>;
+}
+
+// Phone Progress: a pace line for every linked money goal this month, ahead or behind where it should be today.
+export function ProgressPhone({ctx, children}) {
+  const {goals, now, pct} = ctx;
+  const [plans, setPlans] = useState(false);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const live = goals.filter(g => g.type === 'Number' && g.accs?.length && g.tg === 'Amount' && (ctx.pillar === 'all' || g.pillar === ctx.pillar) && (g.L === 'M' || g.L === 'Q') && periodRange(g)[0] <= today && periodRange(g)[1] > today);
+  const cash = (v, c) => money(Math.round((Number(v) || 0) * 100) / 100, currencySymbol(c || 'USD'));
+  const accts = ctx.accounts.filter(a => live.some(g => g.accs.includes(a.id) || g.accs.includes(a.workspaceId)));
+  return <div className="tj-pg">
+    {live.length ? live.map((g, gi) => { const a = ctx.autoOf(g); if (!a?.amount) return null;
+      const [from, to] = periodRange(g), total = Math.round((to - from) / 86400000), gone = Math.min(total, Math.round((today - from) / 86400000) + 1);
+      const accs = ctx.accounts.filter(x => g.accs.includes(x.id) || g.accs.includes(x.workspaceId));
+      const pts = Array.from({length: gone}, (_, i) => accs.reduce((t, x) => t + pnlBetween(x, from, addDays(from, i + 1)), 0));
+      const should = a.target * gone / total, diff = a.actual - should, state = a.actual >= a.target ? 'done' : diff >= -a.target * .03 ? 'ok' : 'bad';
+      const W = 300, H = 96, max = Math.max(a.target, ...pts, 1), min = Math.min(0, ...pts), y = v => H - 8 - (v - min) / (max - min) * (H - 16), x = i => (i + 1) / total * W;
+      const path = pts.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(' ');
+      return <div key={g.id} className={cx('tj-pg-card', `is-${state}`)} style={{'--i': gi}}>
+        <div className="tj-pg-r"><span><small>{accs.map(x => x.name).join(' + ')}</small><b>{g.title}</b></span><em>{state === 'done' ? 'Target hit' : state === 'ok' ? 'On pace' : 'Behind pace'}</em></div>
+        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1={y(0)} x2={W} y2={y(a.target)} className="tj-pg-goal"/>{path && <path d={path} className="tj-pg-line"/>}{pts.length > 0 && <circle cx={x(pts.length - 1)} cy={y(pts[pts.length - 1])} r="5" className="tj-pg-dot"/>}</svg>
+        <div className="tj-pg-f"><span><b>{cash(a.actual, a.currency)}</b> of {cash(a.target, a.currency)} · should be at <b>{cash(should, a.currency)}</b></span><span>{total - gone} days left</span></div>
+      </div>; }) : <div className="tj-gt2-empty"><b>No money goals running now</b><span>Link an account to a monthly goal with an amount target to see its pace.</span></div>}
+    {accts.length > 0 && <div className="tj-pg-accts">{accts.map(x => <div key={x.id}><small>{x.name}</small><b>{cash(currentBalance(x), x.baseCurrency)}</b></div>)}</div>}
+    <button type="button" className="tj-gd-add" onClick={() => setPlans(v => !v)}>{plans ? 'Hide account plans' : 'Account plans and targets'}</button>
+    {plans && <div className="tj-rv2-page">{children}</div>}
+  </div>;
+}
+
+function CalendarGrid({ctx}) {
   const {goals, pillar, now} = ctx, {y, m} = ctx.ui.cal, pct = ctx.pct;
   const [pick, setPick] = useState(null), [reviewed, setReviewed] = useState(readReview), panelRef = useRef(null);
   useEffect(() => { if (ctx.phone && pick && panelRef.current) panelRef.current.scrollIntoView({behavior: 'smooth', block: 'nearest'}); }, [pick, ctx.phone]);
@@ -212,7 +389,8 @@ export function CalendarView({ctx}) {
   return <div className="tj-gc">
     <div className="tj-gc-main">
       <div className="tj-gc-hd"><button type="button" aria-label="Previous month" onClick={() => ctx.ui.stepCal(-1)}>‹</button><b>{MONTHS_LONG[m]} {y}</b><button type="button" aria-label="Next month" onClick={() => ctx.ui.stepCal(1)}>›</button>{!inMonth && <button type="button" className="tj-gc-now" onClick={toMonth}>This month</button>}</div>
-      {monthGoals.length > 0 && <div className="tj-gc-strip"><small>This month</small>{monthGoals.map(g => { const a = linkedOf(g); return <button type="button" key={g.id} className="tj-gc-pill" style={{'--c': tone(g)}} onClick={() => ctx.ui.openInList(g)}><i/>{g.title}<b>{a ? `${money0(a.actual, a.currency)}/${money0(a.target, a.currency)}` : `${pct(g)}%`}</b></button>; })}</div>}
+      {monthGoals.length > 0 && <div className="tj-gc-mg"><small>{MONTHS_LONG[m]} goals</small>{monthGoals.map((g, i) => { const a = linkedOf(g), p = a ? a.pct : pct(g), who = g.accs?.length ? ctx.accounts.filter(x => g.accs.includes(x.id) || g.accs.includes(x.workspaceId)).map(x => x.name).join(' + ') : ctx.pillarOf(g.pillar).name;
+        return <button type="button" key={g.id} className="tj-gc-mr" style={{'--c': tone(g), '--i': i}} onClick={() => ctx.ui.openInList(g)}><i/><span><b>{g.title}</b><small>{who}</small></span><em>{p}%{a && <small>{money0(a.actual, a.currency)} / {money0(a.target, a.currency)}</small>}</em><span className="tj-gc-mbar"><i style={{transform: `scaleX(${Math.max(0, Math.min(100, p)) / 100})`}}/></span></button>; })}</div>}
       <div className="tj-gc-dow">{['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => <span key={d}>{d}</span>)}</div>
       <div className="tj-gc-weeks">{weeks.map(mon => { const wk = weekOf(mon), wg = weekGoals(wk); return <div key={ymd(mon)} className="tj-gc-wk">
         <div className="tj-gc-days">{Array.from({length: 7}, (_, i) => { const d = addDays(mon, i), out = d.getMonth() !== m, tasks = dayTasks(d), sun = i === 6, on = ymd(d) === ymd(sel), today = ymd(d) === ymd(now);
@@ -220,7 +398,6 @@ export function CalendarView({ctx}) {
             <b>{d.getDate()}</b>{tasks.slice(0, 2).map(t => <span key={t.id} className={cx('tj-gc-t', pct(t) >= 100 && 'is-done')} style={{'--c': tone(t)}}>{t.title}</span>)}{tasks.length > 2 && <small>+{tasks.length - 2} more</small>}
             {sun && wg.length > 0 && <span className={cx('tj-gc-rv', reviewed[key(wk)] && 'is-done')}>{reviewed[key(wk)] ? '✓ Reviewed' : 'Weekly review'}</span>}</button>; })}</div>
       </div>; })}</div>
-      <p className="tj-gc-note">Daily tasks sit on their day. Monthly goals sit in the strip at the top. Pick a Saturday or Sunday to review the week and see its goals.</p>
     </div>
     <aside ref={panelRef} className="tj-gc-panel">
       <div className="tj-gc-ph"><small>{selToday ? 'Today' : 'Selected day'}</small><h3>{sel.toLocaleDateString(undefined, {weekday: 'long', month: 'long', day: 'numeric'})}</h3>
@@ -276,6 +453,12 @@ export function MapView({ctx}) {
   const [sel, setSel] = useState(null);
   const view = useRef({z: 1, tx: 0, ty: 0}), [, tick] = useState(0);
   const vpRef = useRef(null), raf = useRef(0), drag = useRef(null), fitted = useRef(false);
+  const planeRef = useRef(null), zoomRef = useRef(null), touches = useRef(new Map()), pinch = useRef(null);
+  const paint = o => { const pl = planeRef.current; if (!pl) return;
+    pl.querySelectorAll('[data-mid]').forEach(el => { const q = o[el.dataset.mid]; if (q) el.style.transform = `translate3d(${q.x}px,${q.y}px,0)`; });
+    pl.querySelectorAll('g[data-lid]').forEach(gl => { const a = o[gl.dataset.pid], b = o[gl.dataset.lid]; if (!a || !b) return; gl.firstChild.setAttribute('d', mapLink(a, b));
+      const c = gl.querySelectorAll('circle'); c[0]?.setAttribute('cx', a.x + MW / 2); c[0]?.setAttribute('cy', a.y + MH); c[1]?.setAttribute('cx', b.x + MW / 2); c[1]?.setAttribute('cy', b.y); }); };
+  const applyView = () => { const v = view.current; if (planeRef.current) planeRef.current.style.transform = `translate(${v.tx}px,${v.ty}px) scale(${v.z})`; if (zoomRef.current) zoomRef.current.textContent = `${Math.round(v.z * 100)}%`; };
   useEffect(() => { const d = readMap(year); setSaved(d); setOpen(new Set(d.open || roots.map(g => g.id))); fitted.current = false; }, [year, pillar]); // eslint-disable-line react-hooks/exhaustive-deps
   // visible tree and its tidy layout
   const visible = []; const walk = g => { visible.push(g); if (open.has(g.id)) kidsIn(g).forEach(walk); }; roots.forEach(walk);
@@ -326,8 +509,8 @@ export function MapView({ctx}) {
     const f = {...view.current}, t0 = performance.now(), ease = t => 1 - Math.pow(1 - t, 3);
     const step = now => { const k = ease(Math.min(1, (now - t0) / ms));
       ['z', 'tx', 'ty'].forEach(p => { if (to[p] != null) view.current[p] = f[p] + (to[p] - f[p]) * k; });
-      if (toPos) { const o = {}; Object.keys(toPos).forEach(id => { const a = fromPos[id] || toPos[id], b = toPos[id]; o[id] = {x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k}; }); setLive(k < 1 ? o : null); }
-      draw(); if (k < 1) raf.current = requestAnimationFrame(step); };
+      if (toPos) { const o = {}; Object.keys(toPos).forEach(id => { const a = fromPos[id] || toPos[id], b = toPos[id]; o[id] = {x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k}; }); if (k < 1) paint(o); else setLive(null); }
+      applyView(); if (k >= 1) draw(); if (k < 1) raf.current = requestAnimationFrame(step); };
     raf.current = requestAnimationFrame(step);
   };
   const fitFor = pos => {
@@ -357,8 +540,10 @@ export function MapView({ctx}) {
     const to = {}, from = {}; const pp = gr.from[gr.parent] || autoPos[gr.parent];
     visible.forEach(g => { to[g.id] = custom[g.id] || autoPos[g.id]; from[g.id] = gr.from[g.id] || pp; });
     const fam = visible.map(g => g.id);
-    const t = fitFor(Object.fromEntries(fam.map(id => [id, to[id]]).filter(([, p]) => p)));
-    if (t && gr.opened) t.z = Math.min(t.z, 1); 
+    let t = fitFor(Object.fromEntries((ctx.phone && gr.opened ? [gr.parent, ...kidsIn(ctx.index.byId.get(gr.parent)).map(k => k.id)] : fam).map(id => [id, to[id]]).filter(([, q]) => q)));
+    if (t && gr.opened) t.z = Math.min(t.z, 1);
+    if (t && ctx.phone && t.z < .5) { const ids = gr.opened ? [gr.parent, ...kidsIn(ctx.index.byId.get(gr.parent)).map(k => k.id)] : fam, ps = ids.map(id => to[id]).filter(Boolean), w = vpRef.current?.clientWidth || 360;
+      const cx = (Math.min(...ps.map(q => q.x)) + Math.max(...ps.map(q => q.x + MW))) / 2; t = {z: .5, tx: w / 2 - cx * .5, ty: 28 - Math.min(...ps.map(q => q.y)) * .5}; }
     tween(t || {}, 650, from, to);
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!goals.some(g => g.y === year)) return <EmptyPlan ctx={ctx}/>;
@@ -371,17 +556,27 @@ export function MapView({ctx}) {
   const dbl = g => { clearTimeout(clickT.current); if (open.has(g.id)) setFamily(g, false); };
   const down = e => { const n = e.target.closest('[data-mid]'), btn = e.target.closest('button'); if (btn && !n?.isSameNode(btn)) return; cancelAnimationFrame(raf.current); setLive(null);
     try { vpRef.current.setPointerCapture(e.pointerId); } catch { /* ignore */ }
-    const id = n?.dataset.mid, p = id ? posOf(id) : null;
-    drag.current = {id, sx: e.clientX, sy: e.clientY, ox: p ? p.x : view.current.tx, oy: p ? p.y : view.current.ty, moved: false, vx: 0, vy: 0, lx: e.clientX, ly: e.clientY, lt: performance.now(), pos: null}; };
-  const move = e => { const d = drag.current; if (!d) return; const dx = e.clientX - d.sx, dy = e.clientY - d.sy; if (Math.abs(dx) + Math.abs(dy) > 4) d.moved = true; if (!d.moved) return;
+    touches.current.set(e.pointerId, {x: e.clientX, y: e.clientY});
+    if (touches.current.size === 2) { const [a, b] = [...touches.current.values()], r = vpRef.current.getBoundingClientRect();
+      pinch.current = {dist: Math.hypot(a.x - b.x, a.y - b.y), z: view.current.z, tx: view.current.tx, ty: view.current.ty, mx: (a.x + b.x) / 2 - r.left, my: (a.y + b.y) / 2 - r.top}; drag.current = null; return; }
+    const id = n?.dataset.mid, p = id && !ctx.phone ? posOf(id) : null;
+    drag.current = {id, pan: ctx.phone || !id, sx: e.clientX, sy: e.clientY, ox: p ? p.x : view.current.tx, oy: p ? p.y : view.current.ty, moved: false, vx: 0, vy: 0, lx: e.clientX, ly: e.clientY, lt: performance.now(), pos: null}; };
+  const move = e => {
+    if (touches.current.has(e.pointerId)) touches.current.set(e.pointerId, {x: e.clientX, y: e.clientY});
+    const pz = pinch.current; if (pz && touches.current.size >= 2) { const [a, b] = [...touches.current.values()], r = vpRef.current.getBoundingClientRect();
+      const nz = Math.max(.15, Math.min(2.2, pz.z * Math.hypot(a.x - b.x, a.y - b.y) / pz.dist)), mx = (a.x + b.x) / 2 - r.left, my = (a.y + b.y) / 2 - r.top;
+      view.current.z = nz; view.current.tx = mx - (pz.mx - pz.tx) * nz / pz.z; view.current.ty = my - (pz.my - pz.ty) * nz / pz.z; applyView(); return; }
+    const d = drag.current; if (!d) return; const dx = e.clientX - d.sx, dy = e.clientY - d.sy; if (Math.abs(dx) + Math.abs(dy) > (ctx.phone ? 8 : 4)) d.moved = true; if (!d.moved) return;
     const now = performance.now(), dt = Math.max(1, now - d.lt); d.vx = (e.clientX - d.lx) / dt; d.vy = (e.clientY - d.ly) / dt; d.lx = e.clientX; d.ly = e.clientY; d.lt = now;
-    if (d.id) { d.pos = {x: d.ox + dx / view.current.z, y: d.oy + dy / view.current.z}; setLive({[d.id]: d.pos}); } else { view.current.tx = d.ox + dx; view.current.ty = d.oy + dy; draw(); } };
-  const up = () => { const d = drag.current; drag.current = null; if (!d) return;
+    if (!d.pan) { d.pos = {x: d.ox + dx / view.current.z, y: d.oy + dy / view.current.z}; const o = current(); o[d.id] = d.pos; paint(o); if (!d.lift) { d.lift = true; planeRef.current?.querySelector(`[data-mid="${d.id}"]`)?.classList.add('is-lift'); } } else { view.current.tx = d.ox + dx; view.current.ty = d.oy + dy; applyView(); } };
+  const up = e => { touches.current.delete(e?.pointerId);
+    if (pinch.current) { if (touches.current.size < 2) { pinch.current = null; drag.current = null; draw(); } return; }
+    const d = drag.current; drag.current = null; if (!d) return;
     if (!d.moved) { const g = d.id && ctx.index.byId.get(d.id); if (!g) { setSel(null); return; }
       const t = performance.now(), last = lastTap.current; if (last && last.id === g.id && t - last.t < 350) { lastTap.current = null; dbl(g); return; }
       lastTap.current = {id: g.id, t}; tap(g); return; }
-    if (d.id && d.pos) { store({...saved, pos: {...custom, [d.id]: d.pos}}); setLive(null); }
-    else if (!d.id && Math.abs(d.vx) + Math.abs(d.vy) > .15) tween({tx: view.current.tx + d.vx * 220, ty: view.current.ty + d.vy * 220}, 520); };
+    if (!d.pan && d.pos) { planeRef.current?.querySelector(`[data-mid="${d.id}"]`)?.classList.remove('is-lift'); store({...saved, pos: {...custom, [d.id]: d.pos}}); setLive(null); }
+    else if (d.pan && Math.abs(d.vx) + Math.abs(d.vy) > .15) tween({tx: view.current.tx + d.vx * 240, ty: view.current.ty + d.vy * 240}, 560); else draw(); };
   const vpH = (() => { const list = visible.map(g => posOf(g.id)).filter(Boolean); if (!list.length) return 360; const minX = Math.min(...list.map(p => p.x)), maxX = Math.max(...list.map(p => p.x + MW)), minY = Math.min(...list.map(p => p.y)), maxY = Math.max(...list.map(p => p.y + MH));
     const w = vpRef.current?.clientWidth || 1000, z = Math.min(1, (w - 56) / (maxX - minX)); return `clamp(320px, ${Math.round((maxY - minY) * Math.max(z, .55) + 80)}px, 80vh)`; })();
   const v = view.current, moved = Object.keys(custom).length > 0, cur = sel ? ctx.index.byId.get(sel) : null;
@@ -389,12 +584,12 @@ export function MapView({ctx}) {
   const linkCount = visible.filter(g => g.par && ids.has(g.par) && visible.includes(ctx.index.byId.get(g.par))).length;
   const mapBox = <div className={cx('tj-gm', sel && 'is-sel')}>
     <div className="tj-gm-bar"><small><b>{visible.length} goals</b> · {linkCount} links</small>
-      <div className="tj-gm-tools"><button type="button" aria-label="Zoom out" onClick={() => zoomAt(1 / 1.2)}>−</button><span>{Math.round(v.z * 100)}%</span><button type="button" aria-label="Zoom in" onClick={() => zoomAt(1.2)}>+</button><button type="button" onClick={() => fit(true)}>Fit all</button><button type="button" className="is-auto" onClick={autoLayout}>Auto layout</button></div></div>
+      <div className="tj-gm-tools"><button type="button" aria-label="Zoom out" onClick={() => zoomAt(1 / 1.2)}>−</button><span ref={zoomRef}>{Math.round(v.z * 100)}%</span><button type="button" aria-label="Zoom in" onClick={() => zoomAt(1.2)}>+</button><button type="button" onClick={() => fit(true)}>Fit all</button><button type="button" className="is-auto" onClick={autoLayout}>Auto layout</button></div></div>
     <div ref={vpRef} className="tj-gm-vp" style={{height: vpH}} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
-      <div className="tj-gm-plane" style={{transform: `translate(${v.tx}px,${v.ty}px) scale(${v.z})`}}>
-        <svg className="tj-gm-links" aria-hidden="true">{visible.filter(g => g.par && visible.some(x => x.id === g.par)).map(g => { const a = posOf(g.par), b = posOf(g.id), tidy = !live && !custom[g.id] && !custom[g.par] && routes[g.id], c = ctx.pillarOf(g.pillar).tone, on = !sel || (fam.has(g.id) && fam.has(g.par)); return <g key={g.id} className={on ? '' : 'is-mute'} style={{'--c': c}}><path d={tidy ? routeLink(a, b, routes[g.id]) : mapLink(a, b)}/><circle cx={a.x + MW / 2} cy={a.y + MH} r="4"/><circle cx={b.x + MW / 2} cy={b.y} r="4"/></g>; })}</svg>
+      <div ref={planeRef} className="tj-gm-plane" style={{transform: `translate(${v.tx}px,${v.ty}px) scale(${v.z})`}}>
+        <svg className="tj-gm-links" aria-hidden="true">{visible.filter(g => g.par && visible.some(x => x.id === g.par)).map(g => { const a = posOf(g.par), b = posOf(g.id), tidy = !live && !custom[g.id] && !custom[g.par] && routes[g.id], c = ctx.pillarOf(g.pillar).tone, on = !sel || (fam.has(g.id) && fam.has(g.par)); return <g key={g.id} data-lid={g.id} data-pid={g.par} className={on ? '' : 'is-mute'} style={{'--c': c}}><path d={tidy ? routeLink(a, b, routes[g.id]) : mapLink(a, b)}/><circle cx={a.x + MW / 2} cy={a.y + MH} r="4"/><circle cx={b.x + MW / 2} cy={b.y} r="4"/></g>; })}</svg>
         {visible.map(g => { const p = posOf(g.id), pc = ctx.pct(g), n = kidsIn(g).length, isOpen = open.has(g.id);
-          return <div key={g.id} data-mid={g.id} title={n ? (isOpen ? 'Double-click to fold away' : 'Click to open') : undefined} className={cx('tj-gm-n', !g.par && 'is-root', n > 0 && 'has-kids', n > 0 && isOpen && 'is-open', sel && (sel === g.id ? 'is-me' : fam.has(g.id) ? 'is-fam' : 'is-dim'), live?.[g.id] && drag.current?.id === g.id && 'is-lift')} style={{left: p.x, top: p.y, '--c': ctx.pillarOf(g.pillar).tone}}>
+          return <div key={g.id} data-mid={g.id} title={n ? (isOpen ? 'Double-click to fold away' : 'Click to open') : undefined} className={cx('tj-gm-n', !g.par && 'is-root', n > 0 && 'has-kids', n > 0 && isOpen && 'is-open', sel && (sel === g.id ? 'is-me' : fam.has(g.id) ? 'is-fam' : 'is-dim'))} style={{transform: `translate3d(${p.x}px,${p.y}px,0)`, '--c': ctx.pillarOf(g.pillar).tone}}>
             <span className="tj-gm-tg"><span>{tagOf(g)}</span><em>{LEVEL_NAMES[g.L]}</em></span>
             <b>{g.title}</b>
             <span className="tj-gm-ft"><i style={{'--p': `${Math.max(0, Math.min(100, pc))}%`}}/><strong>{pc}%</strong><span>{shortDate(dueOf(g))}</span></span>

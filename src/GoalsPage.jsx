@@ -1,7 +1,7 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {LEVELS, LEVEL_SHORT, MONTHS, MONTHS_LONG, STARTER_PILLARS, SUGGESTIONS, genericSuggestion, makeIndex, makePct, goalAuto, pendingCarry, labelOf, parseYmd, descendants, kidsOf, newId, planGoals, copyYear, readStore, writeStore, isoWeekOf, isoWeekStart, weeksInYear, monthWeeks, shortDate, ymd, addDays, currencySymbol, replanPlan, rebasePlan, defaultAccountPlan, accountGoals, monthKey, planTargets, avg, parseTarget} from './goalsModel.js';
-import {Rail, Icon, SlidePill, PickerSheet, Toast, cx, money, useMedia} from './goalsUi.jsx';
-import {ListView, TodayView, CalendarView, MapView} from './GoalsViews.jsx';
+import {Rail, Icon, SlidePill, PickerSheet, Sheet, Toast, cx, money, useMedia} from './goalsUi.jsx';
+import {ListView, TodayView, CalendarView, MapView, ProgressPhone} from './GoalsViews.jsx';
 import {Glance, AccountsView} from './GoalsGlance.jsx';
 import {GoalSheet, WizardSheet, PlanSheet, MonthTargetSheet} from './GoalsSheets.jsx';
 import {TemplatesSheet} from './GoalsTemplates.jsx';
@@ -108,6 +108,8 @@ export default function GoalsPage({userId, accounts: workspaces = [], readOnly =
 
   const editActions = {
     create: () => { setForm(newForm()); setSheet('goal'); },
+    task: () => { setForm(newForm({L: 'D', day: 'today', step0: 1})); setSheet('goal'); },
+    newArea: () => { setForm(newForm({newPillar: true})); setSheet('goal'); },
     addUnder: g => {
       const L = {Y: 'Q', Q: 'M', M: 'W', W: 'D'}[g.L];
       const inQuarter = per.M >= g.p * 3 && per.M < g.p * 3 + 3 ? per.M : g.p * 3;
@@ -230,37 +232,42 @@ export default function GoalsPage({userId, accounts: workspaces = [], readOnly =
     if (!items.length || view === 'cal' || view === 'map') return null;
     return <Rail className="tj-goals-chips is-per">{items.map(([v, label]) => <button type="button" key={v} className={cx('tj-goals-chip', per[lv] === v && 'is-on')} onClick={() => setPer(p => ({...p, [lv]: v}))}>{label}</button>)}</Rail>;
   };
-  const content = lv === 'G' ? <Glance ctx={ctx}/> : lv === 'A' ? <AccountsView ctx={ctx}/> : lv === 'D' ? <TodayView ctx={ctx}/>
+  const content = lv === 'G' ? <Glance ctx={ctx}/> : lv === 'A' ? (phone ? <ProgressPhone ctx={ctx}><AccountsView ctx={ctx}/></ProgressPhone> : <AccountsView ctx={ctx}/>) : lv === 'D' ? <TodayView ctx={ctx}/>
     : view === 'cal' ? <CalendarView ctx={ctx}/> : view === 'map' ? <MapView ctx={ctx}/> : <ListView ctx={ctx} level={lv}/>;
   const pageKey = [lv, view, pillar, lv === 'Q' || lv === 'M' || lv === 'W' ? per[lv] : '', year, acct || ''].join('|');
 
   return <div className={cx('tj-goals', phone ? 'is-phone' : 'is-desk')} data-readonly={readOnly || undefined} style={{'--sx': `${dirRef.current.dir * 30}px`}}>
     {readOnly && <div className="tj-goals-readonly" role="status">Goals are read-only. Your saved goals remain available.</div>}
-    <div className="tj-goals-year">
+    <div className={cx('tj-goals-year', phone && (lv === 'D' || lv === 'A' || view === 'cal') && 'is-hidden')}>
       <label>Plan year</label>
-      <button type="button" className="tj-goals-btn" onClick={() => setYearPick(true)}>{year} ▾</button>
-      <button type="button" className="tj-goals-btn" disabled={readOnly} onClick={addNextYear}><Icon.Plus size={15}/> Add next year</button>
-      <button type="button" className="tj-goals-btn" disabled={readOnly} onClick={actions.wizard}>✦ Build a plan</button>
-      <button type="button" className="tj-goals-btn" disabled={readOnly} onClick={actions.templates}>▦ Templates</button>
+      <button type="button" className="tj-goals-btn tj-goals-ypk" onClick={() => setYearPick(true)}>{year} <Icon.ChevronRight size={14}/></button>
+      <button type="button" className="tj-goals-btn tj-goals-yadd" disabled={readOnly} onClick={addNextYear}><Icon.Plus size={15}/> {phone ? 'Next year' : 'Add next year'}</button>
+      {!phone && <button type="button" className="tj-goals-btn" disabled={readOnly} onClick={actions.wizard}>✦ Build a plan</button>}
+      {!phone && <button type="button" className="tj-goals-btn" disabled={readOnly} onClick={actions.templates}>▦ Templates</button>}
       {!phone && <button type="button" className="tj-goals-btn is-primary tj-goals-new" disabled={readOnly} onClick={actions.create}><Icon.Plus size={16}/> New goal</button>}
     </div>
     {!readOnly && (carried ? <div className="tj-goals-carry is-done" role="status"><i>✓</i><div>{carried.wait ? <><b>Okay, I will ask again when the period ends</b><small>Nothing moves until it is final.</small></> : <><b>{money(carried.amt, carried.sym)} {carried.early ? 'will carry' : 'carried'} into {carried.to}</b><small>{carried.early ? 'If you trade more before it ends, the amount shrinks to what is really left.' : `${carried.title} now needs it on top of its own target, spread over its weeks.`}</small></>}</div><button type="button" className="tj-goals-btn" onClick={() => actions.uncarry(carried.id)}>Undo</button></div>
       : pend[0] && <div className="tj-goals-carry" role="status"><i>!</i><div><b>{pend[0].early ? `On track to finish ${money(pend[0].amt, pend[0].sym)} short` : `${labelOf(pend[0].goal, now)} finished ${money(pend[0].amt, pend[0].sym)} short`}</b><small>{pend[0].goal.title} · made {money(Math.max(0, pend[0].actual), pend[0].sym)} of {money(pend[0].target, pend[0].sym)}{pend[0].early ? ` · ${pend[0].days + 1} day${pend[0].days ? 's' : ''} left` : ''}</small></div><span className="tj-goals-carrybtns"><button type="button" className="tj-goals-btn is-primary" onClick={() => actions.carry(pend[0], true)}>Carry {money(pend[0].amt, pend[0].sym)} into {labelOf(pend[0].next, now)}{pend[0].early ? ' now' : ''}</button>{pend[0].early && <button type="button" className="tj-goals-btn" onClick={() => actions.wait(pend[0])}>Wait to the end</button>}<button type="button" className="tj-goals-btn" onClick={() => actions.carry(pend[0], false)}>Leave it</button></span></div>)}
+    {phone && (() => { const sec = lv === 'D' ? 'today' : lv === 'A' ? 'progress' : view === 'cal' ? 'review' : 'goals';
+      const items = [['today', 'Today', () => go('D')], ['goals', 'Goals', () => { if (view === 'cal') setView('list'); if (!['Y', 'Q', 'M', 'W'].includes(lv)) go('Y'); }], ['review', 'Review', () => { setView('cal'); if (!['Y', 'Q', 'M', 'W'].includes(lv)) go('M'); }], ['progress', 'Progress', () => go('A')]];
+      return <nav className="tj-gph-tabs" aria-label="Goals sections">{items.map(([k, n, f]) => <button type="button" key={k} className={cx(sec === k && 'is-on')} aria-current={sec === k ? 'page' : undefined} onClick={f}>{n}</button>)}<i style={{'--i': items.findIndex(x => x[0] === sec)}}/></nav>; })()}
     <div className="tj-goals-strip">
       <div className="tj-goals-st"><small>Plan health</small><b>{stats.health}%</b><span>{stats.total} connected goals</span></div>
       <div className="tj-goals-st"><small>Levels</small><b>5</b><span>Annual down to daily</span></div>
       <div className="tj-goals-st"><small>Daily tasks</small><b>{stats.open}</b><span>Still to complete today</span></div>
       <div className="tj-goals-st"><small>This week</small><b>{stats.weekOpen}</b><span>Open actions · {stats.closed} of {stats.total} closed</span></div>
     </div>
-    <SlidePill activeKey={lv} className="tj-goals-lv" label="Goals views">{TABS.map(([k, n]) => <button type="button" role="tab" key={k} aria-selected={lv === k} onClick={() => go(k)}>{n}{k !== 'G' && k !== 'A' && <em>{goals.filter(g => g.y === year && g.L === k).length}</em>}</button>)}</SlidePill>
+    {!phone && <SlidePill activeKey={lv} className="tj-goals-lv" label="Goals views">{(phone ? TABS.filter(t => ['Y', 'Q', 'M', 'W'].includes(t[0])) : TABS).map(([k, n]) => <button type="button" role="tab" key={k} aria-selected={lv === k} onClick={() => go(k)}>{n}{k !== 'G' && k !== 'A' && <em>{goals.filter(g => g.y === year && g.L === k).length}</em>}</button>)}</SlidePill>}
     {showBar && <div className="tj-goals-row2">
       <Rail className="tj-goals-chips"><button type="button" className={cx('tj-goals-chip', pillar === 'all' && 'is-on')} style={{'--c': 'var(--tj-accent)'}} onClick={() => setPillar('all')}><i/>All areas</button>
         {pillars.map(p => <button type="button" key={p.id} className={cx('tj-goals-chip', pillar === p.id && 'is-on')} style={{'--c': p.tone}} onClick={() => setPillar(p.id)}><i/>{p.symbol ? `${p.symbol} ` : ''}{p.name}</button>)}</Rail>
-      {showView && <SlidePill activeKey={view} className="tj-goals-vw" label="Layout">{VIEWS.map(([k, n]) => <button type="button" key={k} aria-pressed={view === k} onClick={() => { setView(k); }}>{n}</button>)}</SlidePill>}
+      {showView && !(phone && view === 'cal') && <SlidePill activeKey={view} className="tj-goals-vw" label="Layout">{(phone ? VIEWS.filter(x => x[0] !== 'cal') : VIEWS).map(([k, n]) => <button type="button" key={k} aria-pressed={view === k} onClick={() => { setView(k); }}>{n}</button>)}</SlidePill>}
     </div>}
     {showBar && perChips()}
     <div className="tj-goals-pgc" key={pageKey}>{content}</div>
-    {phone && <button type="button" className="tj-goals-fab" disabled={readOnly} onClick={actions.create}><Icon.Plus size={18}/> New goal</button>}
+    {phone && <button type="button" className="tj-goals-fab is-round" aria-label="Add" disabled={readOnly} onClick={() => setSheet('add')}><Icon.Plus size={24}/></button>}
+    {phone && <Sheet open={sheet === 'add'} onClose={() => setSheet(null)} title="Add">{(() => { const pick = f => () => { setSheet(null); setTimeout(f, 260); };
+      return <div className="tj-gadd">{[['goal', 'New goal', 'Area, period and target, step by step', actions.create], ['task', 'Task for today', 'A quick task for today', actions.task], ['tpl', 'From a template', 'A full plan for one area or all of them', actions.templates], ['wiz', 'Build a plan', 'From the year down to today', actions.wizard], ['area', 'New area', 'Add your own area with its own colour', actions.newArea]].map(([k, t, d, f], i) => <button type="button" key={k} className={`tj-gadd-it is-${k}`} style={{'--i': i}} onClick={pick(f)}><i/><span><b>{t}</b><small>{d}</small></span><em>›</em></button>)}</div>; })()}</Sheet>}
     <GoalSheet ctx={{...ctx, countUnder: ctxCount}} form={form || newForm()} setForm={setForm} open={sheet === 'goal'} onClose={() => setSheet(null)} onSave={save} onDelete={() => { const g = index.byId.get(form.edit); setSheet(null); if (g) actions.remove(g); }}/>
     <TemplatesSheet ctx={ctx} open={sheet === 'tpl'} onClose={() => setSheet(null)} onCreate={applyTemplates}/>
     {wiz && <WizardSheet ctx={ctx} wiz={wiz} setWiz={setWiz} open={sheet === 'wiz'} onClose={() => setSheet(null)} onCreate={createPlan}/>}
