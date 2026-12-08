@@ -1,0 +1,31 @@
+@media(max-width:767px) {
+  .tj-root.tj-root.tj-root .tj-review-v2 {gap:16px;container-type:normal;}
+  .tj-page-transition:has(.tj-review-v2)>.tj-dashboard-welcome {display:none;}
+  .tj-root.tj-root.tj-root .tj-review-v2 .tj-review-workspace {gap:12px;}
+  .tj-root.tj-root.tj-root .tj-review-v2 .tj-review-library-head {order:0;display:block;margin:0;}
+  .tj-root.tj-root.tj-root .tj-review-v2 .tj-review-library-head .tj-bold {font-size:22px!important;min-height:44px;display:flex;align-items:center;}
+  .tj-root.tj-root.tj-root .tj-review-v2 .tj-review-library-head .tj-muted-txt {display:none;}
+  .tj-root.tj-root.tj-root .tj-review-v2 .tj-review-account-period-controls {display:flex;justify-content:space-between;gap:12px;flex-wrap:nowrap;}
+  .tj-root.tj-root.tj-root .tj-review-v2 .tj-control-account-card {width:auto;flex:1;min-width:0;}
+  .tj-root.tj-root.tj-root .tj-review-v2 .tj-review-account-period-controls .tj-picker-trigger {width:100%;height:44px;min-height:44px;min-width:0;font-size:13px;}
+  .tj-root.tj-root.tj-root .tj-review-v2 .tj-picker-account-name {overflow:visible;text-overflow:clip;white-space:normal;}
+  .tj-root.tj-root.tj-root .tj-review-v2 .tj-review-year-switch {height:44px;padding:0;gap:0;flex-shrink:0;}
+  .tj-root.tj-root.tj-root .tj-review-v2 .tj-review-year-switch .tj-icon-btn {width:44px;height:44px;}
+  .tj-root.tj-root.tj-root .tj-review-v2 .tj-review-quarter-grid {order:5;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+  .tj-root.tj-root.tj-root .tj-review-v2 .tj-review-card-top {flex-direction:row;align-items:center;flex-wrap:wrap;gap:4px;letter-spacing:0;}
+  .tj-root.tj-root.tj-root .tj-review-v2 .tj-review-status {font-size:12px;padding:3px 5px;}
+  .tj-root.tj-root.tj-root .tj-review-v2 .tj-rating-readout {font-size:12px;gap:0;}
+  .tj-root.tj-root.tj-root .tj-review-v2 .tj-review-card-foot {font-size:12px;padding-top:6px;gap:4px;}
+  .tj-root.tj-root.tj-root .tj-review-v2 .tj-review-month-grid {order:7;display:grid;grid-template-columns:1fr;gap:8px;}
+  .tj-root.tj-root.tj-root .tj-review-v2 .tj-trades-to-review {padding:0;background:none;border:0;box-shadow:none;}
+  .tj-root.tj-root.tj-root .tj-review-v2 .tj-period-trades-head .tj-bold {font-size:13px;letter-spacing:.08em;text-transform:uppercase;}
+  .tj-root.tj-root.tj-root .tj-review-v2 .tj-review-table-wrap {overflow:visible;}
+  .tj-root.tj-root.tj-root .tj-review-v2 .tj-review-table-head {display:none;}
+  .tj-root.tj-root.tj-root .tj-review-v2 .tj-review-table-row {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;min-width:0;width:100%;padding:14px;margin-bottom:10px;background:var(--card);border:1px solid var(--border);border-left:4px solid var(--green);border-radius:14px;}
+  .tj-root.tj-root.tj-root .tj-review-v2 .tj-review-table-row:has(>span:nth-child(8).tj-red) {border-left-color:var(--red);}
+  .tj-root.tj-root.tj-root .tj-review-v2 .tj-review-table-row>span:first-child {grid-column:1;grid-row:1;align-items:start;flex-direction:column;font-size:16px;}
+  .tj-root.tj-root.tj-root .tj-review-v2 .tj-review-table-row>span:nth-child(8) {grid-column:2;grid-row:1;text-align:right;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+  .tj-root.tj-root.tj-root .tj-review-v2 .tj-review-table-row>span:nth-child(2) {grid-column:2;grid-row:2;text-align:right;font-size:12px;}
+  .tj-root.tj-root.tj-root .tj-review-v2 .tj-review-table-row>span:nth-child(3) {grid-column:1;grid-row:2;}
+  .tj-root.tj-root.tj-root .tj-review-v2 .tj-review-table-row>span:nth-child(4),.tj-root.tj-root.tj-root .tj-review-v2 .tj-review-table-row>span:nth-child(5),.tj-root.tj-root.tj-root .tj-review-v2 .tj-review-table-row>span:nth-child(6),.tj-root.tj-root.tj-root .tj-review-v2 .tj-review-table-row>span:nth-child(7),.tj-root.tj-root.tj-root .tj-review-v2 .tj-review-table-row>span:nth-child(9) {display:none;}
+}

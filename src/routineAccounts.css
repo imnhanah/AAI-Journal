@@ -1,0 +1,12 @@
+/* Routine "Checked my accounts": one small card per trading account */
+.tj-routine-accs{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:8px;width:100%}
+.tj-routine-acc{display:grid;align-content:start;gap:6px;min-width:0;padding:10px;border-radius:12px;background:var(--tj-input-bg,var(--card));border:1px solid color-mix(in srgb,var(--tj-accent,var(--accent)) 22%,transparent)}
+.tj-root.tj-root .tj-routine-acc small{margin:0;font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--tj-muted,var(--muted));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tj-routine-acc b{font-size:17px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;color:var(--tj-text,var(--text))}
+.tj-routine-acc em{justify-self:start;font-style:normal;font-size:12px;font-weight:700;padding:2px 8px;border-radius:8px;background:color-mix(in srgb,currentColor 10%,transparent);color:var(--tj-muted,var(--muted))}
+.tj-routine-acc em.is-up{color:var(--tj-accent,var(--accent))}
+.tj-routine-acc em.is-down{color:var(--tj-red,var(--phone-loss))}
+.tj-sd-panel .tj-routine-accs{margin-top:0}
+.tj-root.tj-root.tj-root .tj-routine-account-detail.is-accs{display:block;margin-top:0}
+.tj-root.tj-root.tj-root .tj-routine-account-detail.is-accs>.tj-routine-accs>span{padding:10px;gap:6px}
+.tj-root.tj-root.tj-root .tj-routine-account-detail.is-accs>.tj-routine-accs{display:grid;padding:0;background:none;border-radius:0;margin-top:8px}

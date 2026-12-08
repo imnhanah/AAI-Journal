@@ -1,0 +1,114 @@
+/* Review Library reference: shared tokens, live figures, legible at 100% zoom. */
+.tj-root.tj-root .tj-review-v2 { container-type:inline-size; gap:16px; color:var(--tj-text); }
+.tj-root.tj-root .tj-review-v2 .tj-review-workspace { display:flex; flex-direction:column; gap:14px; padding:0; background:transparent; border:0; box-shadow:none; }
+.tj-root.tj-root .tj-review-v2 .tj-review-library-head { margin:0 0 4px; align-items:center; }
+.tj-root.tj-root .tj-review-v2 .tj-review-library-head .tj-bold { font-size:32px!important; line-height:1.2; }
+.tj-root.tj-root .tj-review-v2 .tj-review-library-head .tj-muted-txt { font-size:13px!important; }
+
+/* Review has nested, independently scrollable areas. Keep that behavior but
+   remove the browser rails and thumbs from this view entirely. */
+.tj-root.tj-root :is(.tj-review-v2,.tj-review-redesign),
+.tj-root.tj-root :is(.tj-review-v2,.tj-review-redesign) * {
+  -ms-overflow-style:none;
+  scrollbar-width:none;
+}
+.tj-root.tj-root :is(.tj-review-v2,.tj-review-redesign) *::-webkit-scrollbar {
+  width:0;
+  height:0;
+  display:none;
+}
+.tj-root:has(.tj-review-v2),
+.tj-root:has(.tj-review-v2) *,
+.tj-root:has(.tj-review-redesign),
+.tj-root:has(.tj-review-redesign) * {
+  scrollbar-width:none !important;
+  scrollbar-color:transparent transparent !important;
+  -ms-overflow-style:none !important;
+}
+.tj-root:has(.tj-review-v2)::-webkit-scrollbar,
+.tj-root:has(.tj-review-v2) *::-webkit-scrollbar,
+.tj-root:has(.tj-review-redesign)::-webkit-scrollbar,
+.tj-root:has(.tj-review-redesign) *::-webkit-scrollbar {
+  width:0 !important;
+  height:0 !important;
+  display:none !important;
+}
+.tj-root:has(.tj-review-v2)::-webkit-scrollbar-track,
+.tj-root:has(.tj-review-v2)::-webkit-scrollbar-thumb,
+.tj-root:has(.tj-review-v2) *::-webkit-scrollbar-track,
+.tj-root:has(.tj-review-v2) *::-webkit-scrollbar-thumb,
+.tj-root:has(.tj-review-redesign)::-webkit-scrollbar-track,
+.tj-root:has(.tj-review-redesign)::-webkit-scrollbar-thumb,
+.tj-root:has(.tj-review-redesign) *::-webkit-scrollbar-track,
+.tj-root:has(.tj-review-redesign) *::-webkit-scrollbar-thumb {
+  background:transparent !important;
+  border:0 !important;
+}
+
+/* The period controls are the fixed top edge of the Review workspace. On
+   desktop the content beneath them owns the scroll, rather than the app page. */
+@media (min-width: 861px) {
+  .tj-root:has(.tj-review-v2) .tj-content { overflow:hidden; }
+  .tj-root:has(.tj-review-v2) .tj-content-inner,
+  .tj-root:has(.tj-review-v2) .tj-page-transition { height:100%; min-height:0; }
+  .tj-root:has(.tj-review-v2) .tj-page-transition { display:flex; }
+  .tj-root.tj-root .tj-review-v2 { display:flex; flex:1; flex-direction:column; min-height:0; overflow:hidden; }
+  .tj-root.tj-root .tj-review-v2 .tj-review-workspace { flex:1; min-height:0; overflow:hidden; }
+  .tj-root.tj-root .tj-review-v2 .tj-review-library-head { flex:0 0 auto; padding-bottom:14px; margin:0; border-bottom:1px solid var(--tj-border); }
+}
+.tj-root.tj-root .tj-review-v2 .tj-section-label { color:var(--accent); font-size:12px; letter-spacing:.12em; }
+.tj-root.tj-root .tj-review-v2 .tj-review-account-period-controls { flex-wrap:wrap; }
+.tj-root.tj-root .tj-review-v2 .tj-review-account-period-controls .tj-picker-trigger { min-width:156px; height:38px; font-size:13px; }
+.tj-root.tj-root .tj-review-v2 .tj-review-year-switch { padding:3px; border:1px solid var(--tj-border); border-radius:8px; background:var(--tj-panel); gap:6px; font-size:13px; }
+.tj-root.tj-root .tj-review-v2 .tj-review-year-switch .tj-icon-btn { border:0; }
+/* Reserve the same width for the picker wrapper and its visible button.
+   The shared compact picker otherwise reserves 112px for a 156px button. */
+@media (min-width:768px) {
+  .tj-root.tj-root .tj-review-v2 .tj-review-account-period-controls .tj-control-account-card { width:156px; flex:0 0 156px; min-width:0; }
+  .tj-root.tj-root .tj-review-v2 .tj-review-account-period-controls .tj-picker-trigger { width:100%; min-width:0; }
+  .tj-root.tj-root .tj-review-v2 .tj-review-year-switch { flex-shrink:0; }
+}
+.tj-root.tj-root .tj-review-v2 .tj-rating-readout { color:var(--tj-amber); font-size:14px; gap:2px; }
+.tj-root.tj-root .tj-review-v2 .tj-review-quarter-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+.tj-root.tj-root .tj-review-v2 .tj-review-month-grid { grid-template-columns:repeat(6,minmax(0,1fr)); gap:8px; }
+.tj-root.tj-root .tj-review-v2 .tj-review-library-card { display:flex; flex-direction:column; align-items:stretch; align-content:normal; height:auto; min-width:0; gap:8px; padding:16px; background:var(--tj-panel); border:1px solid var(--tj-border); border-radius:12px; box-shadow:none; font-size:13px; }
+.tj-root.tj-root .tj-review-v2 .tj-review-library-card:hover { border-color:var(--accent); }
+/* Period hierarchy is independent of review status: annual hero, raised quarters, quiet months. */
+.tj-root.tj-root .tj-review-v2 .tj-review-card-top { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; font-size:12px; letter-spacing:.05em; }
+.tj-root.tj-root .tj-review-v2 .tj-review-card-top>b { font-size:12px; white-space:normal; }
+.tj-root.tj-root .tj-review-v2 .tj-review-status { width:auto; min-width:0; font-size:12px; font-style:normal; font-weight:700; border-radius:20px; padding:4px 7px; color:var(--tj-muted); background:transparent; }
+.tj-root.tj-root .tj-review-v2 .tj-review-library-card .tj-green { color:var(--tj-green); }
+.tj-root.tj-root .tj-review-v2 .tj-review-library-card .tj-red { color:var(--tj-red); }
+.tj-root.tj-root .tj-review-v2 .tj-review-card-foot { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; font-size:12px; margin:0; }
+.tj-root.tj-root .tj-review-v2 .tj-review-card-foot { color:var(--tj-muted); border-top:1px solid var(--tj-border); padding-top:7px; margin-top:auto; }
+.tj-root.tj-root .tj-review-v2 .tj-review-library-card>small { font-size:12px; white-space:normal; }
+.tj-root.tj-root .tj-review-v2 .tj-trades-to-review { background:var(--tj-panel); border-radius:14px; padding:18px 20px 8px; }
+.tj-root.tj-root .tj-review-v2 .tj-period-trades-head .tj-bold { font-size:17px; }
+.tj-root.tj-root .tj-review-v2 .tj-count-badge { color:var(--tj-amber); background:color-mix(in srgb,var(--tj-amber) 12%,var(--tj-panel)); border:1px solid color-mix(in srgb,var(--tj-amber) 30%,var(--tj-border)); font-size:12px; }
+.tj-root.tj-root .tj-review-v2 .tj-review-table { min-width:940px; grid-template-columns:1.2fr .65fr .8fr .95fr .7fr .9fr .7fr .95fr .65fr 96px; gap:8px; }
+.tj-root.tj-root .tj-review-v2 .tj-review-table-head { font-size:12px; letter-spacing:.03em; background:var(--tj-panel-alt); padding:12px 8px; }
+.tj-root.tj-root .tj-review-v2 .tj-review-table-head>span { overflow-wrap:normal; word-break:normal; }
+.tj-root.tj-root .tj-review-v2 .tj-review-table-row { font-size:13px; min-height:46px; padding:10px 8px; border-bottom:1px solid var(--tj-border); }
+.tj-root.tj-root .tj-review-v2 .tj-review-table-row>span:first-child { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+.tj-root.tj-root .tj-review-v2 .tj-review-table-row>span:first-child em { font-size:12px; font-style:normal; border-radius:5px; padding:3px 5px; background:color-mix(in srgb,currentColor 10%,var(--tj-panel)); }
+.tj-root.tj-root .tj-review-v2 .tj-review-table-row .tj-sesspill { font-size:12px; }
+.tj-root.tj-root .tj-review-v2 button:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+
+/* Studio direction: the annual result is a trend readout, with review coverage
+   and the month heatmap beside it. Existing period cards remain the drill-down. */
+@container (max-width:980px) {
+  .tj-root.tj-root .tj-review-v2 .tj-review-month-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
+@container (max-width:760px) {
+  .tj-root.tj-root .tj-review-v2 .tj-review-quarter-grid,.tj-root.tj-root .tj-review-v2 .tj-review-month-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .tj-root.tj-root .tj-review-v2 .tj-review-library-head { flex-direction:column; align-items:flex-start; }
+}
+@container (max-width:420px) {
+  .tj-root.tj-root .tj-review-v2 .tj-review-quarter-grid,.tj-root.tj-root .tj-review-v2 .tj-review-month-grid { grid-template-columns:1fr; }
+}
+
+/* Review board: compact annual summary, live month trend, and quarter-led drill-down. */
+.tj-root.tj-root .tj-review-v2 .tj-review-workspace { gap:18px; }
+.tj-root.tj-root .tj-review-v2 .tj-review-quarter-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+@container (max-width:1050px) { .tj-root.tj-root .tj-review-v2 .tj-review-quarter-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@container (max-width:640px) { .tj-root.tj-root .tj-review-v2 .tj-review-quarter-grid { grid-template-columns:1fr; } }

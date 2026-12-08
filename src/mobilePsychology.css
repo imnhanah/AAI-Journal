@@ -1,0 +1,7 @@
+@media(max-width:767px) {
+  .tj-root.tj-root.tj-root.tj-root .tj-signal-page-psychology {display:none;}
+  .tj-root.tj-root.tj-root.tj-root .tj-psychology-review-modal {width:min(640px,calc(100vw - 24px));max-height:92dvh;}
+  .tj-root.tj-root.tj-root.tj-root .tj-psychology-review-trades article header {display:flex;flex-wrap:wrap;gap:8px;}
+  .tj-root.tj-root.tj-root.tj-root .tj-psychology-review-trades :is(small,p) {font-size:13px;line-height:1.5;}
+  .tj-root.tj-root.tj-root.tj-root .tj-psychology-review-trades article header b {white-space:nowrap;}
+}

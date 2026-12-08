@@ -1,0 +1,32 @@
+.pa{display:grid;gap:14px;min-width:0}
+.pa-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.pa-eb{color:var(--muted);font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.pa-head h3{margin:2px 0 0;color:var(--text);font-size:18px;font-weight:800}
+.pa-pill{padding:4px 10px;border:1px solid var(--border);border-radius:99px;background:color-mix(in srgb,var(--text) 4%,var(--surface));color:var(--muted);font-size:12px;font-weight:700}
+.pa-cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pa-side{display:grid;gap:2px;min-width:0;padding:14px;border:1px solid var(--border);border-radius:16px;background:color-mix(in srgb,var(--text) 4%,var(--surface))}
+.pa-side.is-ok{border-color:color-mix(in srgb,var(--green) 50%,var(--border))}
+.pa-side.is-miss{border-color:color-mix(in srgb,var(--red) 45%,var(--border))}
+.pa-side small{color:var(--muted);font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.pa-side b{color:var(--text);font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+.pa-side b.is-pos{color:var(--green)}
+.pa-side b.is-neg{color:var(--red)}
+.pa-side span{color:var(--muted);font-size:12.5px}
+.pa-cov{display:grid;gap:6px;color:var(--muted);font-size:12.5px}
+.pa-bar{display:flex;height:10px;overflow:hidden;border:1px solid var(--border);border-radius:99px;background:color-mix(in srgb,var(--text) 5%,var(--surface))}
+.pa-bar i{display:block;height:100%}
+.pa-bar .is-a{background:var(--green)}
+.pa-bar .is-b{background:var(--red)}
+.pa-note{margin:0;padding:12px 14px;border:1px dashed var(--border);border-radius:14px;color:var(--muted);font-size:13px;line-height:1.45}
+.pa-note b{color:var(--text)}
+.pa.is-phone .pa-big{display:grid;gap:0}
+.pa.is-phone .pa-big b{color:var(--text);font-size:34px;font-weight:800;font-variant-numeric:tabular-nums}
+.pa.is-phone .pa-big span{color:var(--muted);font-size:12.5px}
+.pa-dots{display:flex;flex-wrap:wrap;gap:5px}
+.pa-dots i{width:12px;height:12px;border-radius:50%;background:var(--green)}
+.pa-dots i.is-m{background:var(--red)}
+.pa-dots i.is-u{border:1px solid var(--border);background:color-mix(in srgb,var(--text) 6%,var(--surface))}
+.pa.is-phone .pa-cmp{gap:8px}
+.pa.is-phone .pa-side{padding:12px}
+.pa.is-phone .pa-side b{font-size:22px}
+@media (max-width:560px){.pa:not(.is-phone) .pa-cmp{grid-template-columns:1fr}}

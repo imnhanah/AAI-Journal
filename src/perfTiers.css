@@ -1,0 +1,8 @@
+/* Loaded last. Weaker phones skip the effects that cost the most to draw. */
+:root[data-perf="mid"] :is(.tj-gr-dot,.tj-wk-dot.is-live,.tj-ch-sync i,.tj-mobile-add.has-due::after),
+:root[data-perf="low"] :is(.tj-gr-dot,.tj-wk-dot.is-live,.tj-ch-sync i,.tj-mobile-add.has-due::after) {animation:none !important;}
+:root[data-perf="low"] *,
+:root[data-perf="low"] *::before,
+:root[data-perf="low"] *::after {-webkit-backdrop-filter:none !important;backdrop-filter:none !important;}
+:root[data-perf="low"] .tj-root :is(.tj-mobile-bottom,.tj-wm,.tj-nb-panel) {background:var(--card) !important;}
+@media (prefers-reduced-motion:reduce) {:root[data-perf] .tj-root *,:root[data-perf] .tj-root *::before,:root[data-perf] .tj-root *::after {scroll-behavior:auto !important;}}
