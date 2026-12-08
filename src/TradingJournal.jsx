@@ -29,7 +29,8 @@ import {usePhoneTradeDialog} from './usePhoneTradeDialog.js';
 import {MobileMarkupOverview,MobileMarkupForm} from './MobileMarkups.jsx';
 const MobileMarkupsV2 = lazyPage(() => import('./MobileMarkupsV2.jsx'), {variant:'list', label:'Loading markups'});
 import MarkupsRedesign from './MarkupsRedesign.jsx';
-import ReviewPage, { DEFAULT_QUESTIONS as REVIEW_DEFAULT_QUESTIONS } from './ReviewPage.jsx';
+import { DEFAULT_QUESTIONS as REVIEW_DEFAULT_QUESTIONS } from './reviewQuestions.js';
+const ReviewPage = lazyPage(() => import('./ReviewPage.jsx'), {variant:'list', label:'Loading review'});
 const CaseStudyLibrary = lazyPage(() => import('./CaseStudyLibrary.jsx'), {variant:'list', label:'Loading case studies'});
 const GoalsPage = lazyPage(() => import('./GoalsPage.jsx'), {variant:'list', label:'Loading goals'});
 const MobileCaseStudies = lazyPage(() => import('./MobileCaseStudies.jsx'), {variant:'list', label:'Loading case studies'});
@@ -37,8 +38,8 @@ import SidebarShell from './SidebarShell?sidebar-divider=2';
 import {lazyPage} from './lazyPage.jsx';
 import MobileShell from './MobileShell.jsx';
 import MobileDashboardV6 from './MobileDashboardV6.jsx';
-import MobileAnalyticsPulse from './MobileAnalyticsPulse.jsx';
-import MobileNews from './MobileNews.jsx';
+const MobileAnalyticsPulse = lazyPage(() => import('./MobileAnalyticsPulse.jsx'), {label:'Loading analytics'});
+const MobileNews = lazyPage(() => import('./MobileNews.jsx'), {variant:'list', label:'Loading news'});
 import PhoneHeaderSlot, {PHONE_HEADER_SLOT_ID} from './PhoneHeaderSlot.jsx';
 import PhoneAccountPill from './PhoneAccountPill.jsx';
 import './phoneHeader.css';
@@ -58,13 +59,13 @@ import NewsCurrencyRail from './NewsCurrencyRail.jsx';
 import {MOBILE_MEDIA} from './mobileNavigation.js';
 import {compactCalendarAmount, mobileCalendarWeeks} from './mobileCalendar.js';
 import {buildCalendarMonthGrid as buildMonthGrid, calendarDayOfWeekPerformance, calendarMonthlyPerformance, calendarWeeklyBreakdown as computeWeeklyBreakdown, calendarWeeklyPerformance, groupCalendarTradesByDay as groupByDay} from './calendarAggregation.js';
-import MobileJournalTimeline from './MobileJournalTimeline.jsx';
-import MobileFinance from './MobileFinance.jsx';
-import DesktopFinanceV2 from './DesktopFinance.jsx';
+const MobileJournalTimeline = lazyPage(() => import('./MobileJournalTimeline.jsx'), {variant:'list', label:'Loading trade logs'});
+const MobileFinance = lazyPage(() => import('./MobileFinance.jsx'), {label:'Loading finance'});
+const DesktopFinanceV2 = lazyPage(() => import('./DesktopFinance.jsx'), {label:'Loading finance'});
 import SavingsSetupWindow from './SavingsSetupWindow.jsx';
 const MobilePsychologyLab = lazyPage(() => import('./MobilePsychologyLab.jsx'), {label:'Loading psychology lab'});
-import DesktopPsychologyV2 from './DesktopPsychology.jsx';
-import DesktopJournalSetup from './DesktopJournalSetup.jsx';
+const DesktopPsychologyV2 = lazyPage(() => import('./DesktopPsychology.jsx'), {label:'Loading psychology'});
+const DesktopJournalSetup = lazyPage(() => import('./DesktopJournalSetup.jsx'), {variant:'list', label:'Loading journal setup'});
 import MembershipManagement from './MembershipManagement.jsx';
 const AdminOfficeLauncher = lazyPage(() => import('./AdminOffice.jsx').then(module => ({default: module.AdminOfficeLauncher})), {variant:'list', label:'Loading admin office'});
 import { adminOfficeUiEnabled } from './adminOfficeApi.js';
@@ -2767,6 +2768,9 @@ function ManagementPage({ onPhoneTitle, onClassificationSave, classificationRead
   </div></Card>;
 }
 
+// Grows a writing box to fit its text. Kept outside the component so React calls it once when the box mounts,
+// not on every re-render (each call forces the browser to lay the page out again).
+const growWriting = (node) => { if (!node) return; node.style.height = "auto"; node.style.height = `${Math.max(node.classList.contains("is-tall") ? 120 : 76, node.scrollHeight)}px`; };
 function MarkupModal({ onClose, onSave, editing, draft, onDraftChange, onModeChange, onRequestCloseChange, onDiscardCheckChange, instruments = [], embedded = false, phoneDialogActive = true }) {
   const confirm=useConfirmation();
   const {phone,summary}=usePhoneTradeDialog(onClose,phoneDialogActive);
@@ -2814,7 +2818,6 @@ function MarkupModal({ onClose, onSave, editing, draft, onDraftChange, onModeCha
   // Desktop side panel layout (sidePanelForm.css). Same form, field names and save as the
   // layout below; only the markup differs. Time is the only required field.
   const desk = embedded && !phone;
-  const growWriting = (node) => { if (!node) return; node.style.height = "auto"; node.style.height = `${Math.max(node.classList.contains("is-tall") ? 120 : 76, node.scrollHeight)}px`; };
   const writing = (key, label, placeholder, value, onChange, tall = false) => <div className="tj-field sp-writing-field"><label className="tj-field-label" htmlFor={`sp-markup-${key}`}>{label}</label><textarea id={`sp-markup-${key}`} ref={growWriting} className={`sp-writing ${tall ? "is-tall" : ""}`} placeholder={placeholder} value={value || ""} onChange={(event) => { onChange(event.target.value); growWriting(event.target); }} /></div>;
   const reviewAnswers = ["marketOutcome", "waitedForConditions", "outsidePlanReason"].filter((key) => String(f.sessionReview?.[key] || "").trim()).length;
   const deskSave = () => {
@@ -3850,6 +3853,13 @@ function useDashboardBalanceCountUp(target, duration = 900) {
   }, [target, duration]);
   return shown;
 }
+// The counting balance lives in its own small component, so each animation frame redraws only the number,
+// not the whole page with its charts (that made pages stutter while they opened).
+function DdMoneyCount({ value, currency }) {
+  const parts = ddMoneyParts(useDashboardBalanceCountUp(value), currency);
+  return <>{parts.sign}{parts.symbol}{parts.whole}<span>{parts.cents}</span></>;
+}
+function CountText({ value, format }) { return format(useDashboardBalanceCountUp(value)); }
 const ddSigned = (value, currency) => `${Number(value) < 0 ? "−" : "+"}${currencySymbol(currency)}${Math.abs(Number(value) || 0).toLocaleString(undefined, { minimumFractionDigits:2, maximumFractionDigits:2 })}`;
 const ddGroup = (trades, key) => Object.values(trades.reduce((groups, trade) => { const name = key(trade); if (!name) return groups; const group = groups[name] || (groups[name] = { name, count:0, wins:0, pnl:0 }); group.count += 1; group.pnl += Number(trade.pnl) || 0; if ((Number(trade.pnl) || 0) > 0) group.wins += 1; return groups; }, {})).sort((a, b) => b.pnl - a.pnl);
 
@@ -3915,7 +3925,6 @@ function DesktopDashboardV2({ account, stats, monthCursor, setMonthCursor, onDay
   const signed = (value) => ddSigned(value, currency);
   const closed = closedTrades(account.trades);
   const liveBalance = financeTotals(account).tradingBalance;
-  const live = ddMoneyParts(useDashboardBalanceCountUp(liveBalance), currency);
   const allTimeReturn = account.balance ? (stats.netPnl / account.balance) * 100 : 0;
   // Balance from trades: the starting balance plus each day's closed P&L.
   const byDay = useMemo(() => { const days = {}; for (const trade of closed) { const date = trade.closeDate || trade.date; if (!date) continue; days[date] = (days[date] || 0) + (Number(trade.pnl) || 0); } return Object.keys(days).sort().map((date) => ({ date, pnl:days[date] })); }, [account.trades]);
@@ -3967,7 +3976,7 @@ function DesktopDashboardV2({ account, stats, monthCursor, setMonthCursor, onDay
     <div className="dd-grid dd-g2" style={{"--i":1}}>
       <section className="dd-card dd-hero">
         <div className="dd-row"><span className="dd-label">Live balance</span><div className="dd-seg" role="group" aria-label="Balance range">{[["1w","1W"],["1m","1M"],["all","All"]].map(([value, label]) => <button key={value} type="button" aria-pressed={range === value} onClick={() => setRange(value)}>{label}</button>)}</div></div>
-        <div className="dd-big dd-num">{live.sign}{live.symbol}{live.whole}<span>{live.cents}</span></div>
+        <div className="dd-big dd-num"><DdMoneyCount value={liveBalance} currency={currency}/></div>
         <div className="dd-row dd-row-start"><span className={`dd-pill ${stats.netPnl >= 0 ? "is-gain" : "is-loss"} dd-num`}><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style={stats.netPnl < 0 ? {transform:"rotate(180deg)"} : undefined}><path d="M12 5l8 12H4z"/></svg>{signed(stats.netPnl)} · {formatAccountBasePercent(allTimeReturn)} all-time</span><span className="dd-label">Started at {money(account.balance).replace(/^\+/, "")}</span></div>
         <div className="dd-chart dd-chart-hero">{rangedCurve.length > 1 ? <ResponsiveContainer width="100%" height={240} debounce={100}><AreaChart data={rangedCurve} margin={{ top:10, right:8, bottom:0, left:0 }}><defs><linearGradient id="ddBalance" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--accent)" stopOpacity={.3}/><stop offset="100%" stopColor="var(--accent)" stopOpacity={0}/></linearGradient></defs><CartesianGrid stroke="var(--border)" strokeDasharray="3 5" vertical={false}/><XAxis dataKey="label" tick={{ fill:"var(--muted)", fontSize:12 }} minTickGap={40} interval="preserveStartEnd" axisLine={false} tickLine={false}/><YAxis width={56} tick={{ fill:"var(--muted)", fontSize:12 }} axisLine={false} tickLine={false} domain={["auto", "auto"]} tickFormatter={(value) => `${currencySymbol(currency)}${Math.round(value).toLocaleString()}`}/>{chartTip("Balance")}<Area {...getChartAnimation("line")} type="monotone" dataKey="balance" stroke="var(--accent)" fill="url(#ddBalance)" strokeWidth={2.6} dot={false} activeDot={{ r:5.5, fill:"var(--surface)", stroke:"var(--accent)", strokeWidth:2.6 }}/></AreaChart></ResponsiveContainer> : <p className="dd-empty">Your balance curve starts with your first closed trade.</p>}</div>
       </section>
@@ -4377,7 +4386,6 @@ function TradeLogPage({ focus = null, onFocused, readOnly = false, account: work
 
   const stats = computeStats(filtered, cap);
   const accountBalance = financeTotals(account).tradingBalance;
-  const shownAccountBalance = useDashboardBalanceCountUp(accountBalance);
   const balanceCurve = useMemo(() => {
     let runningBalance = tradingOpeningBalance(account);
     const events = [
@@ -4440,7 +4448,6 @@ function TradeLogPage({ focus = null, onFocused, readOnly = false, account: work
   // aaicorefx-desktop-trade-logs.html. It is the only desktop Trade Logs layout.
   const signedMoney = (value, currency = account.baseCurrency) => `${Number(value) < 0 ? "−" : "+"}${currencySymbol(currency)}${Math.abs(Number(value) || 0).toLocaleString(undefined, { minimumFractionDigits:2, maximumFractionDigits:2 })}`;
   const plainMoney = (value) => fmtMoney(value, account.baseCurrency).replace(/^\+/, "");
-  const accountBalanceParts = ddMoneyParts(shownAccountBalance, account.baseCurrency);
   const ring = 2 * Math.PI * 26;
   const activeFilterCount = [search, balanceFilter, assetFilter !== "All", sessionFilter !== "All", resultFilter !== "All"].filter(Boolean).length;
   const sortMode = sortKey === "pnl" ? (sortDir === "desc" ? "best" : "worst") : (sortDir === "asc" ? "oldest" : "newest");
@@ -4512,7 +4519,7 @@ function TradeLogPage({ focus = null, onFocused, readOnly = false, account: work
   })();
   const desktopV2 = <div className="tl2">
     <div className="tl2-card tl2-overview">
-      <div><small>Account balance</small><div className="tl2-spark-row"><div className="tl2-value tl2-num">{accountBalanceParts.sign}{accountBalanceParts.symbol}{accountBalanceParts.whole}<span>{accountBalanceParts.cents}</span></div><div className="tl2-spark" aria-label="Account balance curve">{balanceCurve.length > 1 && <ResponsiveContainer width="100%" height="100%"><AreaChart data={balanceCurve} margin={{ top:4, right:4, bottom:4, left:4 }}><defs><linearGradient id="tl2Spark" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--accent)" stopOpacity={.28}/><stop offset="100%" stopColor="var(--accent)" stopOpacity={0}/></linearGradient></defs><YAxis hide domain={["dataMin", "dataMax"]}/><Area {...getChartAnimation("line")} type="monotone" dataKey="balance" stroke="var(--accent)" fill="url(#tl2Spark)" strokeWidth={2.4} dot={false}/></AreaChart></ResponsiveContainer>}</div></div></div>
+      <div><small>Account balance</small><div className="tl2-spark-row"><div className="tl2-value tl2-num"><DdMoneyCount value={accountBalance} currency={account.baseCurrency}/></div><div className="tl2-spark" aria-label="Account balance curve">{balanceCurve.length > 1 && <ResponsiveContainer width="100%" height="100%"><AreaChart data={balanceCurve} margin={{ top:4, right:4, bottom:4, left:4 }}><defs><linearGradient id="tl2Spark" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--accent)" stopOpacity={.28}/><stop offset="100%" stopColor="var(--accent)" stopOpacity={0}/></linearGradient></defs><YAxis hide domain={["dataMin", "dataMax"]}/><Area {...getChartAnimation("line")} type="monotone" dataKey="balance" stroke="var(--accent)" fill="url(#tl2Spark)" strokeWidth={2.4} dot={false}/></AreaChart></ResponsiveContainer>}</div></div></div>
       <div><small>Net return</small><div><div className={`tl2-value tl2-num ${netReturn >= 0 ? "is-gain" : "is-loss"}`}>{netReturn >= 0 ? "+" : "−"}{Math.abs(netReturn).toFixed(2)}%</div><span className="tl2-label tl2-num">{signedMoney(stats.netPnl)} {yearFilter === "All" ? "all time" : `in ${yearFilter}`}</span></div></div>
       <div><small>Win rate</small><div className="tl2-ring-row"><svg width="62" height="62" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" className="tl2-ring-loss" strokeWidth="8"/>{stats.winRate > 0 && <circle cx="32" cy="32" r="26" fill="none" className="tl2-ring-gain" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${Math.max(0, ring * stats.winRate / 100 - 3)} ${ring}`} transform="rotate(-90 32 32)"/>}</svg><div><b className="tl2-num">{stats.winRate.toFixed(0)}%</b><span className="tl2-label">{stats.wins}W · {stats.losses}L · {stats.be} B/E</span></div></div></div>
       <div><small>Plan alignment</small><div className="tl2-ring-row"><svg width="62" height="62" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" className="tl2-ring-track" strokeWidth="8"/>{planAlignment > 0 && <circle cx="32" cy="32" r="26" fill="none" className="tl2-ring-accent" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${ring * planAlignment / 100} ${ring}`} transform="rotate(-90 32 32)"/>}</svg><div><b className="tl2-num">{planAlignment == null ? "—" : `${planAlignment.toFixed(0)}%`}</b><span className="tl2-label">{planAlignment == null ? "Link a bullish/bearish markup" : `${planAlignedTrades.length}/${tradesWithPlanBias.length} followed markup bias`}</span></div></div></div>
@@ -5537,7 +5544,6 @@ function AnalyticsPage({ account, balances = [], selectedBalanceId = "", onSelec
     return arr;
   }, [allTrades, openingBalance, account.financeMovements]);
   const currentEquity = equityData[equityData.length - 1]?.equity ?? openingBalance;
-  const shownCurrentEquity = useDashboardBalanceCountUp(currentEquity);
   const equityChangePct = openingBalance ? ((currentEquity - openingBalance) / openingBalance) * 100 : 0;
   const periodStartBalance = useMemo(() => {
     if (!trades.length) return openingBalance;
@@ -5697,7 +5703,7 @@ function AnalyticsPage({ account, balances = [], selectedBalanceId = "", onSelec
   const overviewV2 = <div className="an2">
     <div className="an2-g an2-a1">
       <section className="an2-card an2-pad an2-hero">
-        <div className="an2-sh"><div><div className="an2-eb">All-time equity</div><div className="an2-bal"><b className="an2-num">{fmtBalance(shownCurrentEquity)}</b><span>live balance</span></div></div><div className="an2-rt"><b className={`an2-num ${equityChangePct >= 0 ? "is-gain" : "is-loss"}`}>{equityChangePct >= 0 ? "+" : ""}{equityChangePct.toFixed(2)}%</b><small>{stats.total} trades tracked</small><small className={anTone(currentMonthPnl)}>{anMoney(currentMonthPnl)} this month · {currentMonthPct >= 0 ? "+" : ""}{currentMonthPct.toFixed(2)}%</small></div></div>
+        <div className="an2-sh"><div><div className="an2-eb">All-time equity</div><div className="an2-bal"><b className="an2-num"><CountText value={currentEquity} format={fmtBalance}/></b><span>live balance</span></div></div><div className="an2-rt"><b className={`an2-num ${equityChangePct >= 0 ? "is-gain" : "is-loss"}`}>{equityChangePct >= 0 ? "+" : ""}{equityChangePct.toFixed(2)}%</b><small>{stats.total} trades tracked</small><small className={anTone(currentMonthPnl)}>{anMoney(currentMonthPnl)} this month · {currentMonthPct >= 0 ? "+" : ""}{currentMonthPct.toFixed(2)}%</small></div></div>
         <p className="an2-mut an2-hero-copy">Starts at {fmtBalance(openingBalance)}. Trade results and dated account cash movements roll into this balance line; trade metrics remain trade-only.</p>
         <div className="an2-equity"><ResponsiveContainer width="100%" height={300} debounce={100}><AreaChart data={anEquityData} margin={{ top: 22, right: 12, bottom: 4, left: 0 }}><defs><linearGradient id="an2Equity" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--accent)" stopOpacity={.28}/><stop offset="100%" stopColor="var(--accent)" stopOpacity={0}/></linearGradient></defs><CartesianGrid stroke="var(--border)" strokeDasharray="3 5" vertical={false}/><XAxis dataKey="index" hide/><YAxis width={64} tickLine={false} axisLine={false} tick={{ fill: "var(--muted)", fontSize: 12 }} tickFormatter={(value) => fmtBalanceShort(value)} domain={["dataMin", "dataMax"]}/><Tooltip content={<CompactChartTooltip metric="Equity" neutral/>}/><ReferenceLine y={openingBalance} stroke="var(--muted)" strokeOpacity={.5} strokeDasharray="2 4" label={{ value: `Base ${fmtBalance(openingBalance)}`, position: "insideTopRight", fill: "var(--muted)", fontSize: 12 }}/><Area {...getChartAnimation("line")} type="monotone" dataKey="equity" stroke="var(--accent)" fill="url(#an2Equity)" strokeWidth={2.6} dot={false}/><ReferenceDot x={anHigh.index} y={anHigh.equity} r={4.5} fill="var(--surface)" stroke="var(--tj-green)" strokeWidth={2} label={{ value: `High-water ${fmtBalance(anHigh.equity)}`, position: "top", fill: "var(--tj-green)", fontSize: 12, fontWeight: 600 }}/><ReferenceDot x={anLow.index} y={anLow.equity} r={4.5} fill="var(--surface)" stroke="var(--loss)" strokeWidth={2} label={{ value: `Low ${fmtBalance(anLow.equity)}`, position: "bottom", fill: "var(--loss)", fontSize: 12, fontWeight: 600 }}/></AreaChart></ResponsiveContainer></div>
         <div className="an2-strip">
@@ -9786,7 +9792,7 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
       {modal === "import" && !tradeLogsReadOnly && !account.isPlaceholder && !guardrails.tradeEntryLocked && <ImportTradesModal account={account} onClose={() => setModal(null)} onImport={(plan, onProgress, balanceId) => importTradesToAccount(account, plan, onProgress, balanceId)} />}
       <PhoneNotificationsRunner account={account} reviews={reviews} ready={loaded && !loadError} isRunning={isRunningTrade} timeZone={user?.user_metadata?.timezone || "Africa/Accra"} onOpen={openNoticeTarget}/>
       {modal === "profile" && <ProfileSettingsModal navVia={modalVia.current} onLogout={onLogout} routine={routineStore.routine} onUpdateRoutine={updateJournalRoutine} onOpenRoutine={openRoutineManagement} user={{ ...user, user_metadata: { ...user.user_metadata, full_name: profileDetails.fullName, display_name: displayName, avatar_url: personalProfileImage, timezone: profileDetails.timezone, date_format: profileDetails.dateFormat, time_format: profileDetails.timeFormat, privacy_screen_enabled: privacySettings.enabled, privacy_screen_timeout_minutes: privacySettings.timeoutMinutes, theme_palettes: profilePalettes, trade_panel_position:entryPanelPosition, trade_panel_behavior:entryPanelBehavior, ...displayMetadata(displaySettings) } }} account={account} themeValue={profileTheme} themePreference={profileThemePreference} paletteValue={profilePalettes} tradePanelPosition={entryPanelPosition} tradePanelBehavior={entryPanelBehavior} onPreviewAppearance={(nextTheme, nextPalettes) => { const resolvedTheme = nextTheme === "system" ? (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? "dark" : "light") : nextTheme; applyProfilePalettes(nextPalettes, resolvedTheme); setProfileTheme(nextTheme); setProfilePalettes(nextPalettes); }} onClose={() => setModal(null)} onSave={handleSaveProfileSettings} onDeleteProfile={handleDeleteProfile} onSync={syncJournal} syncing={syncing} lastSyncedAt={lastSyncedAt} cloudSyncAccess={cloudSyncAccess} cloudSyncEntitled={cloudSyncEntitled} onOpenPricing={() => window.location.assign('/pricing')} onToggleCloudSync={toggleCloudSync} />}
-      {routinePrompt && isRoutineTradingDay() && <DailyRoutinePopup continueOnly={routineContinueOnly} saveAndOpenMarkup={routineOpenMarkupAfterSave} entryKind={routineEntryKind} routine={routineStore.routine} firstName={(displayName || "Trader").split(/\s+/)[0]} sessionFor={now => entrySessionFromOpenTime(now.toISOString().slice(11,16), now.toISOString().slice(0,10))} accountSummary={{name:routineBalance?.name || account.name,balance:fmtMoney(routineBalance ? financeTotals(account,routineBalance.id).tradingBalance : financeTotals(account).tradingBalance),weekPct:(() => { const scoped = routineBalance ? scopeChallengeAccount(account, routineBalance) : account; return weekPnlPercent({ trades: scoped.trades, financeMovements: scoped.financeMovements, balance: routineBalance ? financeTotals(account,routineBalance.id).tradingBalance : financeTotals(account).tradingBalance, weekStart: displayPreferences().weekStart }); })()}} weekly={routineWeekly} onClose={closeDailyRoutine} onSave={saveDailyRoutine} onSaveTicks={tickedIds => updateJournalRoutine(latest => completeRoutine(latest, tickedIds, new Date()))} onEdit={openRoutineManagement} onNews={() => {closeDailyRoutine();setPage("news");}}/>}
+      {routinePrompt && isRoutineTradingDay() && <DailyRoutinePopup continueOnly={routineContinueOnly} saveAndOpenMarkup={routineOpenMarkupAfterSave} entryKind={routineEntryKind} routine={routineStore.routine} firstName={(displayName || "Trader").split(/\s+/)[0]} sessionFor={now => entrySessionFromOpenTime(now.toISOString().slice(11,16), now.toISOString().slice(0,10))} accountSummary={{name:routineBalance?.name || account.name,balance:fmtMoney(routineBalance ? financeTotals(account,routineBalance.id).tradingBalance : financeTotals(account).tradingBalance),weekPct:(() => { const scoped = routineBalance ? scopeChallengeAccount(account, routineBalance) : account; return weekPnlPercent({ trades: scoped.trades, financeMovements: scoped.financeMovements, balance: routineBalance ? financeTotals(account,routineBalance.id).tradingBalance : financeTotals(account).tradingBalance, weekStart: displayPreferences().weekStart }); })(),accounts:dashboardBalances.map(b => { const bal = financeTotals(account,b.id).tradingBalance, scoped = scopeChallengeAccount(account, b); return {id:b.id,name:b.name,balance:fmtMoney(bal),weekPct:weekPnlPercent({ trades: scoped.trades, financeMovements: scoped.financeMovements, balance: bal, weekStart: displayPreferences().weekStart })}; })}} weekly={routineWeekly} onClose={closeDailyRoutine} onSave={saveDailyRoutine} onSaveTicks={tickedIds => updateJournalRoutine(latest => completeRoutine(latest, tickedIds, new Date()))} onEdit={openRoutineManagement} onNews={() => {closeDailyRoutine();setPage("news");}}/>}
       {modal === "addaccount" && !atAccountLimit && <AddAccountModal allowImport={!tradeLogsReadOnly} onClose={() => setModal(null)} onCreate={handleCreateAccount} userId={user.id} tradePanelPosition={entryPanelPosition} tradePanelBehavior={entryPanelBehavior}/>}
       {dayModalDate && (
         <DayTradesModal

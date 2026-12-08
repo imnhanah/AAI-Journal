@@ -59,7 +59,8 @@ export default function GoalsPage({userId, accounts: workspaces = [], readOnly =
     accounts.forEach(a => { const p = all[a.id], gm = accountGoals(a, year).monthly, pending = p?.mt?.[curKey] != null && p?.ms?.[curKey] !== p.mt[curKey]; if (p && !pending && year === now.getFullYear() && gm?.amount > 0) all[a.id] = {...p, mt: {...(p.mt || {}), [curKey]: +gm.amount.toFixed(2)}}; });
     return all;
   }, [accounts, store.plans, year, curKey, now]);
-  const autoOf = useCallback(g => goalAuto(g, accounts, savings, carry), [accounts, savings, carry]);
+  // One answer per goal per data change: every view asks for the same goals many times while rendering.
+  const autoOf = useMemo(() => { const seen = new WeakMap(); return g => { if (!g || typeof g !== 'object') return goalAuto(g, accounts, savings, carry); if (!seen.has(g)) seen.set(g, goalAuto(g, accounts, savings, carry)); return seen.get(g); }; }, [accounts, savings, carry]);
   // Targets set here reach Account Settings: the month's target when its month is the current one, and the yearly target on save.
   const syncing = useRef(new Set());
   const pushToSettings = useCallback(async (a, amounts) => {
