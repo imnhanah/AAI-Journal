@@ -1023,17 +1023,6 @@
 .tj-goals.is-phone .tj-goals-rb{display:none}
 .tj-goals.is-phone .tj-goals-rail>*{overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
 
-/* calendar: the month's goals as a clean list */
-.tj-gc-mg{display:grid;padding:12px 14px;border-radius:20px;background:var(--g-card);border:1px solid var(--g-bd);box-shadow:var(--tj-shadow);margin-bottom:12px}
-.tj-gc-mg>small{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--g-m);margin-bottom:2px}
-.tj-gc-mr{display:grid;grid-template-columns:4px minmax(0,1fr) auto;column-gap:10px;row-gap:6px;align-items:center;padding:10px 0;border:0;background:none;text-align:left;color:var(--g-t);animation:tj-gt2-in .3s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 40ms);transition:opacity .15s}
-.tj-gc-mr+.tj-gc-mr{border-top:1px solid var(--g-bd)}.tj-gc-mr:active{opacity:.7}
-.tj-gc-mr>i{grid-row:1/3;align-self:stretch;border-radius:4px;background:var(--c)}
-.tj-gc-mr>span:first-of-type{display:grid;min-width:0}.tj-gc-mr b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tj-gc-mr span small{font-size:12px;color:var(--g-m)}
-.tj-gc-mr>em{font-style:normal;text-align:right;font-weight:800;font-size:14px;color:var(--c)}.tj-gc-mr>em small{display:block;font-size:12px;font-weight:600;color:var(--g-m)}
-.tj-gc-mbar{grid-column:2/4;height:5px;border-radius:9px;background:var(--g-raised);overflow:hidden}
-.tj-gc-mbar>i{display:block;height:100%;border-radius:9px;background:var(--c);transform-origin:left;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
-
 /* plan year: one tidy bar */
 .tj-goals-ypk svg{transform:rotate(90deg);opacity:.7}
 .tj-goals.is-phone .tj-goals-year{flex-wrap:nowrap;gap:8px;padding:6px 6px 6px 14px;border-radius:18px;background:var(--g-card);border:1px solid var(--g-bd);box-shadow:var(--tj-shadow)}
@@ -1063,3 +1052,6 @@
 .tj-goals-wc{position:relative;display:grid;place-items:center}
 .tj-goals-wc>b{font-size:12px;font-weight:800;line-height:1;color:var(--g-m)}
 .tj-goals-wcf{aspect-ratio:1;border-radius:5px;background:color-mix(in srgb,var(--g-bd) 25%,transparent)}
+/* pace lines take the goal's area colour; the tag keeps the ahead/behind colour */
+.tj-pg-line{stroke:var(--c,var(--st))}
+.tj-pg-dot{fill:var(--c,var(--st))}

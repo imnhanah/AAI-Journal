@@ -127,6 +127,8 @@ function GoalsDrill({ctx}) {
   const back = n => { setDir(-1); setOpen(null); setStack(s => s.slice(0, n)); };
   const linked = g => { const a = ctx.autoOf(g); return a?.amount ? a : null; };
   const cash = (v, c) => money(Math.round((Number(v) || 0) * 100) / 100, currencySymbol(c || 'USD'));
+  // Money goals show how much of the money target is made, the same figure as the amounts beside it.
+  const shown = g => { const a = linked(g); return a ? a.pct : pct(g); };
   const sub = g => { const n = kidsOf(ctx.index, g).length, a = linked(g); return [g.L === 'Y' ? 'Annual' : rangeText(g), n ? `${n} inside` : '', a ? `${cash(a.actual, a.currency)} of ${cash(a.target, a.currency)}` : ''].filter(Boolean).join(' · '); };
   return <div className="tj-gd">
     {cur && <div className="tj-gd-nav"><button type="button" className="tj-gd-back" aria-label="Back" onClick={() => back(live.length - 1)}>‹</button>
@@ -134,8 +136,8 @@ function GoalsDrill({ctx}) {
     <div className="tj-gd-page" key={stack.join('/') || 'root'} style={{'--d': dir}}>
       {cur ? <div className="tj-gd-head" style={{'--c': ctx.pillarOf(cur.pillar).tone}}>
         <small>{ctx.pillarOf(cur.pillar).name} · {LEVEL_NAMES[cur.L]} goal</small><b>{cur.title}</b>
-        <span className="tj-gt2-bar"><i style={{transform: `scaleX(${Math.max(0, Math.min(100, pct(cur))) / 100})`}}/></span>
-        <p>{pct(cur)}% done · {sub(cur)}</p>
+        <span className="tj-gt2-bar"><i style={{transform: `scaleX(${Math.max(0, Math.min(100, shown(cur))) / 100})`}}/></span>
+        <p>{shown(cur)}% done · {sub(cur)}</p>
         {!ctx.readOnly && <div className="tj-gt2-acts tj-gd-hacts">
           {(cur.L === 'D' || cur.type !== 'Number') && !kidsOf(ctx.index, cur).length && <button type="button" onClick={() => ctx.actions.tick(cur)}>{pct(cur) >= 100 ? 'Not done' : 'Mark done'}</button>}
           <button type="button" onClick={() => ctx.actions.edit(cur)}>Edit</button>
@@ -144,7 +146,7 @@ function GoalsDrill({ctx}) {
         </div>}
         {ctx.ui.delAsk === cur.id && <DeleteBar goal={cur} ctx={ctx} compact/>}</div>
         : <div className="tj-gd-intro"><b>{year} plan</b><span>Tap a goal to step inside it.</span></div>}
-      {list.length ? list.map((g, i) => { const p = pct(g), kids = kidsOf(ctx.index, g).length, isOpen = open === g.id, c = ctx.pillarOf(g.pillar).tone;
+      {list.length ? list.map((g, i) => { const p = shown(g), kids = kidsOf(ctx.index, g).length, isOpen = open === g.id, c = ctx.pillarOf(g.pillar).tone;
         return <div key={g.id} className="tj-gd-card" style={{'--c': c, '--i': i}}>
           <button type="button" className="tj-gd-main" onClick={() => (kids ? into(g) : setOpen(o => o === g.id ? null : g.id))}>
             <span className="tj-gd-tag">{tag(g)}</span>
@@ -347,7 +349,7 @@ export function ProgressPhone({ctx, children}) {
       const should = a.target * gone / total, diff = a.actual - should, state = a.actual >= a.target ? 'done' : diff >= -a.target * .03 ? 'ok' : 'bad';
       const W = 300, H = 96, max = Math.max(a.target, ...pts, 1), min = Math.min(0, ...pts), y = v => H - 8 - (v - min) / (max - min) * (H - 16), x = i => (i + 1) / total * W;
       const path = pts.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(' ');
-      return <div key={g.id} className={cx('tj-pg-card', `is-${state}`)} style={{'--i': gi}}>
+      return <div key={g.id} className={cx('tj-pg-card', `is-${state}`)} style={{'--i': gi, '--c': ctx.pillarOf(g.pillar).tone}}>
         <div className="tj-pg-r"><span><small>{accs.map(x => x.name).join(' + ')}</small><b>{g.title}</b></span><em>{state === 'done' ? 'Target hit' : state === 'ok' ? 'On pace' : 'Behind pace'}</em></div>
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1={y(0)} x2={W} y2={y(a.target)} className="tj-pg-goal"/>{path && <path d={path} className="tj-pg-line"/>}{pts.length > 0 && <circle cx={x(pts.length - 1)} cy={y(pts[pts.length - 1])} r="5" className="tj-pg-dot"/>}</svg>
         <div className="tj-pg-f"><span><b>{cash(a.actual, a.currency)}</b> of {cash(a.target, a.currency)} · should be at <b>{cash(should, a.currency)}</b></span><span>{total - gone} days left</span></div>
@@ -366,7 +368,6 @@ function CalendarGrid({ctx}) {
   const area = g => pillar === 'all' || g.pillar === pillar;
   const inMonth = y === now.getFullYear() && m === now.getMonth();
   const sel = pick && pick.getFullYear() === y && pick.getMonth() === m ? pick : inMonth ? new Date(now.getFullYear(), now.getMonth(), now.getDate()) : new Date(y, m, 1);
-  const monthGoals = goals.filter(g => area(g) && g.L === 'M' && g.y === y && g.p === m);
   const first = new Date(y, m, 1), start = addDays(first, -((first.getDay() + 6) % 7)), last = new Date(y, m + 1, 0);
   const weeks = []; for (let d = start; d <= last; d = addDays(d, 7)) weeks.push(d);
   const weekOf = mon => isoWeekOf(addDays(mon, 3));
@@ -389,8 +390,6 @@ function CalendarGrid({ctx}) {
   return <div className="tj-gc">
     <div className="tj-gc-main">
       <div className="tj-gc-hd"><button type="button" aria-label="Previous month" onClick={() => ctx.ui.stepCal(-1)}>‹</button><b>{MONTHS_LONG[m]} {y}</b><button type="button" aria-label="Next month" onClick={() => ctx.ui.stepCal(1)}>›</button>{!inMonth && <button type="button" className="tj-gc-now" onClick={toMonth}>This month</button>}</div>
-      {monthGoals.length > 0 && <div className="tj-gc-mg"><small>{MONTHS_LONG[m]} goals</small>{monthGoals.map((g, i) => { const a = linkedOf(g), p = a ? a.pct : pct(g), who = g.accs?.length ? ctx.accounts.filter(x => g.accs.includes(x.id) || g.accs.includes(x.workspaceId)).map(x => x.name).join(' + ') : ctx.pillarOf(g.pillar).name;
-        return <button type="button" key={g.id} className="tj-gc-mr" style={{'--c': tone(g), '--i': i}} onClick={() => ctx.ui.openInList(g)}><i/><span><b>{g.title}</b><small>{who}</small></span><em>{p}%{a && <small>{money0(a.actual, a.currency)} / {money0(a.target, a.currency)}</small>}</em><span className="tj-gc-mbar"><i style={{transform: `scaleX(${Math.max(0, Math.min(100, p)) / 100})`}}/></span></button>; })}</div>}
       <div className="tj-gc-dow">{['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => <span key={d}>{d}</span>)}</div>
       <div className="tj-gc-weeks">{weeks.map(mon => { const wk = weekOf(mon), wg = weekGoals(wk); return <div key={ymd(mon)} className="tj-gc-wk">
         <div className="tj-gc-days">{Array.from({length: 7}, (_, i) => { const d = addDays(mon, i), out = d.getMonth() !== m, tasks = dayTasks(d), sun = i === 6, on = ymd(d) === ymd(sel), today = ymd(d) === ymd(now);
