@@ -42,7 +42,7 @@
   .tj-setup-row>span {min-width:0;}
   .tj-setup-row b {display:block;font-size:15px;font-weight:500;}
   .tj-setup-row small {display:block;margin-top:1px;color:var(--muted);font-size:12px;}
-  .tj-setup-row em {display:grid;min-width:28px;height:24px;padding:0 8px;place-items:center;border-radius:12px;background:var(--phone-raised);font-size:12px;font-style:normal;font-weight:500;}
+  .tj-setup-row em {display:grid;box-sizing:border-box;min-width:24px;height:24px;padding:0 7px;place-items:center;border-radius:12px;background:var(--phone-raised);font-size:12px;font-style:normal;font-weight:500;}
   .tj-setup-row>svg {color:var(--muted);}
   .tj-setup-note {margin:4px 4px 8px;color:var(--muted);font-size:12px;line-height:1.5;}
 

@@ -171,7 +171,7 @@
   .js2-gc {margin-bottom:14px;padding:6px;border:1px solid var(--border);border-radius:18px;background:linear-gradient(165deg,var(--raised),var(--surface) 170%);break-inside:avoid;position:relative;overflow:hidden;}
   .tj-root .js2 .js2-gt {display:flex;align-items:center;gap:10px;width:100%;min-height:0;padding:11px 12px;border:0;border-radius:12px;background:none;color:var(--text);font:inherit;cursor:pointer;}
   .js2-gt b {font-size:12px;letter-spacing:.13em;text-transform:uppercase;}
-  .js2-gt span {padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--gc) 14%,var(--surface));color:color-mix(in srgb,var(--gc) 70%,var(--text));font-size:12px;font-weight:700;}
+  .js2-gt span {display:inline-grid;place-items:center;box-sizing:border-box;min-width:19px;height:19px;padding:0 5px;border-radius:99px;background:color-mix(in srgb,var(--gc) 14%,var(--surface));color:color-mix(in srgb,var(--gc) 70%,var(--text));font-size:12px;font-weight:700;}
   .js2-gt svg {margin-left:auto;color:var(--muted);transform:rotate(-90deg);transition:transform .25s;}
   .js2-gt svg.is-up {transform:none;}
   .js2-ch {display:flex;flex-wrap:wrap;gap:8px;padding:4px 10px 14px;}

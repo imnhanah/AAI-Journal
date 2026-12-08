@@ -24,7 +24,7 @@
   .tj-mc6-level b{font-size:38px;font-weight:500;letter-spacing:-.04em;line-height:1}
   .tj-mc6-level small{color:var(--muted);font-size:14px}
   .tj-mc6-segments{display:flex;gap:2.5px;margin:14px 0}
-  .tj-mc6-segments i{display:block;flex:1;min-width:0;height:7px;border-radius:4px;background:var(--phone-track)}
+  .tj-mc6-segments i{display:block;flex:1;min-width:0;height:7px;border-radius:2px;background:var(--phone-track)}
   .tj-mc6-segments i.is-passed{background:var(--phone-gain)}
   .tj-mc6-segments i.is-funded{background:var(--phone-blue)}
   .tj-mc6-segments i.is-now{background:var(--phone-amber)}
