@@ -85,7 +85,7 @@ test('the access answer never grants a free member cloud writes', () => {
 
 import { readFileSync } from 'node:fs';
 test('member-access hooks run before the journal screen returns early', () => {
-  const source = readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8');
+  const source = (readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
   const hook = source.indexOf("document.documentElement.classList.toggle('tj-accounts-full'");
   const earlyReturn = source.indexOf('if (loaded && loadError && !account) {');
   assert.ok(hook > 0 && earlyReturn > 0 && hook < earlyReturn, 'hooks must stay above the first early return');

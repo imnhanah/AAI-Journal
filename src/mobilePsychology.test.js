@@ -4,14 +4,14 @@ import {readFileSync} from 'node:fs';
 import {growthChart,holdComparison,holdWidths,moodBarTone} from './mobilePsychologyModel.js';
 const read=name=>readFileSync(new URL(name,import.meta.url),'utf8');
 test('phone Psychology keeps live clean-execution and recovery calculations',()=>{
-  const source=read('./TradingJournal.jsx');
+  const source=(read('./TradingJournal.jsx')+'\n'+read('./DesktopPages.jsx'));
   assert.match(source,/psychologyMetrics\(trades, account.breakevenCap\)/);
   assert.match(source,/data.clean\} of \{data.total/);
   assert.match(source,/data.recoveryPnl == null \? "—" : fmtMoney\(data.recoveryPnl\)/);
   assert.match(source,/onClick=\{\(\) => setReviewOpen\(true\)\}/);
 });
 test('phone Psychology uses three tabs, readable text and the shared review popup',()=>{
-  const css=read('./mobilePsychologyLab.css'),view=read('./MobilePsychologyLab.jsx'),source=read('./TradingJournal.jsx');
+  const css=read('./mobilePsychologyLab.css'),view=read('./MobilePsychologyLab.jsx'),source=(read('./TradingJournal.jsx')+'\n'+read('./DesktopPages.jsx'));
   assert.ok([...css.matchAll(/font-size:\s*([\d.]+)px/g)].every(match=>Number(match[1])>=12));
   // The tab pill slides with transform (motion rule); nothing else may.
   assert.doesNotMatch(css.replace(/\.tj-psy-tabs>i \{[^}]*\}/,""),/(?:^|[\s{;])(?:transform|filter|mask-image)\s*:/);

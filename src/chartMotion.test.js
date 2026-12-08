@@ -12,7 +12,7 @@ test('line and bar motion is quick, finite and respects reduced motion', () => {
 });
 
 test('every journal line/bar and percentage fill uses the shared entry motion', () => {
-  const source=readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8');
+  const source=(readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
   let chartCount=0, fillCount=0;
   function visit(node) {
     if(!node||typeof node!=='object')return;
@@ -34,7 +34,7 @@ test('every journal line/bar and percentage fill uses the shared entry motion', 
       if(Array.isArray(value))value.forEach(visit);else if(value&&typeof value==='object')visit(value);
     }
   }
-  visit(parse(source,{sourceType:'module',plugins:['jsx']}));
+  visit(parse(source,{sourceType:'module',plugins:['jsx'],errorRecovery:true}));
   // Savings goal progress now lives in the shared Orbit card, not this page's width fills.
   // Review period cards use reviewed counts instead of decorative progress fills.
   // The desktop side panel's rule progress bar is one more fill.
@@ -49,7 +49,7 @@ test('every journal line/bar and percentage fill uses the shared entry motion', 
 });
 
 test('chart motion preserves the active Analytics mix summary and theme-safe animation rules', () => {
-  const source=readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8');
+  const source=(readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
   const css=readFileSync(new URL('./chartMotion.css',import.meta.url),'utf8');
   assert.doesNotMatch(source,/in rotation/);
   assert.match(source,/<span className="an2-eb2">Trade mix<\/span>/);

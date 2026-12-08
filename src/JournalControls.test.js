@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { parse } from '@babel/parser';
 
 test('active journal choice fields use the shared picker; native selects remain limited to utility imports', () => {
-  const source=readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8');
+  const source=(readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
   const nativeSelects=[];
   const visit=node=>{
     if(!node||typeof node!=='object')return;
@@ -15,7 +15,7 @@ test('active journal choice fields use the shared picker; native selects remain 
       else if(value&&typeof value==='object')visit(value);
     }
   };
-  visit(parse(source,{sourceType:'module',plugins:['jsx']}));
+  visit(parse(source,{sourceType:'module',plugins:['jsx'],errorRecovery:true}));
   assert.equal(nativeSelects.length,2);
   assert.match(source,/ThemeSelect compact label="Trade log account"/);
   assert.match(source,/ThemeSelect compact label="Trade log year"/);
@@ -23,7 +23,7 @@ test('active journal choice fields use the shared picker; native selects remain 
 
 test('shared controls retain selection, keyboard access and date/time constraints', () => {
   const source=readFileSync(new URL('./JournalControls.jsx',import.meta.url),'utf8');
-  const journal=readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8');
+  const journal=(readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
   assert.match(source,/role="radio" aria-checked=/);
   assert.match(source,/ArrowDown.*ArrowRight.*ArrowUp.*ArrowLeft.*Home.*End/);
   assert.match(source,/event.key === 'Escape'/);
@@ -56,7 +56,7 @@ test('all picker lists share the radio indicator and selected checkmark styling'
 });
 
 test('compact account cards exclude trade-log filters', () => {
-  const journal=readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8');
+  const journal=(readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
   const controls=readFileSync(new URL('./JournalControls.jsx',import.meta.url),'utf8');
   const css=readFileSync(new URL('./entryComposer.css',import.meta.url),'utf8');
   assert.match(journal,/<ThemeSelect variant="account-card" label="Review account"/);

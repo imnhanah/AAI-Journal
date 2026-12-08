@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {parse} from '@babel/parser';
 import {runInNewContext} from 'node:vm';
 
-const journal = readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8');
+const journal = (readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
 const view = readFileSync(new URL('./ReviewPage.jsx', import.meta.url), 'utf8');
 const phone = readFileSync(new URL('./MobilePeriodReviews.jsx', import.meta.url), 'utf8');
 const desktop = readFileSync(new URL('./desktopReview.css', import.meta.url), 'utf8');
@@ -16,7 +16,7 @@ test('active Review Library derives live annual, quarterly and monthly models', 
   assert.match(journal, /reviewPeriodStats\(trades, reviews, account, "quarterly", key\)/);
   assert.match(journal, /reviewPeriodStats\(trades, reviews, account, "annual", String\(reviewYear\)\)/);
   // Bindings and scope are the contract; additional data props may appear in any order.
-  const ast = parse(journal, {sourceType:'module',plugins:['jsx']});
+  const ast = parse(journal, {sourceType:'module',plugins:['jsx'],errorRecovery:true});
   const library = collect(ast, n => n.type === 'FunctionDeclaration' && n.id?.name === 'ReviewLibraryPage');
   assert.equal(library.length, 1);
   const views = collect(library[0], n => n.type === 'JSXOpeningElement' && n.name.name === 'ReviewPage');
@@ -60,7 +60,7 @@ test('the removed legacy Review library is not retained alongside the active lib
   assert.doesNotMatch(journal, /LegacyReviewLibraryPage/);
   assert.doesNotMatch(journal, /PeriodReviewModal/);
   // Lazy content hydration belongs to the active library and must be revision/owner checked.
-  const ast = parse(journal, {sourceType:'module',plugins:['jsx']});
+  const ast = parse(journal, {sourceType:'module',plugins:['jsx'],errorRecovery:true});
   const library = collect(ast, n => n.type === 'FunctionDeclaration' && n.id?.name === 'ReviewLibraryPage');
   assert.equal(library.length, 1);
   const saves = collect(library[0], n => n.type === 'VariableDeclarator' && n.id.name === 'save');

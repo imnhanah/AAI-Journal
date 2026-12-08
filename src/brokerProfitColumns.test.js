@@ -14,7 +14,7 @@ test('net columns take priority and currency-qualified columns are supported',()
 });
 
 // Exercise the actual parser without mounting React or touching journal storage.
-const source=readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8');
+const source=(readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
 const parserSource=source.slice(source.indexOf('const importNumber ='),source.indexOf('const normaliseImportHeader ='));
 const sandbox={brokerProfitValues,uid:()=> 'test',entrySessionFromOpenTime:()=> 'London'};
 vm.runInNewContext(`${parserSource};this.parse=parseBrokerTrades;`,sandbox);

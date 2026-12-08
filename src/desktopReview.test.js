@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
 const view = readFileSync(new URL('./ReviewPage.jsx', import.meta.url), 'utf8');
-const journal = readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8');
+const journal = (readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
 const css = readFileSync(new URL('./desktopReview.css', import.meta.url), 'utf8');
 
 test('desktop Review navigator shows the year, 2x2 quarters and 12 month tiles', () => {

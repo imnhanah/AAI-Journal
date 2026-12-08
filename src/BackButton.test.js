@@ -4,7 +4,7 @@ import test from 'node:test';
 
 const button = readFileSync(new URL('./BackButton.jsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('./mobileBackButton.css', import.meta.url), 'utf8');
-const journal = readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8');
+const journal = (readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
 
 test('the button matches Option C', () => {
   assert.match(button, /aria-label="Back"/);

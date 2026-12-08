@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
 const main=readFileSync(new URL('./main.jsx',import.meta.url),'utf8');
-const journal=readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8');
+const journal=(readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
 const shell=readFileSync(new URL('./shellAlignment.css',import.meta.url),'utf8');
 const sidebar=readFileSync(new URL('./sidebarV2.css',import.meta.url),'utf8');
 const borderless=readFileSync(new URL('./borderlessInterface.css',import.meta.url),'utf8');

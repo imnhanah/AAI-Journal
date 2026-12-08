@@ -4,7 +4,7 @@ import test from 'node:test';
 
 const screen = readFileSync(new URL('./MobileNewWorkspace.jsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('./mobileNewWorkspace.css', import.meta.url), 'utf8');
-const journal = readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8');
+const journal = (readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
 
 test('phones get the new sheet on the same create code, and desktop opens in a side panel', () => {
   assert.match(journal, /if \(phone\) return[\s\S]{0,10}<Modal navKey="new-workspace"/);

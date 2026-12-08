@@ -54,7 +54,7 @@ test('journal stable-ID choices never inherit legacy label-mode metadata', () =>
 });
 
 test('only the Strategy Testing Entry Model explicitly opts into label values', () => {
-  const source=readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8');
+  const source=(readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
   assert.equal((source.match(/valueMode="label"/g)||[]).length,1);
   assert.match(source,/<Field label="Entry Model"><EntryTypeControl label="Entry Model" valueMode="label"/);
   assert.match(source,/onChange=\{selectEntryModel\}/);
@@ -64,7 +64,7 @@ test('only the Strategy Testing Entry Model explicitly opts into label values', 
 });
 
 test('new backtest references require the actual device-only adapter, not just device journal mode',()=>{
-  const source=readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8');
+  const source=(readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
   assert.match(source,/backtestModelLinksEnabled\(backtestLocalOnly && localJournal\.isLocalJournal\(\)\)/);
   assert.match(source,/<NewTradeModal backtest backtestLocalOnly=\{localBacktests\}/);
 });

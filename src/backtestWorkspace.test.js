@@ -18,7 +18,7 @@ test('profile cache is shared only by the same authenticated user',async()=>{
   assert.notEqual(profile,backtestProfileKey('other-user'));
 });
 test('workspace switching no longer remounts or filters the profile test library',()=>{
-  const journal=readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8');
+  const journal=(readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
   const line=journal.split('\n').find(line=>line.includes('<BacktestAccounts'));
   assert.match(line,/key=\{user.id\}/);
   assert.doesNotMatch(line,/workspaceId=/);

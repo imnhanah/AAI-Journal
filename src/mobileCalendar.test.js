@@ -49,7 +49,7 @@ test('calendar keeps seven shrinkable columns while retaining a 44px-tall touch 
  assert.match(css,/\.tj-attached-calendar-scroll \{[^}]*padding:2px/);
  assert.match(css,/\.tj-attached-calendar-grid \{[^}]*gap:2px/);
  assert.match(css,/\.tj-attached-day \{[^}]*height:44px; min-height:44px;[^}]*min-width:0/);
- const source=readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8');
+ const source=(readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
  assert.match(source,/className="tj-day-trade-chips" data-scroll-row="true"/);
  assert.match(source,/className="tj-day-trade-shots" data-scroll-row="true"/);
 });
@@ -71,6 +71,6 @@ test('calendar cells show the currency sign only when the amount fits',()=>{
 });
 
 test('the calendar readout counts profitable periods when an account has no breakeven limit',()=>{
-  const source=readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8');
+  const source=(readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
   assert.match(source,/function CalendarPerformanceNarrative\(\{ view, trades, cap = 0, balance/);
 });

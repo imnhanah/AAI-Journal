@@ -11,7 +11,7 @@ test('AccentPicker has named pressed-state swatches and theme-aware colors', () 
   assert.doesNotMatch(source, /localStorage/);
 });
 test('Profile picks a theme pair that sets both modes, with hover preview', () => {
-  const journal = readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8');
+  const journal = (readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
   const picker = readFileSync(new URL('./ThemePairPicker.jsx', import.meta.url), 'utf8');
   const pairs = readFileSync(new URL('./themePairs.js', import.meta.url), 'utf8');
   assert.match(journal, /<ThemePairPicker mode=\{appearanceMode\} palettes=\{palettes\}/);

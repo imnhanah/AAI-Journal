@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 test('recovery libraries stay visible and offer a confirmed upload instead of a silent replacement', () => {
-  const journal=read('./TradingJournal.jsx');
+  const journal=(read('./TradingJournal.jsx')+'\n'+read('./DesktopPages.jsx'));
   const library=read('./CaseStudyLibrary.jsx');
   assert.match(journal,/const prepareCaseStudyLibraryUpload = async \(workspace\)/);
   assert.match(journal,/profileCaseStudyState\.status === 'recovery' \? \(temporaryCaseStudyWorkspaceOwnerRef\.current === user\.id \? temporaryCaseStudyWorkspace : profileCaseStudyWorkspace\)/);

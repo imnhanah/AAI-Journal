@@ -150,7 +150,7 @@ test('default routine items can be renamed, moved, deleted, and restored through
   assert.equal(activeRoutineItems(deleted).some(item=>item.id==='moved'),false);
 });
 test('both new-markup triggers are gated; editing and markup form stay unchanged',()=>{
-  const source=readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8');
+  const source=(readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
   assert.match(source,/requireWorkspace\(openNewMarkup\)|onClick=\{openNewMarkup\}/);assert.match(source,/onNew=\{openNewMarkup\}/);
   assert.match(source,/loadRoutine: \(\) => routineStore.refresh\(\)/);
   assert.match(source,/const openNewMarkup = \(\) => \{/);

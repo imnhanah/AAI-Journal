@@ -17,7 +17,7 @@ test('genuine recovery and load errors retain their separate guarded presentatio
 });
 
 test('profile-level Case Study refreshes retain a confirmed workspace instead of remounting it as loading',()=>{
-  const journal=readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8');
+  const journal=(readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
   assert.match(journal,/current\.status === 'ready' && profileCaseStudyWorkspaceOwnerRef\.current === user\.id/);
   assert.match(journal,/remount the library or editor through a transient recovery-style state/);
 });

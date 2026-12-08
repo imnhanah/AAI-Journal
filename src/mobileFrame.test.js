@@ -52,7 +52,7 @@ test('mobile sheets keep close, keyboard trapping, inert background and existing
   const shell=readFileSync(new URL('./MobileShell.jsx',import.meta.url),'utf8');
   assert.match(shell,/aria-modal="true"/);assert.match(shell,/event.key==='Escape'/);assert.match(shell,/event.key!=='Tab'/);
   assert.match(shell,/inert=\{blocked \|\| \(sheet && !floating\) \? '' : undefined\}/);
-  const source=readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8');
+  const source=(readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
   assert.match(source,/onStartDay=\{openNewMarkup\} onContinueRoutine=\{continueDailyRoutine\} search=/);
   assert.doesNotMatch(source,/onNewMarkup=\{openNewMarkup\}|onLogTrade=\{openNewTrade\}/);
   assert.match(source,/onSelectAccount=\{setActiveId\}/);

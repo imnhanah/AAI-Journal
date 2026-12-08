@@ -25,7 +25,7 @@ test('workspace and user isolation survive navigation and session disposal', () 
   assert.equal(createNavigationState('user').read('user','demo','challenge','balance:progress'),undefined);
 });
 test('page memory covers navigation choices without retaining financial input drafts or dialogs', () => {
-  const code=readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8');
+  const code=(readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
   for(const [page,field] of [['finance','balanceId'],['finance','movementFilter'],['analytics','analyticsTab'],['analytics','selectedAnalyticsMonths'],['tradelog','search'],['tradelog','balanceFilter'],['reviews','reviewYear'],['management','selected'],['calendar','insightView'],['news','weekOffset']]) assert.match(code,new RegExp(`usePageState\\(([\"'])${page}\\1,\\s*([\"'])tj-nav-${field}\\2,`),`${page}/${field}`);
   const mobileMarkups=readFileSync(new URL('./MobileMarkupsV2.jsx',import.meta.url),'utf8');
   assert.match(mobileMarkups,/usePageState\('markups-mobile-v2', 'selectedId', null\)/,'active Markups selection');
@@ -34,7 +34,7 @@ test('page memory covers navigation choices without retaining financial input dr
   assert.match(code,/<NavigationSession owner=\{user.id\} workspace=\{account.id\}>/);
 });
 test('pagination and active Trade Logs filters reset without retaining legacy view state', () => {
-  const code=readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8');
+  const code=(readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
   const markups=readFileSync(new URL('./MarkupsRedesign.jsx',import.meta.url),'utf8');
   assert.match(markups,/onChange=\{event=>\{setYearFilter\(event\.target\.value\);setMonthFilter\('All'\);setWeekFilter\('All'\);\}\}/);
   assert.match(markups,/onClick=\{\(\)=>\{resetFilters\(\);setFiltersOpen\(false\);setSortOpen\(false\);\}\}>Reset<\/button>/);
@@ -43,7 +43,7 @@ test('pagination and active Trade Logs filters reset without retaining legacy vi
   assert.match(code,/preserveOnNavigation &&[\s\S]*?\.tj-sidebar, \.tj-mobile-bottom/);
 });
 test('news restores its archived feed synchronously and still checks for fresh data', () => {
-  const code=readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8');
+  const code=(readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
   assert.match(code,/usePageState\('news', 'tj-nav-calendarWindow', \(\) => \(\{archive:readNewsArchive/);
   assert.match(code,/getCalendarWindow\(\(progress\) => \{ if \(!cancelled\)/);
 });

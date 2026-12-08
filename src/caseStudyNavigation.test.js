@@ -11,7 +11,7 @@ test('Case Study navigation restores only a valid study, mode, and Review step',
 
 test('Case Study workspace persists editor state, clears it for Library navigation, and waits for a loaded matching study',()=>{
   const source=readFileSync(new URL('./CaseStudyLibrary.jsx',import.meta.url),'utf8');
-  const journal=readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8');
+  const journal=(readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
   assert.match(source,/readCaseStudyNavigation\(sessionOwner\)/);
   assert.match(source,/writeCaseStudyNavigation\(sessionOwner,\{studyId:selectedId,\.\.\.editorNavigation\}\)/);
   assert.match(source,/clearCaseStudyNavigation\(sessionOwner\)/);

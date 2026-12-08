@@ -38,7 +38,7 @@ test('pending cloud saves are never silently replayed against a newer cloud revi
 test('cloud contract uses database RPC compare-and-swap rather than unconditional upsert',()=>{
   const cloud=readFileSync(new URL('./caseStudyCloud.js',import.meta.url),'utf8');
   const sql=readFileSync(new URL('../supabase/profile_case_study_sync_concurrency.sql',import.meta.url),'utf8');
-  const journal=readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8');
+  const journal=(readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
   assert.match(cloud,/rpc\('tj_save_profile_case_study_library'/);
   assert.doesNotMatch(cloud,/\.upsert\(/);
   assert.match(sql,/revision bigint not null default 0/);

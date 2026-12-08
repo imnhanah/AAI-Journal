@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const journal = readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8');
+const journal = (readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
 const styles = readFileSync(new URL('./desktopDashboard.css', import.meta.url), 'utf8');
 
 test('active desktop Dashboard calendar keeps account controls and opens a selected day', () => {

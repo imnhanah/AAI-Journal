@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const css = readFileSync(new URL('./interactiveAccent.css', import.meta.url), 'utf8');
-const source = readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8');
+const source = (readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
 test('sidebar image icons use a current-color mask instead of palette-specific filters', () => {
   assert.match(source, /tj-nav-symbol-mask/);
   assert.match(css, /background:currentColor;filter:none/);

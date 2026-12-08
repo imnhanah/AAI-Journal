@@ -62,7 +62,7 @@ test('pace states', () => {
 });
 
 test('guardrails card only shows when one account is selected', () => {
-  const journal = readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8');
+  const journal = (readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
   assert.match(journal, /const showGuardrails = balances\.length <= 1 \|\| Boolean\(selectedBalanceId\);/);
   const card = readFileSync(new URL('./GuardrailsCard.jsx', import.meta.url), 'utf8');
   assert.match(card, /aria-label="Account goals and guardrails"/);

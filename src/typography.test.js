@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import postcss from 'postcss';
 
 const read = name => fs.readFileSync(new URL(name, import.meta.url), 'utf8');
-const journal = read('./TradingJournal.jsx');
+const journal = (read('./TradingJournal.jsx')+'\n'+read('./DesktopPages.jsx'));
 const marker = 'export const CSS = `';
 const start = journal.indexOf(marker) + marker.length;
 const css = journal.slice(start, journal.indexOf('`;', start));

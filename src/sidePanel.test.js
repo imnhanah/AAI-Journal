@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {normaliseEntryPanelBehavior, normaliseEntryPanelPosition} from './entryPanelPosition.js';
 
 const read = name => readFileSync(new URL(`./${name}`, import.meta.url), 'utf8');
-const shell = read('SidePanel.jsx'), css = read('sidePanel.css'), journal = read('TradingJournal.jsx');
+const shell = read('SidePanel.jsx'), css = read('sidePanel.css'), journal = (read('TradingJournal.jsx')+'\n'+read('DesktopPages.jsx'));
 
 // The width rules, restated from SidePanel.jsx so they run without a DOM.
 const clamp = (width, viewport) => Math.round(Math.max(360, Math.min(Math.floor(viewport * .5), Number(width) || 880)));

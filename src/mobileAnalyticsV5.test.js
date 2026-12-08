@@ -6,7 +6,7 @@ import {pulseBreakdown, pulseDrawdown, pulseInsights, pulseMonthly, pulseTicks} 
 const read = name => readFileSync(new URL(name, import.meta.url), 'utf8');
 
 test('Mobile Analytics is a phone-only presentation of AnalyticsPage data', () => {
-  const journal = read('./TradingJournal.jsx');
+  const journal = (read('./TradingJournal.jsx')+'\n'+read('./DesktopPages.jsx'));
   const view = read('./MobileAnalyticsPulse.jsx');
   const css = read('./mobileAnalyticsPulse.css');
   assert.match(journal, /const MobileAnalyticsPulse = lazyPage\(\(\) => import\('\.\/MobileAnalyticsPulse\.jsx'\)/);

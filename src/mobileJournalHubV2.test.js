@@ -8,7 +8,7 @@ test('Journal Hub V2 is phone-only, uses whole-card navigation, and keeps Review
   const view = read('./MobileJournalHubV2.jsx');
   const css = read('./mobileJournalHubV2.css');
   const shell = read('./MobileShell.jsx');
-  const journal = read('./TradingJournal.jsx');
+  const journal = (read('./TradingJournal.jsx')+'\n'+read('./DesktopPages.jsx'));
   assert.match(view, /onOpenRoutine/);
   assert.match(view, /id:'markups'/);
   assert.match(view, /id:'tradelog'/);

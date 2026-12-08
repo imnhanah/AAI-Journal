@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
-const page = readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8');
+const page = (readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
 const view = readFileSync(new URL('./DesktopJournalSetup.jsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('./desktopJournalSetup.css', import.meta.url), 'utf8');
 const fields = readFileSync(new URL('./writingFields.css', import.meta.url), 'utf8');

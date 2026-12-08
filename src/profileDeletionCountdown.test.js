@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const read = name => readFileSync(new URL(name, import.meta.url), 'utf8');
-const journal = read('./TradingJournal.jsx');
+const journal = (read('./TradingJournal.jsx')+'\n'+read('./DesktopPages.jsx'));
 const auth = read('./auth.js');
 const dialog = read('./ProfileDeleteDialog.jsx');
 const handler = journal.slice(journal.indexOf('const handleDeleteProfile'), journal.indexOf('const handleToggleCheckin'));

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {displayMetadata, normaliseDisplayPreferences} from './displayPreferences.js';
 
-const journal = readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8');
+const journal = (readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
 const styles = readFileSync(new URL('./entryComposer.css', import.meta.url), 'utf8');
 
 test('trade entry keeps display preferences independent of panel layout', () => {

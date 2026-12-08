@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {addRoutineItem, deleteRoutineItem, normalizeRoutine, reorderRoutine, restoreRoutineItems, routineItems, updateRoutineItem} from './dailyRoutine.js';
 
-const journal = readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8');
+const journal = (readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
 const screen = readFileSync(new URL('./MobileDailyRoutine.jsx', import.meta.url), 'utf8');
 
 test('phones get the routine screen and desktop keeps its manager', () => {

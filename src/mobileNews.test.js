@@ -42,7 +42,7 @@ test('phone News helpers report timing, ordered dots and only real filter change
 });
 
 test('phone News shares desktop alert state and leaves the desktop page unchanged',()=>{
- const alerts=read('./NewsAlerts.jsx'),journal=read('./TradingJournal.jsx');
+ const alerts=read('./NewsAlerts.jsx'),journal=(read('./TradingJournal.jsx')+'\n'+read('./DesktopPages.jsx'));
  assert.match(alerts,/export function NewsReleaseHero/);
  assert.match(alerts,/onClick=\{alert\.enable\}/);
  assert.match(journal,/if \(phone\) \{\s*const liveHolidays/);

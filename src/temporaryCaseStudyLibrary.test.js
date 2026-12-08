@@ -13,7 +13,7 @@ test('temporary Case Study workspace persists separately per user and never shar
   assert.ok([...device.values.keys()].every(key=>key.startsWith('aaicorefx-temporary-case-study-library:')));
 });
 test('recovery renders the normal editable library only through the isolated temporary save handler',()=>{
-  const journal=readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8');
+  const journal=(readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
   assert.match(journal,/profileCaseStudyState\.status === 'recovery' \? \(temporaryCaseStudyWorkspaceOwnerRef\.current === user\.id \? temporaryCaseStudyWorkspace : profileCaseStudyWorkspace\)/);
   assert.match(journal,/profileCaseStudyState\.status === 'recovery' \? handleSaveTemporaryCaseStudyWorkspace : handleSaveCaseStudyWorkspace/);
   assert.match(journal,/saveTemporaryCaseStudyLibrary\(user\.id, caseStudyWorkspace\)/);

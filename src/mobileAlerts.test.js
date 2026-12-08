@@ -5,7 +5,7 @@ import test from 'node:test';
 const alert = readFileSync(new URL('./MobileAlert.jsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('./mobileAlerts.css', import.meta.url), 'utf8');
 const entry = readFileSync(new URL('./main.jsx', import.meta.url), 'utf8');
-const journal = readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8');
+const journal = (readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
 
 test('mobile feedback uses one provider above the bottom navigation', () => {
   assert.match(entry, /<MobileAlertProvider><TradingJournal/);

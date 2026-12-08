@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 
-const journal = readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8');
+const journal = (readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
 const screen = readFileSync(new URL('./MobileProfileSettings.jsx', import.meta.url), 'utf8');
 const start = journal.indexOf('function ProfileSettingsModal');
 const modal = journal.slice(start, journal.indexOf('<Modal title={<span className="tj-symbol-title"><span className="tj-profile-desktop-title">', start));

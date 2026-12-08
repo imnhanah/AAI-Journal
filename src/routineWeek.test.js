@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const read = name => readFileSync(new URL(name, import.meta.url), 'utf8');
-const desktop = read('./DailyRoutine.jsx'), phone = read('./MobileStartDay.jsx'), app = read('./TradingJournal.jsx'), panel = read('./WeeklyChallengePanel.jsx');
+const desktop = read('./DailyRoutine.jsx'), phone = read('./MobileStartDay.jsx'), app = (read('./TradingJournal.jsx')+'\n'+read('./DesktopPages.jsx')), panel = read('./WeeklyChallengePanel.jsx');
 
 test('the routine greets by the time of day on desktop and phone', () => {
   for (const source of [desktop, phone]) {

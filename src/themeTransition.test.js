@@ -31,7 +31,7 @@ test('theme transitions snapshot the update and skip an interrupted sweep', asyn
 
 test('the theme and palette belong to the device: nothing is read from or saved to the account', () => {
   const read = name => readFileSync(new URL(name, import.meta.url), 'utf8');
-  const site = read('./siteTheme.js'), auth = read('./auth.js'), shell = read('./TradingJournal.jsx');
+  const site = read('./siteTheme.js'), auth = read('./auth.js'), shell = (read('./TradingJournal.jsx')+'\n'+read('./DesktopPages.jsx'));
   assert.doesNotMatch(site, /preferProfile|hasProfilePreference/);
   assert.match(site, /const DEVICE_THEME_DEFAULT = 'system';/);
   assert.doesNotMatch(auth, /theme_preference|theme_palettes/);

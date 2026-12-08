@@ -52,7 +52,7 @@ test('saved theme palettes load before React and app-root tokens update before p
   assert.match(source,/return applyProfilePalettes\(palettes, theme\)/);
   assert.match(source,/useLayoutEffect\(\(\) => \{\s*applyProfilePalettes\(palettes, theme\)/);
   assert.match(source,/const mountThemeRoot = useCallback\(node => \{ if \(node\) applyProfilePalettes\(palettes, theme\); \}, \[palettes, theme\]\)/);
-  const journal=readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8');
+  const journal=(readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
   assert.match(journal,/<div ref=\{mountJournalRoot\} className=\{`tj-root/);
   assert.match(journal,/mountThemeRoot\(node\); moneyPrivacyRoot.current = node/);
 });

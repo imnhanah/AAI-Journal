@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {netDayCashMovement} from './calendarDaySummary.js';
-const journal=readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8');
+const journal=(readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
 test('day cash total uses signed real movements independently of trade P&L',()=>{
   assert.equal(netDayCashMovement([{type:'withdrawal',amount:8917.26},{type:'withdrawal',amount:26417.24}]),-35334.5);
   assert.equal(netDayCashMovement([{type:'deposit',amount:'100'}]),100);

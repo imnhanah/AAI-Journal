@@ -69,7 +69,7 @@ test('each week card shows the active level risk and target', () => {
   assert.match(week,/Level \{row\.now\} target/);
   assert.match(week,/row\.risk != null && row\.target != null/);
   assert.match(weekCss,/\.tj-wk-risk\{display:grid;grid-template-columns:repeat\(2/);
-  assert.match(readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8'),/money: value => fmtMoney\(value\)\.replace\(\/\^\[\+-\]\/, ''\)/);
+  assert.match((readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8')),/money: value => fmtMoney\(value\)\.replace\(\/\^\[\+-\]\/, ''\)/);
 });
 test('week card colours last week and this week separately, with this week drawn on top', () => {
   assert.match(week,/const was = !moved \? 'was-flat' : row\.lastDelta > 0 \? 'was-up' : 'was-down'/);

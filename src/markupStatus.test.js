@@ -19,7 +19,7 @@ test('desktop and phone status menus keep coloured options and labelled selectio
     assert.ok(source.includes('tj-markup-status-trigger'));
     assert.ok(source.includes('tj-markup-status-option'));
   }
-  assert.ok(read('./TradingJournal.jsx').includes("import './markupStatus.css'"));
+  assert.ok((read('./TradingJournal.jsx')+'\n'+read('./DesktopPages.jsx')).includes("import './markupStatus.css'"));
 });
 
 test('the redesigned Markups detail uses the effective linked status and a matching semantic pill', () => {

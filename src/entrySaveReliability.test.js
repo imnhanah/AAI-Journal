@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
 const read = file => readFileSync(new URL(file, import.meta.url), 'utf8');
-const journal = read('./TradingJournal.jsx');
+const journal = (read('./TradingJournal.jsx')+'\n'+read('./DesktopPages.jsx'));
 const cloud = read('./db.js');
 
 test('trade and markup editors await one guarded save operation and expose a Saving state', () => {

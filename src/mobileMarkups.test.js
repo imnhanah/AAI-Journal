@@ -13,7 +13,7 @@ test('phone markup list uses live counts and coverage, full-width actions and on
   assert.match(css,/\.tj-root \.tj-mk2-card \{display:block;width:100%/);
 });
 test('phone markup form has pinned summary/footer and preserves its original save handler',()=>{
-  const css=read('./mobileMarkups.css'),source=read('./TradingJournal.jsx');
+  const css=read('./mobileMarkups.css'),source=(read('./TradingJournal.jsx')+'\n'+read('./DesktopPages.jsx'));
   assert.match(css,/height:100dvh!important/);assert.match(css,/\.tj-phone-markup-form-scroll \{flex:1;min-height:0;overflow-y:auto/);
   assert.match(source,/onSave=\{save\} editing=\{editing\}/);
   assert.match(source,/onSave\(\{\.\.\.f, market:markupSession\}\)/);

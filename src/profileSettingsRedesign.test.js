@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-const source = readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8');
+const source = (readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
 const dialog = readFileSync(new URL('./ProfileDeleteDialog.jsx', import.meta.url), 'utf8');
 test('profile settings stack Appearance and Region & display above the security row',()=>{
   const layout=source.slice(source.indexOf('function ProfilePreferencesLayout'),source.indexOf('function ProfileSettingsModal'));

@@ -122,7 +122,7 @@ test('push, pop and tab use the motion tokens', () => {
 });
 
 test('the page stage takes its direction from the back layer and adds nothing on desktop', () => {
-  const stage = read('MobilePageStage.jsx'), journal = read('TradingJournal.jsx');
+  const stage = read('MobilePageStage.jsx'), journal = (read('TradingJournal.jsx')+'\n'+read('DesktopPages.jsx'));
   assert.match(stage, /getBackNavigation\(\)\.takeMove\(\)/);
   assert.match(stage, /getSnapshotBeforeUpdate\(previous\)/);
   assert.match(stage, /componentDidUpdate\(previous, previousState, shot\)/);
@@ -158,7 +158,7 @@ test('steps inside pages push and pop through the page stage', () => {
     ['MobileStrategyTestingV6.jsx', /useStepMotion\(activeRun \? 1 : 0\);/],
     ['CaseStudyLibrary.jsx', /useStepMotion\(screen !== 'library' \? 2 : \['evidence', 'connections'\]\.includes\(libraryView\) \? 1 : 0\);/],
     ['CaseStudyLibrary.jsx', /useStepMotion\(viewerId \? 1 : 0\);/],
-    ['TradingJournal.jsx', /useStepMotion\(phoneListOpen \? 1 : 0\);/],
+    ['DesktopPages.jsx', /useStepMotion\(phoneListOpen \? 1 : 0\);/],
   ];
   for (const [file, pattern] of sites) assert.match(read(file), pattern, file);
 });
@@ -169,7 +169,7 @@ test('screens on top slide over the page and wait for the slide before closing',
   assert.match(css, /\.tj-modal-overlay\.tj-modal-closing>\.tj-ma-modal,\.tj-root\.tj-root \.tj-modal-overlay>\.tj-ma-modal\.is-closing \{animation:tj-page-to-right/);
   assert.match(css, /\.tj-root:has\(>\.tj-modal-overlay>\.tj-ma-modal\)>\.tj-main \{animation:tj-page-under/);
   assert.match(css, />\.tj-main \{animation:tj-page-from-under var\(--dur-page\) var\(--ease-out\) both;\}/);
-  const journal = read('TradingJournal.jsx');
+  const journal = (read('TradingJournal.jsx')+'\n'+read('DesktopPages.jsx'));
   assert.match(journal, /const phoneSlide = overlay\.querySelector\(":scope>\.tj-ma-modal"\) \? pageMoveDuration\("pop"\) : 0;\n\s*modalCloseTimer\.current = window\.setTimeout\(\(\) => setModalState\(null\), phoneSlide \|\| 230\);/);
   assert.match(journal, /className=\{`tj-ma-modal tj-mp-modal \$\{closing \? 'is-closing' : ''\}`\} centered wide onClose=\{leave\}/);
   assert.match(journal, /const phoneShowsIndex = phoneIndex \|\| \(phone && activeSection === "daily-routine"\);/);

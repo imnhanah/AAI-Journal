@@ -11,7 +11,7 @@ test('phone trade form uses full screen, pinned summary/footer and only inner sc
   const sizes=[...css.matchAll(/font-size:\s*([\d.]+)px/g)].map(match=>Number(match[1]));assert.ok(sizes.every(size=>size>=12));
 });
 test('phone trade fields and touch targets fit the reference and preserve save logic',()=>{
-  const css=read('./mobileLogTrade.css'),source=read('./TradingJournal.jsx');
+  const css=read('./mobileLogTrade.css'),source=(read('./TradingJournal.jsx')+'\n'+read('./DesktopPages.jsx'));
   assert.match(css,/\.tj-trade-entry-grid \{display:grid;grid-template-columns:minmax\(0,1fr\)/);
   assert.match(css,/\.tj-trade-direction-toggle button \{height:50px!important/);
   assert.match(css,/\.tj-tag \{min-height:44px!important/);
@@ -19,7 +19,7 @@ test('phone trade fields and touch targets fit the reference and preserve save l
   assert.match(source,/disabled=\{saving \|\| externalSaving/);
 });
 test('V10 Execution and Process tabs reuse one trade form, including risk, rules and compact selections',()=>{
-  const css=read('./mobileLogTrade.css'),source=read('./TradingJournal.jsx');
+  const css=read('./mobileLogTrade.css'),source=(read('./TradingJournal.jsx')+'\n'+read('./DesktopPages.jsx'));
   assert.match(source,/<JournalEntryLayout compactNumbers activePanel=\{panelStep\} onPanelChange=\{onPanelStepChange\}>/);
   assert.match(source,/<section title="Execution">/);assert.match(source,/<section title="Process">/);
   assert.match(source,/className="tj-phone-trade-risk"/);

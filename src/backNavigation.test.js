@@ -271,7 +271,7 @@ test('refresh keeps its place in history', () => {
 });
 
 test('phones use this stack and the desktop path is left alone', () => {
-  const journal = readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8');
+  const journal = (readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
   assert.match(journal, /const navigateMobile = async \(nextPage, via = 'page'\) => \{/);
   assert.match(journal, /if \(backNav\.enabled\) \{/);
   assert.match(journal, /if \(window\.location\.pathname !== JOURNAL_PATHS\[nextPage\]\) window\.history\.pushState\(\{\}, "", JOURNAL_PATHS\[nextPage\]\);/);

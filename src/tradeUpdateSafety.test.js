@@ -24,7 +24,7 @@ test('zero-row conflicts give recovery instructions without disabling the revisi
   assert.deepEqual(tradeUpdateFailure({code:'42501'},error=>({error:error.code})),{error:'42501'});
   const db=readFileSync(new URL('./db.js',import.meta.url),'utf8');
   assert.ok(db.includes('query.eq("updated_at",x.updatedAt)'));
-  const source=readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8');
+  const source=(readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
   const start=source.indexOf('const handleSaveAccountSettings');
   assert.ok(source.indexOf('accountRemovalSnapshotMatches(account, freshAccount)',start)<source.indexOf('await updateAccount(updated.id, settingsPatch)',start));
 });

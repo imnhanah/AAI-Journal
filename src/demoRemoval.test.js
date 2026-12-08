@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 const read = name => readFileSync(new URL(`./${name}`, import.meta.url), 'utf8');
 
 test('journal startup has no automatic cloud demo workspace path', () => {
-  const journal = read('TradingJournal.jsx');
+  const journal = (read('TradingJournal.jsx')+'\n'+read('DesktopPages.jsx'));
   assert.doesNotMatch(journal, /ensureDemoAccount/);
   assert.match(journal, /Start your trading journal/);
   assert.match(journal, /Create your first journal/);

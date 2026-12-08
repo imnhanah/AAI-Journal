@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-const source=readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8');
-const page=source.slice(source.indexOf('function FinancePage('),source.indexOf('function FinanceReminderModal('));
+const source=(readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
+const page=(()=>{const start=source.indexOf('function FinancePage(');const end=source.indexOf('\nfunction ',start+20);return source.slice(start,end<0?undefined:end);})();
 const css=readFileSync(new URL('./financeRedesign.css',import.meta.url),'utf8');
 test('Finance reference keeps overview, ledger and the working entry and savings actions',()=>{
   for(const label of ['AVAILABLE CAPITAL','TOTAL SAVINGS','CASH FLOW · FUNDS IN VS OUT','READY TO SAVE','Cash movements','New movement','Savings plans']) assert.ok(page.includes(label));

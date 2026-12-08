@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 const auth = readFileSync(new URL('./auth.js', import.meta.url), 'utf8');
-const journal = readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8');
+const journal = (readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
 const desktop = readFileSync(new URL('./DesktopProfilePanel.jsx', import.meta.url), 'utf8');
 const mobile = readFileSync(new URL('./MobileProfileSettings.jsx', import.meta.url), 'utf8');
 

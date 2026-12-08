@@ -9,7 +9,7 @@ const page = readFileSync(new URL('./ChallengeLifecyclePage.jsx', import.meta.ur
 const view = readFileSync(new URL('./DesktopChallenge.jsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('./desktopChallenge.css', import.meta.url), 'utf8');
 const hook = readFileSync(new URL('./useChallenge.js', import.meta.url), 'utf8');
-const journal = readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8');
+const journal = (readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
 
 test('desktop Challenge shows v2; phones keep MobileChallengesV6', () => {
   assert.match(page, /const CHALLENGE_V2 = true;/);

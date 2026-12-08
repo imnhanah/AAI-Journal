@@ -126,7 +126,7 @@ test('trade guardrails are respected before loading, after loading and after rou
   const f=fixture();f.setContext({tradeLocked:true});assert.equal(await f.gate.request('markup'),'routine');
 });
 test('all live trade creation entry points use the shared gate; edits and backtests remain separate',()=>{
-  const code=readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8');
+  const code=(readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
   assert.match(code,/const openNewTrade = \(draft = null\) => \{/);
   assert.match(code,/routineGate\.current\.request\('trade', draft\)/);
   assert.match(code,/if \(entryPanelMode\)/);

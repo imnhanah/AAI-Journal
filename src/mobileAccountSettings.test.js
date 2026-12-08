@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=name=>readFileSync(new URL(name,import.meta.url),'utf8');
 test('phone Account Settings pins the summary, tabs and save bar around one scroll area',()=>{
- const css=read('./mobileAccountSettings.css'),source=read('./TradingJournal.jsx');
+ const css=read('./mobileAccountSettings.css'),source=(read('./TradingJournal.jsx')+'\n'+read('./DesktopPages.jsx'));
  assert.match(css,/height:100dvh!important/);
  assert.match(css,/\.tj-settings-hub-content \{flex:1;min-height:0;overflow-y:auto/);
  assert.match(css,/\.tj-settings-hub-footer \{flex:none/);
@@ -31,7 +31,7 @@ test('phone popup actions stack primary first, preserve gates and keep long bala
  assert.ok([...css.matchAll(/font-size:\s*([\d.]+)px/g)].every(m=>Number(m[1])>=12));
 });
 test('phone Account Settings is its own layout on the existing save path',()=>{
- const source=read('./TradingJournal.jsx'),view=read('./MobileAccountSettings.jsx'),danger=read('./SettingsDangerZone.jsx');
+ const source=(read('./TradingJournal.jsx')+'\n'+read('./DesktopPages.jsx')),view=read('./MobileAccountSettings.jsx'),danger=read('./SettingsDangerZone.jsx');
  const modal=source.slice(source.indexOf('function AccountSettingsModal('),source.indexOf('function ProfilePreferencesLayout('));
  assert.match(modal,/if \(phone\) \{/);
  assert.match(modal,/onSave=\{saveSettings\}/);

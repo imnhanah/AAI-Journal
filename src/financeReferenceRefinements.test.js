@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=file=>readFileSync(new URL(file,import.meta.url),'utf8');
-const page=read('./TradingJournal.jsx').split('function FinancePage(')[1].split('export function FinanceReminderModal')[0];
+const page=(read('./TradingJournal.jsx')+'\n'+read('./DesktopPages.jsx')).split('function FinancePage(')[1].split('export function FinanceReminderModal')[0];
 test('Finance has one ledger account scope shared with the top selector',()=>{
   assert.doesNotMatch(page,/movementBalanceId|setMovementBalanceId|Cash movement account/);
   assert.match(page,/financeMovementBelongsToBalance\(account, movement, activeBalanceId\)/);

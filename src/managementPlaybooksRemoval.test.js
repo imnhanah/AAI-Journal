@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const source = fs.readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8');
+const source = (fs.readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8')+'\n'+fs.readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
 const routineCss = fs.readFileSync(new URL('./dailyRoutine.css', import.meta.url), 'utf8');
 
 test('Management no longer exposes the unfinished Playbooks workspace', () => {

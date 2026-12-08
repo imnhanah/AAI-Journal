@@ -43,7 +43,7 @@ test('a thin, persisted trade record reloads its versioned shared media after a 
 });
 
 test('the Strategy Testing editor uses a resolved preview URL without replacing its persisted reference',()=>{
- const source=readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8');
+ const source=(readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
  assert.match(source,/function ImagePreview\(\{ src, media = null, displaySrc = ""/);
  assert.match(source,/displaySrc \? Promise\.resolve\(displaySrc\) : loadJournalImage\(media \|\| src\)/);
  assert.equal((source.match(/previewSource=\{backtest \? resolvedScreenshotSource : null\}/g)||[]).length,4);

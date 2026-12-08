@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 const read = (name) => readFileSync(new URL(`./${name}`, import.meta.url), 'utf8');
 const desktop = read('DesktopJournalSetup.jsx');
 const fields = read('writingFields.css');
-const page = read('TradingJournal.jsx');
+const page = (read('TradingJournal.jsx')+'\n'+read('DesktopPages.jsx'));
 const members = read('MembershipManagement.jsx');
 const certs = read('CertificateArchive.jsx');
 

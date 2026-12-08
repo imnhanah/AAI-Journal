@@ -60,7 +60,7 @@ test('a failed persistence attempt cannot mark the saved library; retry produces
 });
 
 test('the application resolves failed loads without auto-saving a consolidation candidate',()=>{
-  const journal=readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8');
+  const journal=(readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
   assert.match(journal,/resolveProfileCaseStudyVisibility/);
   assert.match(journal,/Recovery previews are intentionally not persisted here/);
   assert.doesNotMatch(journal,/const migrated=migrateProfileCaseStudyLibrary\(loaded\.data,accounts\);/);

@@ -38,7 +38,7 @@ test('V6 challenge journey reflects persisted levels without changing challenge 
 });
 
 test('V6 dashboard is isolated to phones and uses shared theme tokens rather than a mobile palette', () => {
-  const journal = read('./TradingJournal.jsx');
+  const journal = (read('./TradingJournal.jsx')+'\n'+read('./DesktopPages.jsx'));
   const view = read('./MobileDashboardV6.jsx');
   const css = read('./mobileDashboardV6.css');
   assert.match(journal, /function DashboardSurface\(props\)/);

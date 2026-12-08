@@ -11,7 +11,7 @@ test('active phone dashboard uses its dedicated responsive surface',()=>{
   assert.ok([...css.matchAll(/font-size:\s*([\d.]+)px/g)].every(match=>Number(match[1])>=12));
 });
 test('DashboardSurface routes phone widths to the active V6 component',()=>{
-  const source=read('./TradingJournal.jsx');
+  const source=(read('./TradingJournal.jsx')+'\n'+read('./DesktopPages.jsx'));
   assert.match(source,/function DashboardSurface\(props\)/);
   assert.match(source,/return phone \? <MobileDashboardV6 \{\.\.\.props\}\/> : <DesktopDashboardV2/);
   assert.match(source,/financialValidation\.valid \? <DashboardSurface/);

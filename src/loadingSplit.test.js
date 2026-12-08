@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 test('backtest and challenge screens load directly with visible preparation states', () => {
-  const source = readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8');
+  const source = (readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
   assert.match(source,/import ChallengePage from '.\/ChallengePage';/);
   assert.match(source,/import BacktestAccounts from '.\/BacktestAccounts';/);
   assert.doesNotMatch(source,/React\.lazy\(\(\) => import\('\.\/(?:ChallengePage|BacktestAccounts)'\)\)/);

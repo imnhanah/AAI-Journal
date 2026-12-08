@@ -11,7 +11,7 @@ test('phone profile keeps the Region & display controls in a compact row and pin
   assert.doesNotMatch(css,/(?:^|[;{])\s*(?:transform|filter|will-change)\s*:/m);
 });
 test('phone profile scroll includes identity and final delete action; confirmation blur is separate',()=>{
-  const source=readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8');
+  const source=(readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
   assert.match(source,/tj-profile-studio-scroll">\{phone&&has\("tj-personal-profile-card"\)\}/);
   assert.match(source,/tj-phone-profile-delete" onClick=\{onDelete\}/);
   const dialog=readFileSync(new URL('./ProfileDeleteDialog.jsx',import.meta.url),'utf8');

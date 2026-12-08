@@ -34,7 +34,7 @@ test('retry succeeds after a failed read and users remain isolated',()=>{
 });
 
 test('Cloud Sync-off transition is serialized and enables local mode only after the guarded copy',()=>{
-  const journal=readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8');
+  const journal=(readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
   assert.match(journal,/if \(cloudModeTransition\.current\) return;/);
   assert.match(journal,/cloudModeTransition\.current = true;/);
   assert.match(journal,/loadProfileCaseStudyLibrary\(user\.id\)/);

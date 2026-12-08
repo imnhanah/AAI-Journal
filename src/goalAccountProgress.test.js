@@ -6,7 +6,7 @@ import {collectTradingAccounts} from './goalsAccounts.js';
 import {activeBalances} from './balanceModel.js';
 import {balanceResultNetPnl} from './balanceResultPnl.js';
 import {goalAuto,currentBalance,makeIndex,makePct} from './goalsModel.js';
-const source=fs.readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8');
+const source=(fs.readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8')+'\n'+fs.readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
 // Use the exact Finance implementation, stubbing only its unrelated savings total.
 const financeSource=source.slice(source.indexOf('const importedAccountBaseNote ='),source.indexOf('const accountWithCurrentTradeTotals ='))+'\n'+source.slice(source.indexOf('const balanceTradePnl ='),source.indexOf('const norm ='));
 const accountFigures=new Function('activeBalances','balanceResultNetPnl','savingsForBalance','financeSavingsBalance',financeSource+'\nreturn financeTotals;')(activeBalances,balanceResultNetPnl,()=>[],()=>0);

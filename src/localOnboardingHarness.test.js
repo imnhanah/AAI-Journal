@@ -18,7 +18,7 @@ test('local onboarding harness is development-only and reuses the real onboardin
 });
 
 test('production source exports the actual onboarding and account-creation components', () => {
-  const journal = read('TradingJournal.jsx');
+  const journal = (read('TradingJournal.jsx')+'\n'+read('DesktopPages.jsx'));
   assert.match(journal, /export function EmptyJournalOnboarding/);
   assert.match(journal, /export function AddAccountModal/);
 });

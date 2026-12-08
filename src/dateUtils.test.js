@@ -14,7 +14,7 @@ test("news headings format local calendar keys without applying the profile time
   const date = new Date(2026, 9, 9);
   assert.equal(localDateKey(date), "2026-10-09");
   assert.equal(new Intl.DateTimeFormat('en-CA', {timeZone:'America/New_York', year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date('2026-10-09T00:00:00Z')), "2026-10-08");
-  const source=readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8');
+  const source=(readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
   assert.match(source,/const fmtLongDate = \(d\) => formatDate\(localDateKey\(d\)\)/);
   assert.match(source,/const fmtShortDate = \(d\) => formatDate\(localDateKey\(d\)\)/);
 });

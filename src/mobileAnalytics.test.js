@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=name=>readFileSync(new URL(name,import.meta.url),'utf8');
 test('phone Analytics has one selector row and four readable short tabs',()=>{
-  const source=read('./TradingJournal.jsx'),css=read('./mobileAnalytics.css');
+  const source=(read('./TradingJournal.jsx')+'\n'+read('./DesktopPages.jsx')),css=read('./mobileAnalytics.css');
   assert.match(source,/performance:"Metrics",rhythm:"Rhythm",guardrails:"Risk"/);
   assert.match(css,/\.tj-analytics-deck \{display:grid;grid-template-columns:minmax\(0,1fr\) 82px/);
   assert.match(css,/\.tj-analytics-deck-tabs \{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
   assert.match(css,/@media\(max-width:767px\)/);
 });
 test('phone Analytics uses stacked charts, two-column facts and six factor bars instead of radar',()=>{
-  const css=read('./mobileAnalytics.css'),source=read('./TradingJournal.jsx');
+  const css=read('./mobileAnalytics.css'),source=(read('./TradingJournal.jsx')+'\n'+read('./DesktopPages.jsx'));
   assert.match(css,/\.tj-analytics-equity-milestones \{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
   assert.match(css,/\.tj-engine-metrics \{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
   assert.match(css,/\.tj-core-breakdown-grid>section:first-child>\.recharts-responsive-container/);

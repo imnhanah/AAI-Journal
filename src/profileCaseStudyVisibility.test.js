@@ -48,7 +48,7 @@ test('a successful null response is the only genuinely empty writable state, whi
 });
 
 test('the application gates saves and mounts a non-editable recovery view until an authoritative load succeeds',()=>{
-  const journal=readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8');
+  const journal=(readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
   const library=readFileSync(new URL('./CaseStudyLibrary.jsx',import.meta.url),'utf8');
   assert.match(journal,/resolveProfileCaseStudyVisibility\(\{ loaded, accounts, lastValidWorkspace \}\)/);
   assert.match(journal,/if \(profileCaseStudyState\.status !== 'ready'\) throw new Error/);

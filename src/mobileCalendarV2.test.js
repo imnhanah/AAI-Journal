@@ -53,14 +53,14 @@ test('Calendar aggregation respects the supplied account slice and leaves deskto
   assert.equal(calendarMonthSummary(selectedBalanceTrades, 2026, 10, 0).netPnl, 125);
   assert.equal(calendarMonthSummary(allAccountTrades, 2026, 10, 0).netPnl, 1025);
 
-  const source = readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8');
+  const source = (readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
   assert.match(source, /phoneCalendar\s*\?\s*<MobileCalendarV2\s+account=\{dashboardAccount\}/);
   assert.match(source, /:\s*<CalendarPage\s+account=\{account\}/);
   assert.match(source, /onDayClick=\{openDayDetails\}/);
 });
 
 test('mobile Calendar V2 mounts only from the phone branch and retains existing day-detail callbacks', () => {
-  const source = readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8');
+  const source = (readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
   const component = readFileSync(new URL('./MobileCalendarV2.jsx', import.meta.url), 'utf8');
   const css = readFileSync(new URL('./mobileCalendarV2.css', import.meta.url), 'utf8');
   assert.match(source, /phoneCalendar\s*\?\s*<MobileCalendarV2/);

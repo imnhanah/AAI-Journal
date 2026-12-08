@@ -30,7 +30,7 @@ test('saved start page and user-scoped last page safely resolve', () => {
   assert.equal(resolveStartPage({start_page:'finance'},'finance',['dashboard']),'dashboard');
 });
 test('signed-in standalone reload restores the remembered journal page before Landing', () => {
-  const journal = readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8');
+  const journal = (readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
   assert.match(journal, /iOS standalone launches can reopen the installed app at `\/` rather than/);
   assert.match(journal, /const destination = requestedPage\.current \|\| resolveStartPage\(user\.user_metadata, readActivePage\(user\.id\)\);/);
   assert.match(journal, /if \(user && !JOURNAL_PAGES_BY_PATH\[window\.location\.pathname\]\) \{\n\s*return <JournalPreloader theme=\{sessionTheme\} \/>;\n\s*\}/);
@@ -51,7 +51,7 @@ test('display changes persist through profile metadata, not financial payloads',
   assert.match(privacy,/MutationObserver/);
   const savings = readFileSync(new URL('./savingsSchedule.js',import.meta.url),'utf8');
   assert.doesNotMatch(savings,/displayPreferences|weekStartOffset/);
-  const journal = readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8');
+  const journal = (readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
   assert.match(journal,/requestedPage.current \|\| resolveStartPage/);
   assert.match(journal,/if \(pageFromPath\) return pageFromPath/);
 });

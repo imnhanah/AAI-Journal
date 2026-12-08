@@ -35,7 +35,7 @@ test('sidebar uses nearest route scrolling and provides collapsed hover labels',
 });
 test('reference sidebar keeps inactive icons muted and collapsed utilities unboxed',()=>{
   const css=readFileSync(new URL('./sidebarV2.css',import.meta.url),'utf8');
-  const journal=readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8');
+  const journal=(readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
   assert.match(css,/:not\(\.tj-nav-active\):not\(\.tj-nav-danger\) \{color:var\(--tj-muted\)/);
   assert.match(css,/\.tj-sidebar-settings \.tj-nav-item \{background:transparent !important;border-color:transparent !important/);
   assert.match(css,/tj-sidebar-collapsed \.tj-nav-item>span \{display:none !important;\}/);

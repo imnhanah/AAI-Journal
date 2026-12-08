@@ -50,7 +50,7 @@ test('ambiguous untargeted deposits are not moved between accounts',()=>{
   assert.equal(reconcile(a),a);
 });
 test('import persists the selected starting base and refreshes the open settings draft',()=>{
-  const source=readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8');
+  const source=(readFileSync(new URL('./TradingJournal.jsx',import.meta.url),'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
   assert.match(source,/importIntoAccount\(plan, progress, multiBalanceWorkspace \? selectedBalanceId : null\)/);
   assert.match(source,/updateWorkspaceBalance\(user.id, targetAccount.id, fundedBalance\)/);
   assert.match(source,/nextAccount.balances =/);

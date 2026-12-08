@@ -89,7 +89,7 @@ test('Add from template uses the v2 dialog on desktop and keeps the old one on p
 });
 
 test('a library refresh that overlaps a save cannot replace the newer in-memory library', () => {
-  const journal = readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8');
+  const journal = (readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
   assert.match(journal, /const caseStudySaveSeqRef = useRef\(0\);/);
   assert.match(journal, /if \(caseStudySaveSeqRef\.current !== saveSeqAtStart && profileCaseStudyWorkspaceOwnerRef\.current === user\.id && profileCaseStudyWorkspaceRef\.current\) return;/);
   assert.match(journal, /caseStudySaveSeqRef\.current\+=1;\n\s*try \{ return await saveCaseStudyWorkspaceNow\(caseStudyWorkspace\); \}\n\s*finally \{ caseStudySaveSeqRef\.current\+=1; \}/);

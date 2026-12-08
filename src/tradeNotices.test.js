@@ -61,7 +61,7 @@ test('the bell gives every alert its own fixed colour and opens trades and revie
   const tokens = readFileSync(new URL('./themeTokens.css', import.meta.url), 'utf8');
   const css = readFileSync(new URL('./memberAccess.css', import.meta.url), 'utf8');
   const bell = readFileSync(new URL('./MemberBell.jsx', import.meta.url), 'utf8');
-  const journal = readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8');
+  const journal = (readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8')+'\n'+readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8'));
   for (const name of ['guard', 'news-high', 'news-medium', 'news-low', 'claim', 'fail', 'savings', 'goal', 'week', 'admin', 'incomplete', 'review', 'overdue']) assert.match(tokens, new RegExp(`--notice-${name}: #[0-9a-f]{6};`));
   assert.match(css, /\[data-kind="inc"\]\{--nb:var\(--notice-incomplete\)\}/);
   assert.match(css, /\[data-kind="over"\]\{--nb:var\(--notice-overdue\)\}/);

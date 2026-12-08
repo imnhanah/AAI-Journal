@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=name=>readFileSync(new URL(name,import.meta.url),'utf8');
 test('phone Management opens as an index, and routine requests open the routine directly',()=>{
- const source=read('./TradingJournal.jsx'),css=read('./mobileManagement.css');
+ const source=(read('./TradingJournal.jsx')+'\n'+read('./DesktopPages.jsx')),css=read('./mobileManagement.css');
  assert.match(source,/const \[phoneIndex,setPhoneIndex\]\s*=\s*usePageState\('management', 'tj-nav-phoneIndex', !routineRequest\)/);
  assert.match(source,/setSelected\("daily-routine"\);setPhoneIndex\(false\)/);
  assert.match(source,/useNavStep\(`setup:\$\{activeSection\}`, phoneListOpen, \(\) => setPhoneIndex\(true\)\)/);
@@ -12,7 +12,7 @@ test('phone Management opens as an index, and routine requests open the routine 
 });
 
 test('Journal Setup keeps the Management route while using the updated user-facing label',()=>{
- const source=read('./TradingJournal.jsx');
+ const source=(read('./TradingJournal.jsx')+'\n'+read('./DesktopPages.jsx'));
  assert.match(source,/\{ id: "management", label: "Journal Setup", icon: SlidersHorizontal \}/);
  assert.match(source,/<h1>Journal Setup<\/h1><p>Customize your trading workflow, rules, and journal preferences\.<\/p>/);
  assert.match(source,/aria-label="Journal Setup lists"/);
