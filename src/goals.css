@@ -1058,3 +1058,8 @@
 .tj-root.tj-root.tj-root.tj-root.tj-root .tj-gt-ck{width:28px!important;height:28px!important}
 :is(.tj-goals-sw:not(.is-sym) button,.tj-gt2-ck,.tj-gt-ck)::before{content:'';position:absolute;inset:-6px;border-radius:50%}
 .tj-root.tj-root.tj-root.tj-root.tj-root .tj-goals-sw.is-sym button{min-height:0!important;width:40px;height:40px;aspect-ratio:1;flex:none}
+
+/* Year grid: week 53 (in long years) is labelled, and shorter quarter rows get a quiet blank so all rows end together */
+.tj-goals-wc{position:relative;display:grid;place-items:center}
+.tj-goals-wc>b{font-size:12px;font-weight:800;line-height:1;color:var(--g-m)}
+.tj-goals-wcf{aspect-ratio:1;border-radius:5px;background:color-mix(in srgb,var(--g-bd) 25%,transparent)}
