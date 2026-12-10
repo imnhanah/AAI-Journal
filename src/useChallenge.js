@@ -26,7 +26,7 @@ export default function useChallenge(account, userId, startupProgress = null, st
   const [loading,setLoading]=useState(()=>Boolean(key && !seed)), [saving,setSaving]=useState(false), [error,setError]=useState('');
   const ready=record?.key === key;
   const baseline=ready ? record.state : emptyChallenge();
-  const state=useMemo(()=>{const replay=replayChallenge(baseline,account);const life=challengeLifecycle(baseline,account);return {...replay,...life,failed:replay.failed || life.failed};},[baseline,account]);
+  const state=useMemo(()=>{const replay=replayChallenge(baseline,account);const life=challengeLifecycle(baseline,account);return {...replay,...life,failed:replay.failed || (!baseline.automation?.planChanges?.length && life.failed)};},[baseline,account]);
   const [readVerified,setReadVerified]=useState(startupComplete===true);
   const draft=useMemo(()=>userId&&account?.id?getJournalSafety(userId).forWorkspace(account.id).draft('challenge-progress','account',{next:null}):null,[userId,key]);
   const latest=useRef(null);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {resetAutomation,replayChallenge} from './challengeAutomation.js';
+import {resetAutomation,replayChallenge,reviseChallengePlan} from './challengeAutomation.js';
 import {emptyChallenge,CHALLENGE_PLAN,buildChallengePlan,changeChallengeStatus} from './challengeModel.js';
 import {fundedChallengeLevel} from './challengeLifecycle.js';
 const now=new Date(2026,8,14,10,0);
@@ -293,4 +293,80 @@ test('running trades never count toward automated challenge progress',()=>{
   assert.equal(state.counted,0);
   assert.equal(state.levelPnl,0);
   assert.equal(state.activeLevel,1);
+});
+
+test('linked plan edits preserve a prior pass and apply at the next close even for a running trade',()=>{
+  const baseline=resetAutomation({...emptyChallenge(),automation:{rewardRatio:3.1}},[],'streak',1,now,30,20);
+  const originalPlan=buildChallengePlan(20,'streak',30,3.1);
+  const initial=row(1,originalPlan[0].profit);
+  const running=row(2,0,{status:'open'});
+  const before={...account,balance:20,trades:[initial,running]};
+  const state=replayChallenge(baseline,before);
+  assert.equal(state.activeLevel,2);
+  const next=reviseChallengePlan(baseline,before,{rewardRatio:2.8,levelCount:20});
+  assert.equal(next.automation.startedAt,baseline.automation.startedAt);
+  const saved=replayChallenge(JSON.parse(JSON.stringify(next)),before);
+  assert.equal(saved.activeLevel,2);
+  assert.equal(saved.statuses[1],'Pass');
+  assert.equal(saved.counted,1);
+  assert.equal(saved.stepBacks,state.stepBacks);
+  assert.equal(saved.currentProfitTarget,buildChallengePlan(20,'streak',20,2.8)[1].profit);
+  const closed={...running,status:'closed',pnl:saved.currentProfitTarget};
+  assert.equal(replayChallenge(next,{...before,trades:[initial,closed]}).activeLevel,3);
+});
+
+test('plan edits never pass a level from spare cash and cannot shorten beyond reached progress',()=>{
+  const plan=buildChallengePlan(20,'streak',30,3.1);
+  const balance=plan[10].start;
+  const baseline=resetAutomation({...emptyChallenge(),automation:{rewardRatio:3.1}},[],'streak',11,now,30,balance);
+  const before={...account,balance,trades:[row(1,2,{status:'open'})]};
+  assert.throws(()=>reviseChallengePlan(baseline,before,{rewardRatio:2.8,levelCount:10}),/at least 11/);
+  const revised=reviseChallengePlan(baseline,before,{rewardRatio:2.8,levelCount:15});
+  assert.equal(replayChallenge(revised,before).activeLevel,replayChallenge(baseline,before).activeLevel);
+});
+
+test('the completed plan stores its final target, actual balance and full counted trade total',()=>{
+  const base={...emptyChallenge(),activeLevel:10,statuses:{1:'Pass'},automation:{rewardRatio:3.1}};
+  const plan=buildChallengePlan(20,'streak',20,3.1);
+  const baseline=resetAutomation(base,[],'streak',10,now,20,plan[9].start);
+  const previous=row(1,0);
+  const scope={...account,balance:plan[9].start,trades:[previous]};
+  const revised=reviseChallengePlan(baseline,scope,{rewardRatio:2.8,levelCount:10});
+  assert.equal(replayChallenge(revised,scope).completion,undefined);
+  const next=buildChallengePlan(20,'streak',10,2.8)[9];
+  const final=row(2,next.profit+1);
+  const completed=replayChallenge(revised,{...scope,trades:[previous,final]});
+  assert.equal(completed.activeLevel,11);
+  assert.deepEqual(completed.completion,{rewardRatio:2.8,totalLevels:10,finalProfitTarget:next.profit,
+    finalTarget:next.end,completionBalance:Math.round((scope.balance+final.pnl)*100)/100,
+    trades:2,completedAt:Date.parse('2026-09-14T11:02')});
+});
+
+test('after a step-back, the lower level uses the latest reward instead of its historical reward',()=>{
+  const baseline=resetAutomation({...emptyChallenge(),automation:{rewardRatio:3.1}},[],'streak',1,now,30,20);
+  const first=row(1,buildChallengePlan(20,'streak',30,3.1)[0].profit);
+  const before={...account,balance:20,trades:[first]};
+  const updated=reviseChallengePlan(baseline,before,{rewardRatio:2.8,levelCount:30});
+  const state=replayChallenge(updated,{...before,trades:[first,row(2,-0.01),row(3,-0.01)]});
+  assert.equal(state.activeLevel,1);
+  assert.equal(state.stepBacks,1);
+  assert.equal(state.currentProfitTarget,buildChallengePlan(20,'streak',30,2.8)[0].profit);
+});
+
+test('raising a reward keeps a smaller previous pass and repeated edits keep each scoring window',()=>{
+  const baseline=resetAutomation({...emptyChallenge(),automation:{rewardRatio:2.8}},[],'streak',1,now,30,20);
+  const first=row(1,buildChallengePlan(20,'streak',30,2.8)[0].profit);
+  const scope={...account,balance:20,trades:[first]};
+  const increased=reviseChallengePlan(baseline,scope,{rewardRatio:3.1,levelCount:20});
+  assert.equal(increased.automation.rewardRatio,2.8);
+  assert.equal(replayChallenge(increased,scope).statuses[1],'Pass');
+  const second=row(2,buildChallengePlan(20,'streak',20,3.1)[1].profit + 2);
+  const next={...scope,trades:[first,second]};
+  const revised=reviseChallengePlan(increased,next,{rewardRatio:2.9,levelCount:15});
+  const replayed=replayChallenge(JSON.parse(JSON.stringify(revised)),next);
+  assert.equal(replayed.activeLevel,3);
+  assert.equal(replayed.statuses[2],'Pass');
+  assert.equal(replayed.counted,2);
+  assert.equal(replayed.automation.rewardRatio,2.9);
+  assert.equal(replayed.automation.levelCount,15);
 });

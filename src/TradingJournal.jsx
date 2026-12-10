@@ -205,7 +205,7 @@ import {scopeChallengeAccount, linkedChallengeTrades, challengeLifecycle, liveCh
 import {useNavigationCache as useChallengeProgressCache} from './NavigationSession.jsx';
 import {accountLossGuardrails} from './accountRisk';
 import {psychologyMetrics} from './psychologyMetrics';
-import {replayChallenge, resetAutomation} from './challengeAutomation';
+import {replayChallenge, resetAutomation, reviseChallengePlan} from './challengeAutomation';
 import { activeBalances, isMultiBalanceWorkspace, normaliseBalance, targetableBalances, WORKSPACE_TYPES } from "./balanceModel";
 import ResetPasswordForm from "./ResetPasswordForm";
 import { FinancialDisclaimerGate } from './FinancialDisclaimer.jsx';
@@ -1188,9 +1188,10 @@ export function savedBalanceChallengeLevel(progress, scoped) {
   const start = challengeStartingBalance(baseline, scoped);
   if (!(start > 0)) return null;
   const mode = automation.mode || scoped.challengeMode || 'risk';
-  const plan = buildChallengePlan(start, mode, automation.levelCount || scoped.challengeLevelCount || 30, automation.rewardRatio, automation);
-  if (!plan.length) return null;
   const replay = replayChallenge(baseline, scoped);
+  const currentPlan = replay.automation;
+  const plan = buildChallengePlan(start, mode, currentPlan.levelCount || scoped.challengeLevelCount || 30, currentPlan.rewardRatio, currentPlan);
+  if (!plan.length) return null;
   return { level: Math.min(Math.max(Number(replay.activeLevel) || 1, 1), plan.length), plan, mode };
 }
 export function NewTradeModal({ onClose, onSave, editing, draft, onDraftChange, panelStep, onPanelStepChange, onModeChange, onRequestCloseChange, onDiscardCheckChange, typeTags, mistakeTags, confluenceSessions, markups, rules, instruments = [], defaultCommission, account, riskPresets = [], challengeState = null, challengeStateFor = null, backtest = false, backtestLocalOnly = false, entryModelWorkspace = null, entryModelWorkspaces = null, testType = "backtest", lockedInstrument = null, saving: externalSaving = false, embedded = false, phoneDialogActive = true }) {
@@ -6002,7 +6003,7 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
     const replayed = replayChallenge(baseState, scoped);
     const currentBalance = Number(liveChallengeBalance(scoped));
     const resultingBalance = Math.round((currentBalance + Number(movement.amount)) * 100) / 100;
-    const config = baseState.automation;
+    const config = replayed.automation;
     const linked = linkedChallengeTrades(baseState, scoped).length > 0;
     const rule = challengeDepositFundingRule({ mode: config.mode, reward: config.rewardRatio ?? scoped.challengeReward, balance: resultingBalance, levelCount: config.levelCount, activeLevel: replayed.activeLevel, failed: replayed.failed, linked, startingBalance: config.startingBalance });
     if (rule.allowed) return { allowed: true };
@@ -6056,12 +6057,13 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
     // A challenge begins from the actual trading capital available at its
     // checkpoint. The account's saved starting balance is its deposit/base,
     // not a challenge reset value.
-    const nextBalance=Number(liveChallengeBalance(scoped));
+    const continuingLocked = state.settingsLocked && patch.restartCompleted !== true;
+    const nextBalance=Number(continuingLocked ? challengeStartingBalance(state,scoped) : liveChallengeBalance(scoped));
     const adaptiveRiskPct=Number(patch.adaptiveRiskPct);
     const adaptiveDrawdownPct=Number(patch.adaptiveDrawdownPct);
     if(!patch.name?.trim() || !Number.isFinite(nextBalance) || nextBalance<=0 || (nextReward!==null && (!Number.isFinite(nextReward) || nextReward<=0))){showError('Enter a name, positive starting balance, and positive reward ratio.');return false;}
     if(nextMode==='adaptive' && (!Number.isFinite(adaptiveRiskPct) || adaptiveRiskPct<=0 || adaptiveRiskPct>100 || !Number.isFinite(adaptiveDrawdownPct) || adaptiveDrawdownPct<0 || adaptiveDrawdownPct>=100)){showError('Adaptive Balance needs a risk between 0 and 100%, and a drawdown from 0 to 99.99%.');return false;}
-    const activationIssue=challengeModeActivationRule({mode:nextMode,reward:nextReward,balance:nextBalance,levelCount:nextCount});
+    const activationIssue=continuingLocked ? null : challengeModeActivationRule({mode:nextMode,reward:nextReward,balance:nextBalance,levelCount:nextCount});
     if(activationIssue){showChallengeSetupAttention(activationIssue,{balanceId,state,patch});return false;}
     const goals={monthlyGoalPct:Number(patch.monthlyGoalPct ?? scoped.monthlyGoalPct ?? 0),yearlyGoalPct:Number(patch.yearlyGoalPct ?? scoped.yearlyGoalPct ?? 0)};
     const guardrails={dailyLossLimitPct:Number(patch.dailyLossLimitPct ?? scoped.dailyLossLimitPct ?? 0),monthlyLossLimitPct:Number(patch.monthlyLossLimitPct ?? scoped.monthlyLossLimitPct ?? 0)};
@@ -6075,13 +6077,36 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
     // remain in the journal but cannot lock the new setup or reopen the old
     // completion ceremony.
     const restartCompleted=patch.restartCompleted===true;
-    if(state.settingsLocked && protectedChanged && !restartCompleted){showError('This challenge has linked trades. Its starting balance, mode, plan length and reward are locked.');return false;}
-    const nextState=(protectedChanged || restartCompleted) ? resetAutomation({...state,statuses:restartCompleted?{}:state.statuses,notes:restartCompleted?{}:state.notes,stepBacks:restartCompleted?0:state.stepBacks,lossStreak:restartCompleted?0:state.lossStreak,failed:false,automation:{...(state.automation || {}),rewardRatio:nextReward,adaptiveRiskPct:nextMode==='adaptive'?adaptiveRiskPct:undefined,adaptiveDrawdownPct:nextMode==='adaptive'?adaptiveDrawdownPct:undefined,adaptiveStepBack:nextStepBack}},scoped.trades || [],nextMode,restartCompleted?1:Math.min(state.activeLevel || 1,nextCount),new Date(),nextCount,nextBalance) : state;
+    if (restartCompleted && (nextMode !== 'adaptive' || state.activeLevel <= Number(state.automation?.levelCount || scoped.challengeLevelCount || 30))) {
+      showError('Finish this challenge before starting a new Adaptive run.');
+      return false;
+    }
+    if (continuingLocked && (state.automation?.mode !== nextMode || (nextMode === 'adaptive' &&
+      (normaliseAdaptiveStepBack(state.automation?.adaptiveStepBack) !== nextStepBack ||
+       Number(state.automation?.adaptiveRiskPct ?? 1) !== adaptiveRiskPct ||
+       Number(state.automation?.adaptiveDrawdownPct ?? 10) !== adaptiveDrawdownPct)))) {
+      showError('The mode and other risk settings are locked because this challenge has linked trades.');
+      return false;
+    }
+    let savedBaseline = state;
+    if (continuingLocked) {
+      const {data,error}=await challengeDb.read(balance?'balance':'account',balance?.id ?? account.id,user.id);
+      if (error || !data || (data.updated_at ?? null)!==(state.baseRevision ?? null)) {
+        showError(error?.message || 'Challenge progress changed. Reload it before editing the plan.');
+        return false;
+      }
+      savedBaseline = {activeLevel:data.active_level,statuses:data.statuses || {},notes:data.notes || {},automation:data.automation,baseRevision:data.updated_at};
+      if (protectedChanged) {
+        try { savedBaseline=reviseChallengePlan(savedBaseline,scoped,{rewardRatio:nextReward ?? defaultChallengeReward(nextMode),levelCount:nextCount}); }
+        catch (error) { showError(error.message); return false; }
+      }
+    }
+    const nextState=continuingLocked ? savedBaseline : (protectedChanged || restartCompleted) ? resetAutomation({...state,statuses:restartCompleted?{}:state.statuses,notes:restartCompleted?{}:state.notes,stepBacks:restartCompleted?0:state.stepBacks,lossStreak:restartCompleted?0:state.lossStreak,failed:false,automation:{...(state.automation || {}),rewardRatio:nextReward,adaptiveRiskPct:nextMode==='adaptive'?adaptiveRiskPct:undefined,adaptiveDrawdownPct:nextMode==='adaptive'?adaptiveDrawdownPct:undefined,adaptiveStepBack:nextStepBack}},scoped.trades || [],nextMode,restartCompleted?1:Math.min(state.activeLevel || 1,nextCount),new Date(),nextCount,nextBalance) : state;
     if(balance) {
       // Keep the complete adaptive challenge configuration on the balance row.
       // The database mapper stores these values in risk_settings, so omitting
       // them here silently reset an edited adaptive challenge on the next load.
-      const updatedBalance={...balance,name:patch.name.trim(),challengeEnabled:true,challengeStartingBalance:nextBalance,challengeMode:nextMode,challengeReward:nextReward,challengeLevelCount:nextCount,challengeAdaptiveRiskPct:adaptiveRiskPct,challengeAdaptiveDrawdownPct:adaptiveDrawdownPct,goals:{...balance.goals,...goals},guardrails:{...balance.guardrails,...guardrails}};
+      const updatedBalance={...balance,name:patch.name.trim(),challengeEnabled:true,challengeStartingBalance:nextBalance,...(!continuingLocked&&{challengeMode:nextMode,challengeReward:nextReward,challengeLevelCount:nextCount,challengeAdaptiveRiskPct:adaptiveRiskPct,challengeAdaptiveDrawdownPct:adaptiveDrawdownPct}),goals:{...balance.goals,...goals},guardrails:{...balance.guardrails,...guardrails}};
       const saved=await updateWorkspaceBalance(user.id,account.id,updatedBalance);
       if(saved.error){showError(saved.error);return false;}
       const persisted=await challengeDb.save('balance',{balance_id:balance.id,user_id:user.id,active_level:nextState.activeLevel,statuses:nextState.statuses || {},notes:nextState.notes || {},automation:nextState.automation},state.baseRevision);
@@ -6090,7 +6115,7 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
       setAccounts(items=>items.map(item=>item.id===account.id?{...item,balances:item.balances.map(target=>target.id===balance.id?{...target,...saved.data}:target)}:item));
       window.dispatchEvent(new CustomEvent('aaicorefx:balance-challenge-updated',{detail:{balanceId:balance.id,state:nextState}}));
     } else {
-      const updatedAccount={...account,name:patch.name.trim(),challengeEnabled:true,challengeStartingBalance:nextBalance,challengeMode:nextMode,challengeReward:nextReward,challengeLevelCount:nextCount,challengeAdaptiveRiskPct:adaptiveRiskPct,challengeAdaptiveDrawdownPct:adaptiveDrawdownPct,...goals,...guardrails,monthlyGoalSource:patch.monthlyGoalPctAmount!==undefined?'amount':'percentage',yearlyGoalSource:patch.yearlyGoalPctAmount!==undefined?'amount':'percentage',monthlyGoalAmount:patch.monthlyGoalPctAmount!==undefined?Number(patch.monthlyGoalPctAmount):Math.round(nextBalance*goals.monthlyGoalPct)/100,yearlyGoalAmount:patch.yearlyGoalPctAmount!==undefined?Number(patch.yearlyGoalPctAmount):Math.round(nextBalance*goals.yearlyGoalPct)/100};
+      const updatedAccount={...account,name:patch.name.trim(),challengeEnabled:true,challengeStartingBalance:nextBalance,...(!continuingLocked&&{challengeMode:nextMode,challengeReward:nextReward,challengeLevelCount:nextCount,challengeAdaptiveRiskPct:adaptiveRiskPct,challengeAdaptiveDrawdownPct:adaptiveDrawdownPct}),...goals,...guardrails,monthlyGoalSource:patch.monthlyGoalPctAmount!==undefined?'amount':'percentage',yearlyGoalSource:patch.yearlyGoalPctAmount!==undefined?'amount':'percentage',monthlyGoalAmount:patch.monthlyGoalPctAmount!==undefined?Number(patch.monthlyGoalPctAmount):Math.round(nextBalance*goals.monthlyGoalPct)/100,yearlyGoalAmount:patch.yearlyGoalPctAmount!==undefined?Number(patch.yearlyGoalPctAmount):Math.round(nextBalance*goals.yearlyGoalPct)/100};
       const settingsPatch=createAccountPatch(updatedAccount);
       const saved=await updateAccount(account.id,settingsPatch);
       if(saved.error){showError(saved.error);return false;}

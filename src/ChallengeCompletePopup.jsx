@@ -46,7 +46,7 @@ function useCountUp(target, duration = 2200) {
 }
 
 export default function ChallengeCompletePopup({ facts, money, soundEnabled = true, onViewJourney, onClose, onComplete, initialView = 'popup' }) {
-  const { startingBalance, depositsAfterStart = 0, totalDeposited, netProfit, traderName, accountName, totalLevels, modeName, rewardLabel, completionBalance, finalTarget, daysTaken, trades, stepBacks, growth, completedAt, certificateId } = facts;
+  const { startingBalance, depositsAfterStart = 0, totalDeposited, netProfit, traderName, accountName, totalLevels, modeName, rewardLabel, completionBalance, finalTarget, finalProfitTarget, daysTaken, trades, stepBacks, growth, completedAt, certificateId } = facts;
   // Archived certificates created before completionBalance existed continue to
   // render with their recorded target. New certificates always use the actual
   // equity that cleared the final level.
@@ -110,8 +110,9 @@ export default function ChallengeCompletePopup({ facts, money, soundEnabled = tr
           <h2 className="cc3-title">Certificate <span>of achievement</span></h2>
           <div className="cc3-certifies">This certifies that</div>
           <div className="cc3-name-row"><span aria-hidden="true">❮❮❮</span><div className="cc2-nm">{name}</div><span aria-hidden="true">❯❯❯</span></div>
-          <p className="cc2-txt">has completed all <b>{totalLevels} levels</b> of the <b>{accountName} · {modeName}</b> challenge{rewardLabel ? <> at <b>{rewardLabel}</b></> : null}, respecting every risk rule from the <b>first level</b> to the last.</p>
-          <div className="cc2-row">{[[money(achievementBalance), 'Final balance', Target], ...stats.slice(0, 2).map(([value,label])=>[value,label,label==='Days taken'?CalendarDays:CandlestickChart]), [...stats[3], TrendingUp]].map(([value, label, Icon]) => <div key={label}><Icon aria-hidden="true"/><b>{value}</b><span>{label}</span></div>)}</div>
+          <p className="cc2-txt">has completed all <b>{totalLevels} levels</b> of the <b>{accountName} · {modeName}</b> challenge{rewardLabel ? <> with a finishing ratio of <b>{rewardLabel}</b></> : null}, respecting every risk rule from the <b>first level</b> to the last.</p>
+          <div className="cc2-row">{[[money(achievementBalance), 'Actual ending balance', Target], ...stats.slice(0, 2).map(([value,label])=>[value,label,label==='Days taken'?CalendarDays:CandlestickChart]), [...stats[3], TrendingUp]].map(([value, label, Icon]) => <div key={label}><Icon aria-hidden="true"/><b>{value}</b><span>{label}</span></div>)}</div>
+          {finalProfitTarget != null && <div className="cc3-money">Final trade net profit target <b>{money(finalProfitTarget)}</b> · Planned ending balance <b>{money(finalTarget)}</b></div>}
           {depositsAfterStart > 0 && <div className="cc3-money">Total deposited <b>{money(totalDeposited)}</b> · Net profit <b>{netProfit >= 0 ? '+' : '−'}{money(Math.abs(netProfit))}</b></div>}
           <div className="cc2-foot">
             <div className="cc2-sg"><div className="cc2-l">{date}</div><span>Date completed</span></div>

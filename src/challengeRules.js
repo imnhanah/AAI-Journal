@@ -26,7 +26,7 @@ export function challengeRulesFor(mode = 'risk', stepBack) {
         ADAPTIVE_STEP_BACK_TEXT[normaliseAdaptiveStepBack(stepBack)],
         ['Balance and deposits', 'Adaptive trades keep your chosen live-balance risk percentage and reward multiple. Your available balance must also meet the current level’s planned starting balance; below it, you step back to the highest level still funded. The challenge pauses at your maximum drawdown. Deposits can fund progress but never count as growth.'],
         SHARED.completion,
-        ['Locked after trades', 'The challenge always starts at Level 1. Once a trade is linked, its adaptive settings and plan rules are locked.'],
+        ['Locked after trades', 'The challenge always starts at Level 1. After a trade is linked, the mode, risk percentage, drawdown and step-back rule are locked. Reward and plan length can change for future trades.'],
       ],
     };
   }

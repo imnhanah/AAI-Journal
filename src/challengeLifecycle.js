@@ -17,6 +17,18 @@ export function linkedChallengeTrades(state, account) {
   return (account.trades || []).filter(trade => !excluded.has(trade.id) && (!trade.accountId || trade.accountId === account.id) &&
     (included.has(trade.id) || tradeLoggedAt(trade) >= Date.parse(config.startedAt)));
 }
+export function challengeTradeOutcomes(state, account) {
+  let wins = 0;
+  let losses = 0;
+  for (const trade of linkedChallengeTrades(state, account)) {
+    if (!closedChallengeTrade(trade) || trade.pnl == null || trade.pnl === '') continue;
+    const net = Number(trade.pnl);
+    if (!Number.isFinite(net)) continue;
+    if (net > 0) wins++;
+    if (net < 0) losses++;
+  }
+  return {wins, losses};
+}
 // The completion card measures days by the same dated trading activity shown
 // in Calendar: one day for each distinct close/date, not elapsed wall-clock
 // time since the challenge was created.
@@ -43,7 +55,7 @@ export function scopeChallengeAccount(workspace = {}, balance = {}) {
       // final P&L was saved. A non-zero recorded result is closed for balance
       // purposes; genuinely running zero-P&L targets remain excluded.
       const open = result.grossPnl === '' || result.grossPnl == null || (result.status === 'open' && pnl === 0);
-      return [{...trade,accountId:balance.id,grossPnl:result.grossPnl,commission:result.commission,swap:result.swap,pnl,status:open?'open':'closed',context:open?'[aaicorefx-running-trade]':'',date:result.closeDate || trade.date}];
+      return [{...trade,accountId:balance.id,grossPnl:result.grossPnl,commission:result.commission,swap:result.swap,pnl,status:open?'open':'closed',context:open?'[aaicorefx-running-trade]':'',date:result.closeDate || trade.date, closeDate:result.closeDate || trade.closeDate, closeTime:result.closeTime || trade.closeTime}];
     }),
     financeMovements:(workspace.financeMovements || []).filter(item => item.balanceId === balance.id || (!item.balanceId && primary)),
   };

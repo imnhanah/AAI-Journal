@@ -127,7 +127,7 @@ function ChallengeCard({account,challenge,expanded,setExpanded,onActivityChange,
   useEffect(()=>{const media=window.matchMedia(MOBILE_MEDIA),change=()=>setPhone(media.matches);media.addEventListener('change',change);return()=>media.removeEventListener('change',change);},[]);
   const {state,loading,saving,error}=challenge;
   const life=challengeLifecycle(state,account);
-  const failed=state.failed || life.failed;
+  const failed=state.failed || (!state.automation?.planChanges?.length && life.failed);
   const guardrails=accountLossGuardrails(account);
   const locked=failed || guardrails.tradeEntryLocked;
   const mode=state.automation?.mode || account.challengeMode || 'risk';
@@ -141,7 +141,7 @@ function ChallengeCard({account,challenge,expanded,setExpanded,onActivityChange,
   const [setup,setSetup]=useState(null);
   const [savingSetup,setSavingSetup]=useState(false);
   const [deleting,setDeleting]=useState(false);
-  const complete=!failed && (state.activeLevel===plan.length+1 || Object.values(state.statuses || {}).filter(status=>status==='Pass'||status==='Jumped').length===plan.length);
+  const complete=!failed && (state.automation?.planChanges?.length ? Boolean(state.completion) : state.activeLevel===plan.length+1 || Object.values(state.statuses || {}).filter(status=>status==='Pass'||status==='Jumped').length===plan.length);
   // The certificate archive is the durable record of a completed challenge.
   // The acknowledgement timestamp is only a convenience marker: it may be
   // absent if the archive write succeeded but its follow-up state write did
@@ -187,14 +187,15 @@ function ChallengeCard({account,challenge,expanded,setExpanded,onActivityChange,
     .reduce((sum,trade)=>sum+Number(trade.pnl || 0),0);
   // Facts for the desktop celebration and certificate, all from this challenge's own record.
   const celebrationFacts=()=>{
-    const trades=linkedChallengeTrades(state,account);
+    const trades=linkedChallengeTrades(state,account).filter(closedChallengeTrade);
     const lastClose=trades.map(trade=>Date.parse(trade.closeDate||trade.date)).filter(Number.isFinite).sort((a,b)=>b-a)[0];
-    const completedAt=lastClose || Date.now();
+    const completion=state.completion;
+    const completedAt=completion?.completedAt || lastClose || Date.now();
     return {traderName, accountName:account.name, totalLevels:plan.length, modeName, rewardLabel,
       // Preserve the actual equity that completed this run. The plan target is
       // still retained for reference, but an over-target final trade must be
       // recognised as the achievement on both the trophy and certificate.
-      completionBalance:life.liveBalance, finalTarget:plan.at(-1)?.end ?? life.liveBalance, trades:trades.length,
+      completionBalance:completion?.completionBalance ?? life.liveBalance, finalTarget:completion?.finalTarget ?? plan.at(-1)?.end ?? life.liveBalance, finalProfitTarget:completion?.finalProfitTarget, trades:completion?.trades ?? state.counted ?? trades.length,
       daysTaken:challengeTradingDays(trades),
       stepBacks:state.stepBacks ?? Object.values(state.statuses || {}).filter(status=>status==='Step back').length,
       growth:challengeBalance>0?challengeTradingPnl/challengeBalance*100:null, completedAt,
@@ -206,7 +207,7 @@ function ChallengeCard({account,challenge,expanded,setExpanded,onActivityChange,
   // trades from locking the new setup).
   const continueWithAdaptive=()=>setSetup({name:account.name || '',startingBalance:life.liveBalance || challengeBalance,mode:'adaptive',levelCount:plan.length,reward:3,adaptiveRiskPct:10,adaptiveDrawdownPct:50,adaptiveStepBack:'one',restartCompleted:true,monthlyGoalPct:account.monthlyGoalPct || 0,yearlyGoalPct:account.yearlyGoalPct || 0,dailyLossLimitPct:account.dailyLossLimitPct || 0,monthlyLossLimitPct:account.monthlyLossLimitPct || 0});
   const jumpToActive=()=>{setExpanded(true);setPlanRange(Math.floor((current.level-1)/10)*10);setTimeout(()=>activeRow.current?.scrollIntoView({behavior:'smooth',block:'center'}),0);};
-  const openSetup=()=>setSetup({name:account.name || '',startingBalance:challengeBalance || account.balance || '',mode,levelCount:plan.length,reward:reward ?? (mode==='adaptive'?3:defaultChallengeReward(mode)),adaptiveRiskPct:state.automation?.adaptiveRiskPct ?? 10,adaptiveDrawdownPct:state.automation?.adaptiveDrawdownPct ?? 50,adaptiveStepBack:normaliseAdaptiveStepBack(state.automation?.adaptiveStepBack),monthlyGoalPct:account.monthlyGoalPct || 0,yearlyGoalPct:account.yearlyGoalPct || 0,dailyLossLimitPct:account.dailyLossLimitPct || 0,monthlyLossLimitPct:account.monthlyLossLimitPct || 0,...(!isMultiBalanceWorkspace(account)&&account.monthlyGoalSource==='amount'?{monthlyGoalPctAmount:account.monthlyGoalAmount || 0}:{}),...(!isMultiBalanceWorkspace(account)&&account.yearlyGoalSource==='amount'?{yearlyGoalPctAmount:account.yearlyGoalAmount || 0}:{})});
+  const openSetup=()=>setSetup({activeLevel:Math.min(state.activeLevel,plan.length),highestLevel:state.highestLevel,planCompleted:complete,name:account.name || '',startingBalance:challengeBalance || account.balance || '',mode,levelCount:plan.length,reward:reward ?? (mode==='adaptive'?3:defaultChallengeReward(mode)),adaptiveRiskPct:state.automation?.adaptiveRiskPct ?? 10,adaptiveDrawdownPct:state.automation?.adaptiveDrawdownPct ?? 50,adaptiveStepBack:normaliseAdaptiveStepBack(state.automation?.adaptiveStepBack),monthlyGoalPct:account.monthlyGoalPct || 0,yearlyGoalPct:account.yearlyGoalPct || 0,dailyLossLimitPct:account.dailyLossLimitPct || 0,monthlyLossLimitPct:account.monthlyLossLimitPct || 0,...(!isMultiBalanceWorkspace(account)&&account.monthlyGoalSource==='amount'?{monthlyGoalPctAmount:account.monthlyGoalAmount || 0}:{}),...(!isMultiBalanceWorkspace(account)&&account.yearlyGoalSource==='amount'?{yearlyGoalPctAmount:account.yearlyGoalAmount || 0}:{})});
   const saveSetup=async(next)=>{const data=next&&next.name!==undefined?next:setup;setSavingSetup(true);try{if(await onSaveSetup({...data,startingBalance:Number(data.startingBalance),levelCount:Number(data.levelCount)}))setSetup(null);}finally{setSavingSetup(false);}};
   // The split component deliberately owns the visual composition only.  The
   // plan, lifecycle, status and persistence handlers above remain the single

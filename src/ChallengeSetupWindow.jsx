@@ -47,6 +47,8 @@ export default function ChallengeSetupWindow({ setup, setSetup, account, balance
   const modeChosen = !!mode && !!MODES[mode];
   const adaptive = mode === 'adaptive';
   const levelCount = Number(setup.levelCount) || 30;
+  const planLocked = locked && setup.planCompleted;
+  const minimumLength = locked ? (setup.highestLevel || 1) : 1;
   const reward = Number(setup.reward);
   const stepBack = normaliseAdaptiveStepBack(setup.adaptiveStepBack);
   const risk = Number(setup.adaptiveRiskPct), draw = Number(setup.adaptiveDrawdownPct);
@@ -60,15 +62,15 @@ export default function ChallengeSetupWindow({ setup, setSetup, account, balance
 
   const patch = (next) => setSetup((current) => ({ ...current, ...next }));
   const fits = useMemo(() => challengeSetupFits({ balance: start }), [start]);
-  const issue = useMemo(() => modeChosen ? challengeModeActivationRule({ mode, reward: adaptive && !(reward > 0) ? null : reward, balance: start, levelCount }) : null, [mode, modeChosen, adaptive, reward, start, levelCount]);
+  const issue = useMemo(() => modeChosen && !locked ? challengeModeActivationRule({ mode, reward: adaptive && !(reward > 0) ? null : reward, balance: start, levelCount }) : null, [mode, modeChosen, adaptive, reward, start, levelCount, locked]);
   const limit = modeChosen && !adaptive && reward > 0 ? challengeFundingLimit({ mode, reward, levelCount, balance: start }) : null;
-  const where = !modeChosen ? { level: 1, max: Math.floor(levelCount / 2), ok: true } : adaptive ? { level: 1, max: Math.floor(levelCount / 2), ok: true } : { level: limit?.fundedLevel ?? 1, max: limit?.maxLevel ?? Math.floor(levelCount / 2), ok: !!limit?.allowed };
-  const fitR = modeChosen && !adaptive ? challengeFitRange({ mode, balance: start, levelCount }) : null;
+  const where = locked ? {level:setup.activeLevel || 1,max:levelCount,ok:true} : !modeChosen ? { level: 1, max: Math.floor(levelCount / 2), ok: true } : adaptive ? { level: 1, max: Math.floor(levelCount / 2), ok: true } : { level: limit?.fundedLevel ?? 1, max: limit?.maxLevel ?? Math.floor(levelCount / 2), ok: !!limit?.allowed };
+  const fitR = !locked && modeChosen && !adaptive ? challengeFitRange({ mode, balance: start, levelCount }) : null;
   const [low, high] = adaptive || !modeChosen ? [1, 5.5] : challengeRewardRange(mode);
   const pos = (value) => Math.max(0, Math.min(100, (value - 1) / 4.5 * 100));
   const plan = useMemo(() => modeChosen && start > 0 && reward > 0 ? buildChallengePlan(start, mode, levelCount, reward, { adaptiveRiskPct: risk, adaptiveDrawdownPct: draw }) : [], [start, mode, modeChosen, levelCount, reward, risk, draw]);
   const adaptiveValid = !adaptive || (risk > 0 && risk <= 100 && draw >= 0 && draw < 100);
-  const valid = modeChosen && !issue && adaptiveValid && !!setup.name?.trim() && start > 0 && where.ok;
+  const valid = modeChosen && !issue && adaptiveValid && !!setup.name?.trim() && start > 0 && (locked || where.ok) && levelCount >= minimumLength;
   const preset = ADAPTIVE_PRESETS.find(([, , r, d]) => risk === r && draw === d)?.[0];
   const straightLosses = adaptive && draw > 0 && risk > 0 && risk < 100 ? Math.ceil(Math.log(1 - draw / 100) / Math.log(1 - risk / 100)) : 0;
 
@@ -111,7 +113,7 @@ export default function ChallengeSetupWindow({ setup, setSetup, account, balance
       <div className="csw2-mb">
         <div className="csw2-ml">
           <section>
-            <div className="csw2-sh"><span>Plan</span>{locked ? <span className="csw2-lkb"><Lock size={11} />Locked · trades are linked</span> : <span className="csw2-lkb is-gh">Editable until a trade is linked</span>}</div>
+            <div className="csw2-sh"><span>Plan</span>{locked ? <span className="csw2-lkb"><Lock size={11} />Mode locked · trades are linked</span> : <span className="csw2-lkb is-gh">Editable until a trade is linked</span>}</div>
             <div className="csw2-name"><label className="csw2-fld"><small>Challenge name</small><span className="csw2-in"><input value={setup.name} onChange={(event) => patch({ name: event.target.value })} /></span></label></div>
             <div className="csw2-mt3" role="radiogroup" aria-label="Challenge mode">
               {Object.entries(MODES).map(([value, item]) => <button type="button" key={value} role="radio" aria-checked={mode === value} disabled={locked} className={`csw2-mtl ${mode === value ? 'is-on' : ''}`} onClick={() => pickMode(value)}>
@@ -123,20 +125,20 @@ export default function ChallengeSetupWindow({ setup, setSetup, account, balance
           <section>
             <div className="csw2-rrow">
               <div className="csw2-fld"><small>{adaptive ? 'Target (R)' : 'Risk to reward'}</small>
-                {locked ? <Fixed>1:{reward}</Fixed> : <div className="csw2-step">
+                {planLocked ? <Fixed>1:{reward}</Fixed> : <div className="csw2-step">
                   <button type="button" aria-label="Decrease" onClick={() => commitR(String(r1((reward || 1) - 0.1)))}><Minus size={16} /></button>
                   <label className="csw2-in"><input type="number" inputMode="decimal" step="0.1" value={rDraft} onChange={(event) => setRDraft(event.target.value)} onBlur={(event) => commitR(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') commitR(event.currentTarget.value); }} /></label>
                   <button type="button" aria-label="Increase" onClick={() => commitR(String(r1((reward || 1) + 0.1)))}><Plus size={16} /></button>
                 </div>}
                 <div className="csw2-rtk"><span className="is-al" style={{ left: `${pos(low)}%`, right: `${100 - pos(high)}%` }} />{fitR && <span className="is-ft" style={{ left: `${pos(fitR.rewardMin)}%`, right: `${100 - pos(Math.min(fitR.rewardMax, 5.5))}%` }} />}<span className="is-th" style={{ left: `${pos(reward || 1)}%` }} /></div>
                 <div className="csw2-rlab"><span>1R</span><span>{!modeChosen ? 'choose a mode first' : adaptive ? 'any value from 1R' : `allowed ${rangeText(mode)}`}</span><span>5R+</span></div>
-                <div className="csw2-leg"><span><i className="is-allowed" />Allowed</span>{!adaptive && <span><i className="is-fits" />{fitR ? `Fits (${fitR.rewardMin}–${fitR.rewardMax}R)` : `No R fits ${levelCount} levels`}</span>}</div>
+                <div className="csw2-leg"><span><i className="is-allowed" />Allowed</span>{!adaptive && !locked && <span><i className="is-fits" />{fitR ? `Fits (${fitR.rewardMin}–${fitR.rewardMax}R)` : `No R fits ${levelCount} levels`}</span>}</div>
                 {toast && <div className="csw2-toast"><Info size={14} /><span>{toast}</span></div>}
               </div>
               <div className="csw2-fld"><small>Plan length</small>
-                {locked ? <Fixed>{levelCount} levels</Fixed> : <div className="csw2-lseg" role="radiogroup" aria-label="Plan length">{LENGTHS.map((count) => {
-                  const fit = adaptive || !modeChosen || !!challengeFitRange({ mode, balance: start, levelCount: count });
-                  return <button type="button" key={count} role="radio" aria-checked={levelCount === count} className={levelCount === count ? 'is-on' : ''} onClick={() => { setToast(''); patch({ levelCount: count }); }}><b>{count}</b><small className={fit ? '' : 'is-no'}><s />{fit ? 'levels' : 'no fit'}</small></button>;
+                {planLocked ? <Fixed>{levelCount} levels</Fixed> : <div className="csw2-lseg" role="radiogroup" aria-label="Plan length">{LENGTHS.map((count) => {
+                  const fit = locked || adaptive || !modeChosen || !!challengeFitRange({ mode, balance: start, levelCount: count });
+                  return <button type="button" key={count} role="radio" aria-checked={levelCount === count} disabled={count < minimumLength} className={levelCount === count ? 'is-on' : ''} onClick={() => { setToast(''); patch({ levelCount: count }); }}><b>{count}</b><small className={fit ? '' : 'is-no'}><s />{fit ? 'levels' : 'no fit'}</small></button>;
                 })}</div>}
               </div>
             </div>
@@ -161,9 +163,9 @@ export default function ChallengeSetupWindow({ setup, setSetup, account, balance
           <div className="csw2-bal"><small>Starting balance</small>{money(start)}</div>
           <div className="csw2-hint">{locked ? <Lock size={13} /> : <Info size={13} />}<span>Captured from this account’s live trading balance when the challenge starts. Deposits made after you start never count as growth.</span></div>
           <div className="csw2-meter">
-            <div className="csw2-mtop"><div><span className="csw2-eb2">Where you start</span><div className={`csw2-big ${where.ok ? 'is-good' : 'is-bad'}`}>Level {where.level}</div></div><div className="csw2-sb2">of {levelCount} levels<br />limit Level {where.max}</div></div>
+            <div className="csw2-mtop"><div><span className="csw2-eb2">{locked ? 'Current level' : 'Where you start'}</span><div className={`csw2-big ${where.ok ? 'is-good' : 'is-bad'}`}>Level {locked ? setup.activeLevel : where.level}</div></div><div className="csw2-sb2">of {levelCount} levels<br />{!locked && <>limit Level {where.max}</>}</div></div>
             <div className="csw2-mbar" style={{ gridTemplateColumns: `repeat(${levelCount},minmax(0,1fr))` }}>{Array.from({ length: levelCount }, (_, index) => <i key={index} className={index + 1 === Math.min(where.level, levelCount) ? `is-me${where.ok ? '' : ' is-bad'}` : index + 1 <= where.max ? 'is-ok' : ''} />)}<u style={{ left: `calc(${where.max / levelCount * 100}% - 1px)` }} /></div>
-            <div className="csw2-mlab"><span>1</span><span>Halfway · Level {where.max}</span><span>{levelCount}</span></div>
+            <div className="csw2-mlab"><span>1</span>{!locked && <span>Halfway · Level {where.max}</span>}<span>{levelCount}</span></div>
           </div>
           <div className="csw2-facts">
             <div><span>Plan</span><b>{modeLabel}</b></div>
@@ -176,7 +178,9 @@ export default function ChallengeSetupWindow({ setup, setSetup, account, balance
             </> : <div><span>Full challenge target</span><b>{finalTarget ? money(finalTarget) : '—'}</b></div>}
           </div>
           {issue && <div className="csw2-wn" role="alert"><span className="csw2-wi"><AlertTriangle size={16} /></span><div><b>Challenge setup needs attention</b><p>{where.ok ? issue.message : <>Your starting balance would fund <b>Level {where.level}</b>, but a {levelCount}-level plan only allows starting up to <b>Level {where.max}</b>.</>}</p><button type="button" className="csw2-wbtn" onClick={() => setCompat(true)}><Layers size={14} /> See compatible setups</button></div></div>}
-          <div className="csw2-hint is-foot"><Info size={14} /><span>A challenge can start at or below the halfway level of its plan (Level {where.max} of {levelCount}). Climb past it by trading, not by funding.</span></div>
+          <div className="csw2-hint is-foot"><Info size={14} /><span>{locked
+            ? 'Plan changes apply to future closes and keep your recorded progress.'
+            : `A challenge can start at or below the halfway level of its plan (Level ${where.max} of ${levelCount}). Climb past it by trading, not by funding.`}</span></div>
         </aside>
       </div>
       <footer className="csw2-mf">

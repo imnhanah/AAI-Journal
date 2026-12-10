@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {buildChallengePlan,emptyChallenge,canUseLossStreak} from './challengeModel.js';
 import {resetAutomation,replayChallenge} from './challengeAutomation.js';
-import {scopeChallengeAccount,pruneChallengeTrades,linkedChallengeTrades,challengeLifecycle,liveChallengeBalance,challengeTradingDays} from './challengeLifecycle.js';
+import {scopeChallengeAccount,pruneChallengeTrades,linkedChallengeTrades,challengeTradeOutcomes,challengeLifecycle,liveChallengeBalance,challengeTradingDays} from './challengeLifecycle.js';
 import {accountLossGuardrails} from './accountRisk.js';
 const base=()=>resetAutomation(emptyChallenge(),[],'risk',1,new Date('2026-10-06T09:00:00Z'));
 const account={id:'a',balance:20,challengeEnabled:true};
@@ -136,4 +136,18 @@ test('guardrails are isolated by account and a deposit does not clear a breach',
   const now=new Date(2026,9,6,13);
   assert.equal(accountLossGuardrails(scopeChallengeAccount(workspace,a),now).tradeEntryLocked,true);
   assert.equal(accountLossGuardrails(scopeChallengeAccount(workspace,b),now).tradeEntryLocked,false);
+});
+
+test('trade outcomes count only closed linked trades using net P&L',()=>{
+  const trades=[
+    loss,
+    {...loss,id:'win',pnl:2},
+    {...loss,id:'fees',grossPnl:4,pnl:-1},
+    {...loss,id:'flat',pnl:0},
+    {...loss,id:'open',status:'open',pnl:5},
+    {...loss,id:'missing',pnl:null},
+    {...loss,id:'other',accountId:'other',pnl:10},
+    {...loss,id:'old',createdAt:'2026-10-05T10:00:00Z',pnl:10},
+  ];
+  assert.deepEqual(challengeTradeOutcomes(base(),{...account,trades}),{wins:1,losses:2});
 });

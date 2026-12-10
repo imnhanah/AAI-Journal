@@ -1,4 +1,4 @@
-import {buildChallengePlan, isChallengeEnabled, normaliseChallengeLevelCount, canUseLossStreak, isAdaptiveBalanceMode, challengeFailureFloor, maxFundedChallengeLevel, defaultChallengeReward} from './challengeModel.js';
+import {buildChallengePlan, isChallengeEnabled, normaliseChallengeLevelCount, canUseLossStreak, isAdaptiveBalanceMode, challengeFailureFloor, maxFundedChallengeLevel, defaultChallengeReward, challengeRewardRange, CHALLENGE_LEVEL_OPTIONS} from './challengeModel.js';
 import {normaliseAdaptiveStepBack} from './challengeRules.js';
 import {linkedChallengeTrades, closedChallengeTrade, cashImpact, fundedChallengeLevel, liveChallengeBalance} from './challengeLifecycle.js';
 const RUNNING_TRADE_MARKER = '[aaicorefx-running-trade]';
@@ -48,6 +48,43 @@ export function resetAutomation(state, trades, mode, level = state.activeLevel, 
     includedIds:[]
   }};
 }
+const tradeCloseTime = (trade, fallback) => {
+  const close = Date.parse(`${trade.closeDate || ''}T${trade.closeTime || '00:00'}`);
+  return Number.isFinite(close) ? close : fallback;
+};
+
+export function reviseChallengePlan(baseline, account, {rewardRatio, levelCount}) {
+  const config = baseline.automation;
+  if (!validMode(config?.mode) || !config.startedAt) throw new Error('Start the challenge before changing its plan.');
+  const state = replayChallenge(baseline, account);
+  const oldCount = normaliseChallengeLevelCount(state.automation.levelCount);
+  if (state.activeLevel > oldCount || config.completionAcknowledgedAt) {
+    throw new Error('A completed challenge keeps the plan it finished on.');
+  }
+  if (!CHALLENGE_LEVEL_OPTIONS.includes(levelCount) || levelCount < state.highestLevel) {
+    throw new Error(`Choose a plan with at least ${state.highestLevel} levels.`);
+  }
+  const [min, max] = challengeRewardRange(config.mode);
+  if (!Number.isFinite(rewardRatio) || rewardRatio < min || (max !== null && rewardRatio > max)) {
+    throw new Error('Choose a reward ratio within the current mode’s range.');
+  }
+  const oldReward = state.automation.rewardRatio ?? account.challengeReward ?? defaultChallengeReward(config.mode);
+  if (oldCount === levelCount && Number(oldReward) === rewardRatio) return baseline;
+  const changes = config.planChanges ?? [];
+  const knownTrades = new Set(changes.flatMap(change => change.closedTradeIds));
+  const knownCash = new Set(changes.flatMap(change => change.cashIds));
+  // Keep the original top-level settings for clients that do not read planChanges.
+  return {...baseline, automation:{...config,
+    rewardRatio:config.rewardRatio ?? oldReward,
+    levelCount:config.levelCount ?? oldCount,
+    planChanges:[...changes, {rewardRatio, levelCount,
+      closedTradeIds:linkedChallengeTrades(baseline,account).filter(isClosedTrade).map(trade=>trade.id).filter(id=>!knownTrades.has(id)),
+      cashIds:(account.financeMovements || []).map(item=>item.id).filter(id=>id!=null && !knownCash.has(id)),
+      savedAt:new Date().toISOString(),
+    }],
+  }};
+}
+
 export function replayChallenge(baseline, account) {
   const state = {...baseline, statuses:{...baseline.statuses}, notes:{...baseline.notes}, levelPnl:0, lossStreak:0, counted:0,
     fundingJumps:{}, stepBacks:baseline.automation?.manualStepBacks ?? Object.entries(baseline.statuses || {}).filter(([level,status])=>Number(level)>1 && status==='Step back').length};
@@ -55,13 +92,14 @@ export function replayChallenge(baseline, account) {
   if (!isChallengeEnabled(account) || !validMode(config?.mode) || !config.startedAt) return state;
   const excluded=new Set(config.excludedIds || []);
   const included=new Set(config.includedIds || []);
-  const totalLevels=normaliseChallengeLevelCount(config.levelCount);
-  const maxFundingLevel=maxFundedChallengeLevel(totalLevels);
-  const rewardRatio = config.rewardRatio ?? account.challengeReward;
+  const changes = config.planChanges ?? [];
+  let totalLevels = normaliseChallengeLevelCount(config.levelCount);
+  let maxFundingLevel = maxFundedChallengeLevel(totalLevels);
+  let rewardRatio = config.rewardRatio ?? account.challengeReward;
   const startingBalance=Number(config.startingBalance);
   const hasCapturedBalance=Number.isFinite(startingBalance) && startingBalance>0;
   const challengeStart=hasCapturedBalance ? startingBalance : account.balance ?? account.challengeStartingBalance;
-  const plan=buildChallengePlan(challengeStart, config.mode, totalLevels, rewardRatio, config);
+  let plan=buildChallengePlan(challengeStart, config.mode, totalLevels, rewardRatio, config);
   const failureFloor=challengeFailureFloor(challengeStart,config.mode,config);
   // Adaptive Balance has an inclusive drawdown floor: a $100 account with a
   // 50% floor fails at $50 as well as below it. The other modes retain their
@@ -117,8 +155,37 @@ export function replayChallenge(baseline, account) {
     state.statuses[openingLevel]='In progress';
   }
   enforceBalanceMinimum(live);
-  const events = [...rows.map(trade=>({kind:'trade',eventAt:loggedAt(trade),trade})),...cashRows.filter(item=>item.eventAt>=startTime).map(item=>({kind:'cash',eventAt:item.eventAt,item}))].sort((a,b)=>a.eventAt-b.eventAt || (a.kind==='trade'?-1:1));
+  const segments = changes.map(()=>[]);
+  segments.push([]);
+  const tradeSegments = new Map(changes.flatMap((change,index)=>change.closedTradeIds.map(id=>[id,index])));
+  const cashSegments = new Map(changes.flatMap((change,index)=>change.cashIds.map(id=>[id,index])));
+  for (const trade of rows) {
+    const index = tradeSegments.get(trade.id) ?? changes.length;
+    const eventAt = index === 0 ? loggedAt(trade) : tradeCloseTime(trade,loggedAt(trade));
+    segments[index].push({kind:'trade', eventAt, trade});
+  }
+  for (const item of cashRows.filter(row=>row.eventAt>=startTime)) {
+    const recordedIndex = cashSegments.get(item.id);
+    const timeIndex = changes.findIndex(change=>item.eventAt<=Date.parse(change.savedAt));
+    const index = recordedIndex ?? (item.id==null && timeIndex>=0 ? timeIndex : changes.length);
+    segments[index].push({kind:'cash', eventAt:item.eventAt, item, segmentIndex:index});
+  }
+  const events = segments.flatMap((segment,index)=>[
+    ...segment.sort((a,b)=>a.eventAt-b.eventAt || (a.kind==='trade'?-1:1)),
+    ...(index < changes.length ? [{kind:'plan', change:changes[index]}] : []),
+  ]);
+  let pendingPlanActivity = false;
+  state.highestLevel = Math.min(state.activeLevel,totalLevels);
   for (const event of events) {
+    state.highestLevel = Math.max(state.highestLevel, Math.min(state.activeLevel,totalLevels));
+    if (event.kind === 'plan') {
+      ({rewardRatio, levelCount:totalLevels} = event.change);
+      plan = buildChallengePlan(challengeStart, config.mode, totalLevels, rewardRatio, config);
+      maxFundingLevel = maxFundedChallengeLevel(totalLevels);
+      pendingPlanActivity = true;
+      continue;
+    }
+    pendingPlanActivity = false;
     if (event.kind === 'cash') {
       const impact = cashImpact(event.item);
       const wasFailed=state.failed;
@@ -148,7 +215,12 @@ export function replayChallenge(baseline, account) {
       }
       // Mode 1 and 2 always have a halfway funding cap. Adaptive Balance only
       // does once the challenge has linked trading activity.
-      const capApplies=!isAdaptiveBalanceMode(config.mode) || rows.some(trade=>loggedAt(trade)<=event.eventAt);
+      const capApplies=!isAdaptiveBalanceMode(config.mode) || rows.some(trade=>{
+        const tradeIndex = tradeSegments.get(trade.id) ?? changes.length;
+        const cashIndex = event.segmentIndex;
+        if (tradeIndex !== cashIndex) return tradeIndex < cashIndex;
+        return (cashIndex === 0 ? loggedAt(trade) : tradeCloseTime(trade,loggedAt(trade))) <= event.eventAt;
+      });
       if (event.item.type==='deposit' && cashImpact(event.item)>0 && live>=Math.round(failureFloor*100) && state.activeLevel<=totalLevels) {
         const fundedLevel = fundedChallengeLevel(plan,live/100);
         const eligibleRecovery=wasFailed && fundedLevel<=maxFundingLevel;
@@ -217,6 +289,10 @@ export function replayChallenge(baseline, account) {
       state.statuses[previous]=pass ? 'Pass' : 'Step back';
       delete state.fundingJumps[previous];
       state.activeLevel=pass ? Math.min(totalLevels + 1,previous+1) : Math.max(1,previous-1);
+      if (pass && previous === totalLevels) {
+        state.completion = {rewardRatio, totalLevels, finalProfitTarget:profitTarget, finalTarget:row.end,
+          completionBalance:live/100, trades:state.counted, completedAt:tradeCloseTime(trade,event.eventAt)};
+      }
       if (back && !pass && state.activeLevel < previous) state.stepBacks++;
       if (state.activeLevel <= totalLevels) {state.statuses[state.activeLevel]='In progress';delete state.fundingJumps[state.activeLevel];}
       cents=0; state.lossStreak=0;
@@ -230,13 +306,16 @@ export function replayChallenge(baseline, account) {
   // Reconcile saved checkpoints and edited/deleted history against current
   // capital too. This updates the derived level/status shown by every hook,
   // without rewriting trades or persisting a replacement progress record.
-  enforceBalanceMinimum(Math.round(state.liveBalance*100));
+  if (!pendingPlanActivity) enforceBalanceMinimum(Math.round(state.liveBalance*100));
+  if (state.activeLevel <= totalLevels) delete state.completion;
+  state.highestLevel = Math.max(state.highestLevel, Math.min(state.activeLevel,totalLevels));
   state.levelPnl=cents/100;
   const current=plan[Math.min(Math.max(state.activeLevel,1),totalLevels)-1];
   state.currentProfitTarget=state.activeLevel<=totalLevels
     ? challengeProfitTarget(current,config.mode,state.liveBalance)
     : null;
   state.currentBalanceTarget=current.end;
+  if (changes.length) state.automation={...config, rewardRatio, levelCount:totalLevels};
   if (hasFailedAtBalance(Math.round(state.liveBalance * 100))) state.failed=true;
   return state;
 }

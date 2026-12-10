@@ -27,8 +27,11 @@ export function challengeLevelAt(progress, scoped, atMs = Infinity) {
     financeMovements: (scoped.financeMovements || []).filter(item => !(movementAt(item) >= cut)),
   };
   const baseline = { activeLevel: progress.activeLevel ?? progress.active_level ?? 1, statuses: progress.statuses || {}, notes: progress.notes || {}, automation: { ...config, rewardRatio: config.rewardRatio ?? scoped.challengeReward } };
+  if (config.planChanges?.length) {
+    baseline.automation.planChanges = config.planChanges.filter(change=>Date.parse(change.savedAt)<cut);
+  }
   const state = replayChallenge(baseline, account);
-  const total = Number(config.levelCount || scoped.challengeLevelCount) || 30;
+  const total = Number(state.automation.levelCount || scoped.challengeLevelCount) || 30;
   const raw = Number(state.activeLevel) || 1;
   return { level: Math.min(Math.max(raw, 1), total), total, failed: !!state.failed, complete: raw > total, existed: atMs >= startedAt };
 }
@@ -38,7 +41,8 @@ export function levelPlan(entry, level) {
   try {
     const state = entry.progress, account = entry.scoped;
     const mode = state.automation?.mode || account.challengeMode || 'risk';
-    const plan = buildChallengePlan(challengeStartingBalance(state, account), mode, state.automation?.levelCount || account.challengeLevelCount, state.automation?.rewardRatio ?? account.challengeReward, state.automation);
+    const current = state.automation?.planChanges?.at(-1) ?? state.automation;
+    const plan = buildChallengePlan(challengeStartingBalance(state, account), mode, current?.levelCount || account.challengeLevelCount, current?.rewardRatio ?? account.challengeReward, state.automation);
     const row = plan[level - 1];
     return row && Number.isFinite(row.risk) && Number.isFinite(row.profit) ? { risk: row.risk, target: row.profit } : null;
   } catch { return null; }

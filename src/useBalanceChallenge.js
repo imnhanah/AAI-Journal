@@ -138,7 +138,7 @@ export default function useBalanceChallenge(balance, userId, startupProgress = n
   const replayedState = useMemo(() => {
     const baseline={...state,automation:state.automation ? {...state.automation,rewardRatio:state.automation.rewardRatio ?? balance?.challengeReward}:null};
     const replay=replayChallenge(baseline,challengeAccount);const life=challengeLifecycle(baseline,challengeAccount);
-    return {...replay,...life,failed:replay.failed || life.failed};
+    return {...replay,...life,failed:replay.failed || (!baseline.automation?.planChanges?.length && life.failed)};
   }, [state, challengeAccount, balance?.challengeReward]);
   const setMode = (mode) => mode
     ? replayedState.settingsLocked || (mode==='streak' && !canUseLossStreak(balance?.challengeReward ?? defaultChallengeReward('streak'))) ? false : persist(resetAutomation(replayedState, challengeAccount.trades, mode, replayedState.activeLevel,new Date(),undefined,liveChallengeBalance(challengeAccount)))

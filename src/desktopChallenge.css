@@ -85,6 +85,11 @@
   .ch2-st {display:flex;align-items:center;gap:12px;padding:14px 16px;border:1px solid var(--border);border-radius:16px;background:var(--raised);}
   .ch2-st b {display:block;font-size:20px;letter-spacing:-.02em;}
   .ch2-si {display:grid;flex:none;width:36px;height:36px;place-items:center;border-radius:11px;background:var(--ch2-soft);color:var(--accent);}
+  .ch2-outcomes {display:grid;gap:5px;margin:0;padding-block:9px;}
+  .ch2-outcomes > div {display:flex;align-items:center;justify-content:space-between;gap:10px;}
+  .ch2-outcomes > div + div {padding-top:5px;border-top:1px solid var(--border);}
+  .ch2-outcomes dt {display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px;font-weight:600;}
+  .ch2-outcomes dd {margin:0;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;}
   .ch2-pips {display:flex;gap:5px;margin-left:auto;}
   .ch2-pips i {width:22px;height:8px;border-radius:5px;background:var(--border);}
   .ch2-pips i.is-on {background:var(--ch2-loss);}

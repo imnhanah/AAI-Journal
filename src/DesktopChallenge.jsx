@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, Plus, ArrowDownToLine, ArrowRight, BookOpen, Check, ChevronDown, Lock, Save, Settings, Trash2, TrendingUp, Undo2, X } from 'lucide-react';
+import { AlertTriangle, Plus, ArrowDownRight, ArrowDownToLine, ArrowRight, ArrowUpRight, BookOpen, Check, ChevronDown, Lock, Save, Settings, Trash2, TrendingUp, Undo2, X } from 'lucide-react';
 import { ThemeSelect } from './JournalControls';
 import { targetAmount, changeSetupTarget } from './challengeSetupTargets';
+import { challengeTradeOutcomes } from './challengeLifecycle.js';
 import ChallengeSetupWindow from './ChallengeSetupWindow.jsx';
 import './desktopChallenge.css';
 
@@ -109,6 +110,7 @@ function NoteField({ level, value, disabled, onSave }) {
 
 export default function DesktopChallengeCard(p) {
   const { money, onViewCertificate, account, plan, current, state, life, failed, complete, modeName, rewardLabel, reward, adaptive, failureFloor, linked, fmt, challenge, openSetup, setup, setSetup, saveSetup, savingSetup, deleting, setDeleting, onDelete, locked, settingsLocked, rules, saving, error, completionArchived, onContinueAdaptive } = p;
+  const {wins, losses} = challengeTradeOutcomes(state, account);
   const ranges = useMemo(() => Array.from({ length: Math.ceil(plan.length / 10) }, (_, index) => ({ key: `${index * 10 + 1}`, start: index * 10 + 1, end: Math.min(plan.length, index * 10 + 10) })), [plan.length]);
   const rangeOf = (level) => `${Math.floor((level - 1) / 10) * 10 + 1}`;
   const [range, setRange] = useState(() => rangeOf(current.level));
@@ -167,6 +169,10 @@ export default function DesktopChallengeCard(p) {
         {money && money.depositsAfterStart > 0 && <div className="ch2-st"><span className="ch2-si"><TrendingUp size={17}/></span><div><small>Net profit</small><b className={money.netProfit >= 0 ? 'is-gain' : 'is-loss'}>{money.netProfit >= 0 ? '+' : '−'}{fmt(Math.abs(money.netProfit))}</b></div></div>}
         <div className="ch2-st"><span className="ch2-si"><TrendingUp size={17}/></span><div><small>Trades taken</small><b>{linked}</b></div></div>
         <div className="ch2-st"><span className="ch2-si"><Undo2 size={17}/></span><div><small>Step-backs</small><b>{state.stepBacks || 0}</b></div></div>
+        <dl className="ch2-st ch2-outcomes" aria-label="Closed trade outcomes">
+          <div><dt><ArrowUpRight className="is-gain" size={15} aria-hidden="true"/> Wins</dt><dd className="is-gain">{wins}</dd></div>
+          <div><dt><ArrowDownRight className="is-loss" size={15} aria-hidden="true"/> Losses</dt><dd className="is-loss">{losses}</dd></div>
+        </dl>
       </div>
     </section>
 
