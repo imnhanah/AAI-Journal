@@ -111,6 +111,45 @@
   .ch2-pn {display:flex;flex-direction:column;gap:18px;padding:24px 26px;}
   .ch2-pnh {display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:16px;}
   .ch2-pnh h3 {max-width:520px;margin:6px 0 0;font-size:19px;line-height:1.3;letter-spacing:-.02em;}
+  .ch2-plan-actions {display:flex;flex-wrap:wrap;gap:8px;}
+  .ch2-level-dialog {
+    box-sizing:border-box;
+    width:min(1180px,calc(100% - 40px));
+    max-width:none;
+    max-height:calc(100dvh - 48px);
+    padding:0;
+    overflow:hidden;
+    border:1px solid var(--border);
+    border-radius:20px;
+    background:var(--surface);
+    color:var(--text);
+    box-shadow:var(--ch2-shadow);
+  }
+  .ch2-level-dialog[open] {display:flex;flex-direction:column;}
+  .ch2-level-dialog::backdrop {background:color-mix(in srgb,var(--bg) 55%,transparent);backdrop-filter:blur(5px);}
+  .ch2-level-dialog > header {display:flex;flex:none;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid var(--border);}
+  .ch2-level-dialog h3 {margin:0;font-size:19px;}
+  .ch2-level-dialog p {margin:4px 0 0;color:var(--muted);font-size:13px;}
+  .tj-root .ch2-level-scroll {min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none!important;}
+  .tj-root .ch2-level-scroll::-webkit-scrollbar {display:none!important;width:0!important;height:0!important;}
+  .ch2-level-scroll:focus-visible {outline:2px solid var(--accent);outline-offset:-2px;}
+  .ch2-level-scroll table {width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:13px;font-variant-numeric:tabular-nums;}
+  .ch2-level-scroll th,.ch2-level-scroll td {padding:9px clamp(6px,1vw,14px);text-align:right;white-space:normal;overflow-wrap:anywhere;border-bottom:1px solid var(--border);}
+  .ch2-level-scroll th:first-child {text-align:left;}
+  .ch2-level-scroll thead th:first-child {width:13%;}
+  .ch2-level-scroll thead th:nth-child(4) {width:8%;}
+  .ch2-level-scroll thead th:nth-child(6) {width:7%;}
+  .ch2-level-scroll thead th {position:sticky;top:0;background:var(--raised);color:var(--muted);font-weight:600;}
+  .ch2-level-scroll thead .is-start-balance {color:var(--accent);}
+  .ch2-level-scroll thead .is-risk-rate {color:color-mix(in oklab,var(--ch2-loss) 72%,var(--muted));}
+  .ch2-level-scroll thead .is-end-balance {color:light-dark(var(--phone-light-blue),var(--phone-dark-blue));}
+  .ch2-level-scroll tbody th {font-weight:600;}
+  .ch2-level-scroll tbody small {display:block;color:var(--level-highlight,var(--muted));font-size:12px;font-weight:400;}
+  .ch2-level-scroll tr[data-status="passed"] {--level-highlight:var(--ch2-gain);}
+  .ch2-level-scroll tr[data-status="progress"] {--level-highlight:var(--ch2-warn);}
+  .ch2-level-scroll tr[data-status="step"] {--level-highlight:var(--ch2-loss);}
+  .ch2-level-scroll tbody tr {background:color-mix(in oklab,var(--level-highlight,transparent) 12%,transparent);}
+
   .ch2-rt {display:flex;flex-wrap:wrap;align-self:flex-start;gap:4px;padding:4px;border:1px solid var(--border);border-radius:14px;background:var(--raised);}
   .tj-root .ch2-page .ch2-rt button {min-height:0;padding:8px 15px;border:0;border-radius:10px;background:none;color:var(--muted);font:inherit;font-size:13px;font-weight:600;cursor:pointer;}
   .tj-root .ch2-page .ch2-rt button.is-on {background:var(--surface);color:var(--text);box-shadow:var(--ch2-shadow);}

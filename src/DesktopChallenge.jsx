@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Plus, ArrowDownRight, ArrowDownToLine, ArrowRight, ArrowUpRight, BookOpen, Check, ChevronDown, Lock, Save, Settings, Trash2, TrendingUp, Undo2, X } from 'lucide-react';
 import { ThemeSelect } from './JournalControls';
 import { targetAmount, changeSetupTarget } from './challengeSetupTargets';
@@ -108,6 +108,54 @@ function NoteField({ level, value, disabled, onSave }) {
   return <textarea aria-label={`Level ${level} notes`} placeholder="Add a note about this level" maxLength={2000} disabled={disabled} value={draft} onChange={(event) => setDraft(event.target.value)} onBlur={() => { if (draft !== (value || '')) onSave(level, draft); }}/>;
 }
 
+function ChallengeLevelList({ dialogRef, titleId, plan, current, state, complete, adaptive, modeName, rewardLabel, fmt }) {
+  return <dialog ref={dialogRef} className="ch2-level-dialog" aria-labelledby={titleId}>
+    <header>
+      <div>
+        <h3 id={titleId}>Level list</h3>
+        <p>{[modeName, rewardLabel, `${plan.length} levels`].filter(Boolean).join(' · ')}</p>
+      </div>
+      <button type="button" className="ch2-btn" onClick={() => dialogRef.current.close()}>Close</button>
+    </header>
+    <div className="ch2-level-scroll" role="region" aria-label="Scrollable challenge levels" tabIndex={0}>
+      <table aria-label="Challenge level sizing">
+        <thead>
+          <tr>
+            <th scope="col">Level</th>
+            <th scope="col" className="is-start-balance">Start balance</th>
+            <th scope="col" className="is-loss">Risk</th>
+            <th scope="col" className="is-risk-rate">Risk %</th>
+            <th scope="col" className="is-gain">Profit target</th>
+            <th scope="col">Lot size</th>
+            <th scope="col" className="is-loss">{adaptive ? 'Stop loss' : 'Stop loss (pips)'}</th>
+            <th scope="col" className="is-gain">{adaptive ? 'Take profit' : 'Take profit (pips)'}</th>
+            <th scope="col" className="is-end-balance">End balance</th>
+          </tr>
+        </thead>
+        <tbody>
+          {plan.map(row => {
+            const isCurrent = !complete && row.level === current.level;
+            const visual = isCurrent ? 'progress' : challengeVisual(state, row.level);
+            const status = isCurrent ? 'Current' : LABEL[visual];
+            const profitTarget = isCurrent ? state.currentProfitTarget ?? row.profit : row.profit;
+            return <tr key={row.level} data-status={visual} aria-current={isCurrent ? 'step' : undefined}>
+              <th scope="row">Level {row.level}<small>{status}</small></th>
+              <td>{fmt(row.start)}</td>
+              <td>{fmt(row.risk)}</td>
+              <td>{row.riskPct.toFixed(2)}%</td>
+              <td>{fmt(profitTarget)}</td>
+              <td>{adaptive ? '—' : row.lots.toFixed(2)}</td>
+              <td>{adaptive ? '—' : row.sl.toFixed(2)}</td>
+              <td>{adaptive ? `${row.tp}R` : row.tp}</td>
+              <td>{fmt(row.end)}</td>
+            </tr>;
+          })}
+        </tbody>
+      </table>
+    </div>
+  </dialog>;
+}
+
 export default function DesktopChallengeCard(p) {
   const { money, onViewCertificate, account, plan, current, state, life, failed, complete, modeName, rewardLabel, reward, adaptive, failureFloor, linked, fmt, challenge, openSetup, setup, setSetup, saveSetup, savingSetup, deleting, setDeleting, onDelete, locked, settingsLocked, rules, saving, error, completionArchived, onContinueAdaptive } = p;
   const {wins, losses} = challengeTradeOutcomes(state, account);
@@ -116,6 +164,8 @@ export default function DesktopChallengeCard(p) {
   const [range, setRange] = useState(() => rangeOf(current.level));
   const [selected, setSelected] = useState(current.level);
   const [rulesAnchor, setRulesAnchor] = useState(null);
+  const levelListRef = useRef(null);
+  const levelListTitleId = useId();
   // A lifecycle update from a newly logged trade takes priority over a prior
   // manual selection: immediately surface the new current level and its range.
   useEffect(() => {
@@ -177,7 +227,14 @@ export default function DesktopChallengeCard(p) {
     </section>
 
     <section className="ch2-card ch2-pn" aria-label="Compounding plan">
-      <header className="ch2-pnh"><div><span className="ch2-eb2">Compounding plan</span><h3>One step at a time, build the life you once only imagined.</h3></div><button type="button" className="ch2-btn" onClick={goCurrent}>Go to current level<ArrowRight size={14} strokeWidth={2.4}/></button></header>
+      <header className="ch2-pnh">
+        <div><span className="ch2-eb2">Compounding plan</span><h3>One step at a time, build the life you once only imagined.</h3></div>
+        <div className="ch2-plan-actions">
+          <button type="button" className="ch2-btn" aria-haspopup="dialog" onClick={() => levelListRef.current.showModal()}>Level list</button>
+          <button type="button" className="ch2-btn" onClick={goCurrent}>Go to current level<ArrowRight size={14} strokeWidth={2.4}/></button>
+        </div>
+      </header>
+      <ChallengeLevelList dialogRef={levelListRef} titleId={levelListTitleId} plan={plan} current={current} state={state} complete={complete} adaptive={adaptive} modeName={modeName} rewardLabel={rewardLabel} fmt={fmt}/>
       <div className="ch2-rt" role="tablist" aria-label="Plan levels">{ranges.map((item) => <button type="button" role="tab" key={item.key} aria-selected={range === item.key} className={range === item.key ? 'is-on' : ''} onClick={() => setRange(item.key)}>Levels {item.start}–{item.end}</button>)}{ranges.length > 1 && <button type="button" role="tab" aria-selected={all} className={all ? 'is-on' : ''} onClick={() => setRange('all')}>All {plan.length}</button>}</div>
       <div className={`ch2-trk${all ? ' is-all' : ''}`}>{!all && <div className="ch2-ln" aria-hidden="true"><u style={{ width: `${fill}%` }}/></div>}
         {shown.map((item) => { const v = visual(item.level); return <button type="button" key={item.level} aria-label={`Level ${item.level}, ${LABEL[v]}${item.level === current.level ? ', current' : ''}`} aria-pressed={item.level === row.level} className={['ch2-node', `is-${v}`, item.level === current.level && !complete ? 'is-cur' : '', item.level === row.level ? 'is-sel' : ''].join(' ')} onClick={() => setSelected(item.level)}>{(v === 'passed' || v === 'funded') && <em>{v === 'funded' ? <ArrowDownToLine size={11} strokeWidth={2.6}/> : <Check size={11} strokeWidth={3}/>}</em>}<b>{item.level}</b></button>; })}
