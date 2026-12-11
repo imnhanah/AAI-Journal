@@ -75,6 +75,9 @@
   .ch2-bx small,.ch2-tl small,.ch2-bal small,.ch2-sf > small,.ch2-st small {color:var(--muted);font-size:12px;font-weight:600;}
   .ch2-bx > b {overflow:hidden;font-size:30px;line-height:1.1;letter-spacing:-.035em;text-overflow:ellipsis;white-space:nowrap;}
   .ch2-bx > span {display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:var(--muted);font-size:12.5px;}
+  .ch2-bx .ch2-proj {font-style:normal;font-weight:600;}
+  .ch2-bx .ch2-proj.is-ahead {color:var(--ch2-gain);}
+  .ch2-bx .ch2-proj.is-behind {color:var(--ch2-warn);}
   .ch2-spw {position:relative;height:70px;margin:4px 0;}
   .ch2-sp {display:block;width:100%;height:100%;overflow:visible;}
   .ch2-fill-a {stop-color:var(--accent);stop-opacity:.28;}

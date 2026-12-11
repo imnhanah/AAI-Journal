@@ -33,6 +33,11 @@
   .tj-mc6-two span{display:block;margin-bottom:3px;color:var(--muted);font-size:12px;font-weight:500}
   .tj-mc6-two b{display:block;overflow:hidden;font-size:clamp(13px,3.8vw,15px);font-weight:500;letter-spacing:-.01em;text-overflow:ellipsis;white-space:nowrap}
   .tj-mc6-two em{color:var(--muted);font-style:normal}
+  .tj-mc6-proj{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin-top:8px;color:var(--muted);font-size:12px;font-weight:500}
+  .tj-mc6-proj b{color:var(--text);font-weight:600}
+  .tj-mc6-proj em{font-style:normal;font-weight:600}
+  .tj-mc6-proj .is-ahead{color:var(--phone-profit)}
+  .tj-mc6-proj .is-behind{color:var(--phone-amber)}
   .tj-mc6-two b.is-gain{color:var(--phone-profit)}
   .tj-mc6-mini{display:flex;gap:14px;margin-top:12px;color:var(--muted);font-size:12px}
   .tj-mc6-mini b{color:var(--text);font-size:14px;font-weight:500}

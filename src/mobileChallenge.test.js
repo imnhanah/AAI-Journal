@@ -8,7 +8,7 @@ test('Challenge headline shows live and planned balances side by side',()=>{
  assert.ok(summary);
  assert.match(summary,/tj-challenge-balance-pair/);
  assert.match(summary,/AVAILABLE TRADING CAPITAL[\s\S]*?\{fmt\(life.liveBalance\)\}/);
- assert.match(summary,/FULL CHALLENGE TARGET[\s\S]*?\{fmt\(plan.at\(-1\).end\)\}/);
+ assert.match(summary,/FULL CHALLENGE TARGET[\s\S]*?\{fmt\(goal\)\}/);
 });
 test('phone Challenge preserves account-scoped progress and funding-jump protections',()=>{
  const source=read('./ChallengeLifecyclePage.jsx'),mobile=read('./MobileChallengePlan.jsx');

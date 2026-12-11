@@ -2,6 +2,7 @@ import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 import {ArrowRight, BookOpen, CircleAlert, Settings, X} from 'lucide-react';
 import {mobileChallengeCounts, mobileChallengeLevelState, mobileChallengeRanges, mobileChallengeRowStatus} from './mobileChallengesV6Model.js';
+import {projectedFinishGap} from './challengeDisplay.js';
 import './mobileChallengesV6.css';
 
 export {mobileChallengeCounts, mobileChallengeLevelState};
@@ -77,8 +78,9 @@ function LevelRow({row, rowStatus, isNow, open, adaptive, display, onToggle, onS
   </div>;
 }
 
-export default function MobileChallengesV6({display,unitToggle,tradeStats,depositControl,onViewCertificate, account, plan, current, state, life, failed, complete, modeName, rewardLabel, adaptive, failureFloor, linked, fmt, challenge, locked, settingsLocked, onOpenSettings, error, onRetry, rules, rail, order = 0, completionArchived, onContinueAdaptive}) {
+export default function MobileChallengesV6({display,unitToggle,tradeStats,onViewCertificate, account, plan, goal, projectedFinish, current, state, life, failed, complete, modeName, rewardLabel, adaptive, failureFloor, linked, fmt, challenge, locked, settingsLocked, onOpenSettings, error, onRetry, rules, rail, order = 0, completionArchived, onContinueAdaptive}) {
   const {percent}=display;
+  const gap=projectedFinish!=null ? projectedFinishGap(goal, projectedFinish) : null;
   const [rulesOpen, setRulesOpen] = useState(false);
   const [statusLevel, setStatusLevel] = useState(null);
   const currentLevel = current.level;
@@ -103,11 +105,12 @@ export default function MobileChallengesV6({display,unitToggle,tradeStats,deposi
     <div className="tj-mc6-tags"><span>{modeName}</span><span>{rewardLabel || `1:${rewardRatio(current)}`}</span></div>
     <div className="tj-mc6-level"><b>Level {currentLevel}</b><small>of {plan.length}</small>{unitToggle}</div>
     <div className="tj-mc6-segments" aria-hidden="true">{plan.map(row => { const status = mobileChallengeRowStatus(state, row.level, currentLevel, failed); return <i key={row.level} className={row.level === currentLevel ? 'is-now' : `is-${status.tone}`}/>; })}</div>
-    <div className="tj-mc6-two"><div><span>{percent?'Level growth':'This level'}</span><b>{display.balance(current.start)} <em>→</em> {display.balance(current.end)}</b></div><div><span>{percent?'Target growth':'Full target'}</span><b className="is-gain">{display.balance(plan.at(-1)?.end)}</b></div></div>
+    <div className="tj-mc6-two"><div><span>{percent?'Level growth':'This level'}</span><b>{display.balance(current.start)} <em>→</em> {display.balance(current.end)}</b></div><div><span>{percent?'Target growth':gap?'Your goal':'Full target'}</span><b className="is-gain">{display.balance(goal ?? plan.at(-1)?.end)}</b></div></div>
+    {gap && <div className="tj-mc6-proj"><span>Projected finish</span><b>{display.balance(projectedFinish)}</b><em className={`is-${gap.tone}`}>{gap.label}</em></div>}
     {percent && <div className="tj-ch-basis">Growth from {fmt(state.automation?.startingBalance ?? plan[0].start)}</div>}
     <div className="tj-mc6-mini"><span><b>{linked}</b> trade{linked === 1 ? '' : 's'} taken</span><span><b>{state.stepBacks || 0}</b> step-back{state.stepBacks === 1 ? '' : 's'}</span></div>
     {complete && <div className="tj-mc6-complete"><span>Challenge completed</span><b>All {plan.length} levels are complete.</b><small>{completionArchived ? 'Certificate saved in Journal Setup.' : 'Complete the certificate to archive this achievement.'}</small>{!completionArchived && <button type="button" onClick={onViewCertificate}>Claim your certificate</button>}{completionArchived && <button type="button" onClick={onContinueAdaptive}>Continue with Adaptive <ArrowRight size={14}/></button>}</div>}
-    <div className="tj-mc6-buttons">{depositControl}<button type="button" onClick={() => setRulesOpen(true)}><BookOpen size={15}/>Rules</button><button type="button" aria-label={`Open ${account.name} challenge settings`} onClick={onOpenSettings}><Settings size={15}/>Settings</button></div>
+    <div className="tj-mc6-buttons"><button type="button" onClick={() => setRulesOpen(true)}><BookOpen size={15}/>Rules</button><button type="button" aria-label={`Open ${account.name} challenge settings`} onClick={onOpenSettings}><Settings size={15}/>Settings</button></div>
   </article>;
 
   const lower = <section className="tj-mobile-challenges-v6" aria-label={`${account.name} plan`}>

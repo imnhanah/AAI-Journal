@@ -205,7 +205,7 @@ import {scopeChallengeAccount, linkedChallengeTrades, challengeLifecycle, liveCh
 import {useNavigationCache as useChallengeProgressCache} from './NavigationSession.jsx';
 import {accountLossGuardrails, tradeEntryLockReason} from './accountRisk';
 import {psychologyMetrics} from './psychologyMetrics';
-import {replayChallenge, resetAutomation, reviseChallengePlan} from './challengeAutomation';
+import {replayChallenge, resetAutomation, reviseChallengePlan, adaptiveProjectedPlan} from './challengeAutomation';
 import { activeBalances, isMultiBalanceWorkspace, normaliseBalance, targetableBalances, WORKSPACE_TYPES } from "./balanceModel";
 import ResetPasswordForm from "./ResetPasswordForm";
 import { FinancialDisclaimerGate } from './FinancialDisclaimer.jsx';
@@ -1191,7 +1191,7 @@ export function savedBalanceChallengeLevel(progress, scoped) {
   const mode = automation.mode || scoped.challengeMode || 'risk';
   const replay = replayChallenge(baseline, scoped);
   const currentPlan = replay.automation;
-  const plan = buildChallengePlan(start, mode, currentPlan.levelCount || scoped.challengeLevelCount || 30, currentPlan.rewardRatio, currentPlan);
+  const plan = adaptiveProjectedPlan(buildChallengePlan(start, mode, currentPlan.levelCount || scoped.challengeLevelCount || 30, currentPlan.rewardRatio, currentPlan), replay);
   if (!plan.length) return null;
   return { level: Math.min(Math.max(Number(replay.activeLevel) || 1, 1), plan.length), plan, mode };
 }
@@ -1250,6 +1250,8 @@ export function NewTradeModal({ onClose, onSave, editing, draft, onDraftChange, 
     const startingBalance = Number(automation?.startingBalance ?? challengeSource.challengeStartingBalance ?? challengeSource.balance);
     const settings = automation || {adaptiveRiskPct: challengeSource.challengeAdaptiveRiskPct};
     let plan = buildChallengePlan(startingBalance, mode, levels, reward, settings);
+    // Adaptive sizes the active level from the real balance.
+    if (!multiBalance && challengeState) plan = adaptiveProjectedPlan(plan, challengeState);
     if (!plan.length) return null;
     let level = mode === 'adaptive'
       ? (multiBalance ? 1 : Math.min(challengeState?.activeLevel || 1, plan.length))

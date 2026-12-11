@@ -149,9 +149,29 @@ export function replayChallenge(baseline, account) {
   // Withdrawals have their own funding check in the cash event handler.
   const adaptive = isAdaptiveBalanceMode(config.mode);
   const needsBalanceMinimum = () => !adaptive || state.activeLevel > totalLevels;
+  // Adaptive Balance works every level out from the real balance. levelBase
+  // is the balance the active level is sized from; it follows every trade,
+  // deposit and withdrawal, so a kept loss lowers the level's target and a
+  // full-size win can still pass it. levelEntry is the balance the level
+  // started on: the Net loss rule measures against the risk the level began
+  // with. The fixed plan stays as the goal; the live ladder is the projection.
+  let levelBase=null, levelEntry=null, adaptiveFinish=null;
+  state.adaptiveLevels={};
+  const adaptiveRow = (level, baseCents) => ({...buildChallengePlan(baseCents/100, config.mode, 1, rewardRatio, settings)[0], level});
+  const enterLevel = () => { levelBase=live; levelEntry=live; };
   // This only caps progress downward; spare capital never earns a trade pass.
   const enforceBalanceMinimum = balanceInCents => {
     const previous=state.activeLevel;
+    if (adaptive) {
+      // A completed Adaptive run that falls below its finishing target goes
+      // back to the last level, sized from the balance it has now.
+      if (previous<=totalLevels || adaptiveFinish==null || balanceInCents>=adaptiveFinish) return false;
+      state.activeLevel=totalLevels;
+      state.statuses[totalLevels]='In progress';
+      levelBase=balanceInCents; levelEntry=balanceInCents;
+      cents=0; ruleStartCents=0; state.lossStreak=0;
+      return false;
+    }
     const required=previous>totalLevels ? plan[totalLevels-1].end : plan[previous-1]?.start;
     if(!Number.isFinite(required) || balanceInCents>=Math.round(required*100)) return false;
     const fundedLevel=fundedChallengeLevel(plan,balanceInCents/100);
@@ -178,6 +198,7 @@ export function replayChallenge(baseline, account) {
     state.statuses[openingLevel]='In progress';
   }
   enforceBalanceMinimum(live);
+  enterLevel();
   const segments = changes.map(()=>[]);
   segments.push([]);
   const tradeSegments = new Map(changes.flatMap((change,index)=>change.closedTradeIds.map(id=>[id,index])));
@@ -224,7 +245,7 @@ export function replayChallenge(baseline, account) {
       const impact = cashImpact(event.item);
       const wasFailed=state.failed;
       live += Math.round(impact*100);
-      if (impact < 0) {
+      if (impact < 0 && !adaptive) {
         // Cash leaving trading capital can make several levels unaffordable.
         // Replay the movement chronologically without changing trading P&L.
         const fundedLevel = fundedChallengeLevel(plan, live/100);
@@ -247,9 +268,26 @@ export function replayChallenge(baseline, account) {
           state.lossStreak = 0;
         }
       }
-      // Adaptive deposits only change live sizing and can lift a drawdown pause.
-      if (adaptive && event.item.type==='deposit' && impact>0) {
-        state.failed=hasFailedAtBalance(live);
+      // Adaptive cash re-sizes the active level from the new balance. A
+      // withdrawal or transfer out also steps back one level (Level 1 stays);
+      // the lower level is then sized from the balance left. A deposit can
+      // lift a drawdown pause.
+      if (adaptive) {
+        if (impact<0 && state.activeLevel>1 && state.activeLevel<=totalLevels) {
+          const previous=state.activeLevel;
+          state.statuses[previous]='Step back';
+          const reason=`Stepped back due to ${event.item.type === 'withdrawal' ? 'withdrawal' : 'transfer out'}.`;
+          if (!String(state.notes[previous] || '').includes(reason)) state.notes[previous]=[state.notes[previous],reason].filter(Boolean).join('\n');
+          state.activeLevel=previous-1;
+          state.statuses[state.activeLevel]='In progress';
+          state.stepBacks++;
+          cents=0; ruleStartCents=0; state.lossStreak=0;
+          levelEntry=live;
+        } else if (impact<0) levelEntry=live;
+        levelBase=live;
+        if (event.item.type==='deposit' && impact>0) state.failed=hasFailedAtBalance(live);
+        else if (hasFailedAtBalance(live)) state.failed=true;
+        if (needsBalanceMinimum()) enforceBalanceMinimum(live);
         continue;
       }
       if (event.item.type==='deposit' && cashImpact(event.item)>0 && live>=Math.round(failureFloor*100) && state.activeLevel<=totalLevels) {
@@ -277,15 +315,16 @@ export function replayChallenge(baseline, account) {
     // this same close’s real net balance to fund the planned ending balance.
     const stepBacksBeforeTrade = state.stepBacks;
     live += Math.round(Number(trade.pnl || 0)*100);
-    if (state.activeLevel > totalLevels) { enforceBalanceMinimum(live); continue; }
+    if (state.activeLevel > totalLevels) { if (adaptive) levelBase=live; enforceBalanceMinimum(live); continue; }
     state.counted++;
     if (state.failed || hasFailedAtBalance(live)) {
       // Adaptive pauses at its current level until a restoring deposit.
       if (!adaptive && !state.failed && Math.min(state.activeLevel,totalLevels) > fundedChallengeLevel(plan,live/100)) state.stepBacks++;
+      if (adaptive) levelBase=live;
       state.failed=true;
       continue;
     }
-    const row=plan[state.activeLevel-1];
+    const row=adaptive ? adaptiveRow(state.activeLevel, levelBase) : plan[state.activeLevel-1];
     const amount=Number(trade.pnl);
     const net=Math.round(amount*100);
     cents+=net;
@@ -306,7 +345,7 @@ export function replayChallenge(baseline, account) {
     // losses on the level add up and the net loss reaching the level's risk
     // (based on the planned starting balance) steps back. Level 1 has
     // no lower level, so Two losses and Net loss simply restart the count there.
-    const adaptiveRiskCents = Math.round(row.risk * 100);
+    const adaptiveRiskCents = Math.round((adaptive ? adaptiveRow(state.activeLevel, levelEntry) : row).risk * 100);
     const adaptiveBack = adaptiveRule === 'two' ? state.lossStreak >= 2 : adaptiveRule === 'net' ? cents - ruleStartCents <= -adaptiveRiskCents : amount < 0;
     const back=isAdaptiveBalanceMode(config.mode) ? adaptiveBack && state.activeLevel > 1
       : config.mode === 'streak' && canUseLossStreak(streakReward) ? state.lossStreak >= 2
@@ -321,11 +360,15 @@ export function replayChallenge(baseline, account) {
       if (pass && previous === totalLevels) {
         state.completion = {rewardRatio, totalLevels, finalProfitTarget:profitTarget, finalTarget:row.end,
           completionBalance:live/100, trades:state.counted, completedAt:tradeCloseTime(trade,event.eventAt)};
+        if (adaptive) adaptiveFinish=Math.round(row.end*100);
       }
+      if (adaptive && pass) state.adaptiveLevels[previous]={start:levelEntry/100, end:live/100};
+      if (adaptive) levelEntry=live;
       if (back && !pass && state.activeLevel < previous) state.stepBacks++;
       if (state.activeLevel <= totalLevels) {state.statuses[state.activeLevel]='In progress';delete state.fundingJumps[state.activeLevel];}
       cents=0; ruleStartCents=0; state.lossStreak=0;
     }
+    if (adaptive) levelBase=live;
     // A single close can trip the loss rule and also cross several balance
     // minimums. Keep its final level, but count the close only once.
     if (!adaptive && enforceBalanceMinimum(live) && state.stepBacks === stepBacksBeforeTrade) state.stepBacks++;
@@ -339,13 +382,41 @@ export function replayChallenge(baseline, account) {
   if (state.activeLevel <= totalLevels) delete state.completion;
   state.highestLevel = Math.max(state.highestLevel, Math.min(state.activeLevel,totalLevels));
   state.levelPnl=cents/100;
-  const current=plan[Math.min(Math.max(state.activeLevel,1),totalLevels)-1];
+  if (adaptive && state.liveBalance != null && Number.isFinite(Number(state.liveBalance))) levelBase=Math.round(Number(state.liveBalance)*100);
+  const current=adaptive && state.activeLevel<=totalLevels
+    ? adaptiveRow(Math.max(state.activeLevel,1), levelBase)
+    : plan[Math.min(Math.max(state.activeLevel,1),totalLevels)-1];
   state.currentProfitTarget=state.activeLevel<=totalLevels
     ? current.profit
     : null;
   state.currentBalanceTarget=current.end;
-  if (adaptive) state.currentRisk = current.risk;
+  if (adaptive) {
+    state.currentRisk = current.risk;
+    state.adaptiveBase = levelBase/100;
+    state.adaptiveEntry = levelEntry/100;
+  }
   if (changes.length) state.automation={...settings, rewardRatio, levelCount:totalLevels};
   if (hasFailedAtBalance(Math.round(state.liveBalance * 100))) state.failed=true;
   return state;
+}
+
+// The Adaptive ladder as the trader can still reach it: passed levels show
+// the balance they actually started and finished on, and the active level
+// onward compounds from the balance the active level is sized from. Other
+// modes, and states without an Adaptive base, keep the fixed plan.
+export function adaptiveProjectedPlan(plan, state) {
+  const base = Number(state?.adaptiveBase);
+  if (!plan?.length || !isAdaptiveBalanceMode(state?.automation?.mode) || !Number.isFinite(base) || base <= 0) return plan;
+  const active = Math.max(Number(state.activeLevel) || 1, 1);
+  let balance = Math.round(base * 100) / 100;
+  return plan.map(row => {
+    const sized = start => ({risk:Math.round(start * row.riskPct) / 100, profit:Math.round(start * row.profitPct) / 100});
+    if (row.level < active) {
+      const done = state.adaptiveLevels?.[row.level];
+      return done ? {...row, start:done.start, ...sized(done.start), end:done.end} : row;
+    }
+    const start = balance, size = sized(start);
+    balance = Math.round((start + size.profit) * 100) / 100;
+    return {...row, start, ...size, end:balance};
+  });
 }

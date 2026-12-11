@@ -10,18 +10,6 @@
 @media (min-width:768px) {.tj-challenge-skeleton {grid-template-columns:repeat(10,minmax(0,1fr));}}
 @media (prefers-reduced-motion:reduce) {.tj-ch-sync i,.tj-challenge-skeleton i {animation:none;}}
 
-.tj-root .tj-adaptive-deposit {margin:auto;width:min(390px,92vw);max-height:90dvh;padding:20px;border:1px solid var(--border);border-radius:18px;background:var(--surface);color:var(--text);}
-.tj-adaptive-deposit::backdrop {background:color-mix(in srgb,var(--bg) 55%,transparent);}
-.tj-adaptive-deposit form,.tj-adaptive-deposit label {display:grid;gap:12px;min-width:0;}
-.tj-adaptive-deposit h3,.tj-adaptive-deposit p {margin:0;overflow-wrap:anywhere;}
-.tj-adaptive-deposit p {font-size:14px;line-height:1.5;color:var(--muted);}
-.tj-adaptive-deposit footer {display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;}
-.tj-root .tj-adaptive-deposit footer button {padding:10px 14px;background:var(--tj-panel-alt);border-radius:12px;color:var(--text);font-size:14px;}
-.tj-root .tj-adaptive-deposit footer button[type=submit] {background:var(--accent);color:var(--on-accent);}
-.tj-adaptive-deposit button:disabled {opacity:.6;}
-.tj-root .tj-mc6-buttons:has(.tj-adaptive-deposit) {grid-template-columns:repeat(3,minmax(0,1fr));}
-.tj-root .ch2-ovr:has(.tj-adaptive-deposit) {flex-wrap:wrap;}
-
 .tj-root button.tj-ch-units {display:inline-flex;align-items:stretch;flex:none;gap:2px;padding:3px;min-height:38px;border:1px solid var(--border);border-radius:12px;background:var(--raised);color:var(--muted);font:inherit;font-size:14px;font-weight:650;cursor:pointer;}
 .tj-root .tj-ch-units span {display:grid;place-items:center;padding:0 7px;min-width:32px;border-radius:9px;}
 .tj-root .tj-ch-units[aria-pressed=false] span:first-child,.tj-root .tj-ch-units[aria-pressed=true] span:last-child {background:var(--accent);color:var(--on-accent);}

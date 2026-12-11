@@ -60,11 +60,13 @@ test('Adaptive Two losses uses net and preserves first count through net breakev
  const first=adaptiveAtThree('two',[trade(3,.01,-.01)]);assert.equal(first.activeLevel,3);assert.equal(first.lossStreak,1);
  const second=adaptiveAtThree('two',[trade(3,.01,-.01),trade(4,10,0),trade(5,.01,-.01)]);assert.equal(second.activeLevel,2);assert.equal(second.stepBacks,1);
 });
-test('Adaptive Net loss accumulates net results, including costs, against current risk',()=>{
- // Level 3 begins at $180. A $10 net loss leaves $170; its $17 current
- // risk is reached cumulatively by the next $7 net loss.
+test('Adaptive Net loss accumulates net results, including costs, against the risk the level started with',()=>{
+ // Level 3 begins at $180, so its starting risk is $18. A $10 net loss
+ // leaves $170 without shrinking that limit; the net loss reaches $18 on a
+ // further $8, not on $7.
  const first=adaptiveAtThree('net',[trade(3,1,-10)]);assert.equal(first.activeLevel,3);assert.equal(first.levelPnl,-10);
- const second=adaptiveAtThree('net',[trade(3,1,-10),trade(4,1,-7)]);assert.equal(second.activeLevel,2);assert.equal(second.stepBacks,1);
+ const held=adaptiveAtThree('net',[trade(3,1,-10),trade(4,1,-7)]);assert.equal(held.activeLevel,3);assert.equal(held.levelPnl,-17);
+ const second=adaptiveAtThree('net',[trade(3,1,-10),trade(4,1,-8)]);assert.equal(second.activeLevel,2);assert.equal(second.stepBacks,1);
 });
 test('per-balance progression and losses use that balance net P&L only',()=>{
  const f=fixture('streak',{start:55.99});const balance={id:'a',startingBalance:55.99,isActive:true,challengeEnabled:true,challengeMode:'streak',challengeReward:3.1};

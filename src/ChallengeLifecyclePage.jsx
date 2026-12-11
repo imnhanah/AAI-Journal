@@ -5,6 +5,7 @@ import {MOBILE_MEDIA} from './mobileNavigation.js';
 import {MobileChallengePlan} from './MobileChallengePlan.jsx';
 import MobileChallengesV6 from './MobileChallengesV6.jsx';
 import DesktopChallengeCard, {ChallengeHero} from './DesktopChallenge.jsx';
+import {adaptiveProjectedPlan} from './challengeAutomation.js';
 
 const CHALLENGE_V2 = true;
 import {Trophy,Trash2,ArrowDown,Target,Settings,X,Save,ChevronDown,Plus} from 'lucide-react';
@@ -136,7 +137,10 @@ function ChallengeCard({account,challenge,onDeposit,expanded,setExpanded,onActiv
   const mode=state.automation?.mode || account.challengeMode || 'risk';
   const reward=state.automation?.rewardRatio ?? account.challengeReward;
   const challengeBalance=challengeStartingBalance(state,account);
-  const plan=buildChallengePlan(challengeBalance,mode,state.automation?.levelCount || account.challengeLevelCount,reward,state.automation);
+  // Adaptive levels follow the real balance; the fixed plan stays as the goal.
+  const goalPlan=buildChallengePlan(challengeBalance,mode,state.automation?.levelCount || account.challengeLevelCount,reward,state.automation);
+  const plan=adaptiveProjectedPlan(goalPlan,state);
+  const goal=goalPlan.at(-1)?.end;
   const adaptive=isAdaptiveBalanceMode(mode);
   const failureFloor=challengeFailureFloor(challengeBalance,mode,state.automation);
   const [details,setDetails]=usePageState('challenge',`tj-challenge-${account.id}:details`,false);
@@ -223,9 +227,7 @@ function ChallengeCard({account,challenge,onDeposit,expanded,setExpanded,onActiv
       onClick={()=>setPercent(value=>!value)}>
       <span>{symbols[account.baseCurrency || 'USD'] || account.baseCurrency}</span><span>%</span>
     </button>,
-    depositControl:adaptive && !complete && !error && onDeposit
-      ? <AdaptiveDeposit account={account} record={onDeposit} fmt={fmt} balance={life.liveBalance} /> : null,
-    money:challengeMoney(state,account), account, plan, current, state, life, failed, complete, mode, modeName,
+    money:challengeMoney(state,account), account, plan, goal, projectedFinish:adaptive && !complete && plan!==goalPlan ? plan.at(-1)?.end : null, current, state, life, failed, complete, mode, modeName,
     rewardLabel, reward, adaptive, failureFloor, linked, fmt, expanded,
     setExpanded, challenge, openSetup, setup, setSetup, saveSetup,
     savingSetup, deleting, setDeleting, onDelete, onSaveSetup, locked,
@@ -237,7 +239,7 @@ function ChallengeCard({account,challenge,onDeposit,expanded,setExpanded,onActiv
     <header role="button" tabIndex={0} aria-expanded={expanded} aria-label={`${expanded?'Collapse':'Expand'} ${account.name} challenge`} onClick={()=>setExpanded(value=>!value)} onKeyDown={event=>{if(event.target===event.currentTarget && (event.key==='Enter'||event.key===' ')){event.preventDefault();setExpanded(value=>!value);}}}><div className="tj-challenge-card-title"><h3>{account.name}</h3><span>{modeName}</span>{rewardLabel&&<span>{rewardLabel}</span>}<span>{plan.length} levels</span></div><div className="tj-challenge-header-actions"><span className={`tj-challenge-state-badge ${failed?'failed':complete?'passed':'active'}`} aria-label={`${account.name} challenge ${failed?'Failed':complete?'Passed':'Active'}`}>{failed?'Failed':complete?'Passed':'Active'}</span><button type="button" className="tj-icon-btn" aria-label={`Settings for ${account.name}`} title="Challenge settings" onClick={event=>{event.stopPropagation();openSetup();}} disabled={loading}><Settings size={12}/> Settings</button></div></header>
     {error&&<div role="alert">{error} <button onClick={challenge.retry}>Retry</button></div>}
     {(failed||guardrails.tradeEntryLocked)&&<div className="tj-challenge-lock-message" role={failed?'alert':'status'}>{failed?<><strong>Challenge failed.</strong> Your live balance of {fmt(life.liveBalance)} is below the {fmt(failureFloor)} minimum required to continue. Deposit at least {fmt(Math.max(0,failureFloor-life.liveBalance))} in Finance to reactivate this challenge, or delete the failed run and start a new one.</>:'This account is paused until its loss-limit reset. Deposits do not clear this guardrail.'}</div>}
-    <div className="tj-challenge-summary-layout"><section className="tj-challenge-progress-summary"><div className="tj-challenge-progress-heading"><div><small>CHALLENGE PROGRESS</small><h2>{complete?'Complete':`Level ${current.level}`} <span>of {plan.length}</span></h2></div><div><small>THIS LEVEL</small><strong>{fmt(current.start)} → {fmt(current.end)}</strong></div></div><LevelRail plan={plan} statuses={state.statuses} currentLevel={current.level} onSelect={level=>{setExpanded(true);setPlanRange(Math.floor((level-1)/10)*10);}}/><button type="button" className="tj-phone-jump-active" onClick={jumpToActive}><ArrowDown size={14}/>Jump to active level</button><p>{passed} of {plan.length} levels reached{funded?` · ${funded} deposit-funded`:''}</p></section><section className="tj-challenge-balance-summary"><div className="tj-challenge-balance-pair"><div className="tj-challenge-balance-value"><small>AVAILABLE TRADING CAPITAL</small><strong className={life.liveBalance < failureFloor ? 'tj-challenge-negative' : 'tj-challenge-live-balance'}>{fmt(life.liveBalance)}</strong></div><div className="tj-challenge-balance-value"><small>FULL CHALLENGE TARGET</small><strong className="tj-challenge-positive">{fmt(plan.at(-1).end)}</strong></div></div><div><span>Challenge position</span><b>{complete?'Complete':`Level ${current.level} of ${plan.length}`}</b></div><div><span>{nextLevel?'Next level':'Challenge target'}</span><b>{nextLevel?`${fmt(nextLevel.start)} · ${fmt(amountToNext)} away`:fmt(plan.at(-1).end)}</b></div></section></div>
+    <div className="tj-challenge-summary-layout"><section className="tj-challenge-progress-summary"><div className="tj-challenge-progress-heading"><div><small>CHALLENGE PROGRESS</small><h2>{complete?'Complete':`Level ${current.level}`} <span>of {plan.length}</span></h2></div><div><small>THIS LEVEL</small><strong>{fmt(current.start)} → {fmt(current.end)}</strong></div></div><LevelRail plan={plan} statuses={state.statuses} currentLevel={current.level} onSelect={level=>{setExpanded(true);setPlanRange(Math.floor((level-1)/10)*10);}}/><button type="button" className="tj-phone-jump-active" onClick={jumpToActive}><ArrowDown size={14}/>Jump to active level</button><p>{passed} of {plan.length} levels reached{funded?` · ${funded} deposit-funded`:''}</p></section><section className="tj-challenge-balance-summary"><div className="tj-challenge-balance-pair"><div className="tj-challenge-balance-value"><small>AVAILABLE TRADING CAPITAL</small><strong className={life.liveBalance < failureFloor ? 'tj-challenge-negative' : 'tj-challenge-live-balance'}>{fmt(life.liveBalance)}</strong></div><div className="tj-challenge-balance-value"><small>FULL CHALLENGE TARGET</small><strong className="tj-challenge-positive">{fmt(goal)}</strong></div></div><div><span>Challenge position</span><b>{complete?'Complete':`Level ${current.level} of ${plan.length}`}</b></div><div><span>{nextLevel?'Next level':'Challenge target'}</span><b>{nextLevel?`${fmt(nextLevel.start)} · ${fmt(amountToNext)} away`:fmt(goal)}</b></div></section></div>
     <div className="tj-challenge-summary-metrics">{[['RISK AT LEVEL START',fmt(current.risk),'tj-challenge-negative'],['PROFIT TARGET',complete?'—':fmt(state.currentProfitTarget ?? current.profit),'tj-challenge-positive'],[adaptive?'MAX DRAWDOWN':'LOSS STREAK',adaptive?`${state.automation?.adaptiveDrawdownPct ?? 10}%`:state.lossStreak||0,''],['TRADES TAKEN',linked,''],['STEP-BACKS',state.stepBacks||0,'']].map(([label,value,tone])=><div key={label}><small>{label}</small><b className={tone}>{value}</b></div>)}</div>
     {!expanded&&<button type="button" className="tj-challenge-open-plan" onClick={()=>setExpanded(true)}><span>Compounding plan</span><small>{plan.length} levels · Milestone at level {Math.min(10,plan.length)} · {fmt(plan[Math.min(9,plan.length-1)].end)}</small><ArrowDown size={16}/></button>}
     {(guardrails.dailyLossLimitPct>0 || guardrails.monthlyLossLimitPct>0)&&<section className="tj-panel tj-challenge-account-guardrails"><strong>{account.name} guardrails</strong><div>{guardrails.dailyLossLimitPct>0&&<span><small>DAILY LOSS LIMIT · {guardrails.dailyLossLimitPct}%</small><b>{fmt(Math.max(0,-guardrails.dailyPnl))} / {fmt(guardrails.dailyLossCap)}</b><em>{guardrails.dailyLossHit?'Locked until next day':'Open'}</em></span>}{guardrails.monthlyLossLimitPct>0&&<span><small>MONTHLY LOSS LIMIT · {guardrails.monthlyLossLimitPct}%</small><b>{fmt(Math.max(0,-guardrails.monthlyPnl))} / {fmt(guardrails.monthlyLossCap)}</b><em>{guardrails.monthlyLossHit?'Locked until next month':'Open'}</em></span>}</div></section>}
@@ -245,7 +247,7 @@ function ChallengeCard({account,challenge,onDeposit,expanded,setExpanded,onActiv
       <div className="tj-challenge-table-head"><div><h3>Compounding plan</h3><p>One step at a time, build the life you once only imagined.</p></div></div>
       <div className="tj-challenge-plan-tools"><label><input type="checkbox" checked={details} onChange={event=>setDetails(event.target.checked)}/> Sizing details</label><button type="button" onClick={jumpToActive}>Go to current level <ArrowDown size={10}/></button></div>
       <LevelRail plan={plan} statuses={state.statuses} currentLevel={current.level} onSelect={level=>setPlanRange(Math.floor((level-1)/10)*10)}/>
-      <div className="tj-challenge-plan-stats">{[['LEVELS',plan.length],['PASSED',passed],['CURRENTLY ACTIVE',`Level ${current.level}`],['PLANNED FINAL BALANCE',fmt(plan.at(-1).end)]].map(([label,value])=><div key={label}><small>{label}</small><b className={label==='PLANNED FINAL BALANCE'?'tj-challenge-positive':label==='CURRENTLY ACTIVE'?'tj-amber':''}>{value}</b></div>)}</div>
+      <div className="tj-challenge-plan-stats">{[['LEVELS',plan.length],['PASSED',passed],['CURRENTLY ACTIVE',`Level ${current.level}`],['PLANNED FINAL BALANCE',fmt(goal)]].map(([label,value])=><div key={label}><small>{label}</small><b className={label==='PLANNED FINAL BALANCE'?'tj-challenge-positive':label==='CURRENTLY ACTIVE'?'tj-amber':''}>{value}</b></div>)}</div>
       <div className="tj-challenge-range-tools"><nav aria-label={account.name+' plan levels'}>{Array.from({length:Math.ceil(plan.length/10)},(_,index)=>index*10).map(first=><button type="button" key={first} aria-pressed={rangeStart===first} onClick={()=>setPlanRange(first)}><span className="tj-challenge-desktop-range">Levels </span>{first+1}–{Math.min(first+10,plan.length)}</button>)}<button type="button" aria-pressed={rangeStart==='all'} onClick={()=>setPlanRange('all')}>All {plan.length}</button></nav>{rangeStart!=='all'&&<span>Milestone at level {visiblePlan.at(-1).level} · {fmt(visiblePlan.at(-1).end)}</span>}</div>
       {loading?<p role="status">Loading challenge…</p>:phone?<MobileChallengePlan rows={visiblePlan} current={current} state={state} challenge={challenge} fmt={fmt} details={details} locked={locked} activeRow={activeRow} loading={loading} saving={saving} accountName={account.name}/>:<div className="tj-challenge-scroll" role="region" aria-label={account.name+' compounding plan'} tabIndex={0}><table><thead><tr><th>Level</th><th>Balance · Growth</th><th>Risk</th><th>Profit</th>{details&&<th>Sizing</th>}<th>Status</th><th>Notes</th></tr></thead><tbody>{visiblePlan.map(row=><tr data-milestone={[10,20,30].includes(row.level)?row.level:undefined} key={row.level} ref={row.level===current.level?activeRow:null} className={row.level===current.level?'tj-challenge-active':''}><th scope="row"><div className="tj-challenge-level-label">{row.level}{row.level===current.level?<span className="tj-challenge-current-badge">CURRENT</span>:[10,20,30].includes(row.level)?<span className="tj-challenge-milestone-badge">MILESTONE</span>:null}</div></th><td><div className="tj-challenge-growth">{fmt(row.start)} → <b>{fmt(row.end)}</b><span>×{(row.start?row.end/row.start:0).toFixed(2)}</span></div></td><td className="tj-challenge-negative">{fmt(row.risk)}</td><td className="tj-challenge-positive">{fmt(row.profit)}</td>{details&&<td><div className="tj-challenge-sizing-chips"><span>{row.riskPct.toFixed(2)}% risk</span><span>{row.profitPct.toFixed(2)}% profit</span><span>SL {row.sl.toFixed(2)}</span><span>TP {row.tp}</span><span>{row.lots.toFixed(2)} lots</span></div></td>}<td><div className={'tj-challenge-status-picker '+statusClass(state.statuses?.[row.level])}><ThemeSelect disabled={loading||saving||locked||state.settingsLocked} label={account.name+' level '+row.level+' status'} value={state.statuses?.[row.level] || ''} onChange={event=>challenge.setStatus(row.level,event.target.value)}><option value="">Not started</option><option>Pass</option><option>In progress</option><option>Step back</option><option value="Jumped" disabled>Jumped</option></ThemeSelect></div></td><td><input className="tj-input" aria-label={account.name+' level '+row.level+' notes'} disabled={saving} placeholder="Add a note…" maxLength={2000} key={row.level+':'+(state.statuses?.[row.level] || '')+':'+(state.fundingJumps?.[row.level] || '')} defaultValue={state.notes?.[row.level] || (state.statuses?.[row.level]==='Jumped' ? state.fundingJumps?.[row.level] || 'Jumped due to balance' : '')} onBlur={event=>{if(event.target.value!==(state.notes?.[row.level] || (state.statuses?.[row.level]==='Jumped' ? state.fundingJumps?.[row.level] || 'Jumped due to balance' : '')))challenge.setNote(row.level,event.target.value);}}/></td></tr>)}</tbody></table></div>}
     </section>
@@ -289,7 +291,7 @@ function challengeLevelVisualLabel(state,level) {
     : state.statuses?.[level] || 'Not started';
 }
 
-function ChallengeSplitVisual({account,plan,current,state,life,failed,complete,mode,modeName,rewardLabel,reward,adaptive,failureFloor,linked,fmt,expanded,setExpanded,challenge,openSetup,setup,setSetup,saveSetup,savingSetup,deleting,setDeleting,onDelete,locked,settingsLocked}) {
+function ChallengeSplitVisual({account,plan,goal,current,state,life,failed,complete,mode,modeName,rewardLabel,reward,adaptive,failureFloor,linked,fmt,expanded,setExpanded,challenge,openSetup,setup,setSetup,saveSetup,savingSetup,deleting,setDeleting,onDelete,locked,settingsLocked}) {
   const [tab,setTab]=useState('plan');
   const [range,setRange]=useState('1-10');
   const [selected,setSelected]=useState(current.level);
@@ -351,7 +353,7 @@ function ChallengeSplitVisual({account,plan,current,state,life,failed,complete,m
           <div className="tj-cs-ticks"><span>1</span><span>{milestone.level}</span><span>{plan.length}</span></div>
           <p>{passed} of {plan.length} levels reached{funded?` · ${funded} deposit-funded`:''}</p>
         </section>
-        <div className="tj-cs-money"><section className="tj-cs-card"><small>AVAILABLE TRADING CAPITAL</small><strong>{fmt(life.liveBalance)}</strong></section><section className="tj-cs-card"><small>FULL CHALLENGE TARGET</small><strong>{fmt(plan.at(-1).end)}</strong></section></div>
+        <div className="tj-cs-money"><section className="tj-cs-card"><small>AVAILABLE TRADING CAPITAL</small><strong>{fmt(life.liveBalance)}</strong></section><section className="tj-cs-card"><small>FULL CHALLENGE TARGET</small><strong>{fmt(goal ?? plan.at(-1).end)}</strong></section></div>
         <div className="tj-cs-stats">
           <CsStat label="RISK AT LEVEL START" value={fmt(current.risk)} tone="danger"/><CsStat label="PROFIT TARGET" value={complete?'—':fmt(state.currentProfitTarget ?? current.profit)} tone="success"/><CsStat label={adaptive?'MAX DRAWDOWN':'LOSS STREAK'} value={adaptive?`${state.automation?.adaptiveDrawdownPct ?? 10}%`:state.lossStreak||0}/><CsStat label="TRADES TAKEN" value={linked}/><CsStat label="STEP-BACKS" value={state.stepBacks||0}/>
         </div>
@@ -361,7 +363,7 @@ function ChallengeSplitVisual({account,plan,current,state,life,failed,complete,m
         <div className="tj-cs-plan-head"><div className="tj-cs-tabs"><button type="button" className={tab==='plan'?'is-selected':''} onClick={()=>setTab('plan')}>Compounding plan</button><button type="button" className={tab==='list'?'is-selected':''} onClick={()=>setTab('list')}>Level list view</button></div><span>Milestone at level {milestone.level} · {fmt(milestone.end)}</span></div>
         {tab==='list'?<LevelListView plan={plan} shown={shown} selected={selected} setSelected={setSelected} current={current} state={state} levelRiskRate={levelRiskRate} reward={reward} fmt={fmt} locked={locked} settingsLocked={settingsLocked} selectStatus={selectStatus} showSizing={showSizing} setShowSizing={setShowSizing} levelRanges={levelRanges} range={range} setRange={setRange}/>:<>
           <p className="tj-cs-lede">One step at a time, build the life you once only imagined.</p>
-          <div className="tj-cs-plan-stats"><CsStat label="LEVELS" value={plan.length}/><CsStat label="PASSED" value={passed}/><CsStat label="CURRENTLY ACTIVE" value={`Level ${current.level}`} tone="amber"/><CsStat label="PLANNED FINAL BALANCE" value={fmt(plan.at(-1).end)} tone="success"/></div>
+          <div className="tj-cs-plan-stats"><CsStat label="LEVELS" value={plan.length}/><CsStat label="PASSED" value={passed}/><CsStat label="CURRENTLY ACTIVE" value={`Level ${current.level}`} tone="amber"/><CsStat label="PLANNED FINAL BALANCE" value={fmt(goal ?? plan.at(-1).end)} tone="success"/></div>
           <div className="tj-cs-plan-controls"><div>{levelRanges.map(({key,label})=><button type="button" key={key} className={range===key?'is-selected':''} onClick={()=>setRange(key)}>{label}</button>)}{levelRanges.length>1&&<button type="button" className={range==='all'?'is-selected':''} onClick={()=>setRange('all')}>All {plan.length}</button>}</div><button type="button" onClick={()=>{setSelected(current.level);const activeRange=levelRanges.find(({start,end})=>current.level>=start&&current.level<=end);setRange(activeRange?.key||'all');}}>Go to current level ↓</button></div>
           <div className="tj-cs-nodes">{shown.map(row=><button key={row.level} type="button" className={`${row.level===current.level?'is-current':''} ${row.level===selected?'is-selected':''} ${visualState(row.level)}`} onClick={()=>setSelected(row.level)}>{row.level}</button>)}</div>
           <div className="tj-cs-detail"><div><div className="tj-cs-row"><h3>Level {selectedRow.level}</h3><b className={`tj-cs-status ${visualState(selectedRow.level)}`}>{visualLabel(selectedRow.level)}</b></div>{visualState(selectedRow.level)==='funded'&&<p className="tj-cs-funded-note">Deposit-funded jump — this level was not passed by trading.</p>}<div className="tj-cs-balance-pair"><div><small>Balance at start</small><strong>{fmt(selectedRow.start)}</strong></div><i>×{(selectedRow.start?selectedRow.end/selectedRow.start:0).toFixed(2)}</i><div><small>Balance at target</small><strong>{fmt(selectedRow.end)}</strong></div></div><div className="tj-cs-detail-tiles"><CsStat label="RISK" value={fmt(selectedRow.risk)} tone="danger" sub={`${(levelRiskRate(selectedRow)*100).toFixed(2)}% of balance`}/><CsStat label="PROFIT TARGET" value={fmt(selectedRow.profit)} tone="success" sub={`${reward}R reward`}/><CsStat label="GROWTH THIS LEVEL" value={`+${(selectedRow.start?((selectedRow.end-selectedRow.start)/selectedRow.start)*100:0).toFixed(0)}%`} sub={`×${(selectedRow.start?selectedRow.end/selectedRow.start:0).toFixed(2)}`}/></div><b className="tj-cs-section-title">Status</b><div className="tj-cs-statuses">{[['','Not started'],['In progress','In progress'],['Pass','Passed'],['Step back','Step back']].map(([value,label])=><button type="button" key={label} className={state.statuses?.[selectedRow.level]===value?'is-selected':''} onClick={()=>selectStatus(selectedRow.level,value==='Pass'?'passed':value==='In progress'?'progress':value==='Step back'?'back':'not-started')} disabled={locked||settingsLocked}>{label}</button>)}</div></div><div><b className="tj-cs-section-title">Notes</b><textarea key={selectedRow.level} defaultValue={state.notes?.[selectedRow.level]||''} onBlur={event=>challenge.setNote(selectedRow.level,event.target.value)} placeholder="Add a note about this level"/><b className="tj-cs-section-title">Sizing details</b><dl><div><dt>Risk percentage</dt><dd>{selectedRow.riskPct.toFixed(2)}%</dd></div><div><dt>Reward ratio</dt><dd>{reward}R</dd></div><div><dt>Profit percentage</dt><dd>{selectedRow.profitPct.toFixed(2)}%</dd></div><div><dt>Stop loss</dt><dd>{selectedRow.sl.toFixed(2)}</dd></div><div><dt>Take profit</dt><dd>{selectedRow.tp}</dd></div><div><dt>Lot size</dt><dd>{selectedRow.lots.toFixed(2)} lots</dd></div></dl></div></div>
@@ -430,49 +432,4 @@ function ChallengeEmpty({startable,onStart,phone}) {
     <p>Pick a mode, a plan length and a reward, and the app builds your level-by-level ladder from your live balance.</p>
     {startable.length>0 ? <div className="ch2-empty-go">{startable.map(item=><button type="button" key={item.id||'main'} className="ch2-btn is-pri" onClick={()=>onStart(item)}><Plus size={15}/>Start {startable.length>1?item.name:'a challenge'}</button>)}</div> : <p className="ch2-note">Add funds to this account to start a challenge.</p>}
   </section>;
-}
-
-
-function AdaptiveDeposit({account,record,fmt,balance}) {
-  const dialog=useRef(null);
-  const pending=useRef(false);
-  const [amount,setAmount]=useState('');
-  const [busy,setBusy]=useState(false);
-  const [error,setError]=useState('');
-  const value=Number(amount);
-  const valid=Number.isFinite(value) && value>0 && Number.isSafeInteger(Math.round(value*100));
-  const submit=async event=>{
-    event.preventDefault();
-    if (pending.current || !valid) return;
-    pending.current=true;
-    setBusy(true);
-    setError('');
-    try {
-      if (await record(value)) {
-        dialog.current?.close();
-        setAmount('');
-      } else setError('Deposit not confirmed. Check Finance before trying again.');
-    } catch {
-      setError('Could not confirm the deposit. Check Finance before trying again.');
-    } finally {
-      pending.current=false;
-      setBusy(false);
-    }
-  };
-  return <>
-    <button type="button" className="ch2-btn" aria-haspopup="dialog" onClick={()=>{setError('');dialog.current.showModal();}}>Add funds</button>
-    <dialog ref={dialog} className="tj-adaptive-deposit" aria-label="Add funds" onCancel={e=>{if(busy)e.preventDefault();}}>
-      <form onSubmit={submit}>
-        <h3>Add funds · {account.name}</h3>
-        <label>Amount ({account.baseCurrency || 'USD'})
-          <input className="tj-input" type="number" inputMode="decimal" min="0.01" step="0.01" required disabled={busy} value={amount} onChange={e=>setAmount(e.target.value)}/>
-        </label>
-        <p>{fmt(balance)} → {fmt(valid ? balance+value : balance)}</p>
-        <p>This records a deposit in Finance. Your level and trading profit stay the same.</p>
-        {error && <p role="alert">{error}</p>}
-        <footer><button type="button" disabled={busy} onClick={()=>dialog.current.close()}>Cancel</button>
-          <button type="submit" disabled={busy || !valid}>{busy?'Saving…':'Record deposit'}</button></footer>
-      </form>
-    </dialog>
-  </>;
 }

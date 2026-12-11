@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Plus, ArrowDownRight, ArrowDownToLine, ArrowRight, ArrowUpRight, BookOpen, Check, ChevronDown, Lock, Save, Settings, Trash2, TrendingUp, Undo2, X } from 'lucide-react';
 import { ThemeSelect } from './JournalControls';
 import { targetAmount, changeSetupTarget } from './challengeSetupTargets';
-import { rate } from './challengeDisplay.js';
+import { rate, projectedFinishGap } from './challengeDisplay.js';
 import ChallengeSetupWindow from './ChallengeSetupWindow.jsx';
 import './desktopChallenge.css';
 
@@ -157,9 +157,10 @@ function ChallengeLevelList({ dialogRef, titleId, plan, current, state, complete
 }
 
 export default function DesktopChallengeCard(p) {
-  const { money, onViewCertificate, account, plan, current, state, life, failed, complete, modeName, rewardLabel, reward, adaptive, failureFloor, linked, fmt, challenge, openSetup, setup, setSetup, saveSetup, savingSetup, deleting, setDeleting, onDelete, locked, settingsLocked, rules, saving, error, completionArchived, onContinueAdaptive } = p;
+  const { money, onViewCertificate, account, plan, goal, projectedFinish, current, state, life, failed, complete, modeName, rewardLabel, reward, adaptive, failureFloor, linked, fmt, challenge, openSetup, setup, setSetup, saveSetup, savingSetup, deleting, setDeleting, onDelete, locked, settingsLocked, rules, saving, error, completionArchived, onContinueAdaptive } = p;
   const {unitToggle,display,tradeStats:{wins,losses,closed,net}}=p;
   const {percent}=display;
+  const gap=projectedFinish!=null ? projectedFinishGap(goal, projectedFinish) : null;
   const ranges = useMemo(() => Array.from({ length: Math.ceil(plan.length / 10) }, (_, index) => ({ key: `${index * 10 + 1}`, start: index * 10 + 1, end: Math.min(plan.length, index * 10 + 10) })), [plan.length]);
   const rangeOf = (level) => `${Math.floor((level - 1) / 10) * 10 + 1}`;
   const [range, setRange] = useState(() => rangeOf(current.level));
@@ -196,7 +197,6 @@ export default function DesktopChallengeCard(p) {
           {unitToggle}
           <span className="ch2-rw"><button type="button" className="ch2-btn" aria-haspopup="dialog" aria-expanded={!!rulesAnchor} onClick={(event) => setRulesAnchor(rulesAnchor ? null : event.currentTarget)}><BookOpen size={15}/>Rules<ChevronDown size={13}/></button>{rulesAnchor && <RulesPopover rules={rules} anchor={rulesAnchor} onClose={() => setRulesAnchor(null)}/>}</span>
           <span className={`ch2-act ${statusChip[0]}`}><i/>{statusChip[1]}</span>
-          {p.depositControl}
           <button type="button" className="ch2-btn" onClick={openSetup}><Settings size={16}/>Settings</button>
         </div>
       </header>
@@ -213,7 +213,7 @@ export default function DesktopChallengeCard(p) {
           <div className="ch2-sgl"><span>1</span><span>{mid?.level}</span><span>{plan.length}</span></div>
           <p>{percent ? rate(reached,plan.length) : `${reached} of ${plan.length}`} levels reached{funded ? ` · ${funded} deposit-funded` : ''}</p></div>
         <div className="ch2-bx"><small>{percent?'Trading growth':'Available trading capital'}</small><b className={(percent ? net>=0 : life.liveBalance>=plan[0].start) ? 'is-gain':'is-loss'}>{percent?display.growth(net):fmt(life.liveBalance)}</b><span>{percent?'Level growth':'This level'} · {display.balance(current.start)} <ArrowRight size={12} strokeWidth={2.4}/> {display.balance(current.end)}</span></div>
-        <div className="ch2-bx"><small>{percent?'Target growth':'Full challenge target'}</small><b>{display.balance(plan.at(-1).end)}</b><Spark plan={plan} current={current}/><span>Planned across {plan.length} levels</span></div>
+        <div className="ch2-bx"><small>{percent?'Target growth':'Full challenge target'}{gap?' · your goal':''}</small><b>{display.balance(goal ?? plan.at(-1).end)}</b><Spark plan={plan} current={current}/><span>{gap ? <>Projected finish {display.balance(projectedFinish)} · <em className={`ch2-proj is-${gap.tone}`}>{gap.label}</em></> : `Planned across ${plan.length} levels`}</span></div>
       </div>
       <div className="ch2-str">
         {adaptive ? <div className="ch2-st"><span className="ch2-si"><AlertTriangle size={17}/></span><div><small>Max drawdown</small><b>{state.automation?.adaptiveDrawdownPct ?? 10}%</b></div></div>

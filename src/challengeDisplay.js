@@ -18,3 +18,14 @@ export function challengeDisplay(percent,startingBalance,fmt) {
     count:(value,total)=>percent ? rate(value,total) : value,
   };
 }
+
+// How far the projected Adaptive finish sits from the fixed goal, for the
+// "Projected finish" line under the challenge target.
+export function projectedFinishGap(goal, projected) {
+  const g = Number(goal), p = Number(projected);
+  if (!(g > 0) || !Number.isFinite(p)) return null;
+  const pct = Math.round(Math.abs(p - g) / g * 1000) / 10;
+  const tone = pct === 0 ? 'on' : p > g ? 'ahead' : 'behind';
+  return {tone, label: tone === 'on' ? 'on plan' : tone === 'ahead' ? `${pct}% ahead of plan` : `${pct}% behind plan`};
+}
+

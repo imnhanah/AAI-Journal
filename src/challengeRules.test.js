@@ -29,8 +29,8 @@ test('every mode explains deposits and completion',()=>{
   for(const mode of ['risk','streak','adaptive']){const body=text(challengeRulesFor(mode));assert.match(body,/never count as growth/);assert.match(body,/Completing the challenge/)}
 });
 
-test('all three modes require the profit and post-cost balance on the same trade',()=>{
-  for(const mode of ['risk','streak','adaptive']) {
+test('the fixed modes require the profit and post-cost balance on the same trade',()=>{
+  for(const mode of ['risk','streak']) {
     const body=text(challengeRulesFor(mode));
     assert.match(body,/after that same trade, fees and commissions/);
     assert.match(body,/planned ending balance/);
@@ -57,4 +57,14 @@ test('every mode states net profit and loss after costs and setup never advertis
   assert.match(settings,/smaller wins and breakevens do not clear the loss count/);
   const page=readFileSync(new URL('./ChallengePage.jsx',import.meta.url),'utf8');
   assert.match(page,/Level net P&L:/);assert.doesNotMatch(page,/Level gross P&L:/);
+});
+test('Adaptive sizes each level from the real balance and keeps the plan as the goal',()=>{
+  const body=text(challengeRulesFor('adaptive','two'));
+  assert.match(body,/Each level is sized from your real balance/);
+  assert.match(body,/a full-size win passes even after a kept loss/);
+  assert.match(body,/Small wins do not add up/);
+  assert.match(body,/withdrawal or transfer out steps the challenge back one level/);
+  assert.match(body,/re-size the current level/);
+  assert.match(body,/stays fixed as the goal/);
+  assert.match(text(challengeRulesFor('adaptive','net')),/the risk the level started with/);
 });
