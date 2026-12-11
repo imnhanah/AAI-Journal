@@ -81,7 +81,7 @@ test('fixed modes cap initial and deposit funding at the selected plan halfway p
   assert.equal(challengeDepositFundingRule({mode:'risk',reward:1.5,levelCount:10,balance:plan10[4].start,activeLevel:5}).reason,'active-cap');
   assert.equal(challengeDepositFundingRule({mode:'adaptive',levelCount:10,balance:1000,activeLevel:1,linked:false}).allowed,true);
   const adaptivePlan=buildChallengePlan(100,'adaptive',10,3);
-  assert.equal(challengeDepositFundingRule({mode:'adaptive',reward:3,levelCount:10,balance:adaptivePlan[5].start,activeLevel:1,linked:true,startingBalance:100}).allowed,false);
+  assert.equal(challengeDepositFundingRule({mode:'adaptive',reward:3,levelCount:10,balance:adaptivePlan[5].start,activeLevel:1,linked:true,startingBalance:100}).allowed,true);
 });
 test('funding recommendations are ladder-validated and retain their priority order',()=>{
   const balance=60;

@@ -18,16 +18,23 @@ export function linkedChallengeTrades(state, account) {
     (included.has(trade.id) || tradeLoggedAt(trade) >= Date.parse(config.startedAt)));
 }
 export function challengeTradeOutcomes(state, account) {
+  const {wins,losses}=challengeTradeStats(state,account);
+  return {wins,losses};
+}
+export function challengeTradeStats(state, account) {
+  let closed = 0, netCents = 0;
   let wins = 0;
   let losses = 0;
   for (const trade of linkedChallengeTrades(state, account)) {
     if (!closedChallengeTrade(trade) || trade.pnl == null || trade.pnl === '') continue;
     const net = Number(trade.pnl);
     if (!Number.isFinite(net)) continue;
+    closed++;
+    netCents += Math.round(net * 100);
     if (net > 0) wins++;
     if (net < 0) losses++;
   }
-  return {wins, losses};
+  return {wins, losses, closed, net:netCents/100};
 }
 // The completion card measures days by the same dated trading activity shown
 // in Calendar: one day for each distinct close/date, not elapsed wall-clock

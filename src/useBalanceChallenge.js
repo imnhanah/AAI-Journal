@@ -2,10 +2,11 @@ import {getJournalSafety} from './journalDataSafety.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {useNavigationCache} from './NavigationSession.jsx';
 import { challengeDb } from './challengeDb';
+import {preferChallengeProgress} from './challengeStorage.js';
 import { isLocalJournal } from './localJournalDb';
 import { changeChallengeStatus, emptyChallenge, normaliseChallengeLevelCount } from './challengeModel';
-import { replayChallenge, resetAutomation } from './challengeAutomation';
-import {scopeChallengeAccount, challengeLifecycle, liveChallengeBalance} from './challengeLifecycle';
+import { resolveChallengeProgress, resetAutomation } from './challengeAutomation';
+import {scopeChallengeAccount, liveChallengeBalance} from './challengeLifecycle';
 import {canUseLossStreak, defaultChallengeReward} from './challengeModel';
 
 // Multi-balance challenge records deliberately live beside their balance, not
@@ -15,7 +16,7 @@ const normaliseProgress = (progress) => progress ? {
   statuses: progress.statuses || {},
   notes: progress.notes || {},
   automation: progress.automation || null,
-  baseRevision: progress.updatedAt ?? progress.updated_at ?? null,
+  baseRevision: progress.baseRevision ?? progress.updatedAt ?? progress.updated_at ?? null,
 } : null;
 
 const RECENT_READ_MS = 5 * 60 * 1000;
@@ -27,8 +28,8 @@ export default function useBalanceChallenge(balance, userId, startupProgress = n
   const localMode = isLocalJournal();
   const cacheKey = `${localMode?'local':'cloud'}:${userId}:${balanceId}`;
   const seed = useMemo(() => normaliseProgress(startupProgress) || (startupComplete ? {...emptyChallenge(),baseRevision:null} : null), [startupProgress, startupComplete]);
-  const [record, setRecord] = useState(() => ({key:cacheKey,state:cache.read(cacheKey) || seed || emptyChallenge()}));
-  const state = record.key === cacheKey ? record.state : cache.read(cacheKey) || emptyChallenge();
+  const [record, setRecord] = useState(() => ({key:cacheKey,state:preferChallengeProgress(cache.read(cacheKey), seed) || emptyChallenge()}));
+  const state = record.key === cacheKey ? record.state : preferChallengeProgress(cache.read(cacheKey), seed) || emptyChallenge();
   const setState = useCallback(next => setRecord({key:cacheKey,state:next}), [cacheKey]);
   const request = useRef(0);
   const currentKey = useRef(cacheKey); currentKey.current = cacheKey;
@@ -68,7 +69,7 @@ export default function useBalanceChallenge(balance, userId, startupProgress = n
   }, [balance?.name, balanceId, hasSavedBalanceId, userId, localMode, cache, cacheKey, setState]);
 
   useEffect(() => {
-    const next = cache.read(cacheKey) || normaliseProgress(startupProgress) || (startupComplete ? {...emptyChallenge(),baseRevision:null} : null);
+    const next = preferChallengeProgress(cache.read(cacheKey), seed);
     if(latest.current?.key!==cacheKey){setState(next || emptyChallenge());latest.current=null;}
     setReadVerified(startupComplete===true);
     if (next) setLoading(false);
@@ -83,7 +84,7 @@ export default function useBalanceChallenge(balance, userId, startupProgress = n
       else void reload(Boolean(next));
     }
     else setLoading(false);
-  }, [hasSavedBalanceId, userId, reload, cache, cacheKey, setState, startupProgress, startupComplete]);
+  }, [hasSavedBalanceId, userId, reload, cache, cacheKey, setState, seed, startupComplete]);
   useEffect(() => {
     const restored = () => { void reload(true); };
     window.addEventListener('aaicorefx:backup-restored', restored);
@@ -137,8 +138,7 @@ export default function useBalanceChallenge(balance, userId, startupProgress = n
   },balance || {}), [balance]);
   const replayedState = useMemo(() => {
     const baseline={...state,automation:state.automation ? {...state.automation,rewardRatio:state.automation.rewardRatio ?? balance?.challengeReward}:null};
-    const replay=replayChallenge(baseline,challengeAccount);const life=challengeLifecycle(baseline,challengeAccount);
-    return {...replay,...life,failed:replay.failed || (!baseline.automation?.planChanges?.length && life.failed)};
+    return resolveChallengeProgress(baseline,challengeAccount);
   }, [state, challengeAccount, balance?.challengeReward]);
   const setMode = (mode) => mode
     ? replayedState.settingsLocked || (mode==='streak' && !canUseLossStreak(balance?.challengeReward ?? defaultChallengeReward('streak'))) ? false : persist(resetAutomation(replayedState, challengeAccount.trades, mode, replayedState.activeLevel,new Date(),undefined,liveChallengeBalance(challengeAccount)))

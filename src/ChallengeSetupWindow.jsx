@@ -69,10 +69,10 @@ export default function ChallengeSetupWindow({ setup, setSetup, account, balance
   const [low, high] = adaptive || !modeChosen ? [1, 5.5] : challengeRewardRange(mode);
   const pos = (value) => Math.max(0, Math.min(100, (value - 1) / 4.5 * 100));
   const plan = useMemo(() => modeChosen && start > 0 && reward > 0 ? buildChallengePlan(start, mode, levelCount, reward, { adaptiveRiskPct: risk, adaptiveDrawdownPct: draw }) : [], [start, mode, modeChosen, levelCount, reward, risk, draw]);
-  const adaptiveValid = !adaptive || (risk > 0 && risk <= 100 && draw >= 0 && draw < 100);
+  const adaptiveValid = !adaptive || (risk > 0 && risk <= 100 && setup.adaptiveDrawdownPct !== '' && draw >= 0 && draw < 100);
   const valid = modeChosen && !issue && adaptiveValid && !!setup.name?.trim() && start > 0 && (locked || where.ok) && levelCount >= minimumLength;
   const preset = ADAPTIVE_PRESETS.find(([, , r, d]) => risk === r && draw === d)?.[0];
-  const straightLosses = adaptive && draw > 0 && risk > 0 && risk < 100 ? Math.ceil(Math.log(1 - draw / 100) / Math.log(1 - risk / 100)) : 0;
+  const straightLosses = adaptive && draw > 0 && risk > 0 && risk < 100 ? Math.ceil(draw / risk) : 0;
 
   const commitR = (raw) => {
     if (!modeChosen) return;
@@ -92,10 +92,10 @@ export default function ChallengeSetupWindow({ setup, setSetup, account, balance
     patch(next);
   };
   const explain = (rule) => {
-    const level = Math.max(start * (risk || 0) / 100, 0.01), half = level / 2, m = (value) => money(Math.round(value * 100) / 100);
+    const level = Math.max(start * (risk || 0) / 100, 0.01), m = (value) => money(Math.round(value * 100) / 100);
     if (rule === 'one') return { t: 'One loss steps you back', d: 'Any losing trade sends you back one level. Level 1 has nowhere lower, so you stay on it.', ex: `You risk ${m(level)} on Level 3 and lose it. You step back to Level 2.` };
-    if (rule === 'two') return { t: 'Two losses on the level', d: 'The first loss keeps you on the level. The second loss steps you back. A win that does not pass the level never clears the count. Only passing the level does.', ex: `Lose ${m(level)}, win ${m(level * 0.3)} (not enough to pass), lose ${m(level)}. Second loss, so you step back.` };
-    return { t: 'Net loss reaches the risk', d: 'Every trade on the level is added together, wins and losses. You step back when the total loss reaches the level’s risk. Same rule as Mode 1.', ex: `Lose ${m(half)}, win ${m(level * 0.3)}, lose ${m(half)}: net −${m(level * 0.7)}, you stay. One more small loss reaches −${m(level)} and you step back.` };
+    if (rule === 'two') return { t: 'Two losses on the level', d: 'The first loss keeps you on the level. The second loss steps you back. A win that does not pass the level never clears the count. Passing or stepping back resets the count.', ex: `Lose ${m(level)}, win ${m(level * 0.3)} (not enough to pass), lose ${m(level)}. Second loss, so you step back.` };
+    return { t: 'Net loss reaches the risk', d: 'Wins offset losses on this level. The loss limit uses the level’s planned risk.', ex: `At a level starting at ${m(start)}, the loss limit stays ${m(level)} until you change levels.` };
   };
   const sbText = explain(stepBack);
   const finalTarget = plan.at(-1)?.end;
@@ -145,13 +145,13 @@ export default function ChallengeSetupWindow({ setup, setSetup, account, balance
           </section>
           {adaptive && <section>
             <div className="csw2-sh"><span>Risk style</span><span className="csw2-lkb is-gh">{preset ? 'Preset' : 'Custom'}</span></div>
-            <div className="csw2-pres">{ADAPTIVE_PRESETS.map(([key, label, r, d]) => <button type="button" key={key} disabled={locked} className={`csw2-pre ${preset === key ? 'is-on' : ''}`} onClick={() => patch({ adaptiveRiskPct: r, adaptiveDrawdownPct: d })}><b>{label}</b><span>{r}% · {d}%</span></button>)}</div>
-            <div className="csw2-rrow csw2-gap"><div className="csw2-fld"><small>Risk per trade (%)</small>{locked ? <Fixed>{risk}%</Fixed> : <label className="csw2-in"><input type="number" inputMode="decimal" min="0.01" max="100" step="0.01" value={setup.adaptiveRiskPct} onChange={(event) => patch({ adaptiveRiskPct: event.target.value })} /><em>%</em></label>}<span className="csw2-hint2"><b>{money(start * risk / 100)}</b> risked per trade at Level 1</span></div>
-              <div className="csw2-fld"><small>Maximum drawdown (%)</small>{locked ? <Fixed>{draw}%</Fixed> : <label className="csw2-in"><input type="number" inputMode="decimal" min="0" max="99.99" step="0.01" value={setup.adaptiveDrawdownPct} onChange={(event) => patch({ adaptiveDrawdownPct: event.target.value })} /><em>%</em></label>}<span className="csw2-hint2">Challenge pauses below <b>{money(start * (1 - draw / 100))}</b></span></div></div>
+            <div className="csw2-pres">{ADAPTIVE_PRESETS.map(([key, label, r, d]) => <button type="button" key={key} disabled={planLocked} className={`csw2-pre ${preset === key ? 'is-on' : ''}`} onClick={() => patch({ adaptiveRiskPct: r, adaptiveDrawdownPct: d })}><b>{label}</b><span>{r}% · {d}%</span></button>)}</div>
+            <div className="csw2-rrow csw2-gap"><div className="csw2-fld"><small>Risk per trade (%)</small>{planLocked ? <Fixed>{risk}%</Fixed> : <label className="csw2-in"><input type="number" inputMode="decimal" min="0.01" max="100" step="0.01" value={setup.adaptiveRiskPct} onChange={(event) => patch({ adaptiveRiskPct: event.target.value })} /><em>%</em></label>}<span className="csw2-hint2"><b>{money(start * risk / 100)}</b> risked per trade at Level 1</span></div>
+              <div className="csw2-fld"><small>Maximum drawdown (%)</small>{planLocked ? <Fixed>{draw}%</Fixed> : <label className="csw2-in"><input type="number" inputMode="decimal" min="0" max="99.99" step="0.01" value={setup.adaptiveDrawdownPct} onChange={(event) => patch({ adaptiveDrawdownPct: event.target.value })} /><em>%</em></label>}<span className="csw2-hint2">Challenge pauses at or below <b>{money(start * (1 - draw / 100))}</b></span></div></div>
           </section>}
           {adaptive && <section>
             <div className="csw2-sh"><span>Step back when</span><span className="csw2-lkb is-gh">{reward >= 3 ? 'At 3R and above, Two losses gives more room' : 'Your choice'}</span></div>
-            <div className="csw2-pres" role="radiogroup" aria-label="Step back rule">{ADAPTIVE_STEP_BACK_RULES.map((rule) => <button type="button" key={rule} role="radio" aria-checked={stepBack === rule} disabled={locked} className={`csw2-pre ${stepBack === rule ? 'is-on' : ''}`} onClick={() => patch({ adaptiveStepBack: rule })}><b>{STEP_BACK[rule][0]}</b><span>{rule === 'one' ? 'Default' : STEP_BACK[rule][1]}</span></button>)}</div>
+            <div className="csw2-pres" role="radiogroup" aria-label="Step back rule">{ADAPTIVE_STEP_BACK_RULES.map((rule) => <button type="button" key={rule} role="radio" aria-checked={stepBack === rule} disabled={planLocked} className={`csw2-pre ${stepBack === rule ? 'is-on' : ''}`} onClick={() => patch({ adaptiveStepBack: rule })}><b>{STEP_BACK[rule][0]}</b><span>{rule === 'one' ? 'Default' : STEP_BACK[rule][1]}</span></button>)}</div>
             <div className="csw2-sbx" aria-live="polite"><b>{sbText.t}</b><p>{sbText.d}</p><div className="csw2-sbe"><Info size={13} /><span>{sbText.ex}</span></div></div>
           </section>}
           <section>
@@ -174,13 +174,13 @@ export default function ChallengeSetupWindow({ setup, setSetup, account, balance
               <div><span>Risk per trade</span><b>{risk}% · {money(start * risk / 100)}</b></div>
               <div><span>Step back when</span><b>{STEP_BACK[stepBack][0]}</b></div>
               <div><span>Pauses below</span><b>{money(start * (1 - draw / 100))}</b></div>
-              {straightLosses > 0 && <div><span>Straight losses to pause</span><b>about {straightLosses}</b></div>}
+              {straightLosses > 0 && <div><span>Full-risk losses at Level 1 to pause</span><b>about {straightLosses}</b></div>}
             </> : <div><span>Full challenge target</span><b>{finalTarget ? money(finalTarget) : '—'}</b></div>}
           </div>
           {issue && <div className="csw2-wn" role="alert"><span className="csw2-wi"><AlertTriangle size={16} /></span><div><b>Challenge setup needs attention</b><p>{where.ok ? issue.message : <>Your starting balance would fund <b>Level {where.level}</b>, but a {levelCount}-level plan only allows starting up to <b>Level {where.max}</b>.</>}</p><button type="button" className="csw2-wbtn" onClick={() => setCompat(true)}><Layers size={14} /> See compatible setups</button></div></div>}
           <div className="csw2-hint is-foot"><Info size={14} /><span>{locked
-            ? 'Plan changes apply to future closes and keep your recorded progress.'
-            : `A challenge can start at or below the halfway level of its plan (Level ${where.max} of ${levelCount}). Climb past it by trading, not by funding.`}</span></div>
+            ? (adaptive ? 'Changes apply to future closes. Switching step-back rules starts a fresh loss count.' : 'Plan changes apply to future closes and keep your recorded progress.')
+            : adaptive ? 'Deposits increase available capital. Level risk and targets stay the same.' : `A challenge can start at or below the halfway level of its plan (Level ${where.max} of ${levelCount}). Climb past it by trading, not by funding.`}</span></div>
         </aside>
       </div>
       <footer className="csw2-mf">

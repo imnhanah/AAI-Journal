@@ -5,9 +5,9 @@ import {challengeDb} from './challengeDb';
 import {isLocalJournal} from './localJournalDb';
 import {emptyChallenge, isChallengeEnabled, changeChallengeStatus} from './challengeModel';
 import {normaliseChallengeLevelCount} from './challengeModel';
-import {resetAutomation, replayChallenge, validMode} from './challengeAutomation';
+import {resetAutomation, resolveChallengeProgress, validMode} from './challengeAutomation';
 import {queueChallengeWrite, waitForChallengeWrites} from './challengeAutosave';
-import {challengeLifecycle, liveChallengeBalance} from './challengeLifecycle';
+import {liveChallengeBalance} from './challengeLifecycle';
 import {canUseLossStreak} from './challengeModel';
 
 const normaliseProgress = (progress) => progress ? {
@@ -15,7 +15,7 @@ const normaliseProgress = (progress) => progress ? {
   statuses: progress.statuses || {},
   notes: progress.notes || {},
   automation: progress.automation || null,
-  baseRevision: progress.updatedAt ?? progress.updated_at ?? null,
+  baseRevision: progress.baseRevision ?? progress.updatedAt ?? progress.updated_at ?? null,
 } : null;
 
 export default function useChallenge(account, userId, startupProgress = null, startupComplete = false) {
@@ -26,7 +26,7 @@ export default function useChallenge(account, userId, startupProgress = null, st
   const [loading,setLoading]=useState(()=>Boolean(key && !seed)), [saving,setSaving]=useState(false), [error,setError]=useState('');
   const ready=record?.key === key;
   const baseline=ready ? record.state : emptyChallenge();
-  const state=useMemo(()=>{const replay=replayChallenge(baseline,account);const life=challengeLifecycle(baseline,account);return {...replay,...life,failed:replay.failed || (!baseline.automation?.planChanges?.length && life.failed)};},[baseline,account]);
+  const state=useMemo(() => resolveChallengeProgress(baseline, account), [baseline, account]);
   const [readVerified,setReadVerified]=useState(startupComplete===true);
   const draft=useMemo(()=>userId&&account?.id?getJournalSafety(userId).forWorkspace(account.id).draft('challenge-progress','account',{next:null}):null,[userId,key]);
   const latest=useRef(null);

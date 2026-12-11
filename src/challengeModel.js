@@ -51,12 +51,11 @@ export const isChallengeEnabled = account => !!account?.challengeEnabled && Numb
 export const challengeReward = (value, mode = 'risk') => Number(value) > 0 && Number.isFinite(Number(value)) ? Number(value) : mode === 'adaptive' ? null : defaultChallengeReward(mode);
 export const canUseLossStreak = reward => Number(reward) >= 2.8 && Number(reward) <= 5;
 export const isAdaptiveBalanceMode = mode => mode === 'adaptive';
-export function challengeFundingLimit({mode='risk', reward, balance, levelCount=30, linked=false, startingBalance=20}={}) {
-  // Adaptive Balance always starts at its own Level 1. It only adopts the
-  // funding cap after it is linked to trading activity.
-  if (isAdaptiveBalanceMode(mode) && !linked) return null;
+export function challengeFundingLimit({mode='risk', reward, balance, levelCount=30}={}) {
+  // Adaptive deposits never fund levels.
+  if (isAdaptiveBalanceMode(mode)) return null;
   const totalLevels=normaliseChallengeLevelCount(levelCount);
-  const plan=buildChallengePlan(isAdaptiveBalanceMode(mode) ? startingBalance : 20,mode,totalLevels,reward);
+  const plan=buildChallengePlan(20,mode,totalLevels,reward);
   const maxLevel=maxFundedChallengeLevel(totalLevels);
   const fundedLevel=plan.reduce((highest,row)=>Math.round(Number(balance)*100) >= Math.round(row.start*100) ? row.level : highest,1);
   const firstProhibited=plan[maxLevel];
@@ -70,10 +69,10 @@ export function challengeFundingLimit({mode='risk', reward, balance, levelCount=
     plan,
   };
 }
-export function challengeDepositFundingRule({mode='risk',reward,balance,levelCount=30,activeLevel=1,failed=false,linked=false,startingBalance=20}={}) {
-  const capApplies=!isAdaptiveBalanceMode(mode) || linked;
+export function challengeDepositFundingRule({mode='risk',reward,balance,levelCount=30,activeLevel=1,failed=false}={}) {
+  const capApplies=!isAdaptiveBalanceMode(mode);
   if (!capApplies) return {allowed:true,capApplies:false};
-  const funding=challengeFundingLimit({mode,reward,balance,levelCount,linked:true,startingBalance});
+  const funding=challengeFundingLimit({mode,reward,balance,levelCount});
   if (failed) return {...funding,allowed:funding.allowed,reason:funding.allowed ? null : 'recovery-cap'};
   if (Number(activeLevel)>=funding.maxLevel) return {...funding,allowed:false,reason:'active-cap'};
   return {...funding,allowed:funding.allowed,reason:funding.allowed ? null : 'funding-cap'};

@@ -65,19 +65,20 @@ function StatusSheet({row, status, shownStatus, note, locked, challenge, onClose
   </div>, sheetHost());
 }
 
-function LevelRow({row, rowStatus, isNow, open, adaptive, fmt, onToggle, onStatus}) {
+function LevelRow({row, rowStatus, isNow, open, adaptive, display, onToggle, onStatus}) {
   const growth = row.start ? (row.end / row.start - 1) * 100 : 0;
   return <div className={`tj-mc6-row is-${rowStatus.tone} ${open ? 'is-open' : ''}`}>
-    <button type="button" className="tj-mc6-row-main" aria-expanded={open} onClick={onToggle}><span className="tj-mc6-dot">{row.level}</span><span className="tj-mc6-row-copy"><b>Level {row.level}{isNow && <em>Now</em>}</b><small>{fmt(row.start)} → {fmt(row.end)}</small></span></button>
+    <button type="button" className="tj-mc6-row-main" aria-expanded={open} onClick={onToggle}><span className="tj-mc6-dot">{row.level}</span><span className="tj-mc6-row-copy"><b>Level {row.level}{isNow && <em>Now</em>}</b><small>{display.balance(row.start)} → {display.balance(row.end)}</small></span></button>
     <button type="button" className={`tj-mc6-status is-${rowStatus.tone}`} aria-label={`Change status of level ${row.level}: ${rowStatus.label}`} onClick={onStatus}><span>{rowStatus.label}</span></button>
     {open && <div className="tj-mc6-row-detail">
-      <div className="tj-mc6-row-tiles"><div className="is-risk"><small>Risk</small><b>{fmt(row.risk)}</b></div><div className="is-gain"><small>Profit</small><b>{fmt(row.profit)}</b></div><div><small>Growth</small><b>+{Math.round(growth)}%</b></div></div>
+      <div className="tj-mc6-row-tiles"><div className="is-risk"><small>Risk</small><b>{display.risk(row)}</b></div><div className="is-gain"><small>Profit</small><b>{display.profit(row)}</b></div><div><small>Growth</small><b>+{Math.round(growth)}%</b></div></div>
       <dl><div><dt>Risk percentage</dt><dd>{row.riskPct.toFixed(2)}%</dd></div><div><dt>Reward ratio</dt><dd>1:{rewardRatio(row)}</dd></div><div><dt>Stop loss</dt><dd>{adaptive ? 'Unavailable for adaptive sizing' : row.sl.toFixed(2)}</dd></div><div><dt>Take profit</dt><dd>{row.tp}</dd></div><div><dt>Lot size</dt><dd>{adaptive ? 'Unavailable' : `${row.lots.toFixed(2)} lots`}</dd></div></dl>
     </div>}
   </div>;
 }
 
-export default function MobileChallengesV6({onViewCertificate, account, plan, current, state, life, failed, complete, modeName, rewardLabel, adaptive, failureFloor, linked, fmt, challenge, locked, settingsLocked, onOpenSettings, error, onRetry, rules, rail, order = 0, completionArchived, onContinueAdaptive}) {
+export default function MobileChallengesV6({display,unitToggle,tradeStats,depositControl,onViewCertificate, account, plan, current, state, life, failed, complete, modeName, rewardLabel, adaptive, failureFloor, linked, fmt, challenge, locked, settingsLocked, onOpenSettings, error, onRetry, rules, rail, order = 0, completionArchived, onContinueAdaptive}) {
+  const {percent}=display;
   const [rulesOpen, setRulesOpen] = useState(false);
   const [statusLevel, setStatusLevel] = useState(null);
   const currentLevel = current.level;
@@ -97,29 +98,30 @@ export default function MobileChallengesV6({onViewCertificate, account, plan, cu
   const riskLabel = adaptive ? 'Maximum drawdown' : 'Loss streak';
   const riskValue = adaptive ? `${state.automation?.adaptiveDrawdownPct ?? 10}%` : `${state.lossStreak || 0}`;
 
-  const hero = <article ref={heroRef} className="tj-mc6-card" data-card-id={account.id} style={{order}} aria-label={`${account.name} challenge`}>
+  const hero = <article ref={heroRef} className="tj-mc6-card" data-percent={percent} data-card-id={account.id} style={{order}} aria-label={`${account.name} challenge`}>
     <header><h2>{account.name}</h2>{challenge?.syncing && <span className="tj-ch-sync" role="status"><i aria-hidden="true"/>Syncing</span>}<b className={failed ? 'is-failed' : complete ? 'is-complete' : 'is-active'}>{failed ? 'Paused' : complete ? 'Complete' : 'Active'}</b></header>
     <div className="tj-mc6-tags"><span>{modeName}</span><span>{rewardLabel || `1:${rewardRatio(current)}`}</span></div>
-    <div className="tj-mc6-level"><b>Level {currentLevel}</b><small>of {plan.length}</small></div>
+    <div className="tj-mc6-level"><b>Level {currentLevel}</b><small>of {plan.length}</small>{unitToggle}</div>
     <div className="tj-mc6-segments" aria-hidden="true">{plan.map(row => { const status = mobileChallengeRowStatus(state, row.level, currentLevel, failed); return <i key={row.level} className={row.level === currentLevel ? 'is-now' : `is-${status.tone}`}/>; })}</div>
-    <div className="tj-mc6-two"><div><span>This level</span><b>{fmt(current.start)} <em>→</em> {fmt(current.end)}</b></div><div><span>Full target</span><b className="is-gain">{fmt(plan.at(-1)?.end)}</b></div></div>
+    <div className="tj-mc6-two"><div><span>{percent?'Level growth':'This level'}</span><b>{display.balance(current.start)} <em>→</em> {display.balance(current.end)}</b></div><div><span>{percent?'Target growth':'Full target'}</span><b className="is-gain">{display.balance(plan.at(-1)?.end)}</b></div></div>
+    {percent && <div className="tj-ch-basis">Growth from {fmt(state.automation?.startingBalance ?? plan[0].start)}</div>}
     <div className="tj-mc6-mini"><span><b>{linked}</b> trade{linked === 1 ? '' : 's'} taken</span><span><b>{state.stepBacks || 0}</b> step-back{state.stepBacks === 1 ? '' : 's'}</span></div>
     {complete && <div className="tj-mc6-complete"><span>Challenge completed</span><b>All {plan.length} levels are complete.</b><small>{completionArchived ? 'Certificate saved in Journal Setup.' : 'Complete the certificate to archive this achievement.'}</small>{!completionArchived && <button type="button" onClick={onViewCertificate}>Claim your certificate</button>}{completionArchived && <button type="button" onClick={onContinueAdaptive}>Continue with Adaptive <ArrowRight size={14}/></button>}</div>}
-    <div className="tj-mc6-buttons"><button type="button" onClick={() => setRulesOpen(true)}><BookOpen size={15}/>Rules</button><button type="button" aria-label={`Open ${account.name} challenge settings`} onClick={onOpenSettings}><Settings size={15}/>Settings</button></div>
+    <div className="tj-mc6-buttons">{depositControl}<button type="button" onClick={() => setRulesOpen(true)}><BookOpen size={15}/>Rules</button><button type="button" aria-label={`Open ${account.name} challenge settings`} onClick={onOpenSettings}><Settings size={15}/>Settings</button></div>
   </article>;
 
   const lower = <section className="tj-mobile-challenges-v6" aria-label={`${account.name} plan`}>
     {error && <p className="tj-mc6-error" role="alert">{error} <button type="button" onClick={onRetry}>Retry</button></p>}
     {failed && <p className="tj-mc6-failed"><CircleAlert size={16}/> Challenge paused. Available capital is below {fmt(failureFloor)}.</p>}
     <div className="tj-mc6-tiles">
-      <div className="is-gain"><span>Available capital</span><b>{fmt(life.liveBalance)}</b></div>
+      <div className={percent && tradeStats.net<0?'is-risk':'is-gain'}><span>{percent?'Trading growth':'Available capital'}</span><b>{percent?display.growth(tradeStats.net):fmt(life.liveBalance)}</b></div>
       <div className="is-amber"><span>{riskLabel}</span><b>{riskValue}</b></div>
-      <div className="is-risk"><span>Risk at level start</span><b>{fmt(current.risk)}</b></div>
-      <div className="is-gain"><span>Profit target</span><b>{fmt(state.currentProfitTarget ?? current.profit)}</b></div>
+      <div className="is-risk"><span>Risk at level start</span><b>{display.risk(current,state.currentRisk)}</b></div>
+      <div className="is-gain"><span>Profit target</span><b>{display.profit(current,state.currentProfitTarget ?? current.profit)}</b></div>
     </div>
     <h2 className="tj-mc6-plan-title">Compounding plan</h2>
     {ranges.length > 1 && <div className="tj-mc6-chips">{ranges.map((item, index) => <button type="button" key={item.label} aria-pressed={index === rangeIndex} onClick={() => setRangeIndex(index)}><span>{item.label}</span></button>)}</div>}
-    <div className="tj-mc6-timeline">{rows.map(row => <LevelRow key={row.level} row={row} rowStatus={mobileChallengeRowStatus(state, row.level, currentLevel, failed)} isNow={row.level === currentLevel} open={openLevel === row.level} adaptive={adaptive} fmt={fmt} onToggle={() => setOpenLevel(level => level === row.level ? null : row.level)} onStatus={() => setStatusLevel(row.level)}/>)}</div>
+    <div className="tj-mc6-timeline">{rows.map(row => <LevelRow key={row.level} row={row} rowStatus={mobileChallengeRowStatus(state, row.level, currentLevel, failed)} isNow={row.level === currentLevel} open={openLevel === row.level} adaptive={adaptive} display={display} onToggle={() => setOpenLevel(level => level === row.level ? null : row.level)} onStatus={() => setStatusLevel(row.level)}/>)}</div>
   </section>;
 
   return <>

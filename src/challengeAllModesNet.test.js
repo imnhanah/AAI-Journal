@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {replayChallenge,resetAutomation,challengeTradePasses,challengeProfitTarget} from './challengeAutomation.js';
+import {replayChallenge,resetAutomation,challengeTradePasses} from './challengeAutomation.js';
 import {emptyChallenge,buildChallengePlan} from './challengeModel.js';
 import {scopeChallengeAccount} from './challengeLifecycle.js';
 const at=new Date('2026-11-20T10:00:00Z');
@@ -15,13 +15,13 @@ function fixture(mode,{start,rule='one'}={}){
 }
 for(const mode of ['risk','streak','adaptive']){
  test(`${mode}: gross target minus one cent costs cannot pass despite surplus balance`,()=>{
-  const f=fixture(mode);const target=challengeProfitTarget(f.plan[0],mode,f.account.balance);
+  const f=fixture(mode);const target=f.plan[0].profit;
   const state=f.run([trade(1,target,target-.01)]);
   assert.ok(state.liveBalance>=f.plan[0].end-.01);
   assert.equal(state.activeLevel,1);assert.notEqual(state.statuses[1],'Pass');assert.equal(state.levelPnl,Math.round((target-.01)*100)/100);
  });
  test(`${mode}: net profit at exactly target after commission and swap passes`,()=>{
-  const f=fixture(mode);const target=challengeProfitTarget(f.plan[0],mode,f.account.balance);
+  const f=fixture(mode);const target=f.plan[0].profit;
   const row=trade(1,target+1,target,{commission:.6,swap:.4});
   const state=f.run([row]);assert.equal(state.activeLevel,2);assert.equal(state.statuses[1],'Pass');
  });
@@ -30,7 +30,7 @@ for(const mode of ['risk','streak','adaptive']){
   assert.notEqual(state.statuses[1],'Pass');assert.equal(state.activeLevel,1);
  });
  test(`${mode}: changing gross alone cannot change progress when recorded net is identical`,()=>{
-  const f=fixture(mode);const target=challengeProfitTarget(f.plan[0],mode,f.account.balance);
+  const f=fixture(mode);const target=f.plan[0].profit;
   assert.deepEqual(f.run([trade(1,target+10,target)]),f.run([trade(1,target+1,target)]));
  });
 }

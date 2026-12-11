@@ -5,7 +5,7 @@ export const ADAPTIVE_STEP_BACK_RULES = ['one', 'two', 'net'];
 export const normaliseAdaptiveStepBack = value => ADAPTIVE_STEP_BACK_RULES.includes(value) ? value : 'one';
 
 const SHARED = {
-  balance: ['Balance and deposits', 'Your available balance must meet the current level’s planned starting balance. If it falls below that minimum, you step back to the highest level it still funds, in every mode. The challenge pauses below the Level 1 balance. Deposits can fund progress but never count as growth.'],
+  balance: ['Balance and deposits', 'Your available balance must meet the current level’s planned starting balance. If it falls below that minimum, you step back to the highest level it still funds. The challenge pauses below the Level 1 balance. Deposits can fund progress but never count as growth.'],
   completion: ['Completing the challenge', 'It completes when a trade passes the last level and the balance has reached the planned final target. Planned balances are the clean path, so your live balance can finish above them.'],
   lock: ['Locked after trades', 'Once a trade is linked, the mode, plan length, reward and setup rules are locked.'],
 };
@@ -13,8 +13,8 @@ const PASS = ['How you pass', 'One closed trade must meet or exceed the level’
 
 const ADAPTIVE_STEP_BACK_TEXT = {
   one: ['Step-back · One loss', 'A losing trade from Level 2 onward steps the challenge back one level. A Level 1 loss stays at Level 1.'],
-  two: ['Step-back · Two losses', 'Two losing trades on the same level step the challenge back one level. A win that does not pass the level, or a breakeven, does not clear the count. Only passing the level does. A Level 1 loss stays at Level 1.'],
-  net: ['Step-back · Net loss', 'Wins and losses on the level are added together. When the net loss reaches the level’s risk amount, the challenge steps back one level. A Level 1 loss stays at Level 1.'],
+  two: ['Step-back · Two losses', 'Two losing trades on the same level step the challenge back one level. A win that does not pass the level, or a breakeven, does not clear the count. Passing or stepping back resets the count. A Level 1 loss stays at Level 1.'],
+  net: ['Step-back · Net loss', 'Wins and losses on the level are added together. When the net loss reaches the current level’s planned risk, the challenge steps back one level. A Level 1 loss stays at Level 1.'],
 };
 
 export function challengeRulesFor(mode = 'risk', stepBack) {
@@ -24,9 +24,9 @@ export function challengeRulesFor(mode = 'risk', stepBack) {
       items: [
         PASS,
         ADAPTIVE_STEP_BACK_TEXT[normaliseAdaptiveStepBack(stepBack)],
-        ['Balance and deposits', 'Adaptive trades keep your chosen live-balance risk percentage and reward multiple. Your available balance must also meet the current level’s planned starting balance; below it, you step back to the highest level still funded. The challenge pauses at your maximum drawdown. Deposits can fund progress but never count as growth.'],
+        ['Balance and deposits', 'Risk and the profit target are based on the current level’s planned starting balance. Your chosen rule controls trade losses even below the planned starting balance. Withdrawals and transfers out can move you back to the highest level still funded. The challenge pauses at your maximum drawdown. Deposits increase available capital without changing the level, risk, or profit target and never count as growth.'],
         SHARED.completion,
-        ['Locked after trades', 'The challenge always starts at Level 1. After a trade is linked, the mode, risk percentage, drawdown and step-back rule are locked. Reward and plan length can change for future trades.'],
+        ['Locked after trades', 'The challenge always starts at Level 1. Mode and starting balance stay locked. You can change risk, drawdown, reward, plan length and the step-back rule for future trades. Switching rules starts a fresh loss count.'],
       ],
     };
   }

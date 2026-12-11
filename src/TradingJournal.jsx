@@ -146,7 +146,7 @@ import {installSheetDrag} from './sheetDrag.js';
 import {nextHeaderState} from './phoneHeaderScroll.js';
 import BackButton from './BackButton.jsx';
 import {MobileRiskPresets, MobileSetupList} from './MobileSetupLists';
-import {useBalancePrivacy} from './BalancePrivacy';
+import {useBalancePrivacy, BalancePrivacyButton, useAmountVisibility} from './BalancePrivacy';
 import {displayPreferences, normaliseDisplayPreferences, setDisplayPreferences, displayMetadata, weekStartOffset, startOfDisplayWeek, displayWeekdays, resolveStartPage} from './displayPreferences';
 import './profileSettingsRedesign.css?panel-position=2';
 import './interactiveAccent.css';
@@ -203,7 +203,7 @@ import { normaliseAdaptiveStepBack } from "./challengeRules";
 import { buildChallengePlan, isChallengeEnabled, canUseLossStreak, challengeModeActivationRule, challengeDepositFundingRule, defaultChallengeReward, snapChallengeReward } from "./challengeModel";
 import {scopeChallengeAccount, linkedChallengeTrades, challengeLifecycle, liveChallengeBalance, fundedChallengeLevel, challengeMoney, challengeStartingBalance} from './challengeLifecycle';
 import {useNavigationCache as useChallengeProgressCache} from './NavigationSession.jsx';
-import {accountLossGuardrails} from './accountRisk';
+import {accountLossGuardrails, tradeEntryLockReason} from './accountRisk';
 import {psychologyMetrics} from './psychologyMetrics';
 import {replayChallenge, resetAutomation, reviseChallengePlan} from './challengeAutomation';
 import { activeBalances, isMultiBalanceWorkspace, normaliseBalance, targetableBalances, WORKSPACE_TYPES } from "./balanceModel";
@@ -237,6 +237,7 @@ import {
 import * as localJournal from './localJournalDb';
 import { createAccountPatch, mergeAccountPatch } from './accountPatch.js';
 import { challengeDb } from './challengeDb';
+import {readChallengeSetupBaseline, removeCloudChallenge, verifyCloudChallengeDeletion, withChallengeProgress, withoutChallengeProgress} from './challengeStorage.js';
 
 const journalStorage = (local, cloud) => (...args) => localJournal.isLocalJournal() ? local(...args) : cloud(...args);
 const mergePendingTradeSaves = (accounts, pending) => (accounts || []).map(account => {
@@ -1242,20 +1243,23 @@ export function NewTradeModal({ onClose, onSave, editing, draft, onDraftChange, 
   }, [account, balanceTargets, multiBalance, selectedBalanceIdsForTrade.join('|')]);
   const challengeRisk = useMemo(() => {
     if (backtest || editing || !challengeSource?.challengeEnabled) return null;
-    const mode = multiBalance ? (challengeSource.challengeMode || 'risk') : (challengeState?.automation?.mode || challengeSource.challengeMode || 'risk');
+    let mode = multiBalance ? (challengeSource.challengeMode || 'risk') : (challengeState?.automation?.mode || challengeSource.challengeMode || 'risk');
     const levels = multiBalance ? (challengeSource.challengeLevelCount || 30) : (challengeState?.automation?.levelCount || challengeSource.challengeLevelCount || 30);
     const reward = multiBalance ? (challengeSource.challengeReward ?? null) : (challengeState?.automation?.rewardRatio ?? challengeSource.challengeReward ?? null);
-    const startingBalance = Number(challengeState?.automation?.startingBalance ?? challengeSource.challengeStartingBalance ?? challengeSource.balance);
-    let plan = buildChallengePlan(startingBalance, mode, levels, reward, challengeState?.automation || {});
+    const automation = multiBalance ? null : challengeState?.automation;
+    const startingBalance = Number(automation?.startingBalance ?? challengeSource.challengeStartingBalance ?? challengeSource.balance);
+    const settings = automation || {adaptiveRiskPct: challengeSource.challengeAdaptiveRiskPct};
+    let plan = buildChallengePlan(startingBalance, mode, levels, reward, settings);
     if (!plan.length) return null;
-    let level = fundedChallengeLevel(plan, liveChallengeBalance(challengeSource));
+    let level = mode === 'adaptive'
+      ? (multiBalance ? 1 : Math.min(challengeState?.activeLevel || 1, plan.length))
+      : fundedChallengeLevel(plan, liveChallengeBalance(challengeSource));
     const saved = multiBalance ? savedBalanceChallengeLevel(challengeStateFor?.(challengeSource.id), challengeSource) : null;
-    if (saved) { plan = saved.plan; level = saved.level; }
+    if (saved) { plan = saved.plan; level = saved.level; mode = saved.mode; }
     const row = plan[level - 1];
     if (!row) return null;
-    const live=liveChallengeBalance(challengeSource);
-    return mode==='adaptive' ? { ...row, mode, risk:Math.round(Number(live||0)*row.riskPct)/100 } : { ...row, mode };
-  }, [account, backtest, balanceTargets, challengeSource, challengeState?.automation?.levelCount, challengeState?.automation?.mode, challengeState?.automation?.rewardRatio, challengeState?.automation?.startingBalance, challengeStateFor, editing, multiBalance, selectedBalanceIdsForTrade.join('|')]);
+    return { ...row, mode };
+  }, [account, backtest, balanceTargets, challengeSource, challengeState, challengeStateFor, editing, multiBalance, selectedBalanceIdsForTrade.join('|')]);
   const challengePresetName = challengeRisk ? `Challenge · Level ${challengeRisk.level}` : '';
   useEffect(() => {
     if (!challengeRisk) return;
@@ -1316,14 +1320,13 @@ export function NewTradeModal({ onClose, onSave, editing, draft, onDraftChange, 
       if (!balance) return [];
       const scoped = scopeChallengeAccount(account, balance);
       if (!scoped.challengeEnabled) return [];
-      const mode = scoped.challengeMode || "risk";
-      let plan = buildChallengePlan(Number(scoped.challengeStartingBalance ?? scoped.balance), mode, scoped.challengeLevelCount || 30, scoped.challengeReward ?? null, scoped.challengeAutomation || {});
+      let mode = scoped.challengeMode || "risk";
+      let plan = buildChallengePlan(Number(scoped.challengeStartingBalance ?? scoped.balance), mode, scoped.challengeLevelCount || 30, scoped.challengeReward ?? null, {adaptiveRiskPct: scoped.challengeAdaptiveRiskPct});
       if (!plan.length) return [];
-      let level = fundedChallengeLevel(plan, liveChallengeBalance(scoped));
+      let level = mode === "adaptive" ? 1 : fundedChallengeLevel(plan, liveChallengeBalance(scoped));
       const saved = savedBalanceChallengeLevel(challengeStateFor?.(balance.id), scoped);
-      if (saved) { plan = saved.plan; level = saved.level; }
-      const plannedRow = plan[level - 1];
-      const row = mode==='adaptive' && plannedRow ? {...plannedRow,risk:Math.round(Number(liveChallengeBalance(scoped)||0)*plannedRow.riskPct)/100} : plannedRow;
+      if (saved) { plan = saved.plan; level = saved.level; mode = saved.mode; }
+      const row = plan[level - 1];
       if (!row) return [];
       const currency = normalizeCurrency(scoped.baseCurrency);
       const scopedSpecifications = scoped.positionSizing?.instrumentSpecifications || scoped.instrumentSpecifications || account.positionSizing?.instrumentSpecifications || {};
@@ -1505,7 +1508,7 @@ export function NewTradeModal({ onClose, onSave, editing, draft, onDraftChange, 
   const ringOffset = 263.89 * (1 - Math.min(Math.max(deskRiskPct, 0), 100) / 100);
   const deskStatus = (running) => <span className={`sp-pill ${running ? "is-running" : "is-closed"}`}>{running ? "Running" : "Closed"}</span>;
   const deskCard = (Icon, title, subtitle, aside = null) => <header className="sp-card-head"><i aria-hidden="true"><Icon size={16} strokeWidth={2.2}/></i><div><h3>{title}</h3>{subtitle && <small>{subtitle}</small>}</div>{aside && <div className="sp-card-aside">{aside}</div>}</header>;
-  const deskChip = (label, selected, onToggle, tone = "", disabled = false) => <button key={label} type="button" className={`sp-chip ${tone} ${selected ? "is-on" : ""}`} aria-pressed={selected} disabled={disabled} onClick={onToggle}><span className="sp-chip-check" aria-hidden="true"><Check size={11} strokeWidth={3}/></span>{label}</button>;
+  const deskChip = (label, selected, onToggle, tone = "", disabled = false, reason = undefined) => <button key={label} title={reason} aria-label={reason ? `${label}. ${reason}` : undefined} type="button" className={`sp-chip ${tone} ${selected ? "is-on" : ""}`} aria-pressed={selected} disabled={disabled} onClick={onToggle}><span className="sp-chip-check" aria-hidden="true"><Check size={11} strokeWidth={3}/></span>{label}</button>;
   const deskPnl = ({ name, running, gross, commission, swap, net, currency, onGross, onCommission, onSwap }) => <section key={name} className="sp-account">
     <header><strong>{name}</strong>{deskStatus(running)}</header>
     <div className="sp-grid sp-c4">
@@ -1600,7 +1603,7 @@ export function NewTradeModal({ onClose, onSave, editing, draft, onDraftChange, 
         </section>
         <section className="sp-card" id="trade-field-balanceTargets">
           {deskCard(WalletCards, "Account results", multiBalance ? "Choose the accounts this trade ran on" : "Results for this account")}
-          {multiBalance && <div className="sp-chips sp-account-picks">{balanceTargets.map((balance) => { const locked = !!account.lockedBalanceIds?.includes(balance.id); return deskChip(`${balance.name}${locked ? " · Locked" : ""}`, selectedBalanceIds.has(balance.id), () => toggleBalanceTarget(balance, !selectedBalanceIds.has(balance.id)), "", locked); })}</div>}
+          {multiBalance && <div className="sp-chips sp-account-picks">{balanceTargets.map((balance) => { const reason = account.lockedBalanceReasons?.[balance.id]; const locked = Boolean(reason); return deskChip(`${balance.name}${locked ? " · Locked" : ""}`, selectedBalanceIds.has(balance.id), () => toggleBalanceTarget(balance, !selectedBalanceIds.has(balance.id)), "", locked, reason); })}</div>}
           {multiBalance
             ? ((form.balanceResults || []).length ? (form.balanceResults || []).map((result) => { const balance = balanceTargets.find((item) => item.id === result.balanceId); if (!balance) return null; const running = result.grossPnl === "" || result.grossPnl == null; return deskPnl({ name:balance.name, running, gross:result.grossPnl, commission:result.commission, swap:result.swap, net:(Number(result.grossPnl) || 0) - (Number(result.commission) || 0) - (Number(result.swap) || 0), currency:balance.baseCurrency, onGross:(value) => setBalanceResult(result.balanceId, "grossPnl", value), onCommission:(value) => setBalanceResult(result.balanceId, "commission", value), onSwap:(value) => setBalanceResult(result.balanceId, "swap", value) }); }) : <p className="sp-empty"><b>No account selected</b>Pick at least one account to record results.</p>)
             : deskPnl({ name:account?.name || "This account", running:isRunning, gross:form.grossPnl, commission:form.commission, swap:form.swap, net:liveNetPnl, currency:account?.baseCurrency, onGross:(value) => set("grossPnl", value), onCommission:(value) => set("commission", value), onSwap:(value) => set("swap", value) })}
@@ -1702,7 +1705,7 @@ export function NewTradeModal({ onClose, onSave, editing, draft, onDraftChange, 
     {timingError && <p role="alert" className="tj-trade-timing-error">{timingError}</p>}
     </section>
     <section className="tj-trade-reference-card tj-trade-reference-accounts"><h4>Account results</h4>
-    {multiBalance ? <><div className="tj-section-label">Account targets</div><div className="tj-balance-target-picks">{balanceTargets.map((balance) => <label key={balance.id}><input type="checkbox" disabled={!!account.lockedBalanceIds?.includes(balance.id)} checked={selectedBalanceIds.has(balance.id)} onChange={(event) => toggleBalanceTarget(balance, event.target.checked)} /> <span>{balance.name}{account.lockedBalanceIds?.includes(balance.id) ? " · Locked" : ""}</span></label>)}</div>{multiChallengeSizing.length > 1 && <div className="tj-multi-challenge-sizing"><div className="tj-section-label">Challenge sizing</div><p>One shared stop, with sizing calculated separately for each challenge account.</p><div className="tj-multi-challenge-sizing-grid">{multiChallengeSizing.map(({ balance, row, mode, currency, pips, lots, supported }) => <div key={balance.id} className="tj-multi-challenge-sizing-card"><strong>{balance.name}</strong><span>Level {row.level} · Mode {mode === "streak" ? "2" : "1"}</span><div><b>{fmtMoney(row.risk, currency)}</b><small>{row.riskPct.toFixed(2)}% at risk</small></div><em>{supported && lots > 0 ? `${lots.toFixed(2)} lots · ${pips.toFixed(1)} pip stop` : !form.asset ? "Choose a currency pair to size this account." : "Add a valid stop loss to calculate lot size."}</em></div>)}</div></div>}{(form.balanceResults || []).map((result) => { const balance = balanceTargets.find((item) => item.id === result.balanceId); if (!balance) return null; const net = (Number(result.grossPnl) || 0) - (Number(result.commission) || 0) - (Number(result.swap) || 0); const running = result.grossPnl === "" || result.grossPnl == null; return <section key={result.balanceId} className="tj-account-target-result"><strong>{balance.name}</strong><div className="tj-grid4 tj-trade-pnl-grid"><Field label="Gross P&amp;L"><input type="number" className="tj-input" placeholder="-50" value={result.grossPnl ?? ""} onChange={(event) => setBalanceResult(result.balanceId, "grossPnl", event.target.value)} /></Field><Field label="Net P&amp;L"><input className="tj-input" readOnly value={running ? "Running" : fmtMoney(net, balance.baseCurrency)} /></Field><Field label="Commission"><input type="number" className="tj-input" value={result.commission ?? 0} onChange={(event) => setBalanceResult(result.balanceId, "commission", event.target.value)} /></Field><Field label="Swap"><input type="number" className="tj-input" value={result.swap ?? 0} onChange={(event) => setBalanceResult(result.balanceId, "swap", event.target.value)} /></Field></div></section>; })}</> : <div className="tj-grid4 tj-trade-pnl-grid"><Field label="Gross P&amp;L"><input type="number" className="tj-input" placeholder="-50" value={form.grossPnl ?? ""} onChange={(event) => set("grossPnl", event.target.value)} /></Field><Field label="Net P&amp;L"><input className="tj-input" readOnly value={isRunning ? "Running" : fmtMoney(liveNetPnl)} /></Field><Field label="Commission"><input type="number" className="tj-input" value={form.commission} onChange={(event) => set("commission", event.target.value)} /></Field><Field label="Swap"><input type="number" className="tj-input" value={form.swap} onChange={(event) => set("swap", event.target.value)} /></Field></div>}
+    {multiBalance ? <><div className="tj-section-label">Account targets</div><div className="tj-balance-target-picks">{balanceTargets.map((balance) => <label key={balance.id} title={account.lockedBalanceReasons?.[balance.id]}><input type="checkbox" disabled={!!account.lockedBalanceIds?.includes(balance.id)} checked={selectedBalanceIds.has(balance.id)} onChange={(event) => toggleBalanceTarget(balance, event.target.checked)} /> <span>{balance.name}{account.lockedBalanceReasons?.[balance.id] ? ` · Locked (${account.lockedBalanceReasons[balance.id]})` : ""}</span></label>)}</div>{multiChallengeSizing.length > 1 && <div className="tj-multi-challenge-sizing"><div className="tj-section-label">Challenge sizing</div><p>One shared stop, with sizing calculated separately for each challenge account.</p><div className="tj-multi-challenge-sizing-grid">{multiChallengeSizing.map(({ balance, row, mode, currency, pips, lots, supported }) => <div key={balance.id} className="tj-multi-challenge-sizing-card"><strong>{balance.name}</strong><span>Level {row.level} · Mode {mode === "streak" ? "2" : "1"}</span><div><b>{fmtMoney(row.risk, currency)}</b><small>{row.riskPct.toFixed(2)}% at risk</small></div><em>{supported && lots > 0 ? `${lots.toFixed(2)} lots · ${pips.toFixed(1)} pip stop` : !form.asset ? "Choose a currency pair to size this account." : "Add a valid stop loss to calculate lot size."}</em></div>)}</div></div>}{(form.balanceResults || []).map((result) => { const balance = balanceTargets.find((item) => item.id === result.balanceId); if (!balance) return null; const net = (Number(result.grossPnl) || 0) - (Number(result.commission) || 0) - (Number(result.swap) || 0); const running = result.grossPnl === "" || result.grossPnl == null; return <section key={result.balanceId} className="tj-account-target-result"><strong>{balance.name}</strong><div className="tj-grid4 tj-trade-pnl-grid"><Field label="Gross P&amp;L"><input type="number" className="tj-input" placeholder="-50" value={result.grossPnl ?? ""} onChange={(event) => setBalanceResult(result.balanceId, "grossPnl", event.target.value)} /></Field><Field label="Net P&amp;L"><input className="tj-input" readOnly value={running ? "Running" : fmtMoney(net, balance.baseCurrency)} /></Field><Field label="Commission"><input type="number" className="tj-input" value={result.commission ?? 0} onChange={(event) => setBalanceResult(result.balanceId, "commission", event.target.value)} /></Field><Field label="Swap"><input type="number" className="tj-input" value={result.swap ?? 0} onChange={(event) => setBalanceResult(result.balanceId, "swap", event.target.value)} /></Field></div></section>; })}</> : <div className="tj-grid4 tj-trade-pnl-grid"><Field label="Gross P&amp;L"><input type="number" className="tj-input" placeholder="-50" value={form.grossPnl ?? ""} onChange={(event) => set("grossPnl", event.target.value)} /></Field><Field label="Net P&amp;L"><input className="tj-input" readOnly value={isRunning ? "Running" : fmtMoney(liveNetPnl)} /></Field><Field label="Commission"><input type="number" className="tj-input" value={form.commission} onChange={(event) => set("commission", event.target.value)} /></Field><Field label="Swap"><input type="number" className="tj-input" value={form.swap} onChange={(event) => set("swap", event.target.value)} /></Field></div>}
     </section>
     <section className="tj-trade-reference-card tj-trade-reference-psychology"><h4>Psychology &amp; screenshots</h4><div className="tj-trade-reference-psychology-grid">
     <div className="tj-grid2"><Field label="Before"><ThemeSelect className="tj-input" value={form.moodBefore} onChange={(event) => set("moodBefore", event.target.value)}>{MOODS.map((mood) => <option key={mood} value={mood}>{mood}</option>)}</ThemeSelect></Field><Field label="After"><ThemeSelect className="tj-input" value={form.moodAfter} onChange={(event) => set("moodAfter", event.target.value)}>{MOODS.map((mood) => <option key={mood} value={mood}>{mood}</option>)}</ThemeSelect></Field></div>
@@ -2704,11 +2707,15 @@ function CompactChartTooltip({ active, payload, label, metric, neutral = false }
 function AccountChallengeDashboardPanel({ balance, trades, userId, workspace }) {
   const challenge = useBalanceChallenge({ ...balance, trades, balances: workspace.balances, financeMovements: workspace.financeMovements }, userId);
   const passed = !challenge.loading ? Object.values(challenge.state.statuses || {}).filter((status) => status === "Pass").length : 0;
-  const plan = buildChallengePlan(balance.startingBalance, challenge.state.automation?.mode || balance.challengeMode || "risk", challenge.state.automation?.levelCount, challenge.state.automation?.rewardRatio ?? balance.challengeReward);
+  const scoped = scopeChallengeAccount(workspace, balance);
+  const {automation} = challenge.state;
+  const plan = buildChallengePlan(challengeStartingBalance(challenge.state, scoped), automation?.mode || balance.challengeMode || "risk",
+    automation?.levelCount || balance.challengeLevelCount, automation?.rewardRatio ?? balance.challengeReward,
+    automation || {adaptiveRiskPct: balance.challengeAdaptiveRiskPct});
   const totalLevels = plan.length;
   const complete = passed === totalLevels;
   const level = clamp(Number(challenge.state.activeLevel) || 1, 1, totalLevels);
-  const nextRisk = complete ? null : plan[level - 1]?.risk;
+  const nextRisk = complete ? null : challenge.state.currentRisk ?? plan[level - 1]?.risk;
   return <section className={`tj-dashboard-account-challenge ${complete ? "tj-dashboard-account-challenge-complete" : ""}`}><div className="tj-dashboard-account-challenge-top"><span>{balance.name}</span></div><strong>{challenge.loading ? "—" : `${passed} / ${totalLevels}`}</strong><i><em data-chart-fill="horizontal" style={{ width: `${challenge.loading ? 0 : passed / totalLevels * 100}%` }}/></i><small>{complete ? "All levels complete" : nextRisk != null ? `Level ${level} · Next risk ${fmtMoney(nextRisk, balance.baseCurrency)}` : "Challenge progress is loading."}</small></section>;
 }
 
@@ -3039,7 +3046,7 @@ function DesktopDashboardV2({ account, stats, monthCursor, setMonthCursor, onDay
   // Challenges: per-account challenges, or the workspace challenge.
   const accountChallenges = activeBalances(account).filter((balance) => balance.challengeEnabled && Number(balance.startingBalance) > 0);
   const workspaceChallenge = !accountChallenges.length && isChallengeEnabled(account);
-  const plan = workspaceChallenge ? buildChallengePlan(account.balance, challenge?.state?.automation?.mode || "risk", challenge?.state?.automation?.levelCount, challenge?.state?.automation?.rewardRatio) : [];
+  const plan = workspaceChallenge ? buildChallengePlan(challengeStartingBalance(challenge?.state, account), challenge?.state?.automation?.mode || "risk", challenge?.state?.automation?.levelCount, challenge?.state?.automation?.rewardRatio, challenge?.state?.automation) : [];
   const levels = plan.length || 30;
   const passed = workspaceChallenge && !challenge?.loading ? Object.values(challenge?.state?.statuses || {}).filter((status) => status === "Pass").length : 0;
   const activeLevel = clamp(Number(challenge?.state?.activeLevel) || 1, 1, levels);
@@ -3939,7 +3946,8 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
   useEffect(() => { setEntryPanelBehavior(normaliseEntryPanelBehavior(user.user_metadata?.trade_panel_behavior)); }, [user.user_metadata?.trade_panel_behavior]);
   setDisplayPreferences(displaySettings);
   const moneyPrivacyRoot = useRef(null);
-  useBalancePrivacy(displaySettings.hideBalances, moneyPrivacyRoot);
+  const [amountsHidden, toggleAmounts] = useAmountVisibility(user.id, displaySettings.hideBalances);
+  useBalancePrivacy(amountsHidden, moneyPrivacyRoot);
   const displayName = profileDetails.displayName;
   const panelPrefs = useMemo(() => ({ position: entryPanelPosition, behavior: entryPanelBehavior, userId: user?.id || null }), [entryPanelPosition, entryPanelBehavior, user?.id]);
   const loginQuote = useMemo(() => getLoginQuote(user), [user.id, user.last_sign_in_at]);
@@ -3962,6 +3970,7 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
     return () => { cancelled = true; };
   }, [user.id]);
   const [challengeProgress, setChallengeProgress] = useState(null);
+  const challengeProgressMutation = useRef(0);
   const [backtestSnapshot, setBacktestSnapshot] = useState(null);
   const [challengeProgressReady, setChallengeProgressReady] = useState(false);
   const [backtestSnapshotReady, setBacktestSnapshotReady] = useState(false);
@@ -4345,9 +4354,11 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
     const preloadPageData = () => {
       // These are independent. Backtest sync can be slow on a large journal;
       // it must never hold Challenge progress (or the main journal) hostage.
+      const progressMutation = challengeProgressMutation.current;
+      const progressCurrent = () => current() && progressMutation === challengeProgressMutation.current;
       void challengeDb.snapshot(user.id)
-        .then(next => { if (current()) { setChallengeProgress(next); setChallengeProgressReady(true); } })
-        .catch(() => { if (current()) setChallengeProgressReady(false); });
+        .then(next => { if (progressCurrent()) { setChallengeProgress(next); setChallengeProgressReady(true); } })
+        .catch(() => { if (progressCurrent()) setChallengeProgressReady(false); });
       const readBacktests = membershipPreviewEnabled && localJournal.isLocalJournal()
         ? localJournal.readBacktestWorkspace : backtestCloud.preloadBacktests;
       void readBacktests(user.id)
@@ -5065,6 +5076,28 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
   const challenge = useChallenge(challengeAccount, user.id, challengeProgress?.account?.[account?.id], challengeProgressReady);
   const challengeProgressCache = useChallengeProgressCache('challenge-progress');
   const challengeStateFor = useCallback((balanceId) => challengeProgressCache.read(`${localJournal.isLocalJournal() ? 'local' : 'cloud'}:${user.id}:${balanceId}`) ?? challengeProgress?.balance?.[balanceId] ?? null, [challengeProgressCache, challengeProgress, user.id]);
+  const tradeChallengeIds = entryPanelMode === 'trade' && isMultiBalanceWorkspace(account)
+    ? JSON.stringify(activeBalances(account).filter(balance => balance.challengeEnabled).map(balance => balance.id))
+    : '';
+  const [tradeChallengeReads, setTradeChallengeReads] = useState(null);
+  const tradeChallengeKey = tradeChallengeIds ? JSON.stringify([user.id, account.id, tradeChallengeIds]) : '';
+  useEffect(() => {
+    if (!tradeChallengeKey) {
+      setTradeChallengeReads(null);
+      return;
+    }
+    let current = true;
+    for (const id of JSON.parse(tradeChallengeIds)) {
+      void Promise.resolve(challengeDb.read('balance', id, user.id)).then(({data, error}) => {
+        if (!current || error) return;
+        setTradeChallengeReads(previous => ({
+          key: tradeChallengeKey,
+          records: {...(previous?.key === tradeChallengeKey ? previous.records : {}), [id]:data},
+        }));
+      }).catch(() => { /* The save path verifies progress again before writing. */ });
+    }
+    return () => { current = false; };
+  }, [tradeChallengeKey, tradeChallengeIds, user.id]);
   const routineBalance = dashboardBalances.find(item => item.id === dashboardBalanceId) || dashboardBalances[0];
   const routineChallengeBalance = useMemo(() => routineBalance ? {...routineBalance, trades:account.trades, financeMovements:account.financeMovements, balances:account.balances} : null, [routineBalance, account]);
   const routineChallenge = useBalanceChallenge(routineChallengeBalance, user.id, challengeProgress?.balance?.[routineBalance?.id], challengeProgressReady);
@@ -5219,8 +5252,18 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
     ...markups.filter((markup) => markup.accountId === account.id).map((markup) => markup.instrument),
   ].map(normalizeInstrument).filter(Boolean)));
   const backtestFormAccount = { ...account, workspaceType: WORKSPACE_TYPES.STANDARD, balances: [], trades: [], positionSizeEnabled: false };
-  const lockedBalanceIds=activeBalances(account).filter(balance=>{const scoped=scopeChallengeAccount(account,balance);return accountLossGuardrails(scoped).tradeEntryLocked || challengeLifecycle({},scoped).failed;}).map(balance=>balance.id);
-  const tradeFormAccount={...account,lockedBalanceIds};
+  const lockedBalanceReasons = {};
+  const verifiedTradeProgress = tradeChallengeReads?.key === tradeChallengeKey ? tradeChallengeReads.records : {};
+  const tradeChallengeStateFor = id => Object.hasOwn(verifiedTradeProgress, id)
+    ? verifiedTradeProgress[id] : challengeStateFor(id);
+  if (entryPanelMode === 'trade') {
+    for (const balance of activeBalances(account)) {
+      const progress = tradeChallengeStateFor(balance.id);
+      const reason = tradeEntryLockReason(scopeChallengeAccount(account, balance), progress);
+      if (reason) lockedBalanceReasons[balance.id] = reason;
+    }
+  }
+  const tradeFormAccount={...account, lockedBalanceIds:Object.keys(lockedBalanceReasons), lockedBalanceReasons};
 
   const synchronizeMarkupLinkStatus = async (markupId, currentTrades) => {
     if (!markupId || tradeLogsReadOnlyRef.current) return true;
@@ -5261,14 +5304,19 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
     const targets=isMultiBalanceWorkspace(account)?(trade.balanceResults || []).map(result=>account.balances.find(balance=>balance.id===result.balanceId)).filter(Boolean):[null];
     for(const target of targets) {
       const scoped=target?scopeChallengeAccount(account,target):account;
-      let status=challenge.state;
-      if(target) {
-        const saved=await challengeDb.read('balance',target.id,user.id);
-        if(saved.error){showError(saved.error.message);return;}
-        const baseline=saved.data?{activeLevel:saved.data.active_level,statuses:saved.data.statuses || {},notes:saved.data.notes || {},automation:saved.data.automation}: {activeLevel:1,statuses:{},notes:{}};
-        status={...challengeLifecycle(baseline,scoped),...replayChallenge(baseline,scoped)};
+      let lockReason;
+      if (target) {
+        const saved = await challengeDb.read('balance', target.id, user.id);
+        if (saved.error) { showError(saved.error.message); return; }
+        lockReason = tradeEntryLockReason(scoped, saved.data);
+      } else {
+        lockReason = accountLossGuardrails(scoped).tradeEntryLocked
+          ? "Account loss limit reached" : challenge.state.failed ? "Challenge failed" : null;
       }
-      if(!correctingInvalidRecord && (accountLossGuardrails(scoped).tradeEntryLocked || status.failed)) {showInfo(`${target?.name || account.name} is locked. Restore a failed challenge through Finance or wait for its guardrail reset.`);return;}
+      if (!correctingInvalidRecord && lockReason) {
+        showInfo(`${target?.name || account.name} is locked. ${lockReason}.`);
+        return;
+      }
     }
     if (!correctingInvalidRecord && guardrails.tradeEntryLocked) {
       showInfo("This account is locked by its loss limit. Trade changes resume after the applicable reset period.");
@@ -6030,6 +6078,14 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
     setAccounts((items) => items.map((item) => item.id === account.id ? {...item, financeMovements:[result.data, ...(item.financeMovements || [])]} : item));
     return true;
   };
+  const recordChallengeDeposit = async (balanceId, amount) => {
+    if (featureOff(memberAccess, 'finance') || featureOff(memberAccess, 'challenge')) return false;
+    if (isMultiBalanceWorkspace(account) ? !activeBalances(account).some(b=>b.id===balanceId && b.challengeEnabled) : balanceId!==null) return false;
+    const saved=await handleRecordFinanceMovement({type:'deposit',source:'trading',balanceId,savingsAccountId:null,
+      amount,date:todayISO(),note:'Adaptive challenge deposit'});
+    if (saved) showInfo('Deposit recorded in Finance.');
+    return saved;
+  };
   const handleDeleteFinanceMovement = async (id) => { const result = await deleteFinanceMovement(id); if (result.error) return showError(result.error); setAccounts((items) => items.map((item) => item.id === account.id ? {...item, financeMovements:(item.financeMovements || []).filter((movement) => movement.id !== id)} : item)); };
 
   const handleSaveSavings = async (list) => {
@@ -6047,6 +6103,7 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
   const handleSaveChallengeSetup = async (balanceId, state, patch) => {
     if (!account?.id) return false;
     const balance=balanceId ? account.balances.find(item=>item.id===balanceId) : null;
+    if (balanceId && !balance) { showError('This account is no longer available.'); return false; }
     const scoped=balance ? scopeChallengeAccount(account,balance) : account;
     if(!['risk','streak','adaptive'].includes(patch.mode)){showError('Choose a challenge mode before saving.');return false;}
     const nextMode=patch.mode;
@@ -6057,7 +6114,9 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
     // A challenge begins from the actual trading capital available at its
     // checkpoint. The account's saved starting balance is its deposit/base,
     // not a challenge reset value.
-    const continuingLocked = state.settingsLocked && patch.restartCompleted !== true;
+    // Keep an existing Adaptive checkpoint even if a deposit came before the first trade.
+    const editingAdaptive = nextMode==='adaptive' && state.automation?.mode==='adaptive' && !!state.automation.startedAt;
+    const continuingLocked = (state.settingsLocked || editingAdaptive) && patch.restartCompleted !== true;
     const nextBalance=Number(continuingLocked ? challengeStartingBalance(state,scoped) : liveChallengeBalance(scoped));
     const adaptiveRiskPct=Number(patch.adaptiveRiskPct);
     const adaptiveDrawdownPct=Number(patch.adaptiveDrawdownPct);
@@ -6081,23 +6140,30 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
       showError('Finish this challenge before starting a new Adaptive run.');
       return false;
     }
-    if (continuingLocked && (state.automation?.mode !== nextMode || (nextMode === 'adaptive' &&
-      (normaliseAdaptiveStepBack(state.automation?.adaptiveStepBack) !== nextStepBack ||
-       Number(state.automation?.adaptiveRiskPct ?? 1) !== adaptiveRiskPct ||
-       Number(state.automation?.adaptiveDrawdownPct ?? 10) !== adaptiveDrawdownPct)))) {
-      showError('The mode and other risk settings are locked because this challenge has linked trades.');
+    if (continuingLocked && state.automation?.mode !== nextMode) {
+      showError('The challenge mode is locked because trades are linked.');
       return false;
     }
+    let setupBaseline;
+    try {
+      setupBaseline = await readChallengeSetupBaseline(
+        challengeDb, balance ? 'balance' : 'account', balance?.id ?? account.id, user.id, state.baseRevision,
+      );
+    } catch (error) {
+      showError(error.message);
+      return false;
+    }
+    const {progress, revision} = setupBaseline;
     let savedBaseline = state;
     if (continuingLocked) {
-      const {data,error}=await challengeDb.read(balance?'balance':'account',balance?.id ?? account.id,user.id);
-      if (error || !data || (data.updated_at ?? null)!==(state.baseRevision ?? null)) {
-        showError(error?.message || 'Challenge progress changed. Reload it before editing the plan.');
+      if (!progress) {
+        showError('The saved challenge is missing. Reload the challenge before editing the plan.');
         return false;
       }
-      savedBaseline = {activeLevel:data.active_level,statuses:data.statuses || {},notes:data.notes || {},automation:data.automation,baseRevision:data.updated_at};
+      savedBaseline = {activeLevel:progress.active_level, statuses:progress.statuses || {},
+        notes:progress.notes || {}, automation:progress.automation, baseRevision:revision};
       if (protectedChanged) {
-        try { savedBaseline=reviseChallengePlan(savedBaseline,scoped,{rewardRatio:nextReward ?? defaultChallengeReward(nextMode),levelCount:nextCount}); }
+        try { savedBaseline=reviseChallengePlan(savedBaseline,scoped,{rewardRatio:nextReward ?? defaultChallengeReward(nextMode),levelCount:nextCount,adaptiveRiskPct,adaptiveDrawdownPct,adaptiveStepBack:nextStepBack}); }
         catch (error) { showError(error.message); return false; }
       }
     }
@@ -6109,9 +6175,11 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
       const updatedBalance={...balance,name:patch.name.trim(),challengeEnabled:true,challengeStartingBalance:nextBalance,...(!continuingLocked&&{challengeMode:nextMode,challengeReward:nextReward,challengeLevelCount:nextCount,challengeAdaptiveRiskPct:adaptiveRiskPct,challengeAdaptiveDrawdownPct:adaptiveDrawdownPct}),goals:{...balance.goals,...goals},guardrails:{...balance.guardrails,...guardrails}};
       const saved=await updateWorkspaceBalance(user.id,account.id,updatedBalance);
       if(saved.error){showError(saved.error);return false;}
-      const persisted=await challengeDb.save('balance',{balance_id:balance.id,user_id:user.id,active_level:nextState.activeLevel,statuses:nextState.statuses || {},notes:nextState.notes || {},automation:nextState.automation},state.baseRevision);
-      if(persisted.data?.updated_at)nextState.baseRevision=persisted.data.updated_at;
+      const persisted=await challengeDb.save('balance',{balance_id:balance.id,user_id:user.id,active_level:nextState.activeLevel,statuses:nextState.statuses || {},notes:nextState.notes || {},automation:nextState.automation},revision);
+      nextState.baseRevision = persisted.data?.updated_at ?? revision;
       if(persisted.error){showError(persisted.error.message);return false;}
+      challengeProgressMutation.current++;
+      setChallengeProgress(snapshot => withChallengeProgress(snapshot, balance ? 'balance' : 'account', balance?.id ?? account.id, nextState));
       setAccounts(items=>items.map(item=>item.id===account.id?{...item,balances:item.balances.map(target=>target.id===balance.id?{...target,...saved.data}:target)}:item));
       window.dispatchEvent(new CustomEvent('aaicorefx:balance-challenge-updated',{detail:{balanceId:balance.id,state:nextState}}));
     } else {
@@ -6119,9 +6187,11 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
       const settingsPatch=createAccountPatch(updatedAccount);
       const saved=await updateAccount(account.id,settingsPatch);
       if(saved.error){showError(saved.error);return false;}
-      const persisted=await challengeDb.save('account',{account_id:account.id,user_id:user.id,active_level:nextState.activeLevel,statuses:nextState.statuses || {},notes:nextState.notes || {},automation:nextState.automation},state.baseRevision);
-      if(persisted.data?.updated_at)nextState.baseRevision=persisted.data.updated_at;
+      const persisted=await challengeDb.save('account',{account_id:account.id,user_id:user.id,active_level:nextState.activeLevel,statuses:nextState.statuses || {},notes:nextState.notes || {},automation:nextState.automation},revision);
+      nextState.baseRevision = persisted.data?.updated_at ?? revision;
       if(persisted.error){showError(persisted.error.message);return false;}
+      challengeProgressMutation.current++;
+      setChallengeProgress(snapshot => withChallengeProgress(snapshot, balance ? 'balance' : 'account', balance?.id ?? account.id, nextState));
       setAccounts(items=>items.map(item=>item.id===account.id?mergeAccountPatch(item,saved.data || settingsPatch):item));
       window.dispatchEvent(new CustomEvent('aaicorefx:account-challenge-updated',{detail:{accountId:account.id,state:nextState}}));
     }
@@ -6143,31 +6213,47 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
   };
 
   const handleDeleteChallenge = async (balanceId, state) => {
-    const balance=balanceId?account.balances.find(item=>item.id===balanceId):null;
-    if(journalWriteSafetyEnabled && !localJournal.isLocalJournal()) {
-      const scope=balance?'balance':'account',target=balanceId||account.id;
-      const prior=await challengeDb.read(scope,target,user.id);
-      if(prior.error){showError(prior.error.message);return false;}
-      const removed=await challengeDb.remove(scope,target,user.id,prior.data?.updated_at??null);
-      if(removed.error){showError(removed.error.message);return false;}
-      setAccounts(items=>items.map(item=>item.id!==account.id?item:{...item,...(balance?{balances:item.balances.map(target=>target.id===balanceId?{...target,challengeEnabled:false}:target)}:{challengeEnabled:false})}));
-      if(!balance)await challenge.reload();
-      showInfo('Challenge deleted. Your account and trade history were kept.');return true;
+    const balance = balanceId ? account.balances.find(item => item.id === balanceId) : null;
+    if (balanceId && !balance) { showError('This account is no longer available.'); return false; }
+    const scope = balance ? 'balance' : 'account';
+    const target = balance?.id ?? account.id;
+    const local = localJournal.isLocalJournal();
+
+    try {
+      if (!local && journalWriteSafetyEnabled) {
+        await removeCloudChallenge(supabase, challengeDb, scope, target, user.id, state.baseRevision);
+      } else {
+        if (!local) {
+          const saved = balance
+            ? await updateWorkspaceBalance(user.id, account.id, {...balance, challengeEnabled:false})
+            : await updateAccount(account.id, {challengeEnabled:false});
+          if (saved.error) throw new Error(saved.error.message || saved.error);
+        }
+        const removed = await challengeDb.remove(scope, target, user.id);
+        if (removed.error) throw new Error(removed.error.message || removed.error);
+        if (!local) await verifyCloudChallengeDeletion(supabase, challengeDb, scope, target, user.id);
+      }
+      if (!local) {
+        // Drop stale delta snapshots and supersede any journal load that
+        // started before the deletion was confirmed.
+        journalLoadSequence.current++;
+        await privateCache.invalidate(key => key === `journal:${user.id}`);
+      }
+    } catch (error) {
+      showError(`Could not confirm challenge deletion: ${error.message}`);
+      return false;
     }
-    // Trades belong to the account, not to its challenge. Deleting a
-    // challenge clears only challenge progress so historical journal data is
-    // still available for analysis and a later challenge can start fresh.
-    if(balance) {
-      const saved=await updateWorkspaceBalance(user.id,account.id,{...balance,challengeEnabled:false});
-      if(saved.error){showError(`Could not delete challenge: ${saved.error}`);return false;}
-    } else {
-      const saved=await updateAccount(account.id,{challengeEnabled:false});
-      if(saved.error){showError(`Could not delete challenge: ${saved.error}`);return false;}
-    }
-    const removed=await challengeDb.remove(balance?'balance':'account',balanceId || account.id,user.id);
-    if(removed.error){showError(`Could not delete challenge: ${removed.error.message}`);return false;}
-    setAccounts(items=>items.map(item=>item.id!==account.id?item:{...item,...(balance?{balances:item.balances.map(target=>target.id===balanceId?{...target,challengeEnabled:false}:target)}:{challengeEnabled:false})}));
-    if(!balance)await challenge.reload();
+
+    challengeProgressMutation.current++;
+    setChallengeProgress(snapshot => withoutChallengeProgress(snapshot, scope, target));
+    const empty = {activeLevel:1, statuses:{}, notes:{}, automation:null, baseRevision:null};
+    window.dispatchEvent(new CustomEvent(
+      balance ? 'aaicorefx:balance-challenge-updated' : 'aaicorefx:account-challenge-updated',
+      {detail:{...(balance ? {balanceId:target} : {accountId:target}), state:empty}},
+    ));
+    setAccounts(items => items.map(item => item.id !== account.id ? item : balance
+      ? {...item, balances:item.balances.map(row => row.id === target ? {...row, challengeEnabled:false} : row)}
+      : {...item, challengeEnabled:false}));
     showInfo('Challenge deleted. Your account and trade history were kept.');
     return true;
   };
@@ -6666,7 +6752,7 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
     position={entryPanelPosition}
     behavior={entryPanelBehavior}
     userId={user.id}
-    tradeProps={{ formSession:tradeEditor.version, editing:editingTrade, draft:newTradeDraft, onDraftChange:setNewTradeDraft, onDiscardCheckChange:(handler) => { entryDiscardChecks.current.trade = handler; }, panelStep:tradePanelStep, onPanelStepChange:setTradePanelStep, typeTags, mistakeTags:allMistakeTags(mistakeTags), confluenceSessions, instruments:knownInstruments, markups:markups.filter((markup)=>markup.accountId===account.id), rules:account.rules, defaultCommission:account.defaultCommission, account:tradeFormAccount, riskPresets, challengeState:challenge.state, challengeStateFor, onClose:() => { setModal(null); setTradeEditor(clearEntryEditor); setTradePanelStep(0); }, onSave:saveTrade }}
+    tradeProps={{ formSession:tradeEditor.version, editing:editingTrade, draft:newTradeDraft, onDraftChange:setNewTradeDraft, onDiscardCheckChange:(handler) => { entryDiscardChecks.current.trade = handler; }, panelStep:tradePanelStep, onPanelStepChange:setTradePanelStep, typeTags, mistakeTags:allMistakeTags(mistakeTags), confluenceSessions, instruments:knownInstruments, markups:markups.filter((markup)=>markup.accountId===account.id), rules:account.rules, defaultCommission:account.defaultCommission, account:tradeFormAccount, riskPresets, challengeState:challenge.state, challengeStateFor:tradeChallengeStateFor, onClose:() => { setModal(null); setTradeEditor(clearEntryEditor); setTradePanelStep(0); }, onSave:saveTrade }}
     markupProps={{ formSession:markupEditor.version, editing:editingMarkup, draft:newMarkupDraft, onDraftChange:setNewMarkupDraft, onDiscardCheckChange:(handler) => { entryDiscardChecks.current.markup = handler; }, instruments:knownInstruments, onClose:() => { setModal(null); setMarkupEditor(clearEntryEditor); }, onSave:handleSaveMarkup }}
   />;
 
@@ -6722,6 +6808,7 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
             {routineToday.unfinished && <button type="button" className="tj-btn-outline tj-continue-routine-action" disabled={routineTriggerBusy || tradeLogsReadOnly} aria-label={`Continue daily routine, ${routineToday.ticked} of ${routineToday.total} tasks completed`} onClick={continueDailyRoutine}><ClipboardCheck size={15}/>Routine {routineToday.ticked}/{routineToday.total}</button>}
             <button type="button" className="tj-btn-outline tj-start-day-action" disabled={routineTriggerBusy || tradeLogsReadOnly} onClick={() => requireWorkspace(openNewMarkup)}><ScanLine size={15}/>{startDayNeeded ? 'Start day' : 'New markup'}</button>
             <button type="button" className="tj-btn-primary" disabled={guardrails.tradeEntryLocked || tradeLogsReadOnly} onClick={() => requireWorkspace(() => openNewTrade())}><Plus size={16}/>Log trade</button>
+            <BalancePrivacyButton hidden={amountsHidden} onToggle={toggleAmounts}/>
             <MemberBell userId={user?.id} onAction={openNoticeTarget}/>
             <div id={PHONE_HEADER_SLOT_ID} className="tj-phone-header-slot"/>
             {/* The journal switcher belongs to the Dashboard on phones; other pages keep their header clean. */}
@@ -6757,7 +6844,7 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
           {page === "analytics" && (account.isPlaceholder ? <div className="tj-panel"><NoWorkspaceState onAdd={() => setModal('addaccount')}/></div> : financialValidation.valid ? <AnalyticsPage account={dashboardAccount} balances={dashboardBalances} selectedBalanceId={dashboardBalanceId} onSelectBalance={setDashboardBalanceId} reviews={reviews.filter((review) => review.accountId === account.id)} markups={markups.filter((markup) => markup.accountId === account.id)} onSaveTradeReview={handleSaveReview} onViewMarkups={() => setPage("markups")} onOpenAccountSettings={guardrails.tradeEntryLocked ? undefined : () => setModal("account")} onSaveLossCaps={saveLossCapsFromAnalytics} /> : <FinancialDataCorrection issues={financialValidation.issues}/>)}
           {page === "goals" && (account.isPlaceholder ? <div className="tj-panel"><NoWorkspaceState onAdd={() => setModal('addaccount')}/></div> : <GoalsPage key={user.id} userId={user.id} accounts={accounts || []} accountFigures={financeTotals} readOnly={goalsAreReadOnly(memberAccess)} onSaveGoals={saveGoalsFromGoals} onOpenFinance={() => { if (window.location.pathname !== JOURNAL_PATHS.finance) window.history.pushState({}, "", JOURNAL_PATHS.finance); setPage("finance"); }}/>)}
           {page === "finance" && (account.isPlaceholder ? <div className="tj-panel"><NoWorkspaceState onAdd={() => setModal('addaccount')}/></div> : financialValidation.valid ? <div className={featureOff(memberAccess, 'finance') ? 'tj-feature-off' : 'tj-feature-on'}><FinancePage readOnly={featureOff(memberAccess, 'finance')} account={account} onRecord={handleRecordFinanceMovement} onDelete={handleDeleteFinanceMovement} onSaveSavings={handleSaveSavings} onCheckDeposit={checkDepositFunding} /></div> : <FinancialDataCorrection issues={financialValidation.issues}/>)}
-          {page === "challenge" && (account.isPlaceholder ? <div className="tj-panel"><NoWorkspaceState onAdd={() => setModal('addaccount')}/></div> : financialValidation.valid ? <div className={featureOff(memberAccess, 'challenge') ? 'tj-feature-off' : 'tj-feature-on'}><TraderNameContext.Provider value={displayName}><ChallengePage readOnly={featureOff(memberAccess, 'challenge')} key={account.id} account={account} challenge={challenge} challengeProgress={challengeProgress} progressReady={challengeProgressReady} loginQuote={loginQuote} userId={user.id} onDelete={handleDeleteChallenge} onSaveSetup={handleSaveChallengeSetup} onComplete={handleCompleteChallenge}/></TraderNameContext.Provider></div> : <FinancialDataCorrection issues={financialValidation.issues}/>)}
+          {page === "challenge" && (account.isPlaceholder ? <div className="tj-panel"><NoWorkspaceState onAdd={() => setModal('addaccount')}/></div> : financialValidation.valid ? <div className={featureOff(memberAccess, 'challenge') ? 'tj-feature-off' : 'tj-feature-on'}><TraderNameContext.Provider value={displayName}><ChallengePage onDeposit={featureOff(memberAccess, 'finance') ? undefined : recordChallengeDeposit} readOnly={featureOff(memberAccess, 'challenge')} key={account.id} account={account} challenge={challenge} challengeProgress={challengeProgress} progressReady={challengeProgressReady} loginQuote={loginQuote} userId={user.id} onDelete={handleDeleteChallenge} onSaveSetup={handleSaveChallengeSetup} onComplete={handleCompleteChallenge}/></TraderNameContext.Provider></div> : <FinancialDataCorrection issues={financialValidation.issues}/>)}
           {page === "calendar" && (account.isPlaceholder ? <div className="tj-panel"><NoWorkspaceState onAdd={() => setModal('addaccount')}/></div> : phoneCalendar
             ? <MobileCalendarV2 account={dashboardAccount} monthCursor={monthCursor} setMonthCursor={setMonthCursor} onDayClick={openDayDetails} formatMoney={fmtMoney} formatDate={formatDate} cashImpact={financeTradingImpact} renderReadout={view => <CalendarPerformanceNarrative phone view={view} trades={dashboardAccount.trades} cap={dashboardAccount.breakevenCap} balance={dashboardAccount.balance}/>}/>
             : <CalendarPage account={account} markups={markups.filter((markup)=>markup.accountId===account.id)} reviews={reviews.filter((review)=>review.accountId===account.id)} monthCursor={monthCursor} setMonthCursor={setMonthCursor} onDayClick={openDayDetails}/>) }

@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Plus, ArrowDownRight, ArrowDownToLine, ArrowRight, ArrowUpRight, BookOpen, Check, ChevronDown, Lock, Save, Settings, Trash2, TrendingUp, Undo2, X } from 'lucide-react';
 import { ThemeSelect } from './JournalControls';
 import { targetAmount, changeSetupTarget } from './challengeSetupTargets';
-import { challengeTradeOutcomes } from './challengeLifecycle.js';
+import { rate } from './challengeDisplay.js';
 import ChallengeSetupWindow from './ChallengeSetupWindow.jsx';
 import './desktopChallenge.css';
 
@@ -108,7 +108,7 @@ function NoteField({ level, value, disabled, onSave }) {
   return <textarea aria-label={`Level ${level} notes`} placeholder="Add a note about this level" maxLength={2000} disabled={disabled} value={draft} onChange={(event) => setDraft(event.target.value)} onBlur={() => { if (draft !== (value || '')) onSave(level, draft); }}/>;
 }
 
-function ChallengeLevelList({ dialogRef, titleId, plan, current, state, complete, adaptive, modeName, rewardLabel, fmt }) {
+function ChallengeLevelList({ dialogRef, titleId, plan, current, state, complete, adaptive, modeName, rewardLabel, display }) {
   return <dialog ref={dialogRef} className="ch2-level-dialog" aria-labelledby={titleId}>
     <header>
       <div>
@@ -122,14 +122,14 @@ function ChallengeLevelList({ dialogRef, titleId, plan, current, state, complete
         <thead>
           <tr>
             <th scope="col">Level</th>
-            <th scope="col" className="is-start-balance">Start balance</th>
+            <th scope="col" className="is-start-balance">{display.percent?'Start growth':'Start balance'}</th>
             <th scope="col" className="is-loss">Risk</th>
-            <th scope="col" className="is-risk-rate">Risk %</th>
+            {!display.percent && <th scope="col" className="is-risk-rate">Risk %</th>}
             <th scope="col" className="is-gain">Profit target</th>
             <th scope="col">Lot size</th>
             <th scope="col" className="is-loss">{adaptive ? 'Stop loss' : 'Stop loss (pips)'}</th>
             <th scope="col" className="is-gain">{adaptive ? 'Take profit' : 'Take profit (pips)'}</th>
-            <th scope="col" className="is-end-balance">End balance</th>
+            <th scope="col" className="is-end-balance">{display.percent?'End growth':'End balance'}</th>
           </tr>
         </thead>
         <tbody>
@@ -140,14 +140,14 @@ function ChallengeLevelList({ dialogRef, titleId, plan, current, state, complete
             const profitTarget = isCurrent ? state.currentProfitTarget ?? row.profit : row.profit;
             return <tr key={row.level} data-status={visual} aria-current={isCurrent ? 'step' : undefined}>
               <th scope="row">Level {row.level}<small>{status}</small></th>
-              <td>{fmt(row.start)}</td>
-              <td>{fmt(row.risk)}</td>
-              <td>{row.riskPct.toFixed(2)}%</td>
-              <td>{fmt(profitTarget)}</td>
+              <td>{display.balance(row.start)}</td>
+              <td>{display.risk(row,isCurrent ? state.currentRisk : row.risk)}</td>
+              {!display.percent && <td>{rate(row.riskPct)}</td>}
+              <td>{display.profit(row,profitTarget)}</td>
               <td>{adaptive ? '—' : row.lots.toFixed(2)}</td>
               <td>{adaptive ? '—' : row.sl.toFixed(2)}</td>
               <td>{adaptive ? `${row.tp}R` : row.tp}</td>
-              <td>{fmt(row.end)}</td>
+              <td>{display.balance(row.end)}</td>
             </tr>;
           })}
         </tbody>
@@ -158,7 +158,8 @@ function ChallengeLevelList({ dialogRef, titleId, plan, current, state, complete
 
 export default function DesktopChallengeCard(p) {
   const { money, onViewCertificate, account, plan, current, state, life, failed, complete, modeName, rewardLabel, reward, adaptive, failureFloor, linked, fmt, challenge, openSetup, setup, setSetup, saveSetup, savingSetup, deleting, setDeleting, onDelete, locked, settingsLocked, rules, saving, error, completionArchived, onContinueAdaptive } = p;
-  const {wins, losses} = challengeTradeOutcomes(state, account);
+  const {unitToggle,display,tradeStats:{wins,losses,closed,net}}=p;
+  const {percent}=display;
   const ranges = useMemo(() => Array.from({ length: Math.ceil(plan.length / 10) }, (_, index) => ({ key: `${index * 10 + 1}`, start: index * 10 + 1, end: Math.min(plan.length, index * 10 + 10) })), [plan.length]);
   const rangeOf = (level) => `${Math.floor((level - 1) / 10) * 10 + 1}`;
   const [range, setRange] = useState(() => rangeOf(current.level));
@@ -182,23 +183,25 @@ export default function DesktopChallengeCard(p) {
   const visual = (level) => challengeVisual(state, level);
   const selVisual = visual(row.level);
   const growth = row.start ? row.end / row.start : 0;
-  const riskRate = row.start ? row.risk / row.start * 100 : 0;
+  const riskRate = adaptive ? row.riskPct : row.start ? row.risk / row.start * 100 : 0;
   const fill = all || shown.length < 2 ? 0 : Math.max(0, Math.min(100, (current.level - shownRange.start) / (shown.length - 1) * 100));
   const statusLocked = locked || saving || !!error || selVisual === 'funded';
   const goCurrent = () => { setSelected(current.level); setRange(rangeOf(current.level)); };
   const statusChip = failed ? ['is-loss', 'Paused'] : complete ? ['is-gain', 'Complete'] : ['is-gain', 'Active'];
-  return <article className="ch2-card-wrap" aria-label={`${account.name} challenge`}>
+  return <article className="ch2-card-wrap" data-percent={percent} aria-label={`${account.name} challenge`}>
     <section className="ch2-card ch2-ov-card">
       <header className="ch2-ovh">
         <div className="ch2-tt"><h2>{account.name}</h2><span className="ch2-chip">{modeName}</span>{rewardLabel && <span className="ch2-chip">{rewardLabel}</span>}<span className="ch2-chip">{plan.length} levels</span>{challenge?.syncing && <span className="tj-ch-sync" role="status"><i aria-hidden="true"/>Syncing</span>}</div>
         <div className="ch2-ovr">
+          {unitToggle}
           <span className="ch2-rw"><button type="button" className="ch2-btn" aria-haspopup="dialog" aria-expanded={!!rulesAnchor} onClick={(event) => setRulesAnchor(rulesAnchor ? null : event.currentTarget)}><BookOpen size={15}/>Rules<ChevronDown size={13}/></button>{rulesAnchor && <RulesPopover rules={rules} anchor={rulesAnchor} onClose={() => setRulesAnchor(null)}/>}</span>
           <span className={`ch2-act ${statusChip[0]}`}><i/>{statusChip[1]}</span>
+          {p.depositControl}
           <button type="button" className="ch2-btn" onClick={openSetup}><Settings size={16}/>Settings</button>
         </div>
       </header>
       {error && <p className="ch2-alert" role="alert">{error} <button type="button" onClick={challenge.retry}>Retry</button></p>}
-      {failed && <p className="ch2-alert" role="alert"><b>Challenge is paused.</b> Live capital {fmt(life.liveBalance)} is below the {fmt(failureFloor)} minimum. Deposit at least {fmt(Math.max(0, failureFloor - life.liveBalance))} in Finance to reactivate it, or delete this run and start again.</p>}
+      {failed && <p className="ch2-alert" role="alert"><b>Challenge is paused.</b> Live capital {fmt(life.liveBalance)} is {adaptive?'at or below':'below'} the {fmt(failureFloor)} minimum. Deposit at least {fmt(Math.max(0, failureFloor - life.liveBalance + (adaptive ? 0.01 : 0)))} in Finance to reactivate it, or delete this run and start again.</p>}
       {complete && <section className="ch2-complete" aria-label="Completed challenge">
         <div><span className="ch2-eb2">Challenge completed</span><strong>Congratulations — all {plan.length} levels are complete.</strong><p>{completionArchived ? 'Your certificate is saved in Journal Setup.' : 'Complete the certificate to archive this achievement.'}</p></div>
         {!completionArchived && <button type="button" className="ch2-btn is-pri" onClick={onViewCertificate}>Claim your certificate</button>}
@@ -208,22 +211,23 @@ export default function DesktopChallengeCard(p) {
         <div className="ch2-ovl"><span className="ch2-eb2">Challenge progress</span><div className="ch2-lv"><b>{complete ? 'Complete' : `Level ${current.level}`}</b><span>of {plan.length}</span></div>
           <div className="ch2-seg" style={{ '--n': plan.length }}>{plan.map((item) => { const v = visual(item.level); return <i key={item.level} title={`Level ${item.level} · ${LABEL[v]}`} className={item.level === current.level && !complete ? 'is-cur' : v === 'funded' ? 'is-fund' : v === 'passed' ? 'is-pass' : v === 'step' ? 'is-stp' : ''}/>; })}</div>
           <div className="ch2-sgl"><span>1</span><span>{mid?.level}</span><span>{plan.length}</span></div>
-          <p>{reached} of {plan.length} levels reached{funded ? ` · ${funded} deposit-funded` : ''}</p></div>
-        <div className="ch2-bx"><small>Available trading capital</small><b className={life.liveBalance >= (plan[0]?.start || 0) ? 'is-gain' : 'is-loss'}>{fmt(life.liveBalance)}</b><span>This level · {fmt(current.start)} <ArrowRight size={12} strokeWidth={2.4}/> {fmt(current.end)}</span></div>
-        <div className="ch2-bx"><small>Full challenge target</small><b>{fmt(plan.at(-1).end)}</b><Spark plan={plan} current={current}/><span>Planned across {plan.length} levels</span></div>
+          <p>{percent ? rate(reached,plan.length) : `${reached} of ${plan.length}`} levels reached{funded ? ` · ${funded} deposit-funded` : ''}</p></div>
+        <div className="ch2-bx"><small>{percent?'Trading growth':'Available trading capital'}</small><b className={(percent ? net>=0 : life.liveBalance>=plan[0].start) ? 'is-gain':'is-loss'}>{percent?display.growth(net):fmt(life.liveBalance)}</b><span>{percent?'Level growth':'This level'} · {display.balance(current.start)} <ArrowRight size={12} strokeWidth={2.4}/> {display.balance(current.end)}</span></div>
+        <div className="ch2-bx"><small>{percent?'Target growth':'Full challenge target'}</small><b>{display.balance(plan.at(-1).end)}</b><Spark plan={plan} current={current}/><span>Planned across {plan.length} levels</span></div>
       </div>
       <div className="ch2-str">
         {adaptive ? <div className="ch2-st"><span className="ch2-si"><AlertTriangle size={17}/></span><div><small>Max drawdown</small><b>{state.automation?.adaptiveDrawdownPct ?? 10}%</b></div></div>
           : <div className="ch2-st"><span className="ch2-si"><AlertTriangle size={17}/></span><div><small>Loss streak</small><b>{state.lossStreak || 0}</b></div>{p.mode === 'streak' && <div className="ch2-pips" title="Two losses on the same level trigger a step-back"><i className={(state.lossStreak || 0) >= 1 ? 'is-on' : ''}/><i className={(state.lossStreak || 0) >= 2 ? 'is-on' : ''}/></div>}</div>}
-        {money && money.depositsAfterStart > 0 && <div className="ch2-st ch2-st-dep" title="Starting balance plus every deposit made after you started. Deposits never count as growth."><span className="ch2-si"><ArrowDownToLine size={17}/></span><div><small>Total deposited</small><b>{fmt(money.totalDeposited)}</b></div></div>}
-        {money && money.depositsAfterStart > 0 && <div className="ch2-st"><span className="ch2-si"><TrendingUp size={17}/></span><div><small>Net profit</small><b className={money.netProfit >= 0 ? 'is-gain' : 'is-loss'}>{money.netProfit >= 0 ? '+' : '−'}{fmt(Math.abs(money.netProfit))}</b></div></div>}
+        {money && money.depositsAfterStart > 0 && <div className="ch2-st ch2-st-dep" title="Starting balance plus every deposit made after you started. Deposits never count as growth."><span className="ch2-si"><ArrowDownToLine size={17}/></span><div><small>Total deposited{percent?' · % of start':''}</small><b>{percent?rate(money.totalDeposited,money.startingBalance):fmt(money.totalDeposited)}</b></div></div>}
+        {money && money.depositsAfterStart > 0 && <div className="ch2-st"><span className="ch2-si"><TrendingUp size={17}/></span><div><small>{percent?'Net profit · % of deposits':'Net profit'}</small><b className={money.netProfit >= 0 ? 'is-gain' : 'is-loss'}>{percent ? rate(money.netProfit,money.totalDeposited,true) : (money.netProfit >= 0 ? '+' : '−')+fmt(Math.abs(money.netProfit))}</b></div></div>}
         <div className="ch2-st"><span className="ch2-si"><TrendingUp size={17}/></span><div><small>Trades taken</small><b>{linked}</b></div></div>
         <div className="ch2-st"><span className="ch2-si"><Undo2 size={17}/></span><div><small>Step-backs</small><b>{state.stepBacks || 0}</b></div></div>
         <dl className="ch2-st ch2-outcomes" aria-label="Closed trade outcomes">
-          <div><dt><ArrowUpRight className="is-gain" size={15} aria-hidden="true"/> Wins</dt><dd className="is-gain">{wins}</dd></div>
-          <div><dt><ArrowDownRight className="is-loss" size={15} aria-hidden="true"/> Losses</dt><dd className="is-loss">{losses}</dd></div>
+          <div><dt><ArrowUpRight className="is-gain" size={15} aria-hidden="true"/> Wins</dt><dd className="is-gain">{display.count(wins,closed)}</dd></div>
+          <div><dt><ArrowDownRight className="is-loss" size={15} aria-hidden="true"/> Losses</dt><dd className="is-loss">{display.count(losses,closed)}</dd></div>
         </dl>
       </div>
+      {percent && <div className="tj-ch-basis">Growth from {fmt(money?.startingBalance ?? plan[0].start)} · Win and loss rates across {closed} closed {closed===1?'trade':'trades'}</div>}
     </section>
 
     <section className="ch2-card ch2-pn" aria-label="Compounding plan">
@@ -234,7 +238,7 @@ export default function DesktopChallengeCard(p) {
           <button type="button" className="ch2-btn" onClick={goCurrent}>Go to current level<ArrowRight size={14} strokeWidth={2.4}/></button>
         </div>
       </header>
-      <ChallengeLevelList dialogRef={levelListRef} titleId={levelListTitleId} plan={plan} current={current} state={state} complete={complete} adaptive={adaptive} modeName={modeName} rewardLabel={rewardLabel} fmt={fmt}/>
+      <ChallengeLevelList dialogRef={levelListRef} titleId={levelListTitleId} plan={plan} current={current} state={state} complete={complete} adaptive={adaptive} modeName={modeName} rewardLabel={rewardLabel} display={display}/>
       <div className="ch2-rt" role="tablist" aria-label="Plan levels">{ranges.map((item) => <button type="button" role="tab" key={item.key} aria-selected={range === item.key} className={range === item.key ? 'is-on' : ''} onClick={() => setRange(item.key)}>Levels {item.start}–{item.end}</button>)}{ranges.length > 1 && <button type="button" role="tab" aria-selected={all} className={all ? 'is-on' : ''} onClick={() => setRange('all')}>All {plan.length}</button>}</div>
       <div className={`ch2-trk${all ? ' is-all' : ''}`}>{!all && <div className="ch2-ln" aria-hidden="true"><u style={{ width: `${fill}%` }}/></div>}
         {shown.map((item) => { const v = visual(item.level); return <button type="button" key={item.level} aria-label={`Level ${item.level}, ${LABEL[v]}${item.level === current.level ? ', current' : ''}`} aria-pressed={item.level === row.level} className={['ch2-node', `is-${v}`, item.level === current.level && !complete ? 'is-cur' : '', item.level === row.level ? 'is-sel' : ''].join(' ')} onClick={() => setSelected(item.level)}>{(v === 'passed' || v === 'funded') && <em>{v === 'funded' ? <ArrowDownToLine size={11} strokeWidth={2.6}/> : <Check size={11} strokeWidth={3}/>}</em>}<b>{item.level}</b></button>; })}
@@ -242,8 +246,8 @@ export default function DesktopChallengeCard(p) {
       <div className="ch2-dt">
         <div className="ch2-dl">
           <header><div><span className="ch2-eb2">Selected level</span><h3>Level {row.level}</h3></div><div className="ch2-pl">{selVisual === 'funded' ? <span className="ch2-pill is-bl"><ArrowDownToLine size={12} strokeWidth={2.6}/>Deposit-funded</span> : <span className={`ch2-pill is-${selVisual}`}>{LABEL[selVisual]}</span>}{row.level === current.level && !complete && <span className="ch2-pill is-cu">Current</span>}</div></header>
-          <div className="ch2-bal"><div><small>Balance at start</small><b>{fmt(row.start)}</b></div><div className="ch2-mid"><span>×{growth.toFixed(2)}</span><i/></div><div className="is-r"><small>Balance at target</small><b className="is-gain">{fmt(row.end)}</b></div></div>
-          <div className="ch2-tl"><div><small>Risk</small><b className="is-loss">{fmt(row.risk)}</b><span>{riskRate.toFixed(2)}% of balance</span></div><div><small>Profit target</small><b className="is-gain">{fmt(row.level === current.level ? state.currentProfitTarget ?? row.profit : row.profit)}</b><span>{reward ? `${reward}R reward` : 'Level target'}</span></div><div><small>Growth this level</small><b>+{Math.round((growth - 1) * 100)}%</b><span>×{growth.toFixed(2)}</span></div></div>
+          <div className="ch2-bal"><div><small>{percent?'Growth at start':'Balance at start'}</small><b>{display.balance(row.start)}</b></div><div className="ch2-mid"><span>×{growth.toFixed(2)}</span><i/></div><div className="is-r"><small>{percent?'Growth at target':'Balance at target'}</small><b className="is-gain">{display.balance(row.end)}</b></div></div>
+          <div className="ch2-tl"><div><small>Risk at level start</small><b className="is-loss">{display.risk(row,row.level===current.level ? state.currentRisk : row.risk)}</b><span>{percent ? 'Of level start' : rate(riskRate)+' of level start'}</span></div><div><small>Profit target</small><b className="is-gain">{display.profit(row,row.level === current.level ? state.currentProfitTarget ?? row.profit : row.profit)}</b><span>{reward ? `${reward}R reward` : 'Level target'}</span></div><div><small>Growth this level</small><b>+{Math.round((growth - 1) * 100)}%</b><span>×{growth.toFixed(2)}</span></div></div>
           <div className="ch2-sf"><small>Status</small><div className="ch2-stb" role="radiogroup" aria-label={`Level ${row.level} status`}>{STATUS.map(([value, key, label]) => { const on = (state.statuses?.[row.level] || '') === value && selVisual !== 'funded'; return <button type="button" role="radio" key={key} aria-checked={on} className={`${on ? 'is-on' : ''} is-${key}`} disabled={statusLocked} onClick={() => challenge.setStatus(row.level, value)}>{label}</button>; })}</div>
             {selVisual === 'funded' && <p className="ch2-note2">This level was funded by a deposit, so it does not count as a trading pass.</p>}
             {locked && !failed && <p className="ch2-note">Trading is locked by a loss guardrail; statuses can be changed once it resets.</p>}</div>

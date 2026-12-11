@@ -50,7 +50,7 @@ test('news restores its archived feed synchronously and still checks for fresh d
 test('Challenge retains only loaded or saved progress, rejects stale reads and surfaces failures', async () => {
   const code=readFileSync(new URL('./useBalanceChallenge.js',import.meta.url),'utf8');
   assert.match(code,/useNavigationCache\('challenge-progress'\)/);
-  assert.match(code,/record.key === cacheKey \? record.state : cache.read\(cacheKey\)/);
+  assert.match(code,/record.key === cacheKey \? record.state : preferChallengeProgress\(cache.read\(cacheKey\), seed\)/);
   assert.match(code,/ticket!==request.current \|\| currentKey.current!==cacheKey/);
   assert.match(code,/if \(failure\) throw failure;\s*if\(!mounted.current/);
   const ast=parse(code,{sourceType:'module',plugins:['jsx']});let callback;

@@ -5,3 +5,40 @@
 .tj-money-private :is(.tj-image-preview,.tj-image-viewer-stage) {position:relative;}
 .tj-money-private :is(.tj-image-preview,.tj-image-viewer-stage) img {visibility:hidden;}
 .tj-money-private :is(.tj-image-preview,.tj-image-viewer-stage)::after {content:'••••';position:absolute;inset:0;display:grid;place-items:center;background:var(--tj-panel-alt);color:var(--tj-muted);font-size:16px;}
+
+.tj-root .tj-topbar-actions .tj-amount-toggle {
+  display:grid;place-items:center;flex:none;width:38px;height:38px;padding:0;
+  color:var(--tj-text);background:var(--tj-panel);border:1px solid var(--tj-border);
+  border-radius:12px;cursor:pointer;
+}
+.tj-root .tj-topbar-actions .tj-amount-toggle:is(:hover,[aria-pressed="true"]) {
+  color:var(--tj-accent);background:var(--tj-accent-muted);border-color:var(--tj-accent-border);
+}
+.tj-root .tj-amount-toggle:focus-visible {outline:2px solid var(--tj-accent);outline-offset:2px}
+.tj-money-private .tj-blurred-amount {filter:blur(5px)!important;user-select:none;-webkit-user-select:none}
+@media(max-width:767px){
+  .tj-root .tj-topbar-actions .tj-amount-toggle {width:44px;height:44px;border-radius:50%}
+}
+@media(max-width:767px){
+  .tj-root:not(#tjp) .tj-topbar .tj-topbar-actions:has(.tj-amount-toggle) {
+    flex:none;flex-wrap:nowrap;gap:clamp(4px,1.5vw,10px);
+  }
+  .tj-root:not(#tjp) .tj-topbar .tj-page-heading.is-greeting .tj-page-title {
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+    font-size:clamp(17px,5vw,23px);
+  }
+}
+@media(max-width:767px){
+  .tj-root:not(#tjp) .tj-topbar .tj-page-heading:not(.is-greeting) {
+    grid-template-columns:minmax(0,1fr);
+  }
+  .tj-root:not(#tjp) .tj-topbar .tj-page-heading:not(.is-greeting) :is(.tj-page-title,.tj-page-date) {
+    min-width:0;overflow:hidden;text-overflow:ellipsis;
+  }
+}
+@media(max-width:389px){
+  .tj-root:not(#tjp) .tj-topbar:has(.tj-phone-header-slot:not(:empty)) .tj-page-heading .tj-page-title {
+    font-size:16px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+  }
+  .tj-root:not(#tjp) .tj-topbar:has(.tj-phone-header-slot:not(:empty)) .tj-page-date {display:none}
+}

@@ -284,7 +284,15 @@ export async function saveChallengeProgress(scope, payload) {
 }
 export async function deleteChallengeProgress(scope, targetId, userId) {
   if (userId !== localUserId) return { error: { message:'Local challenge user does not match the signed-in user.' } };
-  return change(data => { if (data.challengeProgress?.[scope]) delete data.challengeProgress[scope][targetId]; return { error:null }; });
+  return change(data => {
+    const target = scope === 'balance'
+      ? data.accounts.flatMap(account => account.balances || []).find(balance => balance.id === targetId)
+      : findAccount(data, targetId);
+    if (!target) return {error:{message:'Challenge account not found on this device.'}};
+    target.challengeEnabled = false;
+    if (data.challengeProgress?.[scope]) delete data.challengeProgress[scope][targetId];
+    return {error:null};
+  });
 }
 
 export async function createAccount(userId, fields) { return change(data => { const accountId = fields.id || id(); const account = { ...fields, id:accountId, icon:fields.baseCurrency || 'USD', profileImage:'', balance:Number(fields.balance) || 0, workspaceType:fields.workspaceType || WORKSPACE_TYPES.STANDARD, trades:[], rules:[], checkins:{}, balances:[], finance:{enabled:!!fields.financeEnabled,tradingTarget:0}, savingsAccounts:[], financeMovements:[], createdAt:now(), updatedAt:now() }; data.accounts.push(account); return okay(account); }); }

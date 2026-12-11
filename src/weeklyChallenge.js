@@ -42,7 +42,7 @@ export function levelPlan(entry, level) {
     const state = entry.progress, account = entry.scoped;
     const mode = state.automation?.mode || account.challengeMode || 'risk';
     const current = state.automation?.planChanges?.at(-1) ?? state.automation;
-    const plan = buildChallengePlan(challengeStartingBalance(state, account), mode, current?.levelCount || account.challengeLevelCount, current?.rewardRatio ?? account.challengeReward, state.automation);
+    const plan = buildChallengePlan(challengeStartingBalance(state, account), mode, current?.levelCount || account.challengeLevelCount, current?.rewardRatio ?? account.challengeReward, {...state.automation,...current});
     const row = plan[level - 1];
     return row && Number.isFinite(row.risk) && Number.isFinite(row.profit) ? { risk: row.risk, target: row.profit } : null;
   } catch { return null; }

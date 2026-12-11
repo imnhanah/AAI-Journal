@@ -16,6 +16,8 @@ import {scopeChallengeAccount,challengeLifecycle,linkedChallengeTrades,challenge
 import {accountLossGuardrails} from './accountRisk';
 import useBalanceChallenge from './useBalanceChallenge';
 import './challengeSync.css';
+import {challengeDisplay} from './challengeDisplay.js';
+import {challengeTradeStats} from './challengeLifecycle.js';
 import JournalSignalHeader from './JournalSignalHeader';
 import ChallengeCelebration, {useCompletionCelebration, TraderNameContext} from './ChallengeCelebration';
 import ChallengeCompletePopup from './ChallengeCompletePopup.jsx';
@@ -45,7 +47,7 @@ const PhoneChallengeRail=createContext(null);
 // A feature switched off by an administrator keeps progress readable; every change does nothing.
 const CHANGERS=['setStatus','setNote','setMode','setLevel','setLevelCount','setReward','acknowledgeCompletion'];
 const lockChallenge=(challenge,readOnly)=>readOnly&&challenge?{...challenge,...Object.fromEntries(CHANGERS.map(name=>[name,()=>false]))}:challenge;
-export default function ChallengeLifecyclePage({account,challenge,userId,loginQuote,onDelete:onDeleteRaw,onSaveSetup:onSaveSetupRaw,onComplete:onCompleteRaw,challengeProgress,progressReady=false,readOnly=false}) {
+export default function ChallengeLifecyclePage({account,challenge,userId,onDeposit,loginQuote,onDelete:onDeleteRaw,onSaveSetup:onSaveSetupRaw,onComplete:onCompleteRaw,challengeProgress,progressReady=false,readOnly=false}) {
   const onDelete=readOnly?async()=>false:onDeleteRaw;
   const onSaveSetup=readOnly?async()=>false:onSaveSetupRaw;
   const onComplete=readOnly?undefined:onCompleteRaw;
@@ -112,15 +114,16 @@ export default function ChallengeLifecyclePage({account,challenge,userId,loginQu
   const deskId=railIds.includes(deskSel)?deskSel:railIds[0];
   const deskCards=railIds.map(id=>({id,name:activity[id]?.name || '',level:activity[id]?.level || 0,total:activity[id]?.total || 0}));
   const railValue=useMemo(()=>phonePage?{railEl,lowerEl,selectedId,userMoved,orderOf:id=>Math.max(0,cardIds.indexOf(id))}:null,[phonePage,railEl,lowerEl,selectedId,cardKey]);
-  if(deskV2) return <section className="tj-challenge tj-challenge-split-page"><JournalSignalHeader page="challenge" challenge={multi?{...firstChallenge.state,loading:firstChallenge.loading,error:firstChallenge.error}: {...challenge.state,loading:challenge.loading,error:challenge.error}} loginQuote={loginQuote}/><div className="ch2-page"><ChallengeHero cards={deskCards} selectedId={deskId} onSelect={setDeskSel} startable={startable} onStart={openStart}/>{!deskCards.length&&<ChallengeEmpty startable={startable} onStart={openStart}/>}{multi?challengeBalances.map(balance=><div key={balance.id} hidden={balance.id!==deskId}><BalanceCard readOnly={readOnly} workspace={account} balance={balance} userId={userId} startupProgress={challengeProgress?.balance?.[balance.id]} progressReady={progressReady} expanded={true} setExpanded={()=>{}} onActivityChange={reportActivity} onDelete={onDelete} onSaveSetup={onSaveSetup} onComplete={onComplete}/></div>):standardOn&&<ChallengeCard account={account} challenge={challenge} expanded={true} setExpanded={()=>{}} onActivityChange={reportActivity} onDelete={()=>onDelete(null,challenge.state)} onSaveSetup={patch=>onSaveSetup(null,challenge.state,patch)} onComplete={facts=>onComplete?.(null,challenge,facts,account)}/>}</div>{startWindow}</section>;
-  return <section className="tj-challenge tj-challenge-split-page"><JournalSignalHeader page="challenge" challenge={multi?{...firstChallenge.state,loading:firstChallenge.loading,error:firstChallenge.error}: {...challenge.state,loading:challenge.loading,error:challenge.error}} loginQuote={loginQuote}/><PhoneChallengeRail.Provider value={railValue}><div className="tj-balance-challenge-stack">{phonePage&&<><div className="tj-mc6-rail" ref={setRailEl} data-scroll-row="true" onScroll={onRailScroll}/>{railIds.length>1&&<div className="tj-mc6-rail-dots" aria-hidden="true">{railIds.map(id=><i key={id} className={id===selectedId?'is-on':''}/>)}</div>}<div ref={setLowerEl}/></>}{multi?challengeBalances.map(balance=><BalanceCard readOnly={readOnly} key={balance.id} workspace={account} balance={balance} userId={userId} startupProgress={challengeProgress?.balance?.[balance.id]} progressReady={progressReady} expanded={expanded(balance.id)} setExpanded={next=>setExpanded(balance.id,next)} onActivityChange={reportActivity} onDelete={onDelete} onSaveSetup={onSaveSetup} onComplete={onComplete}/>):standardOn&&<ChallengeCard account={account} challenge={challenge} expanded={expanded(account.id)} setExpanded={next=>setExpanded(account.id,next)} onActivityChange={reportActivity} onDelete={()=>onDelete(null,challenge.state)} onSaveSetup={patch=>onSaveSetup(null,challenge.state,patch)} onComplete={facts=>onComplete?.(null,challenge,facts,account)}/>}{!cardIds.length&&<ChallengeEmpty startable={startable} onStart={openStart} phone/>}{startable.length>0&&cardIds.length>0&&<div className="tj-mc6-startrow">{startable.map(item=><button type="button" key={item.id||'main'} onClick={()=>openStart(item)}><Plus size={15}/>Start {item.name}</button>)}</div>}</div></PhoneChallengeRail.Provider>{startWindow}</section>;
+  if(deskV2) return <section className="tj-challenge tj-challenge-split-page"><JournalSignalHeader page="challenge" challenge={multi?{...firstChallenge.state,loading:firstChallenge.loading,error:firstChallenge.error}: {...challenge.state,loading:challenge.loading,error:challenge.error}} loginQuote={loginQuote}/><div className="ch2-page"><ChallengeHero cards={deskCards} selectedId={deskId} onSelect={setDeskSel} startable={startable} onStart={openStart}/>{!deskCards.length&&<ChallengeEmpty startable={startable} onStart={openStart}/>}{multi?challengeBalances.map(balance=><div key={balance.id} hidden={balance.id!==deskId}><BalanceCard onDeposit={readOnly ? undefined : onDeposit} readOnly={readOnly} workspace={account} balance={balance} userId={userId} startupProgress={challengeProgress?.balance?.[balance.id]} progressReady={progressReady} expanded={true} setExpanded={()=>{}} onActivityChange={reportActivity} onDelete={onDelete} onSaveSetup={onSaveSetup} onComplete={onComplete}/></div>):standardOn&&<ChallengeCard onDeposit={!readOnly && onDeposit ? amount=>onDeposit(null,amount) : undefined} account={account} challenge={challenge} expanded={true} setExpanded={()=>{}} onActivityChange={reportActivity} onDelete={()=>onDelete(null,challenge.state)} onSaveSetup={patch=>onSaveSetup(null,challenge.state,patch)} onComplete={facts=>onComplete?.(null,challenge,facts,account)}/>}</div>{startWindow}</section>;
+  return <section className="tj-challenge tj-challenge-split-page"><JournalSignalHeader page="challenge" challenge={multi?{...firstChallenge.state,loading:firstChallenge.loading,error:firstChallenge.error}: {...challenge.state,loading:challenge.loading,error:challenge.error}} loginQuote={loginQuote}/><PhoneChallengeRail.Provider value={railValue}><div className="tj-balance-challenge-stack">{phonePage&&<><div className="tj-mc6-rail" ref={setRailEl} data-scroll-row="true" onScroll={onRailScroll}/>{railIds.length>1&&<div className="tj-mc6-rail-dots" aria-hidden="true">{railIds.map(id=><i key={id} className={id===selectedId?'is-on':''}/>)}</div>}<div ref={setLowerEl}/></>}{multi?challengeBalances.map(balance=><BalanceCard onDeposit={readOnly ? undefined : onDeposit} readOnly={readOnly} key={balance.id} workspace={account} balance={balance} userId={userId} startupProgress={challengeProgress?.balance?.[balance.id]} progressReady={progressReady} expanded={expanded(balance.id)} setExpanded={next=>setExpanded(balance.id,next)} onActivityChange={reportActivity} onDelete={onDelete} onSaveSetup={onSaveSetup} onComplete={onComplete}/>):standardOn&&<ChallengeCard onDeposit={!readOnly && onDeposit ? amount=>onDeposit(null,amount) : undefined} account={account} challenge={challenge} expanded={expanded(account.id)} setExpanded={next=>setExpanded(account.id,next)} onActivityChange={reportActivity} onDelete={()=>onDelete(null,challenge.state)} onSaveSetup={patch=>onSaveSetup(null,challenge.state,patch)} onComplete={facts=>onComplete?.(null,challenge,facts,account)}/>}{!cardIds.length&&<ChallengeEmpty startable={startable} onStart={openStart} phone/>}{startable.length>0&&cardIds.length>0&&<div className="tj-mc6-startrow">{startable.map(item=><button type="button" key={item.id||'main'} onClick={()=>openStart(item)}><Plus size={15}/>Start {item.name}</button>)}</div>}</div></PhoneChallengeRail.Provider>{startWindow}</section>;
 }
-function BalanceCard({workspace,balance,userId,startupProgress,progressReady,expanded,setExpanded,onActivityChange,onDelete,onSaveSetup,onComplete,readOnly=false}) {
+function BalanceCard({workspace,balance,onDeposit,userId,startupProgress,progressReady,expanded,setExpanded,onActivityChange,onDelete,onSaveSetup,onComplete,readOnly=false}) {
   const liveChallenge=useBalanceChallenge({...balance,trades:workspace.trades,balances:workspace.balances,financeMovements:workspace.financeMovements},userId,startupProgress,progressReady);
   const challenge=lockChallenge(liveChallenge,readOnly);
-  return <ChallengeCard account={scopeChallengeAccount(workspace,balance)} challenge={challenge} expanded={expanded} setExpanded={setExpanded} onActivityChange={onActivityChange} onDelete={()=>onDelete(balance.id,challenge.state)} onSaveSetup={patch=>onSaveSetup(balance.id,challenge.state,patch)} onComplete={facts=>onComplete?.(balance.id,challenge,facts,balance)}/>;
+  return <ChallengeCard onDeposit={onDeposit ? amount=>onDeposit(balance.id,amount) : undefined} account={scopeChallengeAccount(workspace,balance)} challenge={challenge} expanded={expanded} setExpanded={setExpanded} onActivityChange={onActivityChange} onDelete={()=>onDelete(balance.id,challenge.state)} onSaveSetup={patch=>onSaveSetup(balance.id,challenge.state,patch)} onComplete={facts=>onComplete?.(balance.id,challenge,facts,balance)}/>;
 }
-function ChallengeCard({account,challenge,expanded,setExpanded,onActivityChange,onDelete,onSaveSetup,onComplete}) {
+function ChallengeCard({account,challenge,onDeposit,expanded,setExpanded,onActivityChange,onDelete,onSaveSetup,onComplete}) {
+  const [percent,setPercent]=usePageState('challenge',`challenge-view-${account.id}`,false);
   const rail=useContext(PhoneChallengeRail);
   const traderName=useContext(TraderNameContext);
   const [phone,setPhone]=useState(()=>window.matchMedia(MOBILE_MEDIA).matches);
@@ -212,7 +215,16 @@ function ChallengeCard({account,challenge,expanded,setExpanded,onActivityChange,
   // The split component deliberately owns the visual composition only.  The
   // plan, lifecycle, status and persistence handlers above remain the single
   // source of truth for challenge calculations.
+  const display=challengeDisplay(percent,challengeBalance,fmt);
+  const tradeStats=challengeTradeStats(state,account);
   const viewProps = {
+    display,tradeStats,
+    unitToggle:<button type="button" className="tj-ch-units" aria-label="Show challenge percentages" aria-pressed={percent}
+      onClick={()=>setPercent(value=>!value)}>
+      <span>{symbols[account.baseCurrency || 'USD'] || account.baseCurrency}</span><span>%</span>
+    </button>,
+    depositControl:adaptive && !complete && !error && onDeposit
+      ? <AdaptiveDeposit account={account} record={onDeposit} fmt={fmt} balance={life.liveBalance} /> : null,
     money:challengeMoney(state,account), account, plan, current, state, life, failed, complete, mode, modeName,
     rewardLabel, reward, adaptive, failureFloor, linked, fmt, expanded,
     setExpanded, challenge, openSetup, setup, setSetup, saveSetup,
@@ -418,4 +430,49 @@ function ChallengeEmpty({startable,onStart,phone}) {
     <p>Pick a mode, a plan length and a reward, and the app builds your level-by-level ladder from your live balance.</p>
     {startable.length>0 ? <div className="ch2-empty-go">{startable.map(item=><button type="button" key={item.id||'main'} className="ch2-btn is-pri" onClick={()=>onStart(item)}><Plus size={15}/>Start {startable.length>1?item.name:'a challenge'}</button>)}</div> : <p className="ch2-note">Add funds to this account to start a challenge.</p>}
   </section>;
+}
+
+
+function AdaptiveDeposit({account,record,fmt,balance}) {
+  const dialog=useRef(null);
+  const pending=useRef(false);
+  const [amount,setAmount]=useState('');
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState('');
+  const value=Number(amount);
+  const valid=Number.isFinite(value) && value>0 && Number.isSafeInteger(Math.round(value*100));
+  const submit=async event=>{
+    event.preventDefault();
+    if (pending.current || !valid) return;
+    pending.current=true;
+    setBusy(true);
+    setError('');
+    try {
+      if (await record(value)) {
+        dialog.current?.close();
+        setAmount('');
+      } else setError('Deposit not confirmed. Check Finance before trying again.');
+    } catch {
+      setError('Could not confirm the deposit. Check Finance before trying again.');
+    } finally {
+      pending.current=false;
+      setBusy(false);
+    }
+  };
+  return <>
+    <button type="button" className="ch2-btn" aria-haspopup="dialog" onClick={()=>{setError('');dialog.current.showModal();}}>Add funds</button>
+    <dialog ref={dialog} className="tj-adaptive-deposit" aria-label="Add funds" onCancel={e=>{if(busy)e.preventDefault();}}>
+      <form onSubmit={submit}>
+        <h3>Add funds · {account.name}</h3>
+        <label>Amount ({account.baseCurrency || 'USD'})
+          <input className="tj-input" type="number" inputMode="decimal" min="0.01" step="0.01" required disabled={busy} value={amount} onChange={e=>setAmount(e.target.value)}/>
+        </label>
+        <p>{fmt(balance)} → {fmt(valid ? balance+value : balance)}</p>
+        <p>This records a deposit in Finance. Your level and trading profit stay the same.</p>
+        {error && <p role="alert">{error}</p>}
+        <footer><button type="button" disabled={busy} onClick={()=>dialog.current.close()}>Cancel</button>
+          <button type="submit" disabled={busy || !valid}>{busy?'Saving…':'Record deposit'}</button></footer>
+      </form>
+    </dialog>
+  </>;
 }

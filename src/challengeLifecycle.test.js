@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {buildChallengePlan,emptyChallenge,canUseLossStreak} from './challengeModel.js';
 import {resetAutomation,replayChallenge} from './challengeAutomation.js';
 import {scopeChallengeAccount,pruneChallengeTrades,linkedChallengeTrades,challengeTradeOutcomes,challengeLifecycle,liveChallengeBalance,challengeTradingDays} from './challengeLifecycle.js';
-import {accountLossGuardrails} from './accountRisk.js';
+import {accountLossGuardrails, tradeEntryLockReason} from './accountRisk.js';
 const base=()=>resetAutomation(emptyChallenge(),[],'risk',1,new Date('2026-10-06T09:00:00Z'));
 const account={id:'a',balance:20,challengeEnabled:true};
 const loss={id:'loss',accountId:'a',grossPnl:-1,pnl:-1,date:'2026-10-06',createdAt:'2026-10-06T10:00:00Z'};
@@ -150,4 +150,22 @@ test('trade outcomes count only closed linked trades using net P&L',()=>{
     {...loss,id:'old',createdAt:'2026-10-05T10:00:00Z',pnl:10},
   ];
   assert.deepEqual(challengeTradeOutcomes(base(),{...account,trades}),{wins:1,losses:2});
+});
+
+test('trade entry uses saved Adaptive starting balance and drawdown, preserving genuine locks', () => {
+  const balance = {id:'ad', startingBalance:100, challengeEnabled:true, challengeMode:'adaptive',
+    challengeLevelCount:15, challengeReward:3};
+  const result = pnl => ({id:'trade-ad', date:'2026-12-11', createdAt:'2026-12-11T19:04:00Z',
+    balanceResults:[{balanceId:balance.id, grossPnl:pnl, commission:0, swap:0}]});
+  const scope = (pnl, overrides = {}) => scopeChallengeAccount(
+    {balances:[balance], trades:[result(pnl)]}, {...balance, ...overrides});
+  const saved = {active_level:1, statuses:{}, automation:{mode:'adaptive', startingBalance:100,
+    startedAt:'2026-12-11T00:00:00Z', levelCount:15, rewardRatio:3, adaptiveRiskPct:20, adaptiveDrawdownPct:60}};
+  const now = new Date('2026-12-11T20:00:00');
+  assert.equal(challengeLifecycle({}, scope(60)).failed, true);
+  assert.equal(tradeEntryLockReason(scope(60), saved, now), null);
+  assert.equal(tradeEntryLockReason(scope(60), null, now), null);
+  assert.equal(tradeEntryLockReason(scope(-60), saved, now), 'Challenge drawdown limit reached');
+  assert.equal(tradeEntryLockReason(scope(-10, {guardrails:{dailyLossLimitPct:5}}), saved, now), 'Daily loss limit reached');
+  assert.equal(tradeEntryLockReason(scope(-10, {guardrails:{monthlyLossLimitPct:5}}), saved, now), 'Monthly loss limit reached');
 });
