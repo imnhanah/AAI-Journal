@@ -108,23 +108,23 @@
   .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-topbar-actions > .tj-start-day-action:hover:not(:disabled) {background:color-mix(in oklab,var(--accent) 12%,transparent);}
   .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-topbar-actions > .tj-btn-primary {border:0;background:var(--accent);color:var(--on-accent);box-shadow:0 8px 20px -8px var(--accent);}
   .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-topbar-actions > .tj-btn-primary:hover:not(:disabled) {filter:brightness(1.08);transform:translateY(-1px);}
-  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-header-account-control {display:flex;align-items:center;gap:14px;}
-  .tj-root.tj-shell-v2 .tj-header-account-control::before {content:"";flex:none;width:1px;height:28px;background:var(--border);}
+  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-header-account-control {display:flex;align-items:center;}
+  /* Order: New markup, Log trade, workspace letter, then hide-numbers and the bell. */
+  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-topbar-actions > .tj-start-day-action {order:1;}
+  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-topbar-actions > .tj-btn-primary {order:2;}
+  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-topbar-actions > .tj-header-account-control {order:3;}
+  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-topbar-actions > .tj-amount-toggle {order:4;margin-left:8px;}
+  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-topbar-actions > .tj-bell-wrap {order:5;}
+  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-topbar-actions > .tj-phone-header-slot {order:6;}
+  /* The workspace shows as its letter only; the full name lives in the switcher it opens. */
   .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-header-account-switcher {
-    display:grid;grid-template-columns:34px auto 14px;align-items:center;column-gap:10px;flex:none;
-    height:44px;min-height:0;padding:0 12px 0 5px;border:1px solid var(--border);border-radius:15px;background:var(--surface);color:var(--text);text-align:left;white-space:nowrap;
-    box-shadow:0 1px 2px color-mix(in srgb,var(--text) 4%,transparent),0 14px 30px -18px color-mix(in srgb,var(--text) 18%,transparent);transition:border-color .18s;
+    display:grid;place-items:center;flex:none;width:40px;min-width:0;max-width:none;height:40px;min-height:0;padding:0;border:0;border-radius:13px;background:none;box-shadow:none;cursor:pointer;
   }
-  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-header-account-switcher:hover {border-color:color-mix(in oklab,var(--accent) 40%,var(--border));}
-  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-header-account-switcher .tj-account-initial {width:34px;height:34px;border:0;border-radius:11px;background:linear-gradient(145deg,var(--accent),color-mix(in oklab,var(--accent) 70%,var(--text)));color:var(--on-accent);font-size:14px;font-weight:700;box-shadow:none;}
-  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-header-account-switcher > span:not(.tj-account-initial) {min-width:0;overflow:hidden;font-size:13.5px;font-weight:650;line-height:1.2;text-overflow:ellipsis;}
-  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-header-account-switcher > svg {color:var(--muted);}
+  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-header-account-switcher .tj-account-initial {width:40px;height:40px;border:0;border-radius:13px;background:linear-gradient(145deg,var(--accent),color-mix(in oklab,var(--accent) 70%,var(--text)));color:var(--on-accent);font-size:16px;font-weight:700;box-shadow:none;transition:box-shadow .2s;}
+  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-header-account-switcher:is(:hover,:focus-visible,[aria-expanded=true]) .tj-account-initial {box-shadow:0 0 0 3px color-mix(in oklab,var(--accent) 35%,transparent);}
+  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-header-account-switcher > span:not(.tj-account-initial),.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-header-account-switcher > svg {display:none;}
 }
 @keyframes tj-sidebar-tooltip-in {from{opacity:0;transform:translate(-3px,-50%)}to{opacity:1;transform:translateY(-50%)}}
-/* Narrow desktop windows: hide only the separator; the workspace name remains. */
-@media (min-width:768px) and (max-width:1180px) {
-  .tj-root.tj-shell-v2 .tj-header-account-control::before {display:none;}
-}
 
 /* Workspace switcher (the header chip's popover), after the shell mockup. */
 @media (min-width:768px) {
