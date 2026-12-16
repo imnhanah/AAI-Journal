@@ -4,7 +4,7 @@ import {ConfirmationContext, useAlert, useConfirmation, usePrompt} from './Confi
 import {useNavStep} from './useBackNavigation.js';
 import {useStepMotion} from './MobilePageStage.jsx';
 import { ArrowRight, Bold, ChevronRight, ClipboardCheck, Eye, Focus, Heading1, Heading2, Heading3, ImagePlus, Italic, LayoutGrid, List, ListOrdered, Minus, Quote, Redo2, RemoveFormatting, ShieldCheck, Strikethrough, Underline as UnderlineIcon, Undo2, Unlink, Upload } from 'lucide-react';
-import { Archive, ArrowLeft, Moon, Sun, BookOpen, Check, ChevronDown, Copy, Download, FileText, Image as ImageIcon, Link2, Pin, Plus, Search, Star, Trash2, X, LayoutTemplate, LibraryBig, MoreHorizontal, NotebookTabs, SlidersHorizontal, FolderOpen, Clock3 } from 'lucide-react';
+import { Archive, ArrowLeft, Moon, Sun, BookOpen, Check, ChevronDown, Copy, Download, FileText, Image as ImageIcon, Link2, Maximize2, Network, Pin, Plus, Search, Star, Trash2, X, LayoutTemplate, LibraryBig, MoreHorizontal, NotebookTabs, SlidersHorizontal, FolderOpen, Clock3 } from 'lucide-react';
 import './caseStudyLibrary.css';
 import './caseStudyLibraryRedesign.css';
 import './caseStudyEditor.css';
@@ -670,6 +670,7 @@ function Cs2StudyWorkspace({ study, workspace, templates, trades = [], markups =
   const [paper, setPaperState] = useState(() => { try { return localStorage.getItem('aai-cs-paper') || ''; } catch { return ''; } });
   const setPaper = (value) => { const next = paper === value ? '' : value; setPaperState(next); try { if (next) localStorage.setItem('aai-cs-paper', next); else localStorage.removeItem('aai-cs-paper'); } catch { /* kept for this visit */ } };
   const [tab, setTab] = useState('evidence');
+  const [evidencePick, setEvidencePick] = useState(0);
   const [picker, setPicker] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [openId, setOpenId] = useState(null);
@@ -772,17 +773,28 @@ function Cs2StudyWorkspace({ study, workspace, templates, trades = [], markups =
         </section>
       </section>
       <aside className="cs2-pan" aria-label="Study tools">
-        <div className="cs2-ptabs" role="tablist">{tabs.map(([id, label, count]) => <button type="button" role="tab" key={id} aria-selected={tab === id} className={tab === id ? 'is-on' : ''} onClick={() => { setTab(id); setPicker(null); }}>{label}{count ? <b>{count}</b> : null}</button>)}</div>
+        <h2 className="cs2-pth">Study tools</h2>
+        <div className="cs2-ptabs" role="tablist">{tabs.map(([id, label, count]) => { const TabIcon = { evidence:ImageIcon, links:Link2, connections:Network, validate:ShieldCheck }[id]; return <button type="button" role="tab" key={id} aria-selected={tab === id} className={tab === id ? 'is-on' : ''} onClick={() => { setTab(id); setPicker(null); }}><span className="cs2-pti"><TabIcon size={17}/>{count ? <b>{count}</b> : null}</span>{label}</button>; })}</div>
         <div className="cs2-pb">
           {tab === 'evidence' && <>
-            <button type="button" className="cs2-btn is-pri is-full" aria-expanded={picker === 'evidence'} onClick={() => setPicker(picker === 'evidence' ? null : 'evidence')}><Plus size={15}/>Add evidence</button>
+            <button type="button" className="cs2-addev" aria-expanded={picker === 'evidence'} onClick={() => setPicker(picker === 'evidence' ? null : 'evidence')}><span className="cs2-addev-ic"><Plus size={17}/></span><span><b>Add evidence</b><small>Attach a chart from your library or upload one</small></span></button>
             {picker === 'evidence' && <div className="cs2-pick">{freeEvidence.length ? freeEvidence.map((item) => <button type="button" key={item.id} onClick={() => { toggleLink('evidenceIds', item.id, 'Evidence attached', 'Evidence detached'); setPicker(null); }}><span className="cs2-mini"><Cs2EvidenceThumb item={item}/></span><span>{item.title}</span><Plus size={14}/></button>) : <p className="cs2-mut">Everything in your library is attached.</p>}<button type="button" className="cs2-upl" onClick={() => { setPicker(null); onAddEvidence(); }}><Upload size={14}/>Upload a new image</button></div>}
-            {linkedEvidence.length ? linkedEvidence.map((item) => <div className="cs2-ea" key={item.id}><button type="button" className="cs2-mini is-lg" aria-label={`Open ${item.title} in the viewer`} onClick={() => onOpenViewer(item.id)}><Cs2EvidenceThumb item={item}/></button><div><b>{item.title}</b><small>{usedBy(item.id)} {usedBy(item.id) === 1 ? 'study uses' : 'studies use'} this</small><button type="button" className="cs2-btn is-sm" onClick={() => onOpenViewer(item.id)}>Open viewer</button></div><button type="button" className="cs2-ic is-sm" aria-label={`Detach ${item.title}`} onClick={() => toggleLink('evidenceIds', item.id, 'Evidence attached', 'Evidence detached')}><X size={14}/></button></div>)
+            {linkedEvidence.length ? (() => { const index = Math.min(evidencePick, linkedEvidence.length - 1); const current = linkedEvidence[index]; const uses = usedBy(current.id); return <>
+              <div className="cs2-msh"><b>Attached</b><small>{linkedEvidence.length} {linkedEvidence.length === 1 ? 'chart' : 'charts'}</small></div>
+              <div className="cs2-evc">
+                <button type="button" className="cs2-evshot" aria-label={`Open ${current.title} in the viewer`} onClick={() => onOpenViewer(current.id)}><Cs2EvidenceThumb item={current}/><span className="cs2-evzoom" aria-hidden="true"><Maximize2 size={15}/></span></button>
+                {linkedEvidence.length > 1 && <div className="cs2-evstrip" role="tablist" aria-label="Attached charts">{linkedEvidence.map((item, position) => <button type="button" role="tab" key={item.id} aria-selected={position === index} className={position === index ? 'is-on' : ''} aria-label={`Show ${item.title}`} onClick={() => setEvidencePick(position)}><Cs2EvidenceThumb item={item}/></button>)}</div>}
+                <div className="cs2-evb"><b>{current.title}</b>
+                  <div className="cs2-evtags">{(current.tags || []).slice(0, 4).map((tag) => <span key={tag}>{tag}</span>)}<span>Used in {uses} {uses === 1 ? 'study' : 'studies'}</span></div>
+                  <div className="cs2-evrow"><button type="button" className="cs2-btn is-pri is-sm" onClick={() => onOpenViewer(current.id)}>Open viewer</button><button type="button" className="cs2-ic is-sm" aria-label={`Detach ${current.title}`} title="Detach from this study" onClick={() => { setEvidencePick(0); toggleLink('evidenceIds', current.id, 'Evidence attached', 'Evidence detached'); }}><X size={14}/></button></div>
+                </div>
+              </div>
+            </>; })()
               : <div className="cs2-empty is-sm">No evidence attached yet.</div>}
           </>}
           {tab === 'links' && [['trades', 'Trades', 'tradeIds', linkedTrades, trades, tradeLabel, 'a trade'], ['markups', 'Markups', 'markupIds', linkedMarkups, markups, markupLabel, 'a markup']].map(([key, title, field, linked, all, label, noun]) => <div className="cs2-lkg" key={key}>
             <div className="cs2-msh"><b>{title}</b><small>{linked.length} linked</small></div>
-            {linked.length ? linked.map((item) => { const money = key === 'trades' ? cs2Money(item.netPnl ?? item.pnl) : null; return <div className="cs2-lkd" key={item.id}><span>{label(item)}</span>{money && <b className={money.startsWith('+') ? 'is-gain' : 'is-loss'}>{money}</b>}<button type="button" className="cs2-ic is-sm" aria-label={`Unlink ${label(item)}`} onClick={() => toggleLink(field, item.id, `${title.slice(0, -1)} linked`, `${title.slice(0, -1)} unlinked`)}><X size={13}/></button></div>; }) : <div className="cs2-empty is-sm">None linked.</div>}
+            {linked.length ? linked.map((item) => { const money = key === 'trades' ? cs2Money(item.netPnl ?? item.pnl) : null; const buy = /buy|long/i.test(item.direction || ''); const sell = /sell|short/i.test(item.direction || ''); const name = key === 'trades' ? item.asset || item.instrument || 'Trade' : item.instrument || item.market || 'Markup'; const detail = [item.date || 'Undated', key === 'markups' ? item.bias : item.session].filter(Boolean).join(' · '); return <div className="cs2-lkd" key={item.id}>{key === 'trades' ? <span className={`cs2-lks${buy ? ' is-buy' : sell ? ' is-sell' : ''}`}>{buy ? 'BUY' : sell ? 'SELL' : '—'}</span> : <span className="cs2-lks is-mk"><Pin size={14}/></span>}<span className="cs2-lkt"><b>{name}</b><small>{detail}</small></span>{money && <b className={money.startsWith('+') ? 'is-gain' : 'is-loss'}>{money}</b>}<button type="button" className="cs2-ic is-sm" aria-label={`Unlink ${label(item)}`} onClick={() => toggleLink(field, item.id, `${title.slice(0, -1)} linked`, `${title.slice(0, -1)} unlinked`)}><X size={13}/></button></div>; }) : <div className="cs2-empty is-sm">None linked.</div>}
             <button type="button" className="cs2-btn is-full" aria-expanded={picker === key} onClick={() => setPicker(picker === key ? null : key)}><Plus size={14}/>Link {noun}</button>
             {picker === key && <div className="cs2-pick">{all.filter((item) => !(study[field] || []).includes(item.id)).slice(0, 30).map((item) => <button type="button" key={item.id} onClick={() => { toggleLink(field, item.id, `${title.slice(0, -1)} linked`, `${title.slice(0, -1)} unlinked`); setPicker(null); }}><span>{label(item)}</span><Plus size={14}/></button>)}{!all.some((item) => !(study[field] || []).includes(item.id)) && <p className="cs2-mut">All linked.</p>}</div>}
           </div>)}
@@ -795,6 +807,7 @@ function Cs2StudyWorkspace({ study, workspace, templates, trades = [], markups =
           </>}
           {tab === 'validate' && <>
             {validated && <div className="cs2-vok"><ShieldCheck size={26} strokeWidth={1.8}/><b>Validated</b><span>This study is marked as validated.</span><button type="button" className="cs2-btn is-full" onClick={() => onUpdate({ status: 'Researching' })}>Reopen for edits</button></div>}
+            {(() => { const done = readiness.checks.filter((check) => check.complete).length; return <div className="cs2-vready"><span className="cs2-vring" style={{ '--p': `${Math.round(done / Math.max(1, readiness.checks.length) * 100)}%` }}><b>{done}/{readiness.checks.length}</b></span><div><b>{readiness.ready ? 'Ready to validate' : 'Not ready yet'}</b><small>{readiness.ready ? 'All required items are complete' : `${readiness.checks.length - done} ${readiness.checks.length - done === 1 ? 'item' : 'items'} left before you can validate`}</small></div></div>; })()}
             <div className="cs2-chk">{readiness.checks.map((check) => <div key={check.id} className={check.complete ? 'is-ok' : ''}><i><Check size={11} strokeWidth={3.4}/></i>{check.label}</div>)}</div>
             <div className="cs2-f"><small>Your assessment</small><div className="cs2-as" role="radiogroup" aria-label="Your assessment">{[['Supported', 'Evidence agrees with the hypothesis'], ['Inconclusive', 'Not enough clarity to decide'], ['Not Supported', 'Evidence contradicts it']].map(([value, hint]) => <button type="button" role="radio" key={value} aria-checked={review.assessment === value} className={review.assessment === value ? 'is-on' : ''} onClick={() => patchReview({ assessment: value })}><b>{value}</b><small>{hint}</small></button>)}</div></div>
             <label className="cs2-f"><small>Why did the evidence lead here?</small><textarea rows={3} value={review.explanation} onChange={(event) => patchReview({ explanation: event.target.value })} placeholder="Explain your assessment…"/></label>
