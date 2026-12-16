@@ -4,7 +4,7 @@ import {ConfirmationContext, useAlert, useConfirmation, usePrompt} from './Confi
 import {useNavStep} from './useBackNavigation.js';
 import {useStepMotion} from './MobilePageStage.jsx';
 import { ArrowRight, Bold, ChevronRight, ClipboardCheck, Eye, Focus, Heading1, Heading2, Heading3, ImagePlus, Italic, LayoutGrid, List, ListOrdered, Minus, Quote, Redo2, RemoveFormatting, ShieldCheck, Strikethrough, Underline as UnderlineIcon, Undo2, Unlink, Upload } from 'lucide-react';
-import { Archive, ArrowLeft, BookOpen, Check, ChevronDown, Copy, Download, FileText, Image as ImageIcon, Link2, Pin, Plus, Search, Star, Trash2, X, LayoutTemplate, LibraryBig, MoreHorizontal, NotebookTabs, SlidersHorizontal, FolderOpen, Clock3 } from 'lucide-react';
+import { Archive, ArrowLeft, Moon, Sun, BookOpen, Check, ChevronDown, Copy, Download, FileText, Image as ImageIcon, Link2, Pin, Plus, Search, Star, Trash2, X, LayoutTemplate, LibraryBig, MoreHorizontal, NotebookTabs, SlidersHorizontal, FolderOpen, Clock3 } from 'lucide-react';
 import './caseStudyLibrary.css';
 import './caseStudyLibraryRedesign.css';
 import './caseStudyEditor.css';
@@ -644,7 +644,7 @@ function Cs2Toolbar({ editor, meta, onStoreImage, sections, activeIndex, onSelec
     catch (error) { setNotice(error.message); }
   };
   return <>
-    <CaseStudyV8Toolbar editor={editor} meta={meta} sections={sections} activeIndex={activeIndex}
+    <CaseStudyV8Toolbar editor={editor} meta={meta} sections={sections} activeIndex={activeIndex} floating
       onSelectSection={onSelectSection} advanced={caseStudyV8Preview(isLocalJournal())}
       onInsertImage={() => fileInput.current?.click()}/>
     <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp" onChange={insertImage} hidden/>
@@ -666,6 +666,9 @@ function Cs2StudyWorkspace({ study, workspace, templates, trades = [], markups =
   const notify = useCs2Toast();
   const toggleLink = (field, id, added, removed) => { const linked = (study[field] || []).includes(id); onToggle(field, id); notify(linked ? removed : added); };
   const [focus, setFocus] = useState(false);
+  // Paper colour is chosen on its own, separately from the app theme ('' follows the app).
+  const [paper, setPaperState] = useState(() => { try { return localStorage.getItem('aai-cs-paper') || ''; } catch { return ''; } });
+  const setPaper = (value) => { const next = paper === value ? '' : value; setPaperState(next); try { if (next) localStorage.setItem('aai-cs-paper', next); else localStorage.removeItem('aai-cs-paper'); } catch { /* kept for this visit */ } };
   const [tab, setTab] = useState('evidence');
   const [picker, setPicker] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -720,7 +723,7 @@ function Cs2StudyWorkspace({ study, workspace, templates, trades = [], markups =
   const menuItem = (Icon, label, action, danger = false) => <button type="button" role="menuitem" className={danger ? 'is-danger' : ''} onClick={() => { setMenuOpen(false); action(); }}><Icon size={15}/>{label}</button>;
   const saveLabel = saveState || 'Saved';
   const tabs = [['evidence', 'Evidence', linkedEvidence.length], ['links', 'Links', linkedTrades.length + linkedMarkups.length], ['connections', 'Connections', connections.length], ['validate', 'Validate', null]];
-  return <main className={`cs2 cs2-w${focus ? ' is-focus' : ''}`}>
+  return <main className={`cs2 cs2-w${focus ? ' is-focus' : ''}`} data-paper={paper || undefined}>
     <header className="cs2-wbar">
       <button type="button" className="cs2-btn" onClick={onBack}><ArrowLeft size={15}/>Library</button>
       <div className="cs2-wnb cse-connection-field"><CaseStudyDropdown id="cs2-ws-notebook" label="Notebook" value={study.notebookId} options={workspace.notebooks.map((item) => ({ value: item.id, label: item.name }))} openId={openId} setOpenId={setOpenId} onChange={(value) => onUpdate({ notebookId: value })}/></div>
@@ -729,6 +732,10 @@ function Cs2StudyWorkspace({ study, workspace, templates, trades = [], markups =
       <span className={`cs2-sv${/fail/i.test(saveLabel) ? ' is-bad' : /saving/i.test(saveLabel) ? ' is-busy' : ''}`} role="status">{/fail/i.test(saveLabel) ? <button type="button" onClick={onRetrySave}>Save failed · Retry</button> : <><Check size={13} strokeWidth={3}/><em>{saveLabel}</em></>}</span>
       <button type="button" className={`cs2-ic${study.favorite ? ' is-on' : ''}`} aria-pressed={!!study.favorite} aria-label={study.favorite ? 'Remove favorite' : 'Mark as favorite'} title="Favorite" onClick={() => onUpdate({ favorite: !study.favorite })}><Star size={16} fill={study.favorite ? 'currentColor' : 'none'}/></button>
       <button type="button" className={`cs2-ic${study.pinned ? ' is-on' : ''}`} aria-pressed={!!study.pinned} aria-label={study.pinned ? 'Unpin' : 'Pin to top'} title="Pin" onClick={() => onUpdate({ pinned: !study.pinned })}><Pin size={16}/></button>
+      <div className="cs2-paper-pick" role="group" aria-label="Paper colour">
+        <button type="button" aria-pressed={paper === 'light'} title={paper === 'light' ? 'Light paper · click to follow the app theme' : 'Light paper'} onClick={() => setPaper('light')}><Sun size={15}/></button>
+        <button type="button" aria-pressed={paper === 'dark'} title={paper === 'dark' ? 'Dark paper · click to follow the app theme' : 'Dark paper'} onClick={() => setPaper('dark')}><Moon size={15}/></button>
+      </div>
       <button type="button" className={`cs2-btn${focus ? ' is-on' : ''}`} aria-pressed={focus} onClick={() => setFocus((value) => !value)}><Focus size={15}/>Focus</button>
       <div className="cs2-more" ref={menuRef}><button type="button" className="cs2-ic" aria-label="More actions" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((value) => !value)}><MoreHorizontal size={16}/></button>
         {menuOpen && <div className="cs2-menu is-end" role="menu">

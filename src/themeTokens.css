@@ -25,6 +25,10 @@
 /* Semantic palette. Historical tokens keep every original dark literal unchanged. */
 /* Keep the existing light shell background and its two glows. */
 :root {
+  /* Case-study paper: chosen separately from the app theme. */
+  --cs-paper-light:#fbf8f5; --cs-paper-light-raised:#f2ecef; --cs-paper-light-ink:#241a22; --cs-paper-light-muted:#7b6c76; --cs-paper-light-line:#e7dde3;
+  --cs-paper-dark:#221428; --cs-paper-dark-raised:#2c1d32; --cs-paper-dark-ink:#efe5f2; --cs-paper-dark-muted:#a995b0; --cs-paper-dark-line:#3d2a44;
+  --cs-float-shadow:rgba(0,0,0,.55); --cs-float-shadow-soft:rgba(0,0,0,.14);
   --font-sans: "Inter Variable", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
   /* Phone page motion: the shade over the page underneath (mobileMotion.css). */

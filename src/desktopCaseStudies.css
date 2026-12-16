@@ -469,3 +469,22 @@
   .cs2>*,.cs2.cs2-toast {animation:none;}
   .cs2-card,.cs2-row,.cs2-pin,.cs2-th img,.cs2-go {transition:none;}
 }
+
+/* Study page as paper: a solid top bar, an 880px page centred between the side
+   panels, and a paper colour chosen separately from the app theme. */
+@media (min-width:768px) {
+  .tj-root .cs2 .cs2-wbar {background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 -12px 0 4px var(--bg),var(--cs2-shadow);}
+  .cs2-paper-pick {display:inline-flex;flex:none;gap:2px;padding:3px;border:1px solid var(--border);border-radius:12px;background:var(--raised);}
+  .tj-root .cs2 .cs2-paper-pick button {display:grid;width:32px;height:30px;min-height:0;padding:0;place-items:center;border:0;border-radius:9px;background:none;color:var(--muted);cursor:pointer;}
+  .tj-root .cs2 .cs2-paper-pick button:hover {color:var(--text);}
+  .tj-root .cs2 .cs2-paper-pick button[aria-pressed=true] {background:var(--accent);color:var(--on-accent);}
+  .tj-root .cs2 .cs2-doc {--cs2-paper:var(--surface);width:100%;max-width:880px;margin:0 auto;padding:40px 0 56px;border-radius:10px;background:var(--cs2-paper);box-shadow:0 30px 60px -28px var(--cs-float-shadow),0 2px 6px var(--cs-float-shadow-soft);}
+  .tj-root .cs2 .cs2-doc .cs2-sec {padding:22px 72px 24px;}
+  .tj-root .cs2 .cs2-doc .cs2-docn {margin:10px 72px 0;}
+  .tj-root .cs2 .cs2-doc>.rde-fb-meta {align-self:flex-end;margin:-22px 26px 0 0;font-size:12px;}
+  .tj-root .cs2 .cs2-sec .rde-bare .rde-content {max-width:none;}
+  .tj-root .cs2[data-paper=light] .cs2-doc {--cs2-paper:var(--cs-paper-light);border-color:var(--cs-paper-light-line);}
+  .tj-root .cs2[data-paper=light] .cs2-doc>:not(.rde-fb) {--surface:var(--cs-paper-light);--raised:var(--cs-paper-light-raised);--text:var(--cs-paper-light-ink);--muted:var(--cs-paper-light-muted);--border:var(--cs-paper-light-line);color:var(--cs-paper-light-ink);}
+  .tj-root .cs2[data-paper=dark] .cs2-doc {--cs2-paper:var(--cs-paper-dark);border-color:var(--cs-paper-dark-line);}
+  .tj-root .cs2[data-paper=dark] .cs2-doc>:not(.rde-fb) {--surface:var(--cs-paper-dark);--raised:var(--cs-paper-dark-raised);--text:var(--cs-paper-dark-ink);--muted:var(--cs-paper-dark-muted);--border:var(--cs-paper-dark-line);color:var(--cs-paper-dark-ink);}
+}
