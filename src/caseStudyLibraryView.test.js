@@ -17,8 +17,12 @@ test('case-study library derives filter metadata from existing study links witho
 
 test('case-study library supports updated, created, and title ordering', () => {
   assert.deepEqual(sortCaseStudies(studies, 'recent').map(item => item.id), ['one','two']);
-  assert.deepEqual(sortCaseStudies(studies, 'created').map(item => item.id), ['two','one']);
+  assert.deepEqual(sortCaseStudies(studies, 'created').map(item => item.id), ['one','two']);
   assert.deepEqual(sortCaseStudies(studies, 'title').map(item => item.id), ['one','two']);
+  // Pinned and favourite studies do not jump ahead of newer edits.
+  const marked = [{...studies[1], pinned:true, favorite:true}, studies[0]];
+  assert.deepEqual(sortCaseStudies(marked, 'recent').map(item => item.id), ['one','two']);
+  assert.deepEqual(sortCaseStudies(marked, 'created').map(item => item.id), ['one','two']);
 });
 
 test('research shelves use current activity and only explicit pinned state', () => {

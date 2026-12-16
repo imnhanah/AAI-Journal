@@ -197,6 +197,7 @@ export default function MobileCaseStudies({
       );
     }
     if (sort === 'az') list = [...list].sort((a, b) => studyTitle(a).localeCompare(studyTitle(b)));
+    else list = [...list].sort((a, b) => new Date(b.updatedAt || b.createdAt || 0) - new Date(a.updatedAt || a.createdAt || 0));
     return list;
   }, [workspace.studies, filter, query, sort]);
 

@@ -34,8 +34,10 @@ export function filterCaseStudies(studies, filters, { trades = [], markups = [],
 export function sortCaseStudies(studies, sort) {
   return [...studies].sort((a, b) => {
     if (sort === 'title') return String(a.title || '').localeCompare(String(b.title || ''));
-    if (sort === 'created') return new Date(a.createdAt || 0) - new Date(b.createdAt || 0);
-    return Number(b.pinned) - Number(a.pinned) || Number(b.favorite) - Number(a.favorite) || new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0);
+    // Dates always run newest first. Pinned and favourite studies keep their
+    // own tabs; they do not jump the date order.
+    if (sort === 'created') return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+    return new Date(b.updatedAt || b.createdAt || 0) - new Date(a.updatedAt || a.createdAt || 0);
   });
 }
 
