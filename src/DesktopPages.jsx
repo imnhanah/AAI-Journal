@@ -57,6 +57,7 @@ import { markupStatus } from "./markupLifecycle.js";
 import StackedExposureCard from "./StackedExposureCard.jsx";
 import { monthlyPnlRange } from "./monthlyPnl";
 import { AccountGuardrailsPanel, CalendarPerformanceNarrative, Card, CompactChartTooltip, DEFAULT_MISTAKE_TAGS, DdMoneyCount, Field, ImagePreview, JournalEntryLayout, MONTH_NAMES, Modal, RatingDisplay, ResponsiveContainer, SESSIONS, SHELL_V2, ScreenshotUploader, UI_COLORS, accountGuardrails, allMistakeTags, clamp, classify, closedTrades, computeDayOfWeekPerformance, computeMonthlyPerformance, computeStats, computeWeeklyPerformanceAll, currencySymbol, currentTradeNetPnl, customInstrumentSymbol, financeMovementBelongsToBalance, financeTotals, financeTradingImpact, fmtBalance, fmtMoney, fmtMoneyShort, formatAccountBasePercent, formatDate, formatMonthYear, formatRatio, formatTime, getWeekRangeFromEvents, isRunningTrade, norm, normalizeSession, nowTime, scopeAccountToBalance, screenshotCaption, screenshotSource, todayISO, tradeNote, tradeScreenshotItems, tradingOpeningBalance, useDashboardBalanceCountUp, useDeviceManagementList, wrColorClass } from "./TradingJournal.jsx?header-controls=161";
+import LiveEconomicCalendar from './LiveEconomicCalendar.jsx';
 
 const ReviewPage = lazyPage(() => import('./ReviewPage.jsx'), {variant:'list', label:'Loading review'});
 
@@ -2913,7 +2914,7 @@ function NewsPage({userId}) {
       const days = Math.ceil((new Date(holiday.dateValue.getFullYear(),holiday.dateValue.getMonth(),holiday.dateValue.getDate()) - new Date(new Date().toDateString()))/86400000);
       return {...holiday,status:days < 0 ? "Past" : days === 0 ? "Today" : "Upcoming"};
     });
-    return <MobileNews tab={tab === "holidays" ? "holidays" : "calendar"} onTab={setTab} feed={feed} dayKeys={dayKeysSorted} byDay={byDay} count={filtered.length} filters={filters} onFilters={setFilters} categories={newsCategories} allCategories={NEWS_EVENT_CATEGORIES} onCategories={setNewsCategories} weekOffset={weekOffset} onWeek={setWeekOffset} canGoBack={weekOffset > -1 || !!calendarWindow.archive[newsWeekKey(weekOffset-1)]} isSelected={(event) => sameNewsEvent(selectedEvent, event)} onSelect={setSelectedEvent} renderDetails={(event) => <NewsEventDropdown event={event} feed={{...feed,source:event.calendarSource || feed.source,fetchedAt:event.calendarFetchedAt || feed.fetchedAt}} timezone={tz} gmtLabel={gmtLabel} onClose={() => setSelectedEvent(null)}/>} holidays={holidayRows} holidayNote={liveHolidays.length ? "Holidays from the loaded news week. The feed supports last, current, and next week." : "Sample dates only — not a verified holiday schedule. Check the live calendar before planning risk."} timezone={tz} gmtLabel={gmtLabel}/>;
+    return <MobileNews tab={tab === "holidays" ? "holidays" : tab === "live" ? "live" : "calendar"} onTab={setTab} feed={feed} dayKeys={dayKeysSorted} byDay={byDay} count={filtered.length} filters={filters} onFilters={setFilters} categories={newsCategories} allCategories={NEWS_EVENT_CATEGORIES} onCategories={setNewsCategories} weekOffset={weekOffset} onWeek={setWeekOffset} canGoBack={weekOffset > -1 || !!calendarWindow.archive[newsWeekKey(weekOffset-1)]} isSelected={(event) => sameNewsEvent(selectedEvent, event)} onSelect={setSelectedEvent} renderDetails={(event) => <NewsEventDropdown event={event} feed={{...feed,source:event.calendarSource || feed.source,fetchedAt:event.calendarFetchedAt || feed.fetchedAt}} timezone={tz} gmtLabel={gmtLabel} onClose={() => setSelectedEvent(null)}/>} holidays={holidayRows} holidayNote={liveHolidays.length ? "Holidays from the loaded news week. The feed supports last, current, and next week." : "Sample dates only — not a verified holiday schedule. Check the live calendar before planning risk."} timezone={tz} gmtLabel={gmtLabel}/>;
   }
 
   // Desktop News v2 (aaicorefx-desktop-news.html): hero, filter rail, event list or month calendar.
@@ -2986,8 +2987,8 @@ function NewsPage({userId}) {
         <div className="nw2-nx"><NewsAlertControls/></div>
       </section>
       {filterSaveFailed && <small className="tj-news-filter-persistence" role="status">Browser storage is unavailable. Filters apply now but cannot be saved.</small>}
-      <div className="nw2-toolbar"><div className="nw2-seg" role="tablist" aria-label="News view">{[["calendar", "Event list", <List key="i" size={15} aria-hidden="true"/>], ["month", "Calendar", <CalendarIcon key="i" size={15} aria-hidden="true"/>]].map(([id, label, icon]) => <button key={id} type="button" role="tab" aria-selected={(tab === "month" || tab === "holidays" ? "month" : "calendar") === id} className={(tab === "month" || tab === "holidays" ? "month" : "calendar") === id ? "is-on" : ""} onClick={() => setTab(id)}>{icon}{label}</button>)}</div><span className="nw2-note">Bank holidays are merged into both views. Toggle them in the filters.</span></div>
-      <div className="nw2-grid">
+      <div className="nw2-toolbar"><div className="nw2-seg" role="tablist" aria-label="News view">{[["calendar", "Event list", <List key="i" size={15} aria-hidden="true"/>], ["month", "Calendar", <CalendarIcon key="i" size={15} aria-hidden="true"/>], ["live", "Live", <span key="i" className="aai-live-dot" aria-hidden="true"/>]].map(([id, label, icon]) => { const view = tab === "live" ? "live" : tab === "month" || tab === "holidays" ? "month" : "calendar"; return <button key={id} type="button" role="tab" aria-selected={view === id} className={view === id ? "is-on" : ""} onClick={() => setTab(id)}>{icon}{label}</button>; })}</div><span className="nw2-note">Bank holidays are merged into both views. Toggle them in the filters.</span></div>
+      {tab === "live" ? <LiveEconomicCalendar/> : <div className="nw2-grid">
         <aside className="nw2-card nw2-rail" aria-label="News filters">
           <div className="nw2-rh"><b>Filters</b><button type="button" onClick={() => { setFilters((current) => ({ ...current, impact: { high: true, medium: true, low: true }, currencies: [] })); setNewsCategories(NEWS_EVENT_CATEGORIES); setShowHolidays(true); setNewsQuery(""); setWeekOffset(0); }}><RotateCcw size={13} strokeWidth={2.2} aria-hidden="true"/>Reset</button></div>
           <label className="nw2-sr"><Search size={15} aria-hidden="true"/><input placeholder="Search events" aria-label="Search events" value={newsQuery} onChange={(event) => setNewsQuery(event.target.value)}/></label>
@@ -2997,7 +2998,7 @@ function NewsPage({userId}) {
           <div className="nw2-sec"><div className="nw2-st"><small>Categories</small><button type="button" onClick={() => setNewsCategories(NEWS_EVENT_CATEGORIES)}>All</button></div><div className="nw2-cks">{NEWS_EVENT_CATEGORIES.map((category) => { const on = newsCategories.includes(category); return <label key={category} className={`nw2-ck ${on ? "is-on" : ""}`}><input type="checkbox" checked={on} onChange={() => setNewsCategories((current) => current.includes(category) ? current.filter((item) => item !== category) : [...current, category])}/><span aria-hidden="true"><Check size={12} strokeWidth={3}/></span>{category}</label>; })}</div></div>
         </aside>
         <div className="nw2-col">{tab === "month" || tab === "holidays" ? calendarView : listView}</div>
-      </div>
+      </div>}
     </div>;
   }
 

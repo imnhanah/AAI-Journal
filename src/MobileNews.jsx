@@ -1,6 +1,7 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {Calendar, Check, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Flag, List, Search, SlidersHorizontal, X} from 'lucide-react';
 import {NewsReleaseHero} from './NewsAlerts.jsx';
+import LiveEconomicCalendar, {LiveDot} from './LiveEconomicCalendar.jsx';
 import PhoneSkeleton from './PhoneSkeleton.jsx';
 import {useNavStep} from './useBackNavigation.js';
 import {DEFAULT_NEWS_FILTERS, NEWS_CURRENCIES, toggleNewsCurrency} from './newsPreferences.js';
@@ -146,7 +147,8 @@ export default function MobileNews({tab, onTab, feed, dayKeys, byDay, count, fil
   const filterCount = newsFilterCount(filters, categories, allCategories, weekOffset) + (today ? 1 : 0);
 
   const inHolidays = tab === 'holidays';
-  const showCalGrid = gridView && !inHolidays;
+  const inLive = tab === 'live';
+  const showCalGrid = gridView && !inHolidays && !inLive;
 
   useEffect(() => {
     const content = scroller();
@@ -167,7 +169,7 @@ export default function MobileNews({tab, onTab, feed, dayKeys, byDay, count, fil
 
   return <main className="tj-nx" aria-label="News" ref={rootRef}>
     {/* Stats hero card */}
-    <div className="tj-nx-stats-card">
+    {!inLive && <div className="tj-nx-stats-card">
       <div className="tj-nx-stats-top">
         <span className="tj-nx-stats-eyebrow">Insights · News</span>
         <h2 className="tj-nx-stats-title"><em>Plan around market events.</em><br/>Know the high-impact windows.</h2>
@@ -191,20 +193,25 @@ export default function MobileNews({tab, onTab, feed, dayKeys, byDay, count, fil
         </div>
       </div>
       <NewsReleaseHero/>
-    </div>
+    </div>}
 
-    {/* Segment: Event list | Calendar */}
-    <div className="tj-nx-seg" role="tablist" aria-label="News view" style={{'--seg-index': showCalGrid ? 1 : 0}}>
+    {/* Segment: Event list | Calendar | Live */}
+    <div className="tj-nx-seg has-live" role="tablist" aria-label="News view" style={{'--seg-index': inLive ? 2 : showCalGrid ? 1 : 0}}>
       <i aria-hidden="true"/>
-      <button type="button" role="tab" aria-selected={!showCalGrid}
-        onClick={() => { setGridView(false); if (inHolidays) onTab('calendar'); }}>
+      <button type="button" role="tab" aria-selected={!showCalGrid && !inLive}
+        onClick={() => { setGridView(false); if (inHolidays || inLive) onTab('calendar'); }}>
         <List size={15}/> Event list
       </button>
       <button type="button" role="tab" aria-selected={showCalGrid}
-        onClick={() => { setGridView(true); if (inHolidays) onTab('calendar'); }}>
+        onClick={() => { setGridView(true); if (inHolidays || inLive) onTab('calendar'); }}>
         <Calendar size={15}/> Calendar
       </button>
+      <button type="button" role="tab" aria-selected={inLive} onClick={() => onTab('live')}>
+        <LiveDot/> Live
+      </button>
     </div>
+
+    {inLive ? <LiveEconomicCalendar phone/> : <>
 
     {/* Search */}
     <div className="tj-nx-toolbar">
@@ -267,6 +274,7 @@ export default function MobileNews({tab, onTab, feed, dayKeys, byDay, count, fil
         {events.length > DAY_LIMIT && <button type="button" className="tj-nx-more" onClick={() => setExpanded(state => ({...state, [key]:!open}))}><span>{open ? 'Show less' : `Show ${events.length - DAY_LIMIT} more`}</span></button>}
       </section>; })}
       <div className="tj-nx-foot"><span>All times shown in {timezone} {gmtLabel}</span><a href={FF_URL} target="_blank" rel="noopener noreferrer">Open FF <ExternalLink size={12}/></a></div>
+    </>}
     </>}
     {sheet && <FilterSheet filters={filters} onFilters={onFilters} categories={categories} allCategories={allCategories} onCategories={onCategories} weekOffset={weekOffset} onWeek={chooseWeek} today={today} onToday={chooseToday} onReset={reset} count={shownCount} onClose={closeSheet}/>}
   </main>;
