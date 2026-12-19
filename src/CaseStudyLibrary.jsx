@@ -1,4 +1,5 @@
 import {LOCAL_IMAGE_WARNING} from './imagePolicy.js';
+import { createPortal } from 'react-dom';
 import { Component, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {ConfirmationContext, useAlert, useConfirmation, usePrompt} from './ConfirmationDialog.jsx';
 import {useNavStep} from './useBackNavigation.js';
@@ -36,6 +37,8 @@ import { isLocalJournal } from './localJournalDb.js';
 import { caseStudyReconciliationCounts, createCaseStudyReconciliationProposal } from './caseStudyReconciliation.js';
 
 const now = () => new Date().toISOString();
+// Dialogs render into the app root: a transformed ancestor (the tab body animation) would otherwise trap position:fixed and push them off screen.
+const cs2Portal = (node) => typeof document === 'undefined' ? node : createPortal(node, document.querySelector('.tj-root') || document.body);
 const CaseStudyImageOwnerContext = createContext('');
 const useCaseStudyEvidenceImage = (item, options={}) => {
   const ownerUserId = useContext(CaseStudyImageOwnerContext);
@@ -298,10 +301,10 @@ function Cs2Field({ label, value, multiline = false, onCommit }) {
 function Cs2EvidenceLightbox({ item, onClose }) {
   const image = useCaseStudyEvidenceImage(item);
   useEffect(() => { const key = (event) => { if (event.key === 'Escape') { event.stopPropagation(); onClose(); } }; document.addEventListener('keydown', key, true); return () => document.removeEventListener('keydown', key, true); }, [onClose]);
-  return <div className="cs2 cs2-bk cs2-exlb" role="dialog" aria-modal="true" aria-label={item.title || 'Evidence'} onPointerDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+  return cs2Portal(<div className="cs2 cs2-bk cs2-exlb" role="dialog" aria-modal="true" aria-label={item.title || 'Evidence'} onPointerDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     {image.url ? <img src={image.url} alt={item.title || ''}/> : <ImageIcon size={40}/>}
     <button type="button" className="cs2-ic cs2-exlbx" aria-label="Close full screen" onClick={onClose}><X size={18}/></button>
-  </div>;
+  </div>);
 }
 function Cs2EvidenceDownload({ item }) {
   const image = useCaseStudyEvidenceImage(item);
@@ -485,7 +488,7 @@ function Cs2ConnectDialog({ studies, fromId, connection = null, connections = []
     finally { setSaving(false); }
   };
   const sentence = rel.directional ? <><b>{fromName}</b> <em>{rel.verb}</em> <b>{toName}</b></> : <><b>{fromName}</b> and <b>{toName}</b> <em>{rel.verb}</em></>;
-  return <div className="cs2 cs2-bk" role="presentation" onPointerDown={(event) => { if (event.target === event.currentTarget && !saving) onClose(); }}>
+  return cs2Portal(<div className="cs2 cs2-bk" role="presentation" onPointerDown={(event) => { if (event.target === event.currentTarget && !saving) onClose(); }}>
     <form className="cs2-modal cs2-cm" role="dialog" aria-modal="true" aria-labelledby="cs2-connect-title" onSubmit={submit} onPointerDown={(event) => { if (typeof openId === 'string' && !event.target.closest('.cs2-cpk')) setOpenIdRaw(null); }}>
       <header><div><span className="cs2-eb">Case study connection</span><h2 id="cs2-connect-title">{editing ? 'Edit connection' : 'Connect studies'}</h2><p>Link related research without changing either study's content.</p></div><button type="button" className="cs2-ic" aria-label="Close" onClick={onClose} disabled={saving}><X size={18}/></button></header>
       <div className="cs2-mbody">
@@ -514,7 +517,7 @@ function Cs2ConnectDialog({ studies, fromId, connection = null, connections = []
       </div>
       <footer><button type="button" className="cs2-btn" onClick={onClose} disabled={saving}>Cancel</button><button type="submit" className="cs2-btn is-pri" disabled={saving || duplicate || !explanation.trim()}>{saving ? 'Saving…' : editing ? 'Save connection' : 'Create connection'}</button></footer>
     </form>
-  </div>;
+  </div>);
 }
 // Connections map (v3): automatic layout like the Goals map. A study sits above the studies that point to it
 // (a backtest below the research it supports); unconnected studies wait in a row at the bottom. Pan and zoom.
@@ -579,7 +582,8 @@ function Cs2Connections({ studies, connections, evidence, onOpenStudy, onCreate,
   const linksOf = (id) => usable.filter((item) => item.source.id === id || item.target.id === id);
   const counts = Object.fromEntries(CASE_STUDY_CONNECTION_RELATIONSHIPS.map((item) => [item.id, usable.filter((link) => link.relationship === item.id).length]));
   const fit = () => { const node = mapRef.current; if (!node) return; const z = Math.min(1, (node.clientWidth - 24) / layout.width, (node.clientHeight - 24) / layout.height); const zoom = Math.max(0.45, z); setView({ z: zoom, tx: (node.clientWidth - layout.width * zoom) / 2, ty: Math.max(8, (node.clientHeight - layout.height * zoom) / 2) }); };
-  useEffect(() => { if (mode === 'map' && !fitted.current) { fitted.current = true; fit(); } }, [mode, layout.width, layout.height]);
+  // Re-fit whenever the layout changes size (a new connection moves studies into rows), not on every render.
+  useEffect(() => { const size = `${mode}:${layout.width}x${layout.height}`; if (mode === 'map' && fitted.current !== size) { fitted.current = size; fit(); } }, [mode, layout.width, layout.height]);
   const zoomBy = (delta) => setView((current) => { const node = mapRef.current; const z = Math.min(1.6, Math.max(0.45, current.z + delta)); if (!node) return { ...current, z }; const cx = node.clientWidth / 2, cy = node.clientHeight / 2; return { z, tx: cx - (cx - current.tx) * z / current.z, ty: cy - (cy - current.ty) * z / current.z }; });
   useEffect(() => { const node = mapRef.current; if (!node) return undefined; const wheel = (event) => { event.preventDefault(); zoomBy(-event.deltaY * 0.0015); }; node.addEventListener('wheel', wheel, { passive: false }); return () => node.removeEventListener('wheel', wheel); }, [mode]);
   const selectedStudy = selection.kind === 'study' ? studies.find((study) => study.id === selection.id) || null : null;
@@ -660,9 +664,9 @@ function Cs2Dialog({ labelledBy, wide = false, small = false, className = '', ro
     };
     document.addEventListener('keydown', escape); return () => document.removeEventListener('keydown', escape);
   }, [busy, onClose]);
-  return <div ref={backdrop} className="cs2 cs2-bk" role="presentation" onPointerDown={(event) => { if (event.target === event.currentTarget && !busy) onClose(); }}>
+  return cs2Portal(<div ref={backdrop} className="cs2 cs2-bk" role="presentation" onPointerDown={(event) => { if (event.target === event.currentTarget && !busy) onClose(); }}>
     <div className={`cs2-modal${wide ? ' is-wide' : ''}${small ? ' is-sm' : ''}${className ? ` ${className}` : ''}`} role={role} aria-modal="true" aria-labelledby={labelledBy}>{children}</div>
-  </div>;
+  </div>);
 }
 function Cs2DialogHead({ id, eyebrow, title, intro, onClose, busy = false }) {
   return <header><div><span className="cs2-eb">{eyebrow}</span><h2 id={id}>{title}</h2><p>{intro}</p></div><button type="button" className="cs2-ic" aria-label="Close" onClick={onClose} disabled={busy}><X size={18}/></button></header>;
