@@ -366,7 +366,7 @@ export function readStore(userId, storage = globalThis.localStorage) {
   try {
     const raw = JSON.parse(storage?.getItem(storeKey(userId)) || 'null');
     if (!raw || !Array.isArray(raw.goals)) return emptyStore();
-    return {version: STORE_VERSION, goals: raw.goals.filter(g => g && g.id && g.L), pillars: Array.isArray(raw.pillars) ? raw.pillars : [], plans: raw.plans && typeof raw.plans === 'object' ? raw.plans : {}};
+    return {version: STORE_VERSION, goals: raw.goals.filter(g => g && g.id && g.L), pillars: Array.isArray(raw.pillars) ? raw.pillars : [], plans: raw.plans && typeof raw.plans === 'object' ? raw.plans : {}, ...(Array.isArray(raw.hiddenYears) && raw.hiddenYears.length ? {hiddenYears: [...new Set(raw.hiddenYears.filter(Number.isInteger))].sort()} : {})};
   } catch { return emptyStore(); }
 }
 export function writeStore(userId, data, storage = globalThis.localStorage) {

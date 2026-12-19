@@ -5,6 +5,7 @@ import {ListView, TodayView, CalendarView, MapView, ProgressPhone} from './Goals
 import {Glance, AccountsView} from './GoalsGlance.jsx';
 import {GoalSheet, WizardSheet, PlanSheet, MonthTargetSheet} from './GoalsSheets.jsx';
 import {TemplatesSheet} from './GoalsTemplates.jsx';
+import {GoalsPlanBar, GoalsPeriodStrip, GoalsListDesk} from './GoalsDesk.jsx';
 import {AREA_TEMPLATES} from './goalsTemplates.js';
 import {collectSavings} from './goalsSavings.js';
 import {collectTradingAccounts, goalsPatch, accountLabel} from './goalsAccounts.js';
@@ -189,6 +190,35 @@ export default function GoalsPage({userId, accounts: workspaces = [], readOnly =
     if (!copies.length) { say('Add some goals to this year first.'); return; }
     setGoals(list => [...list, ...copies]); setYear(year + 1); say(`${year + 1} plan created from ${year}. Progress starts on 1 January.`);
   };
+  // Plan years on desktop: hide a year out of the bar, bring it back, or delete it for good (typed confirm, undo right after).
+  const thisYear = now.getFullYear();
+  const hiddenYears = store.hiddenYears || [];
+  const setHidden = list => mutate(() => { const ys = [...new Set(list)].sort(); return {hiddenYears: ys.length ? ys : undefined}; });
+  const hideYear = y => { if (readOnly || y === thisYear) return; setHidden([...hiddenYears, y]); if (year === y) setYear(thisYear); say(`${y} is hidden. Find it under Hidden in the plan bar.`); };
+  const unhideYear = y => { if (readOnly) return; setHidden(hiddenYears.filter(x => x !== y)); say(`${y} is back in the plan bar.`); };
+  const deleteYear = y => { if (readOnly || y === thisYear) return;
+    const gone = goals.filter(g => g.y === y);
+    setHidden(hiddenYears.filter(x => x !== y));
+    if (year === y) setYear(thisYear);
+    if (!gone.length) { say(`${y} removed.`); return; }
+    undoRef.current = gone; setGoals(list => list.filter(g => g.y !== y));
+    say(`Deleted ${y} and its ${gone.length} ${gone.length === 1 ? 'goal' : 'goals'}.`, true, 9000);
+  };
+  const deskYears = [...new Set([...yearOptions.filter(y => y !== thisYear + 1 || goals.some(g => g.y === y) || y === year)])].sort();
+  const nextDeskYear = Math.max(thisYear, ...deskYears) + 1;
+  const addDeskYear = () => { if (readOnly) return;
+    const from = nextDeskYear - 1, copies = copyYear(goals, from, nextDeskYear);
+    setHidden(hiddenYears.filter(x => x !== nextDeskYear));
+    if (copies.length) { setGoals(list => [...list, ...copies]); say(`${nextDeskYear} plan created from ${from}. Progress starts on 1 January.`); }
+    else say(`${nextDeskYear} added. Use New goal to start its plan.`);
+    setYear(nextDeskYear);
+  };
+  const yearStats = y => {
+    const list = goals.filter(g => g.y === y && g.L !== 'D'), top = list.filter(g => g.L === 'Y');
+    const p = list.length ? avg((top.length ? top : list).map(pct)) : 0;
+    if (!list.length) return {pct: 0, text: 'Not planned'};
+    return {pct: p, text: y < thisYear ? `Closed · ${p}%` : `${list.length} ${list.length === 1 ? 'goal' : 'goals'} · ${p}%`};
+  };
   const undo = () => { if (readOnly) return; const back = undoRef.current; if (back) { setGoals(list => [...list, ...back]); undoRef.current = null; } setToast(null); clearTimeout(toastTimer.current); };
 
   const ui = {per, exp, menu, delAsk, cal, zoom, acct: acct || accounts[0]?.id, setMenu, setDelAsk, setZoom, setAcct,
@@ -222,6 +252,7 @@ export default function GoalsPage({userId, accounts: workspaces = [], readOnly =
   }, [goals, pct, year, now]);
 
   const perChips = () => {
+    if (!phone && view === 'list' && showView) return <GoalsPeriodStrip ctx={ctx} level={lv} per={per} setPer={setPer}/>;
     let items = [];
     if (lv === 'Q') items = [0, 1, 2, 3].map(q => [q, `Q${q + 1} · ${MONTHS[q * 3]}–${MONTHS[q * 3 + 2]}`]);
     if (lv === 'M') items = MONTHS.map((n, i) => [i, n]);
@@ -234,19 +265,21 @@ export default function GoalsPage({userId, accounts: workspaces = [], readOnly =
     return <Rail className="tj-goals-chips is-per">{items.map(([v, label]) => <button type="button" key={v} className={cx('tj-goals-chip', per[lv] === v && 'is-on')} onClick={() => setPer(p => ({...p, [lv]: v}))}>{label}</button>)}</Rail>;
   };
   const content = lv === 'G' ? <Glance ctx={ctx}/> : lv === 'A' ? (phone ? <ProgressPhone ctx={ctx}><AccountsView ctx={ctx}/></ProgressPhone> : <AccountsView ctx={ctx}/>) : lv === 'D' ? <TodayView ctx={ctx}/>
-    : view === 'cal' ? <CalendarView ctx={ctx}/> : view === 'map' ? <MapView ctx={ctx}/> : <ListView ctx={ctx} level={lv}/>;
+    : view === 'cal' ? <CalendarView ctx={ctx}/> : view === 'map' ? <MapView ctx={ctx}/> : phone ? <ListView ctx={ctx} level={lv}/> : <GoalsListDesk ctx={ctx} level={lv}/>;
   const pageKey = [lv, view, pillar, lv === 'Q' || lv === 'M' || lv === 'W' ? per[lv] : '', year, acct || ''].join('|');
 
   return <div className={cx('tj-goals', phone ? 'is-phone' : 'is-desk')} data-readonly={readOnly || undefined} style={{'--sx': `${dirRef.current.dir * 30}px`}}>
     {readOnly && <div className="tj-goals-readonly" role="status">Goals are read-only. Your saved goals remain available.</div>}
-    <div className={cx('tj-goals-year', phone && (lv === 'D' || lv === 'A' || view === 'cal') && 'is-hidden')}>
+    {!phone && <GoalsPlanBar years={deskYears} year={year} current={thisYear} hidden={hiddenYears} statsOf={yearStats} onPick={setYear} onHide={hideYear} onUnhide={unhideYear} onDelete={deleteYear} onAddYear={addDeskYear} nextYear={nextDeskYear} actions={actions} readOnly={readOnly}/>}
+    {!phone && hiddenYears.includes(year) && <div className="tj-gx-hidbar" role="status"><span>You're {year < thisYear ? 'looking back at' : 'viewing'} <b>{year}</b>, a hidden year.</span><button type="button" disabled={readOnly} onClick={() => unhideYear(year)}>Unhide</button><button type="button" className="is-primary" onClick={() => setYear(thisYear)}>Back to {thisYear}</button></div>}
+    {phone && <div className={cx('tj-goals-year', (lv === 'D' || lv === 'A' || view === 'cal') && 'is-hidden')}>
       <label>Plan year</label>
       <button type="button" className="tj-goals-btn tj-goals-ypk" onClick={() => setYearPick(true)}>{year} <Icon.ChevronRight size={14}/></button>
       <button type="button" className="tj-goals-btn tj-goals-yadd" disabled={readOnly} onClick={addNextYear}><Icon.Plus size={15}/> {phone ? 'Next year' : 'Add next year'}</button>
       {!phone && <button type="button" className="tj-goals-btn" disabled={readOnly} onClick={actions.wizard}>✦ Build a plan</button>}
       {!phone && <button type="button" className="tj-goals-btn" disabled={readOnly} onClick={actions.templates}>▦ Templates</button>}
       {!phone && <button type="button" className="tj-goals-btn is-primary tj-goals-new" disabled={readOnly} onClick={actions.create}><Icon.Plus size={16}/> New goal</button>}
-    </div>
+    </div>}
     {!readOnly && (carried ? <div className="tj-goals-carry is-done" role="status"><i>✓</i><div>{carried.wait ? <><b>Okay, I will ask again when the period ends</b><small>Nothing moves until it is final.</small></> : <><b>{money(carried.amt, carried.sym)} {carried.early ? 'will carry' : 'carried'} into {carried.to}</b><small>{carried.early ? 'If you trade more before it ends, the amount shrinks to what is really left.' : `${carried.title} now needs it on top of its own target, spread over its weeks.`}</small></>}</div><button type="button" className="tj-goals-btn" onClick={() => actions.uncarry(carried.id)}>Undo</button></div>
       : pend[0] && <div className="tj-goals-carry" role="status"><i>!</i><div><b>{pend[0].early ? `On track to finish ${money(pend[0].amt, pend[0].sym)} short` : `${labelOf(pend[0].goal, now)} finished ${money(pend[0].amt, pend[0].sym)} short`}</b><small>{pend[0].goal.title} · made {money(Math.max(0, pend[0].actual), pend[0].sym)} of {money(pend[0].target, pend[0].sym)}{pend[0].early ? ` · ${pend[0].days + 1} day${pend[0].days ? 's' : ''} left` : ''}</small></div><span className="tj-goals-carrybtns"><button type="button" className="tj-goals-btn is-primary" onClick={() => actions.carry(pend[0], true)}>Carry {money(pend[0].amt, pend[0].sym)} into {labelOf(pend[0].next, now)}{pend[0].early ? ' now' : ''}</button>{pend[0].early && <button type="button" className="tj-goals-btn" onClick={() => actions.wait(pend[0])}>Wait to the end</button>}<button type="button" className="tj-goals-btn" onClick={() => actions.carry(pend[0], false)}>Leave it</button></span></div>)}
     {phone && (() => { const sec = lv === 'D' ? 'today' : lv === 'A' ? 'progress' : view === 'cal' ? 'review' : 'goals';

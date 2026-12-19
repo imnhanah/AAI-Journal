@@ -8,7 +8,7 @@ import {goalDisplayPercent} from './goalAccountProgress.js';
 const nextLevel = {Y: 'Q', Q: 'M', M: 'W', W: 'D'};
 const ordinal = i => ({'--i': i});
 
-function DeleteBar({goal, ctx, compact}) {
+export function DeleteBar({goal, ctx, compact}) {
   const count = descendants(ctx.index, goal).length;
   return <div className={cx('tj-goals-acts is-delete', compact && 'is-compact')}>
     <span>Delete “{goal.title}”{count ? ` and the ${count} goals under it` : ''}? You can undo it right after.</span>

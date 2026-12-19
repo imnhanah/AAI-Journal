@@ -53,3 +53,10 @@ test('meta and backups round-trip, keeping three backups', () => {
   for (let i = 0; i < 5; i++) pushBackup('u', store('a'), st, i);
   assert.equal(JSON.parse(st.getItem('aaicorefx:goals:backup:u')).length, 3);
 });
+
+test('hidden plan years are kept, cleaned and left out when there are none', () => {
+  const base = store('a');
+  assert.equal(fingerprint({...base, hiddenYears: []}), fingerprint(base));
+  assert.equal('hiddenYears' in normalizeStore(base), false);
+  assert.deepEqual(normalizeStore({...base, hiddenYears: [2026, 2025, 2026, 'x']}).hiddenYears, [2025, 2026]);
+});

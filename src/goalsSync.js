@@ -11,6 +11,8 @@ export function normalizeStore(raw) {
     goals: raw.goals.filter(g => g && g.id && g.L),
     pillars: Array.isArray(raw.pillars) ? raw.pillars : [],
     plans: raw.plans && typeof raw.plans === 'object' ? raw.plans : {},
+    // Hidden plan years ride along only when there are some, so older saves keep the same fingerprint.
+    ...(Array.isArray(raw.hiddenYears) && raw.hiddenYears.length ? {hiddenYears: [...new Set(raw.hiddenYears.filter(Number.isInteger))].sort()} : {}),
   };
 }
 export const hasContent = s => !!s && (s.goals?.length > 0 || s.pillars?.length > 0 || Object.keys(s.plans || {}).length > 0);
