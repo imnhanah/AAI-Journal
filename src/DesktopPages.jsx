@@ -32,6 +32,7 @@ import { scopedFinanceProfitCycle as financeProfitCycle, savingsForBalance, savi
 import { financeOverdraftWarning } from "./financialValidation.js";
 import { savingsAllocation } from "./savingsSchedule";
 import SavingsSetupWindow from "./SavingsSetupWindow.jsx";
+import SavingsPage from "./SavingsPage.jsx";
 import SavingsPlanCard from "./SavingsPlanCard.jsx";
 import { psychologyMetrics } from "./psychologyMetrics";
 import { useRuleOrdering, EntryConfluenceSetup } from "./WorkspaceClassification.jsx";
@@ -1889,6 +1890,8 @@ function FinancePage({ account, onRecord: onRecordRaw, onDelete: onDeleteRaw, on
     onPlanned={saving => {setType('transfer');setSource('trading');setSavingsAccountId(saving.id);setBalanceId(savingsOwner(account,saving)||balanceId);setAmount(saving.allocation.remaining.toFixed(2));}}
     money={(value) => fmtMoney(value,selectedBalance?.baseCurrency || account.baseCurrency)}
   />{savingsWindow}</>;
+  // Desktop: savings accounts open as their own page inside Finance (phones keep the setup sheet). Finance stays mounted underneath so its tab and filters are kept.
+  const savingsPage = savingsOpen ? <SavingsPage plans={account.savingsAccounts || []} balances={multiBalance ? balances.filter(item => item.isActive !== false) : []} currency={selectedBalance?.baseCurrency || account.baseCurrency} saving={savingsBusy} startNew={!(account.savingsAccounts || []).length} savedFor={id => financeSavingsBalance(account, id)} onClose={() => { if (!savingsBusy) setSavingsOpen(false); }} onSave={async list => { setSavingsBusy(true); try { if (await onSaveSavings(list)) setSavingsOpen(false); } finally { setSavingsBusy(false); } }}/> : null;
   if (FINANCE_V2) {
     // Trading balance right after each cash movement, on the same timeline as the Trade Logs balance curve.
     let balanceAfter = null;
@@ -1899,7 +1902,7 @@ function FinancePage({ account, onRecord: onRecordRaw, onDelete: onDeleteRaw, on
         .sort((left, right) => `${left.date || ""} ${left.time}`.localeCompare(`${right.date || ""} ${right.time}`))
         .forEach((event) => { running += event.value; if (event.id != null) balanceAfter[event.id] = +running.toFixed(2); });
     }
-    return <><DesktopFinanceV2 readOnly={readOnly} onManageSavings={manageSavings} onCheckDeposit={onCheckDeposit}
+    return <>{savingsPage}<div className="svp-keep" hidden={savingsOpen || undefined}><DesktopFinanceV2 readOnly={readOnly} onManageSavings={manageSavings} onCheckDeposit={onCheckDeposit}
       balances={balances} balanceId={selectedBalance?.id || ''} onBalance={setBalanceId}
       totals={totals} baseline={profitCycle.baseline} currency={selectedBalance?.baseCurrency || account.baseCurrency}
       savings={savingsAccounts.map(saving => ({...saving,ownerName:balanceName(savingsOwner(account,saving)),saved:financeSavingsBalance(account,saving.id),allocation:savingsAllocation(account,saving)}))}
@@ -1912,7 +1915,7 @@ function FinancePage({ account, onRecord: onRecordRaw, onDelete: onDeleteRaw, on
       date={date} onDate={setDate} note={note} onNote={setNote} onRecord={record}
       onPlanned={saving => {setType('transfer');setSource('trading');setSavingsAccountId(saving.id);setBalanceId(savingsOwner(account,saving)||balanceId);setAmount(saving.allocation.remaining.toFixed(2));}}
       money={(value) => fmtMoney(value,selectedBalance?.baseCurrency || account.baseCurrency)}
-    />{savingsWindow}</>;
+    /></div></>;
   }
   return <div className="tj-finance-page tj-finance-clean tj-finance-v2">
     <div className="tj-finance-toolbar"><p>Track cash movements and savings without mixing them into your trading statistics.</p>{multiBalance && <ThemeSelect variant="account-card" label="Finance account" value={selectedBalance?.id || ""} onChange={event => setBalanceId(event.target.value)}>{balances.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</ThemeSelect>}</div>

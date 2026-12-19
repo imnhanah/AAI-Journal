@@ -10,4 +10,8 @@ export const savingsIssue = (plan) => {
   if (!minutesOk(plan.reminderMinutes)) return 'Reminder must be 1 to 10,080 whole minutes.';
   return '';
 };
-
+// All savings accounts together can set aside at most 100% of a profit cycle.
+export const savingsTotalIssue = (plans) => {
+  const total = (plans || []).reduce((sum, plan) => sum + (Number(plan.allocationPct) || 0), 0);
+  return total > 100 ? `All savings accounts together set aside ${+total.toFixed(2)}% of profit. Keep the total at 100% or less.` : '';
+};

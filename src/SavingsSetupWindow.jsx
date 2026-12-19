@@ -3,7 +3,7 @@ import { AlertTriangle, Check, Info, Landmark, Plus, Trash2, X } from 'lucide-re
 import { useSavingsSoundEnabled } from './SavingsSoundControls';
 import { playAlertSound, stopAlertSound, unlockAlertSounds } from './alertSounds';
 import { saveSavingsSound, SAVINGS_SOUND_EVENT } from './savingsSoundSettings';
-import { newSavingsDraft, savingsIssue } from './savingsSetup.js';
+import { newSavingsDraft, savingsIssue, savingsTotalIssue } from './savingsSetup.js';
 import SetupPanel from './SetupPanel.jsx';
 import './challengeSetupWindow.css';
 
@@ -44,7 +44,7 @@ export default function SavingsSetupWindow({ plans, balances = [], currency = 'U
   const money = (value) => `${sym}${Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
   const plan = draft.find((item) => item.id === sel) || draft[0];
   const patch = (next) => setDraft((list) => list.map((item) => (item.id === plan.id ? { ...item, ...next } : item)));
-  const issues = useMemo(() => draft.map((item) => [item, savingsIssue(item)]).filter(([, issue]) => issue), [draft]);
+  const issues = useMemo(() => { const list = draft.map((item) => [item, savingsIssue(item)]).filter(([, issue]) => issue); const over = savingsTotalIssue(draft); return over ? [...list, [{ name: '' }, over]] : list; }, [draft]);
   const valid = issues.length === 0;
   const ownerName = balances.find((item) => item.id === plan?.balanceId)?.name;
   const add = () => { const item = newSavingsDraft(first); setDraft((list) => [...list, item]); setSel(item.id); setAskDelete(false); };

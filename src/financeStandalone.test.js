@@ -23,3 +23,22 @@ test('savings window validation', () => {
   assert.match(savingsIssue({ name: 'A', target: 0, allocationPct: 5, reminderMinutes: 0 }), /Reminder/);
   assert.ok(newSavingsDraft('b1').id.startsWith('draft-'));
 });
+
+test('savings accounts together can set aside at most 100% of profit', async () => {
+  const { savingsTotalIssue } = await import('./savingsSetup.js');
+  assert.equal(savingsTotalIssue([{ allocationPct: 60 }, { allocationPct: 40 }]), '');
+  assert.match(savingsTotalIssue([{ allocationPct: 60 }, { allocationPct: '50' }]), /110% of profit/);
+});
+
+test('desktop savings accounts open as their own page inside Finance', async () => {
+  const { readFileSync } = await import('node:fs');
+  const pages = readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8');
+  const page = readFileSync(new URL('./SavingsPage.jsx', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('./savingsPage.css', import.meta.url), 'utf8');
+  assert.match(pages, /const savingsPage = savingsOpen \? <SavingsPage /);
+  assert.match(pages, /return <>\{savingsPage\}<div className="svp-keep" hidden=\{savingsOpen \|\| undefined\}><DesktopFinanceV2 /);
+  assert.match(page, /onClick=\{\(\) => onSave\(draft\)\}/);
+  assert.match(page, /return savingsTotalIssue\(draft\);/);
+  assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|rgba?\(/i);
+  assert.doesNotMatch(css, /font-size:(?:[0-9]|1[01])(?:\.\d+)?px/);
+});

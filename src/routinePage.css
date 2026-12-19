@@ -144,3 +144,5 @@
 .tj-root .rp-btn.is-primary {background:var(--accent);border-color:var(--accent);color:var(--on-accent);}
 .tj-root .rp-btn:disabled {opacity:.5;cursor:default;}
 .tj-root .tj-page-transition[hidden] {display:none !important;}
+/* The pinned bottom bar sits on the real bottom edge: drop the content area's bottom padding while this page shows. */
+.tj-root .tj-content:has(.rp) {padding-bottom:0 !important;}
