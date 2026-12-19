@@ -79,24 +79,28 @@ test('Log trade: the new layout is desktop-only and reuses the same form state a
   assert.match(journal, /const desk = \(embedded \|\| backtest\) && !phone;/);
   assert.match(journal, /if \(embedded\) return desk \? deskContent : content;/);
   assert.match(journal, /entryPanel=\{!phone\} entryPanelWidth=\{backtest \? 880 : undefined\}[\s\S]*?\{desk \? deskContent : content\}<\/Modal>/);
-  assert.match(journal, /if \(!tradeValidation\.valid\) \{ if \(embedded && !phone\) onPanelStepChange\?\.\(0\); focusFirstValidationError\(\); return; \}/);
-  assert.match(journal, /<button type="button" className="sp-btn is-primary" disabled=\{saving \|\| externalSaving\} onClick=\{save\}>/);
+  assert.match(journal, /const save = async \(andNew = false\) => \{/);
+  assert.match(journal, /await \(andNew && onSaveAndNew \? onSaveAndNew : onSave\)\(/);
+  assert.match(journal, /const ltSave = \(next = false\) => \{ if \(!tradeValidation\.valid\) setLtOpen\(/);
+  assert.match(journal, /\{!editing && !backtest && onSaveAndNew && <button type="button" className="sp-btn is-primary lt-more"/);
 });
 
-test('Log trade: header, live summary, numbered tabs with the rules badge', () => {
-  assert.match(journal, /<h2>\{editing \? \(backtest \? `Edit \$\{testTradeLabel\} trade` : "Edit trade"\) : \(backtest \? `Log \$\{testTradeLabel\} trade` : "Log trade"\)\}<\/h2>/);
-  assert.match(journal, /<b className=\{form\.direction === "SELL" \? "is-sell" : "is-buy"\}>\{form\.direction\}<\/b>/);
-  assert.match(journal, /<b className=\{isRunning \? "is-running" : "is-closed"\}>\{isRunning \? "Running" : "Closed"\}<\/b>/);
-  assert.match(journal, /\{index === 1 && <em>\{completedRules\}\/\{activeRules\.length\}<\/em>\}/);
+test('Log trade: ticket header, position tool and six chapters with a progress rail', () => {
+  const parts = read('TradePanelParts.jsx');
+  assert.match(journal, /<div className="sp-form sp-trade lt">/);
+  assert.match(journal, /\{editing \? \(backtest \? `Edit \$\{testTradeLabel\} trade` : "Edit trade"\) : \(backtest \? `Log \$\{testTradeLabel\} trade` : "Log trade"\)\}/);
+  assert.match(journal, /<PositionTool method=\{form\.calculationMethod\} direction=\{form\.direction\}/);
+  assert.match(journal, /<ChapterRail items=\{ltChapters\.map/);
+  for (const name of ['export function Chapter(', 'export function ChapterRail(', 'export function PositionTool(', 'export function MoodChips(']) assert.ok(parts.includes(name), name);
 });
 
-test('Log trade: money at risk card only with the calculator on, using the existing sizing', () => {
-  assert.match(journal, /\{account\?\.positionSizeEnabled && <section className="sp-card sp-position">/);
+test('Log trade: the position tool uses the existing sizing and risk numbers', () => {
   assert.match(journal, /"Select an instrument and add a stop loss to calculate position size\."/);
   assert.match(journal, /positionSuggestion && !positionSuggestion\.spec \? \{ tone:"error", text:positionSuggestion\.error \}/);
   assert.match(journal, /fmtMoney\(riskAmount \* riskCalculation\.planned, riskCurrencyCode\)/);
-  assert.match(journal, /const ringOffset = 263\.89 \* \(1 - Math\.min\(Math\.max\(deskRiskPct, 0\), 100\) \/ 100\);/);
-  for (const token of ['--sp-risk-deep: #06110d;', '--sp-risk-light: #fff;', '--sp-risk-alert: #ef5a6f;']) assert.ok(read('themeTokens.css').includes(token), token);
+  const css = read('tradePanel.css');
+  assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|rgba?\(/i);
+  assert.doesNotMatch(css, /font-size:(?:[0-9]|1[01])(?:\.\d+)?px/);
 });
 
 test('Log trade: required marks follow the real validation', () => {
@@ -126,12 +130,17 @@ test('New markup: desktop-only layout on the same fields and save; Time is the o
   assert.match(journal, /MARKUP_STATUSES\.map\(\(status\)=><option key=\{status\} value=\{status\}/);
 });
 
-test('New markup: bias toggles off, live summary, review counter, open writing', () => {
-  assert.match(journal, /onClick=\{\(\) => set\("bias", f\.bias === bias \? "" : bias\)\}/);
-  assert.match(journal, /<b className=\{f\.bias === "Bullish" \? "is-gain" : f\.bias === "Bearish" \? "is-sell" : f\.bias \? "" : "is-muted"\}>\{f\.bias \|\| "Not set"\}<\/b>/);
+test('New markup: session board with bias compass, key levels, conditions and play-out', () => {
+  const parts = read('MarkupPanelParts.jsx'), css = read('markupPanel.css');
+  assert.match(journal, /<div className="sp-form sp-markup mk">/);
+  assert.match(journal, /<BiasCompass value=\{f\.bias\} options=\{MARKUP_BIASES\} onChange=\{\(value\) => set\("bias", value\)\}\/>/);
   assert.match(journal, /const reviewAnswers = \["marketOutcome", "waitedForConditions", "outsidePlanReason"\]\.filter/);
-  assert.match(journal, /\{index === 1 && <em>\{reviewAnswers\}\/3<\/em>\}/);
-  for (const slot of ['preHTF', 'preH4', 'preM15', 'postH4', 'postM15']) assert.match(journal, new RegExp(`chart\\("${slot}"`));
-  assert.match(form, /textarea\.sp-writing \{padding:8px 2px 9px!important;border:0!important;border-bottom:1\.5px solid var\(--border\)!important;/);
-  assert.match(form, /\.sp-seg-bias \{grid-template-columns:repeat\(3,minmax\(0,1fr\)\);\}/);
+  assert.match(journal, /<PhaseSwitch value=\{deskTab\} onChange=\{setDeskTab\} afterNote=\{`\$\{reviewAnswers\}\/3`\}\/>/);
+  assert.match(journal, /<KeyLevels levels=\{mkLevels\} onChange=\{\(value\) => setExtra\("keyLevels", value\)\}\/>/);
+  assert.match(journal, /<Conditions items=\{mkConditions\} onChange=\{\(value\) => setExtra\("conditions", value\)\}\/>/);
+  assert.match(journal, /<PlayedOut value=\{mkExtra\.outcome \|\| ""\}/);
+  for (const slot of ['preHTF', 'preH4', 'preM15', 'postH4', 'postM15']) assert.match(journal, new RegExp(`mkFilm\\(\\[[^\\n]*\\["${slot}"`));
+  for (const name of ['export function BiasCompass(', 'export function PhaseSwitch(', 'export function KeyLevels(', 'export function Conditions(', 'export function PlayedOut(']) assert.ok(parts.includes(name), name);
+  assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|rgba?\(/i);
+  assert.doesNotMatch(css, /font-size:(?:[0-9]|1[01])(?:\.\d+)?px/);
 });

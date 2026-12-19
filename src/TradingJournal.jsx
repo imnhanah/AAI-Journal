@@ -79,9 +79,12 @@ import DesktopProfilePanel from './DesktopProfilePanel.jsx';
 import SettingsPage from './SettingsPage.jsx';
 import { AccountSheet, AccountTrack, LockedValue, NameField, SheetChip, SheetSection, SingleStrip, duplicateNames } from './AccountSheet.jsx';
 import CreateAccountPage from './CreateAccountPage.jsx';
+import { Chapter, ChapterRail, MoodChips, PositionTool } from './TradePanelParts.jsx';
+import { BiasCompass, Conditions, KeyLevels, PhaseSwitch, PlayedOut } from './MarkupPanelParts.jsx';
 import './desktopShell.css';
 import './desktopAccount.css';
 import './desktopTradeReview.css';
+import './reviewPanel.css';
 // Desktop shell v2 (after aaicorefx-desktop-shell.html): sidebar and header. false brings back the old shell.
 const SHELL_V2 = true;
 import MobileSetupHome from './MobileSetupHome.jsx';
@@ -1199,7 +1202,7 @@ export function savedBalanceChallengeLevel(progress, scoped) {
   if (!plan.length) return null;
   return { level: Math.min(Math.max(Number(replay.activeLevel) || 1, 1), plan.length), plan, mode };
 }
-export function NewTradeModal({ onClose, onSave, editing, draft, onDraftChange, panelStep, onPanelStepChange, onModeChange, onRequestCloseChange, onDiscardCheckChange, typeTags, mistakeTags, confluenceSessions, markups, rules, instruments = [], defaultCommission, account, riskPresets = [], challengeState = null, challengeStateFor = null, backtest = false, backtestLocalOnly = false, entryModelWorkspace = null, entryModelWorkspaces = null, testType = "backtest", lockedInstrument = null, saving: externalSaving = false, embedded = false, phoneDialogActive = true }) {
+export function NewTradeModal({ onClose, onSave, editing, draft, onDraftChange, panelStep, onPanelStepChange, onModeChange, onRequestCloseChange, onDiscardCheckChange, typeTags, mistakeTags, confluenceSessions, markups, rules, instruments = [], defaultCommission, account, riskPresets = [], challengeState = null, challengeStateFor = null, backtest = false, backtestLocalOnly = false, entryModelWorkspace = null, entryModelWorkspaces = null, testType = "backtest", lockedInstrument = null, saving: externalSaving = false, embedded = false, phoneDialogActive = true, onSaveAndNew = null }) {
   const confirm=useConfirmation();
   const {phone,summary}=usePhoneTradeDialog(onClose,phoneDialogActive);
   const testLabel = testType === "forward" ? "Forward Test" : "Backtest";
@@ -1209,6 +1212,8 @@ export function NewTradeModal({ onClose, onSave, editing, draft, onDraftChange, 
   const [saving,setSaving]=useState(false);
   const [saveError,setSaveError]=useState("");
   const saveInFlight=useRef(false);
+  // Desktop panel chapters: which are unfolded. Editing opens everything; a new trade starts on Plan, Prices and Process.
+  const [ltOpen, setLtOpen] = useState(() => editing ? { plan:true, prices:true, timing:true, result:true, process:true, mind:true } : { plan:true, prices:true, process:true });
   const [form, setForm] = useState(() => {
     const currentTime = nowTime();
     const base = { id: persistentEntryId(), date: todayISO(), time: currentTime, closeDate: "", closeTime: "", asset: "", direction: "BUY", calculationMethod: account?.defaultRiskMethod || "price", riskPreset: "", riskPct: account?.defaultRiskPct || 1, stopLossPips: account?.defaultStopLossPips || "", takeProfitPips: "", exitPips: "", entryPrice: "", exitPrice: "", stopLossPrice: "", takeProfitPrice: "", plannedRr: null, realizedRr: null, grossPnl: "", commission: defaultCommission || 0, swap: 0, pnl: "", rr: "", entryType: "", entrySession: entrySessionFromOpenTime(currentTime, todayISO()), session: entrySessionFromOpenTime(currentTime, todayISO()), confluence: [], types: [], mistakes: [], moodBefore: "Neutral", moodAfter: "Neutral", context: "", screenshots: { entry: [], exit: [] }, premarketMarkupId: null, ruleEvaluations: [], strategy: "", timeframe: "", manualConversionRates:{} };
@@ -1457,7 +1462,7 @@ export function NewTradeModal({ onClose, onSave, editing, draft, onDraftChange, 
     ...current,
     ruleEvaluations: [...current.ruleEvaluations.filter((entry) => entry.ruleId !== rule.id), { ruleId: rule.id, name: rule.text, checked }],
   }));
-  const save = async () => {
+  const save = async (andNew = false) => {
     if (saving || externalSaving || saveInFlight.current) return;
     setSaveError("");
     setSaveAttempted(true);
@@ -1487,7 +1492,7 @@ export function NewTradeModal({ onClose, onSave, editing, draft, onDraftChange, 
     saveInFlight.current=true;
     setSaving(true);
     try {
-      const saved = await onSave({ ...savedForm, plannedRr: riskCalculation.planned, realizedRr: calculated, balanceResults, entrySession, context, session: entrySession, types: form.confluence, confluenceSession: form.entryType, closeDate: isRunning ? null : form.closeDate, closeTime: isRunning ? null : form.closeTime, grossPnl: isRunning ? 0 : savedGrossPnl, commission: savedCommission, swap: savedSwap, pnl: isRunning ? 0 : savedGrossPnl - savedCommission - savedSwap, rr: backtest && (form.rr === "" || form.rr == null) ? null : calculated ?? legacyRr, rating: isRunning ? ruleRating + markupRating : calculatedRating });
+      const saved = await (andNew && onSaveAndNew ? onSaveAndNew : onSave)({ ...savedForm, plannedRr: riskCalculation.planned, realizedRr: calculated, balanceResults, entrySession, context, session: entrySession, types: form.confluence, confluenceSession: form.entryType, closeDate: isRunning ? null : form.closeDate, closeTime: isRunning ? null : form.closeTime, grossPnl: isRunning ? 0 : savedGrossPnl, commission: savedCommission, swap: savedSwap, pnl: isRunning ? 0 : savedGrossPnl - savedCommission - savedSwap, rr: backtest && (form.rr === "" || form.rr == null) ? null : calculated ?? legacyRr, rating: isRunning ? ruleRating + markupRating : calculatedRating });
       if (saved === false) setSaveError("Trade was not saved to this device. Check storage access, then retry.");
     } catch (error) {
       setSaveError(error?.message || "Trade was not saved to this device. Check storage access, then retry.");
@@ -1541,110 +1546,94 @@ export function NewTradeModal({ onClose, onSave, editing, draft, onDraftChange, 
     </div>
   </section>;
   const deskSegment = (options, value, onChange, tone) => <div className={`sp-seg ${tone}`} role="group">{options.map(([option, label]) => <button key={option} type="button" data-value={option} aria-pressed={value === option} onClick={() => onChange(option)}>{label}</button>)}</div>;
-  const deskContent = <div className="sp-form sp-trade">
-    <header className="sp-head"><div><h2>{editing ? (backtest ? `Edit ${testTradeLabel} trade` : "Edit trade") : (backtest ? `Log ${testTradeLabel} trade` : "Log trade")}</h2><p>{backtest && <><b>Simulated</b> · </>}Fields marked <b>*</b> are required</p></div><button type="button" className="tj-modal-close sp-close" aria-label={editing ? (backtest ? `Close edit ${testTradeLabel} trade` : "Close edit trade") : (backtest ? `Close log ${testTradeLabel} trade` : "Close log trade")} title="Close (Esc)" onClick={requestClose}><X size={16} strokeWidth={2.4}/></button></header>
-    <div className="sp-summary" ref={summary}>
-      <div><small>Instrument</small><b>{form.asset || "New trade"}</b></div>
-      <div><small>Direction</small><b className={form.direction === "SELL" ? "is-sell" : "is-buy"}>{form.direction}</b></div>
-      <div><small>Status</small><b className={isRunning ? "is-running" : "is-closed"}>{isRunning ? "Running" : "Closed"}</b></div>
-    </div>
-    <div className="sp-tabs" role="tablist" aria-label="Trade sections">
-      {["Execution", "Process"].map((title, index) => <button key={title} type="button" role="tab" id={`sp-trade-tab-${index}`} aria-controls={`sp-trade-pane-${index}`} aria-selected={(panelStep || 0) === index} onClick={() => onPanelStepChange?.(index)}><b>{index + 1}</b>{title}{index === 1 && <em>{completedRules}/{activeRules.length}</em>}</button>)}
-    </div>
+  // Desktop side panel (redesign): ticket + position tool, then six folding chapters (TradePanelParts.jsx).
+  const ltPrice = form.calculationMethod === "price";
+  const ltChapters = [
+    ["plan", "Plan", !!form.asset ? "done" : "todo"],
+    ["prices", "Prices", form.calculationMethod === "legacy" ? (form.rr !== "" && form.rr != null ? "done" : "todo") : (ltPrice ? (form.entryPrice && form.stopLossPrice ? "done" : form.entryPrice || form.stopLossPrice ? "part" : "todo") : (form.stopLossPips ? "done" : "todo"))],
+    ["timing", "Timing", form.date && form.time && (isRunning || (form.closeDate && form.closeTime)) ? "done" : form.date || form.time ? "part" : "todo"],
+    ["result", "Result", isRunning ? "part" : "done"],
+    ["process", "Process", (activeRules.length && completedRules === activeRules.length) || form.context?.trim() || form.mistakes.length || form.confluence.length ? "done" : "todo"],
+    ["mind", "Mind", (tradeImageSessions(form.screenshots).entry || []).length || (tradeImageSessions(form.screenshots).exit || []).length ? "done" : "todo"],
+  ];
+  const ltDone = ltChapters.filter(([, , state]) => state === "done").length;
+  const ltToggle = (id) => setLtOpen((current) => ({ ...current, [id]: !current[id] }));
+  const ltJump = (id) => { setLtOpen((current) => ({ ...current, [id]: true })); window.setTimeout(() => document.getElementById(`lt-ch-${id}`)?.scrollIntoView({ behavior:"smooth", block:"start" }), 40); };
+  const ltChapter = (id, n, title, sub, summary, children, bare = false) => <Chapter key={id} id={id} n={n} icon={id} title={title} sub={sub} summary={summary} done={ltChapters.find((item) => item[0] === id)?.[2] === "done"} open={!!ltOpen[id]} onToggle={() => ltToggle(id)} bare={bare}>{children}</Chapter>;
+  const ltRiskText = deskRiskAmount > 0 ? `−${fmtMoney(deskRiskAmount, riskCurrencyCode).replace(/^[+-]/, "")}` : null;
+  const ltRewardText = riskCalculation.planned != null && riskAmount > 0 && !multiSizing ? `+${fmtMoney(riskAmount * riskCalculation.planned, riskCurrencyCode).replace(/^[+-]/, "")}` : null;
+  const ltSave = (next = false) => { if (!tradeValidation.valid) setLtOpen({ plan:true, prices:true, timing:true, result:true, process:true, mind:true }); return save(next); };
+  const deskContent = <div className="sp-form sp-trade lt">
+    <header className="lt-top"><div><h2>{editing ? (backtest ? `Edit ${testTradeLabel} trade` : "Edit trade") : (backtest ? `Log ${testTradeLabel} trade` : "Log trade")}</h2><p>{backtest && <><b>Simulated</b> · </>}Fields marked <b>*</b> are required</p></div><button type="button" className="tj-modal-close sp-close" aria-label={editing ? (backtest ? `Close edit ${testTradeLabel} trade` : "Close edit trade") : (backtest ? `Close log ${testTradeLabel} trade` : "Close log trade")} title="Close (Esc)" onClick={requestClose}><X size={16} strokeWidth={2.4}/></button></header>
     <div className="sp-scroll">
-      <div className="sp-pane" role="tabpanel" id="sp-trade-pane-0" aria-labelledby="sp-trade-tab-0" hidden={(panelStep || 0) !== 0}>
+      <section className="lt-ticket" data-direction={form.direction} ref={summary}>
+        <div className="lt-tk-row">
+          <span className={`lt-sym ${form.asset ? "" : "is-empty"}`}>{form.asset || "New trade"}</span>
+          <div className="lt-dir" role="group" aria-label="Direction">{["BUY", "SELL"].map((value) => <button key={value} type="button" data-value={value} aria-pressed={form.direction === value} onClick={() => set("direction", value)}>{value}</button>)}</div>
+          <span className={`lt-status ${isRunning ? "is-running" : "is-closed"}`}>{isRunning ? "Running" : "Closed"}</span>
+        </div>
+        <PositionTool method={form.calculationMethod} direction={form.direction} entry={form.entryPrice} stop={form.stopLossPrice} target={form.takeProfitPrice} stopPips={form.stopLossPips} targetPips={form.takeProfitPips} unit={stopDistanceUnitLabel.toLowerCase()} riskText={ltRiskText} rewardText={ltRewardText} rr={riskCalculation.planned}
+          chips={[
+            singleSized && ["Size", `${positionSuggestion.lots.toFixed(3)} ${positionSuggestion.spec.volumeUnit || "lots"}`],
+            (account?.positionSizeEnabled || challengeRisk) && !multiSizing && ["Risk", `${deskRiskPct.toFixed(2)}% · ${fmtMoney(deskRiskAmount, riskCurrencyCode).replace(/^[+-]/, "")}`],
+            multiSizing && ["Risk", `${riskBadge} · ${fmtMoney(deskRiskAmount, riskCurrencyCode).replace(/^[+-]/, "")}`],
+            singleSized && ["Stop", `${positionSuggestion.pips.toFixed(1)} ${positionSuggestion.stopUnit}s`],
+          ]}>
+          {account?.positionSizeEnabled && <div className="sp-risk-results">
+            {sizingNotice && <div className={`sp-risk-note ${sizingNotice.tone === "error" ? "is-error" : ""}`} role={sizingNotice.tone === "error" ? "alert" : undefined}><i aria-hidden="true">{sizingNotice.tone === "error" ? <AlertTriangle size={15}/> : <Info size={15}/>}</i><span>{sizingNotice.text}</span></div>}
+            {!multiSizing && positionSuggestion?.conversionRequired && <div className="sp-risk-note sp-risk-convert"><i aria-hidden="true"><Info size={15}/></i><span><strong>Currency conversion required.</strong> Your account is in {positionSuggestion.accountCurrency}, but {form.asset} settles in {positionSuggestion.profitCurrency}. Enter a current {positionSuggestion.conversionRequired} rate. It is used only for this calculation.</span><input type="number" min="0" step="any" className="tj-input" aria-label={`Manual ${positionSuggestion.conversionRequired} rate`} placeholder={`${positionSuggestion.conversionRequired} rate`} value={form.manualConversionRates?.[positionSuggestion.conversionRequired.replace('/','')] || ''} onChange={(event) => setManualConversionRate(positionSuggestion.conversionRequired.replace('/',''), event.target.value)} /></div>}
+            {singleSized && <p className="sp-risk-foot">Actual risk {fmtMoney(positionSuggestion.actualRisk, positionSuggestion.currency).replace(/^\+/, "")} of {fmtMoney(positionSuggestion.requestedRisk, positionSuggestion.currency).replace(/^\+/, "")} · {positionSuggestion.estimated ? "Journal default, confirm the broker specification." : "Broker specification."}{positionSuggestion.conversion?.source ? ` Conversion: ${positionSuggestion.conversion.source}.` : ""}</p>}
+            {multiSizing && multiChallengeSizing.map(({ balance, row, currency, pips, lots, supported, sizing }) => <div key={balance.id} className={`sp-tile ${supported && lots > 0 ? "is-accent" : ""}`}><small>{balance.name} · Level {row.level}</small><b>{supported && lots > 0 ? <>{lots.toFixed(3)}<em>{sizing.spec.volumeUnit || "lots"}</em></> : "—"}</b><span>{fmtMoney(row.risk, currency).replace(/^\+/, "")} · {row.riskPct.toFixed(2)}%{supported && lots > 0 ? ` · ${pips.toFixed(1)} ${sizing.spec.pipSize ? "pip" : "tick"} stop` : ""}</span>{!(supported && lots > 0) && <span className="sp-tile-error">{!form.asset ? "Choose an instrument." : sizing?.error || "Add a valid stop loss."}</span>}{sizing?.conversionRequired && <input type="number" min="0" step="any" className="tj-input" aria-label={`${sizing.conversionRequired} rate for ${balance.name}`} placeholder={`${sizing.conversionRequired} rate`} value={form.manualConversionRates?.[sizing.conversionRequired.replace('/','')] || ''} onChange={(event) => setManualConversionRate(sizing.conversionRequired.replace('/',''), event.target.value)} />}</div>)}
+          </div>}
+        </PositionTool>
         {challengeStrip}
-        {account?.positionSizeEnabled && <section className="sp-card sp-position">
-          {deskCard(Target, "Position size", "Calculated from your risk preset and stop loss")}
-          <div className="sp-risk">
-            <div className="sp-risk-top">
-              <div>
-                <div className="sp-risk-cap"><ShieldCheck size={14} strokeWidth={2.2} aria-hidden="true"/>Money at risk</div>
-                <div className="sp-risk-amount" aria-label={`${fmtMoney(deskRiskAmount, riskCurrencyCode).replace(/^\+/, "")} at risk`}><span className="sp-risk-currency">{currencySymbol(riskCurrencyCode)}</span>{riskWhole}<span className="sp-risk-cents">{riskCents}</span></div>
-                <div className="sp-risk-sub"><b>{riskBadge}</b>{multiSizing ? "sized separately" : "of account per trade"}</div>
-              </div>
-              {!multiSizing && <div className="sp-risk-ring" role="img" aria-label={`${deskRiskPct.toFixed(2)}% risk`}><svg viewBox="0 0 100 100" aria-hidden="true"><circle className="sp-ring-track" cx="50" cy="50" r="42"/><circle className="sp-ring-value" cx="50" cy="50" r="42" style={{strokeDashoffset:ringOffset}}/></svg><div><b>{deskRiskPct.toFixed(2)}%</b><small>Risk</small></div></div>}
-            </div>
-            <div className="sp-risk-results">
-              {sizingNotice && <div className={`sp-risk-note ${sizingNotice.tone === "error" ? "is-error" : ""}`} role={sizingNotice.tone === "error" ? "alert" : undefined}><i aria-hidden="true">{sizingNotice.tone === "error" ? <AlertTriangle size={15}/> : <Info size={15}/>}</i><span>{sizingNotice.text}</span></div>}
-              {!multiSizing && positionSuggestion?.conversionRequired && <div className="sp-risk-note sp-risk-convert"><i aria-hidden="true"><Info size={15}/></i><span><strong>Currency conversion required.</strong> Your account is in {positionSuggestion.accountCurrency}, but {form.asset} settles in {positionSuggestion.profitCurrency}. Enter a current {positionSuggestion.conversionRequired} rate. It is used only for this calculation.</span><input type="number" min="0" step="any" className="tj-input" aria-label={`Manual ${positionSuggestion.conversionRequired} rate`} placeholder={`${positionSuggestion.conversionRequired} rate`} value={form.manualConversionRates?.[positionSuggestion.conversionRequired.replace('/','')] || ''} onChange={(event) => setManualConversionRate(positionSuggestion.conversionRequired.replace('/',''), event.target.value)} /></div>}
-              {singleSized && <>
-                <div className="sp-tile"><small>Stop distance</small><b>{positionSuggestion.pips.toFixed(1)}<em>{positionSuggestion.stopUnit}s</em></b></div>
-                {riskCalculation.planned != null && <div className="sp-tile is-gain"><small>Potential reward</small><b>{fmtMoney(riskAmount * riskCalculation.planned, riskCurrencyCode)}</b></div>}
-                <div className="sp-tile is-accent"><small>{multiBalance ? "Suggested size" : (account?.name || "Suggested size")}</small><b>{positionSuggestion.lots.toFixed(3)}<em>{positionSuggestion.spec.volumeUnit || "lots"}</em></b></div>
-                <p className="sp-risk-foot">Actual risk {fmtMoney(positionSuggestion.actualRisk, positionSuggestion.currency).replace(/^\+/, "")} of {fmtMoney(positionSuggestion.requestedRisk, positionSuggestion.currency).replace(/^\+/, "")} · {positionSuggestion.estimated ? "Journal default, confirm the broker specification." : "Broker specification."}{positionSuggestion.conversion?.source ? ` Conversion: ${positionSuggestion.conversion.source}.` : ""}</p>
-              </>}
-              {multiSizing && multiChallengeSizing.map(({ balance, row, mode, currency, pips, lots, supported, sizing }) => <div key={balance.id} className={`sp-tile ${supported && lots > 0 ? "is-accent" : ""}`}><small>{balance.name} · Level {row.level}</small><b>{supported && lots > 0 ? <>{lots.toFixed(3)}<em>{sizing.spec.volumeUnit || "lots"}</em></> : "—"}</b><span>{fmtMoney(row.risk, currency).replace(/^\+/, "")} · {row.riskPct.toFixed(2)}%{supported && lots > 0 ? ` · ${pips.toFixed(1)} ${sizing.spec.pipSize ? "pip" : "tick"} stop` : ""}</span>{!(supported && lots > 0) && <span className="sp-tile-error">{!form.asset ? "Choose an instrument." : sizing?.error || "Add a valid stop loss."}</span>}{sizing?.conversionRequired && <input type="number" min="0" step="any" className="tj-input" aria-label={`${sizing.conversionRequired} rate for ${balance.name}`} placeholder={`${sizing.conversionRequired} rate`} value={form.manualConversionRates?.[sizing.conversionRequired.replace('/','')] || ''} onChange={(event) => setManualConversionRate(sizing.conversionRequired.replace('/',''), event.target.value)} />}</div>)}
-            </div>
-          </div>
-        </section>}
-        <section className="sp-card">
-          {deskCard(BarChart2, "Trade plan", "Instrument, entry, stop and target")}
-          <h4 className="sp-sub">Setup</h4>
-          <div className="sp-grid sp-c4">
-            <Field label="Instrument" required><InstrumentPicker value={form.asset} onChange={(value) => set("asset", value)} options={instruments} /></Field>
-            {entryTypeField}
-            <Field label="Markup"><ThemeSelect className="tj-input" value={form.premarketMarkupId || ""} onChange={(event) => set("premarketMarkupId", event.target.value || null)}><option value="">None</option>{recentMarkups.map((markup) => <option key={markup.id} value={markup.id}>{formatDate(markup.date)} · {markup.instrument || markup.market || "Untitled"} · {markup.bias || "No bias"}</option>)}</ThemeSelect></Field>
-            <Field label="Entry Session"><div className="tj-input sp-readonly sp-auto">{form.entrySession || "Set an open time"}<span>Auto</span></div></Field>
-          </div>
-          <h4 className="sp-sub">Entry, stop &amp; target</h4>
-          <div className="sp-grid sp-c2 sp-keep">
-            <Field label="Direction">{deskSegment([["BUY","BUY"],["SELL","SELL"]], form.direction, (value) => set("direction", value), "sp-seg-direction")}</Field>
-            <Field label="Calculation method">{deskSegment([["price","Price"],["pips","Pips"]], form.calculationMethod, (value) => set("calculationMethod", value), "sp-seg-method")}</Field>
-          </div>
-          {form.calculationMethod === "price" ? <div className="sp-grid sp-c3">
-            <Field label="Entry Price" required={entryStopRequired}><input type="number" min="0" step="any" className="tj-input" placeholder="0.00000" value={form.entryPrice} onChange={(event) => set("entryPrice", event.target.value)} /></Field>
-            <Field label="Stop Loss Price" required={entryStopRequired}><input type="number" min="0" step="any" className="tj-input" placeholder="0.00000" value={form.stopLossPrice} onChange={(event) => set("stopLossPrice", event.target.value)} /></Field>
-            <Field label="Take Profit Price"><input type="number" min="0" step="any" className="tj-input" placeholder="0.00000" value={form.takeProfitPrice} onChange={(event) => set("takeProfitPrice", event.target.value)} /></Field>
-          </div> : form.calculationMethod === "pips" ? <div className="sp-grid sp-c2">
-            <Field label={`Stop Loss (${stopDistanceUnitLabel})`} required={pipsStopRequired}><input type="number" min="0" step="0.1" className="tj-input" placeholder="10" value={form.stopLossPips} onChange={(event) => set("stopLossPips", event.target.value)} /></Field>
-            <Field label={`Take Profit (${stopDistanceUnitLabel})`}><input type="number" min="0" step="0.1" className="tj-input" placeholder="32" value={form.takeProfitPips} onChange={(event) => set("takeProfitPips", event.target.value)} /></Field>
-          </div> : <div className="sp-grid sp-c2"><Field label="Recorded R"><ThemeRiskReward value={form.rr} onChange={(value) => set("rr", value)} customValues={account?.rewardPresets || []} /></Field><p className="sp-hint">This legacy trade keeps its recorded R until you choose Price or Pips and add the details.</p></div>}
-          {form.calculationMethod !== "legacy" && <>
-            <h4 className="sp-sub">Risk</h4>
-            <div className="sp-grid sp-c3">
-              <Field label="Risk preset">{challengeRisk ? <div className="tj-input sp-readonly">{`${challengePresetName} · Mode ${challengeRisk.mode === "streak" ? "2" : "1"}`}</div> : <ThemeSelect className="tj-input" value={form.riskPreset || ""} onChange={(event) => applyRiskPreset(event.target.value)}><option value="">Custom / none</option>{riskPresets.map((preset) => <option key={preset.name} value={preset.name}>{preset.name} · {preset.risk}% · {preset.rr}R</option>)}</ThemeSelect>}</Field>
-              <Field label="Risk %"><input type="number" min="0" step="0.1" className={`tj-input ${challengeRisk ? "sp-readonly" : ""}`} readOnly={!!challengeRisk} value={challengeRisk ? challengeRisk.riskPct.toFixed(2) : form.riskPct} onChange={(event) => set("riskPct", event.target.value)} /></Field>
-              <Field label="Planned R:R"><div className="tj-input sp-readonly">{riskCalculation.planned == null ? "—" : `1 : ${riskCalculation.planned}`}</div></Field>
-            </div>
-            <h4 className="sp-sub">Exit</h4>
-            <div className="sp-grid sp-c2 sp-keep">
-              {form.calculationMethod === "price"
-                ? <Field label="Actual Exit Price"><input type="number" min="0" step="any" className="tj-input" placeholder={isRunning ? "Enter when closed" : "Required to calculate"} value={form.exitPrice} onChange={(event) => set("exitPrice", event.target.value)} /></Field>
-                : <Field label={`Actual Closed ${stopDistanceUnitLabel}`}><input type="number" step="0.1" className="tj-input" placeholder={isRunning ? "Enter when closed" : "Positive or negative"} value={form.exitPips} onChange={(event) => set("exitPips", event.target.value)} /></Field>}
-              <Field label="Realized R"><div className={`tj-input sp-readonly ${riskCalculation.realized == null ? "" : riskCalculation.realized < 0 ? "is-loss" : "is-gain"}`}>{riskCalculation.realized == null ? "—" : `${riskCalculation.realized > 0 ? "+" : ""}${riskCalculation.realized}R`}</div></Field>
-            </div>
-          </>}
-          <h4 className="sp-sub">Timing</h4>
-          <div className="sp-grid sp-c4">
-            <Field label="Open date" required><input type="date" value={form.date} onChange={event => setForm((current) => ({ ...current, date: event.target.value, entrySession: entrySessionFromOpenTime(current.time, event.target.value) || current.entrySession }))}/></Field>
-            <Field label="Open time" required><input type="time" value={form.time} onChange={event=>setOpenTime(event.target.value)}/></Field>
-            <Field label="Close date" required={!isRunning}><input type="date" value={form.closeDate || ''} onChange={event=>set('closeDate',event.target.value)}/></Field>
-            <Field label="Close time" required={!isRunning}><input type="time" value={form.closeTime || ''} onChange={event=>set('closeTime',event.target.value)}/></Field>
-          </div>
-          {timingError && <p role="alert" className="sp-error">{timingError}</p>}
-        </section>
-        <section className="sp-card" id="trade-field-balanceTargets">
-          {deskCard(WalletCards, "Account results", multiBalance ? "Choose the accounts this trade ran on" : "Results for this account")}
+      </section>
+      <ChapterRail items={ltChapters.map(([id, label, state]) => ({ id, label, state: saveAttempted && deskMissing && state !== "done" && ["plan","prices","timing","result"].includes(id) ? "error" : state }))} onJump={ltJump}/>
+      {ltChapter("plan", 1, "Plan", "Setup and where it came from", form.asset ? `${form.asset}${form.entrySession ? ` · ${form.entrySession}` : ""}` : "Instrument needed", <div className="sp-grid sp-c2 sp-keep">
+        <Field label="Instrument" required><InstrumentPicker value={form.asset} onChange={(value) => set("asset", value)} options={instruments} /></Field>
+        <Field label="Entry Session"><div className="tj-input sp-readonly sp-auto">{form.entrySession || "Set an open time"}<span>Auto</span></div></Field>
+        {entryTypeField}
+        <Field label="Markup"><ThemeSelect className="tj-input" value={form.premarketMarkupId || ""} onChange={(event) => set("premarketMarkupId", event.target.value || null)}><option value="">None</option>{recentMarkups.map((markup) => <option key={markup.id} value={markup.id}>{formatDate(markup.date)} · {markup.instrument || markup.market || "Untitled"} · {markup.bias || "No bias"}</option>)}</ThemeSelect></Field>
+      </div>)}
+      {ltChapter("prices", 2, "Prices & risk", "Entry, stop and target · the ticket above updates live", form.calculationMethod === "price" && form.entryPrice ? `${form.entryPrice} → ${form.takeProfitPrice || "—"}` : null, <>
+        <Field label="Calculation method">{deskSegment([["price","Price"],["pips","Pips"]], form.calculationMethod, (value) => set("calculationMethod", value), "sp-seg-method")}</Field>
+        {form.calculationMethod === "price" ? <div className="sp-grid sp-c3">
+          <Field label="Entry Price" required={entryStopRequired}><input type="number" min="0" step="any" className="tj-input" placeholder="0.00000" value={form.entryPrice} onChange={(event) => set("entryPrice", event.target.value)} /></Field>
+          <Field label="Stop Loss Price" required={entryStopRequired}><input type="number" min="0" step="any" className="tj-input" placeholder="0.00000" value={form.stopLossPrice} onChange={(event) => set("stopLossPrice", event.target.value)} /></Field>
+          <Field label="Take Profit Price"><input type="number" min="0" step="any" className="tj-input" placeholder="0.00000" value={form.takeProfitPrice} onChange={(event) => set("takeProfitPrice", event.target.value)} /></Field>
+        </div> : form.calculationMethod === "pips" ? <div className="sp-grid sp-c2">
+          <Field label={`Stop Loss (${stopDistanceUnitLabel})`} required={pipsStopRequired}><input type="number" min="0" step="0.1" className="tj-input" placeholder="10" value={form.stopLossPips} onChange={(event) => set("stopLossPips", event.target.value)} /></Field>
+          <Field label={`Take Profit (${stopDistanceUnitLabel})`}><input type="number" min="0" step="0.1" className="tj-input" placeholder="32" value={form.takeProfitPips} onChange={(event) => set("takeProfitPips", event.target.value)} /></Field>
+        </div> : <div className="sp-grid sp-c2"><Field label="Recorded R"><ThemeRiskReward value={form.rr} onChange={(value) => set("rr", value)} customValues={account?.rewardPresets || []} /></Field><p className="sp-hint">This legacy trade keeps its recorded R until you choose Price or Pips and add the details.</p></div>}
+        {form.calculationMethod !== "legacy" && <div className="sp-grid sp-c2">
+          <Field label="Risk preset">{challengeRisk ? <div className="tj-input sp-readonly">{`${challengePresetName} · Mode ${challengeRisk.mode === "streak" ? "2" : "1"}`}</div> : <ThemeSelect className="tj-input" value={form.riskPreset || ""} onChange={(event) => applyRiskPreset(event.target.value)}><option value="">Custom / none</option>{riskPresets.map((preset) => <option key={preset.name} value={preset.name}>{preset.name} · {preset.risk}% · {preset.rr}R</option>)}</ThemeSelect>}</Field>
+          <Field label="Risk %"><input type="number" min="0" step="0.1" className={`tj-input ${challengeRisk ? "sp-readonly" : ""}`} readOnly={!!challengeRisk} value={challengeRisk ? challengeRisk.riskPct.toFixed(2) : form.riskPct} onChange={(event) => set("riskPct", event.target.value)} /></Field>
+        </div>}
+      </>)}
+      {ltChapter("timing", 3, "Timing", "When it opened and closed", form.date ? `Opened ${formatDate(form.date)}${form.time ? ` · ${form.time}` : ""}${!isRunning && form.closeDate ? ` · closed ${formatDate(form.closeDate)}` : ""}` : "Open date needed", <>
+        <div className="sp-grid sp-c2 sp-keep">
+          <Field label="Open date" required><input type="date" value={form.date} onChange={event => setForm((current) => ({ ...current, date: event.target.value, entrySession: entrySessionFromOpenTime(current.time, event.target.value) || current.entrySession }))}/></Field>
+          <Field label="Open time" required><input type="time" value={form.time} onChange={event=>setOpenTime(event.target.value)}/></Field>
+          <Field label="Close date" required={!isRunning}><input type="date" value={form.closeDate || ''} onChange={event=>set('closeDate',event.target.value)}/></Field>
+          <Field label="Close time" required={!isRunning}><input type="time" value={form.closeTime || ''} onChange={event=>set('closeTime',event.target.value)}/></Field>
+        </div>
+        {timingError && <p role="alert" className="sp-error">{timingError}</p>}
+      </>)}
+      {ltChapter("result", 4, "Result", multiBalance ? "Exit, and what each account made" : "Exit and what it made", isRunning ? "Running" : `${riskCalculation.realized != null ? `${riskCalculation.realized > 0 ? "+" : ""}${riskCalculation.realized}R · ` : ""}${multiBalance ? `${(form.balanceResults || []).length} account${(form.balanceResults || []).length === 1 ? "" : "s"}` : fmtMoney(liveNetPnl, account?.baseCurrency)}`, <>
+        {form.calculationMethod !== "legacy" && <div className="sp-grid sp-c2 sp-keep">
+          {form.calculationMethod === "price"
+            ? <Field label="Actual Exit Price"><input type="number" min="0" step="any" className="tj-input" placeholder={isRunning ? "Enter when closed" : "Required to calculate"} value={form.exitPrice} onChange={(event) => set("exitPrice", event.target.value)} /></Field>
+            : <Field label={`Actual Closed ${stopDistanceUnitLabel}`}><input type="number" step="0.1" className="tj-input" placeholder={isRunning ? "Enter when closed" : "Positive or negative"} value={form.exitPips} onChange={(event) => set("exitPips", event.target.value)} /></Field>}
+          <Field label="Realized R"><div className={`tj-input sp-readonly ${riskCalculation.realized == null ? "" : riskCalculation.realized < 0 ? "is-loss" : "is-gain"}`}>{riskCalculation.realized == null ? "—" : `${riskCalculation.realized > 0 ? "+" : ""}${riskCalculation.realized}R`}</div></Field>
+        </div>}
+        <div id="trade-field-balanceTargets">
           {multiBalance && <div className="sp-chips sp-account-picks">{balanceTargets.map((balance) => { const reason = account.lockedBalanceReasons?.[balance.id]; const locked = Boolean(reason); return deskChip(`${balance.name}${locked ? " · Locked" : ""}`, selectedBalanceIds.has(balance.id), () => toggleBalanceTarget(balance, !selectedBalanceIds.has(balance.id)), "", locked, reason); })}</div>}
           {multiBalance
             ? ((form.balanceResults || []).length ? (form.balanceResults || []).map((result) => { const balance = balanceTargets.find((item) => item.id === result.balanceId); if (!balance) return null; const running = result.grossPnl === "" || result.grossPnl == null; return deskPnl({ name:balance.name, running, gross:result.grossPnl, commission:result.commission, swap:result.swap, net:(Number(result.grossPnl) || 0) - (Number(result.commission) || 0) - (Number(result.swap) || 0), currency:balance.baseCurrency, onGross:(value) => setBalanceResult(result.balanceId, "grossPnl", value), onCommission:(value) => setBalanceResult(result.balanceId, "commission", value), onSwap:(value) => setBalanceResult(result.balanceId, "swap", value) }); }) : <p className="sp-empty"><b>No account selected</b>Pick at least one account to record results.</p>)
             : deskPnl({ name:account?.name || "This account", running:isRunning, gross:form.grossPnl, commission:form.commission, swap:form.swap, net:liveNetPnl, currency:account?.baseCurrency, onGross:(value) => set("grossPnl", value), onCommission:(value) => set("commission", value), onSwap:(value) => set("swap", value) })}
-        </section>
-        <section className="sp-card">
-          {deskCard(Smile, "Psychology & screenshots", "How you felt, and what you saw")}
-          <div className="sp-grid sp-c2 sp-keep">
-            <Field label="Before"><ThemeSelect className="tj-input" value={form.moodBefore} onChange={(event) => set("moodBefore", event.target.value)}>{MOODS.map((mood) => <option key={mood} value={mood}>{mood}</option>)}</ThemeSelect></Field>
-            <Field label="After"><ThemeSelect className="tj-input" value={form.moodAfter} onChange={(event) => set("moodAfter", event.target.value)}>{MOODS.map((mood) => <option key={mood} value={mood}>{mood}</option>)}</ThemeSelect></Field>
-          </div>
-          <h4 className="sp-sub">Screenshots</h4>
-          <div className="sp-grid sp-c2 sp-shots">
-            <div><div className="tj-field-label">Entry screenshot</div><ScreenshotUploader screenshots={tradeImageSessions(form.screenshots).entry} onChange={setScreenshots("entry")} emptyLabel="Add image" previewSource={backtest ? resolvedScreenshotSource : null} /></div>
-            <div><div className="tj-field-label">Exit screenshot</div><ScreenshotUploader screenshots={tradeImageSessions(form.screenshots).exit} onChange={setScreenshots("exit")} emptyLabel="Add image" previewSource={backtest ? resolvedScreenshotSource : null} /></div>
-          </div>
-        </section>
-      </div>
-      <div className="sp-pane" role="tabpanel" id="sp-trade-pane-1" aria-labelledby="sp-trade-tab-1" hidden={(panelStep || 0) !== 1}>
+        </div>
+      </>)}
+      {ltChapter("process", 5, "Process", "Rule evaluation, confluences, mistakes and notes", `${calculatedRating.toFixed(2)} / 5${form.mistakes.length ? ` · ${form.mistakes.length} mistake${form.mistakes.length === 1 ? "" : "s"}` : ""}`, <>
         <section className="sp-card">
           {deskCard(CheckCircle2, "Rule evaluation", activeRules.length ? `${completedRules} of ${activeRules.length} rules confirmed.` : "No rules configured. Rule contribution is 0/2 stars.", <><RatingDisplay value={calculatedRating} /><b className="sp-score">{calculatedRating.toFixed(2)}/5</b></>)}
           <div className="sp-minis"><span className="sp-mini">Rules <b>{ruleRating.toFixed(2)}/2</b></span><span className="sp-mini">Result <b>{resultRating > 0 ? "+1" : resultRating < 0 ? "−1" : "0"}</b></span><span className="sp-mini">Markup <b>{markupRating ? "+2" : "0"}</b></span><span className="sp-mini">Mistakes <b className={mistakePenalty ? "is-loss" : ""}>{mistakePenalty ? `−${mistakePenalty}` : "0"}</b></span></div>
@@ -1666,13 +1655,23 @@ export function NewTradeModal({ onClose, onSave, editing, draft, onDraftChange, 
           {deskCard(FileText, "Notes", "Context, feelings, what you would repeat or avoid")}
           <textarea aria-label="Notes" className="sp-writing" placeholder="Context…" value={form.context} onChange={(event) => { set("context", event.target.value); event.target.style.height = "auto"; event.target.style.height = `${Math.max(76, event.target.scrollHeight)}px`; }} />
         </section>
-      </div>
+      </>, true)}
+      {ltChapter("mind", 6, "Mind & screenshots", "How you felt and what you saw", `${form.moodBefore} → ${form.moodAfter}`, <>
+        <MoodChips label="Before" value={form.moodBefore} options={MOODS} onChange={(value) => set("moodBefore", value)}/>
+        <MoodChips label="After" value={form.moodAfter} options={MOODS} onChange={(value) => set("moodAfter", value)}/>
+        <div className="sp-grid sp-c2 sp-shots">
+          <div><div className="tj-field-label">Entry screenshot</div><ScreenshotUploader screenshots={tradeImageSessions(form.screenshots).entry} onChange={setScreenshots("entry")} emptyLabel="Add image" previewSource={backtest ? resolvedScreenshotSource : null} /></div>
+          <div><div className="tj-field-label">Exit screenshot</div><ScreenshotUploader screenshots={tradeImageSessions(form.screenshots).exit} onChange={setScreenshots("exit")} emptyLabel="Add image" previewSource={backtest ? resolvedScreenshotSource : null} /></div>
+        </div>
+      </>)}
     </div>
     <footer className="sp-foot">
+      <span className="lt-ring" style={{"--p": ltDone / 6 * 100}} aria-label={`${ltDone} of 6 sections done`}><b>{ltDone}/6</b></span>
       <span className={`sp-foot-msg ${saveAttempted && deskMissing ? "is-error" : ""} ${positionSizingError || saveError ? "is-error" : ""}`} role={saveAttempted && deskMissing ? "alert" : undefined}>{saveError || (saveAttempted && deskMissing ? `${deskMissing} required ${deskMissing === 1 ? "field is" : "fields are"} missing` : positionSizingError ? positionSizingError : deskMissing ? `${deskMissing} required ${deskMissing === 1 ? "field" : "fields"} to go` : "Ready to save")}</span>
       <button type="button" className="sp-btn" disabled={saving || externalSaving} onClick={requestClose}>Cancel</button>
       {/* Enabled even with gaps: Save runs the same validation and points at what is missing. */}
-      <button type="button" className="sp-btn is-primary" disabled={saving || externalSaving} onClick={save}>{saving || externalSaving ? "Saving…" : saveError ? "Retry save" : editing ? "Save changes" : "Save trade"}</button>
+      <div className="lt-split"><button type="button" className="sp-btn is-primary" disabled={saving || externalSaving} onClick={() => ltSave(false)}>{saving || externalSaving ? "Saving…" : saveError ? "Retry save" : editing ? "Save changes" : "Save trade"}</button>
+      {!editing && !backtest && onSaveAndNew && <button type="button" className="sp-btn is-primary lt-more" title="Save and log another trade" aria-label="Save and log another trade" disabled={saving || externalSaving} onClick={() => ltSave(true)}><Plus size={15} strokeWidth={2.6}/></button>}</div>
     </footer>
   </div>;
   const content = <>
@@ -2680,56 +2679,48 @@ function MarkupModal({ onClose, onSave, editing, draft, onDraftChange, onModeCha
   };
   const markupCard = (Icon, title, subtitle, aside = null) => <header className="sp-card-head"><i aria-hidden="true"><Icon size={16} strokeWidth={2.2}/></i><div><h3>{title}</h3>{subtitle && <small>{subtitle}</small>}</div>{aside && <div className="sp-card-aside">{aside}</div>}</header>;
   const chart = (slot, label) => <div><div className="tj-field-label">{label}</div><ScreenshotUploader max={2} screenshots={f.screenshots[slot]} onChange={setShots(slot)} emptyLabel="Add image"/></div>;
-  const deskContent = <div className="sp-form sp-markup">
-    <header className="sp-head"><div><h2>{editing ? "Edit markup" : "New premarket markup"}</h2><p>Fields marked <b>*</b> are required</p></div><button type="button" className="tj-modal-close sp-close" aria-label={editing ? "Close edit markup" : "Close new markup"} title="Close (Esc)" onClick={requestClose}><X size={16} strokeWidth={2.4}/></button></header>
-    <div className="sp-summary">
-      <div><small>Instrument</small><b>{f.instrument || "New markup"}</b></div>
-      <div><small>Session</small><b>{markupSession || "Set a time"}</b></div>
-      <div><small>Bias</small><b className={f.bias === "Bullish" ? "is-gain" : f.bias === "Bearish" ? "is-sell" : f.bias ? "" : "is-muted"}>{f.bias || "Not set"}</b></div>
-    </div>
-    <div className="sp-tabs" role="tablist" aria-label="Markup sections">
-      {["Setup & analysis", "Review"].map((title, index) => <button key={title} type="button" role="tab" id={`sp-markup-tab-${index}`} aria-controls={`sp-markup-pane-${index}`} aria-selected={deskTab === index} onClick={() => setDeskTab(index)}><b>{index + 1}</b>{title}{index === 1 && <em>{reviewAnswers}/3</em>}</button>)}
-    </div>
+  // Desktop side panel (redesign): session card with a bias compass, a before/after switch, key levels,
+  // conditions and "did it play out?" (MarkupPanelParts.jsx). The new values live in sessionReview as text.
+  const mkExtra = f.sessionReview || {};
+  const mkLevels = Array.isArray(mkExtra.keyLevels) ? mkExtra.keyLevels : [];
+  const mkConditions = Array.isArray(mkExtra.conditions) ? mkExtra.conditions : [];
+  const setExtra = (key, value) => setF((x) => ({ ...x, mediaEdited:true, sessionReview:{ ...(x.sessionReview || {}), [key]:value } }));
+  const mkFilm = (slots) => <div className={`mk-film ${slots.length === 2 ? "is-two" : ""} sp-shots`}>{slots.map(([slot, label]) => <div key={slot}>{chart(slot, label)}</div>)}</div>;
+  const deskContent = <div className="sp-form sp-markup mk">
+    <header className="mk-top"><div><h2>{editing ? "Edit markup" : "New markup"}</h2><p>Fields marked <b>*</b> are required</p></div><button type="button" className="tj-modal-close sp-close" aria-label={editing ? "Close edit markup" : "Close new markup"} title="Close (Esc)" onClick={requestClose}><X size={16} strokeWidth={2.4}/></button></header>
     <div className="sp-scroll">
-      <div className="sp-pane" role="tabpanel" id="sp-markup-pane-0" aria-labelledby="sp-markup-tab-0" hidden={deskTab !== 0}>
-        <section className="sp-card">
-          {markupCard(BarChart2, "Setup", "Plan the session before execution")}
-          <div className="sp-grid sp-c4">
-            <Field label="Date"><input type="date" className="tj-input" value={f.date} onChange={e=>set("date",e.target.value)}/></Field>
-            <Field label="Time" required id="markup-field-time" error={deskTried && !f.time ? "Choose a time." : ""}><input type="time" required className="tj-input" value={f.time} onChange={e=>set("time",e.target.value)}/></Field>
-            <Field label="Session"><div className="tj-input sp-readonly sp-auto" aria-label="Automatic markup session">{markupSession || "Set a time"}<span>Auto</span></div></Field>
-            <Field label="Status"><ThemeSelect className={`tj-input tj-markup-status-trigger tj-markup-status-${f.status.toLowerCase().replace(/\s+/g, '-')}`} variant="markup-status" value={f.status} onChange={e=>set("status",e.target.value)}>{MARKUP_STATUSES.map((status)=><option key={status} value={status} className={`tj-markup-status-option tj-markup-status-${status.toLowerCase().replace(/\s+/g, '-')}`}>{status}</option>)}</ThemeSelect></Field>
-          </div>
-          <div className="sp-grid sp-c2"><Field label="Instrument"><InstrumentPicker value={f.instrument} onChange={(value) => set("instrument", value)} options={instruments} /></Field></div>
-        </section>
-        <section className="sp-card">
-          {markupCard(Smile, "Pre-session analysis", "Your read before the open")}
-          <Field label="Bias"><div className="sp-seg sp-seg-bias" role="group">{MARKUP_BIASES.map((bias) => <button key={bias} type="button" data-value={bias} aria-pressed={f.bias === bias} onClick={() => set("bias", f.bias === bias ? "" : bias)}>{bias}</button>)}</div></Field>
-          <div className="sp-writings">
-            {writing("levels", "Key levels, liquidity & zones", "Key levels, liquidity pools and zones you are watching…", f.levels, (value) => set("levels", value))}
-            {writing("structure", "Market structure / narrative", "HTF context, structure and key areas…", f.structure, (value) => set("structure", value))}
-          </div>
-          <h4 className="sp-sub">Charts</h4>
-          <div className="sp-grid sp-c3 sp-charts sp-shots">{chart("preHTF", "HTF chart")}{chart("preH4", "MTF chart")}{chart("preM15", "LTF chart")}</div>
-        </section>
-        <section className="sp-card">
-          {markupCard(Sparkles, "Expectations", "What has to happen for the idea to be valid?")}
-          {writing("notes", "Core narrative: what am I expecting?", "What needs to happen for the idea to be valid? Include entry conditions and invalidation.", f.notes, (value) => set("notes", value), true)}
-        </section>
+      <section className="mk-sess" data-bias={f.bias || ""}>
+        <h3 className={f.instrument ? "" : "is-empty"}>{f.instrument || "New markup"}{markupSession ? ` · ${markupSession}` : ""}</h3>
+        <p>{f.date ? formatDate(f.date) : "No date"}{f.time ? ` · ${f.time}` : ""} · {f.status}</p>
+        <BiasCompass value={f.bias} options={MARKUP_BIASES} onChange={(value) => set("bias", value)}/>
+      </section>
+      <PhaseSwitch value={deskTab} onChange={setDeskTab} afterNote={`${reviewAnswers}/3`}/>
+      <div hidden={deskTab !== 0}>
+        <div className="mk-blk"><div className="sp-grid sp-c4">
+          <Field label="Date"><input type="date" className="tj-input" value={f.date} onChange={e=>set("date",e.target.value)}/></Field>
+          <Field label="Time" required id="markup-field-time" error={deskTried && !f.time ? "Choose a time." : ""}><input type="time" required className="tj-input" value={f.time} onChange={e=>set("time",e.target.value)}/></Field>
+          <Field label="Session"><div className="tj-input sp-readonly sp-auto" aria-label="Automatic markup session">{markupSession || "Set a time"}<span>Auto</span></div></Field>
+          <Field label="Status"><ThemeSelect className={`tj-input tj-markup-status-trigger tj-markup-status-${f.status.toLowerCase().replace(/\s+/g, '-')}`} variant="markup-status" value={f.status} onChange={e=>set("status",e.target.value)}>{MARKUP_STATUSES.map((status)=><option key={status} value={status} className={`tj-markup-status-option tj-markup-status-${status.toLowerCase().replace(/\s+/g, '-')}`}>{status}</option>)}</ThemeSelect></Field>
+        </div><div className="sp-grid sp-c2" style={{marginTop:12}}><Field label="Instrument"><InstrumentPicker value={f.instrument} onChange={(value) => set("instrument", value)} options={instruments} /></Field></div></div>
+        <div className="mk-blk"><h4>Key levels, liquidity &amp; zones<small>optional · type a price, pick what it is</small></h4>
+          <KeyLevels levels={mkLevels} onChange={(value) => setExtra("keyLevels", value)}/>
+          {String(f.levels || "").trim() && writing("levels", "Earlier notes on levels", "", f.levels, (value) => set("levels", value))}
+        </div>
+        <div className="mk-blk">{writing("structure", "Market structure / narrative", "HTF context, structure and key areas…", f.structure, (value) => set("structure", value))}</div>
+        <div className="mk-blk"><h4>Charts</h4>{mkFilm([["preHTF", "HTF chart"], ["preH4", "MTF chart"], ["preM15", "LTF chart"]])}</div>
+        <div className="mk-blk"><h4>Expectations<small>{mkConditions.length ? `${mkConditions.filter((item) => item.met).length} of ${mkConditions.length} met` : "what has to happen for the idea to be valid?"}</small></h4>
+          {writing("notes", "Core narrative: what am I expecting?", "Include entry conditions and invalidation.", f.notes, (value) => set("notes", value), true)}
+          <Conditions items={mkConditions} onChange={(value) => setExtra("conditions", value)}/>
+        </div>
       </div>
-      <div className="sp-pane" role="tabpanel" id="sp-markup-pane-1" aria-labelledby="sp-markup-tab-1" hidden={deskTab !== 1}>
-        <section className="sp-card">
-          {markupCard(BarChart2, "Post-session markup", "Mark up what actually happened")}
-          <div className="sp-grid sp-c2 sp-shots">{chart("postH4", "MTF chart")}{chart("postM15", "LTF chart")}</div>
-        </section>
-        <section className="sp-card">
-          {markupCard(FileText, "Session review", "Capture the outcome and the session review", <span className="sp-mini"><b>{reviewAnswers}</b> of 3 answered</span>)}
-          <div className="sp-writings sp-questions">
-            {writing("marketOutcome", "Did the market play out as expected? If not, how did it differ?", "Write freely…", f.sessionReview?.marketOutcome, (value) => setReview("marketOutcome", value), true)}
-            {writing("waitedForConditions", "Did I wait for my key conditions before entering?", "Write freely…", f.sessionReview?.waitedForConditions, (value) => setReview("waitedForConditions", value), true)}
-            {writing("outsidePlanReason", "If I took trades outside the plan, what drove that decision?", "Write freely…", f.sessionReview?.outsidePlanReason, (value) => setReview("outsidePlanReason", value), true)}
-          </div>
-        </section>
+      <div hidden={deskTab !== 1}>
+        <div className="mk-blk"><h4>Did it play out?</h4><PlayedOut value={mkExtra.outcome || ""} onChange={(value) => setExtra("outcome", value)}/></div>
+        <div className="mk-blk"><h4>Post-session charts<small>mark up what actually happened</small></h4>{mkFilm([["postH4", "MTF chart"], ["postM15", "LTF chart"]])}</div>
+        <div className="mk-blk"><h4>Session review<small>{reviewAnswers} of 3 answered</small></h4><div className="sp-writings sp-questions">
+          {writing("marketOutcome", "Did the market play out as expected? If not, how did it differ?", "Write freely…", f.sessionReview?.marketOutcome, (value) => setReview("marketOutcome", value), true)}
+          {writing("waitedForConditions", "Did I wait for my key conditions before entering?", "Write freely…", f.sessionReview?.waitedForConditions, (value) => setReview("waitedForConditions", value), true)}
+          {writing("outsidePlanReason", "If I took trades outside the plan, what drove that decision?", "Write freely…", f.sessionReview?.outsidePlanReason, (value) => setReview("outsidePlanReason", value), true)}
+        </div></div>
       </div>
     </div>
     <footer className="sp-foot">
@@ -5241,6 +5232,14 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
     const short = date => date.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
     return { rows, lastTotal: lastWeekTotal(rows), money: value => fmtMoney(value).replace(/^[+-]/, ''), firstOfWeek: firstRoutineOfWeek(routineStore.routine, now, weekStart), label: `${short(monday)} – ${short(friday)}` };
   }, [routinePrompt, routineOff, account, challengeProgress, challengeStateFor, routineStore.routine]);
+  // Desktop shows Start Day as its own page; going to another page closes it, the same as closing the old panel.
+  const routinePage = routinePrompt && SHELL_V2 && !phoneViewport && isRoutineTradingDay();
+  const routinePageFrom = useRef(page);
+  useEffect(() => {
+    if (routinePageFrom.current === page) return;
+    routinePageFrom.current = page;
+    if (routinePrompt && SHELL_V2 && !phoneViewport) { setRoutineContinueOnly(false); routineGate.current.cancel(); setRoutineOpenMarkupAfterSave(false); }
+  }, [page]);
   // Routine off but a challenge running: one quiet bell note on the first day of the week, never a popup.
   useEffect(() => {
     if (!routineOff || !routineWeekly?.rows?.length || !account || account.isPlaceholder) return;
@@ -6892,7 +6891,7 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
     position={entryPanelPosition}
     behavior={entryPanelBehavior}
     userId={user.id}
-    tradeProps={{ formSession:tradeEditor.version, editing:editingTrade, draft:newTradeDraft, onDraftChange:setNewTradeDraft, onDiscardCheckChange:(handler) => { entryDiscardChecks.current.trade = handler; }, panelStep:tradePanelStep, onPanelStepChange:setTradePanelStep, typeTags, mistakeTags:allMistakeTags(mistakeTags), confluenceSessions, instruments:knownInstruments, markups:markups.filter((markup)=>markup.accountId===account.id), rules:account.rules, defaultCommission:account.defaultCommission, account:tradeFormAccount, riskPresets, challengeState:challenge.state, challengeStateFor:tradeChallengeStateFor, onClose:() => { setModal(null); setTradeEditor(clearEntryEditor); setTradePanelStep(0); }, onSave:saveTrade }}
+    tradeProps={{ formSession:tradeEditor.version, editing:editingTrade, draft:newTradeDraft, onDraftChange:setNewTradeDraft, onDiscardCheckChange:(handler) => { entryDiscardChecks.current.trade = handler; }, panelStep:tradePanelStep, onPanelStepChange:setTradePanelStep, typeTags, mistakeTags:allMistakeTags(mistakeTags), confluenceSessions, instruments:knownInstruments, markups:markups.filter((markup)=>markup.accountId===account.id), rules:account.rules, defaultCommission:account.defaultCommission, account:tradeFormAccount, riskPresets, challengeState:challenge.state, challengeStateFor:tradeChallengeStateFor, onClose:() => { setModal(null); setTradeEditor(clearEntryEditor); setTradePanelStep(0); }, onSave:saveTrade, onSaveAndNew:async (trade) => { const saved = await saveTrade(trade); if (saved !== false) window.setTimeout(() => { void beginTradeEntry(); }, 80); return saved; } }}
     markupProps={{ formSession:markupEditor.version, editing:editingMarkup, draft:newMarkupDraft, onDraftChange:setNewMarkupDraft, onDiscardCheckChange:(handler) => { entryDiscardChecks.current.markup = handler; }, instruments:knownInstruments, onClose:() => { setModal(null); setMarkupEditor(clearEntryEditor); }, onSave:handleSaveMarkup }}
   />;
 
@@ -6942,7 +6941,7 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
             <button type="button" className="tj-sidebar-toggle tj-topbar-sidebar-toggle" aria-label={sidebarOpen ? "Collapse sidebar" : "Expand sidebar"} onClick={() => updateSidebarOpen((open) => !open)}>{sidebarOpen ? <PanelLeftClose size={18}/> : <PanelLeftOpen size={18}/>}</button>
             {phoneViewport && page === "dashboard"
               ? <div className="tj-page-heading is-greeting" key={page}><span className="tj-page-kicker"><b>{account.name}</b> · {new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'})}</span><strong className="tj-page-title">{greetingFor(new Date().getHours(), displayName)}</strong></div>
-              : <div className="tj-page-heading" key={page}><span className="tj-page-group">{PAGE_GROUPS[page]}</span><strong className="tj-page-title">{phoneListTitle || (page === 'settings' ? 'Settings' : page === 'new-account' ? 'New account' : pageMeta?.label) || 'Trade Logs'}</strong><span className="tj-page-date">{new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'})}</span></div>}
+              : <div className="tj-page-heading" key={page}><span className="tj-page-group">{PAGE_GROUPS[page]}</span><strong className="tj-page-title">{routinePage ? 'Start Day' : phoneListTitle || (page === 'settings' ? 'Settings' : page === 'new-account' ? 'New account' : pageMeta?.label) || 'Trade Logs'}</strong><span className="tj-page-date">{new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'})}</span></div>}
           </div>
           <div className="tj-topbar-actions">
             {routineToday.unfinished && <button type="button" className="tj-btn-outline tj-continue-routine-action" disabled={routineTriggerBusy || tradeLogsReadOnly} aria-label={`Continue daily routine, ${routineToday.ticked} of ${routineToday.total} tasks completed`} onClick={continueDailyRoutine}><ClipboardCheck size={15}/>Routine {routineToday.ticked}/{routineToday.total}</button>}
@@ -6970,11 +6969,12 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
         </header>
         <div className="tj-content">
           <div className="tj-content-inner">
-          {page==="dashboard" && <AppUpdateBanner/>}
+          {page==="dashboard" && !routinePage && <AppUpdateBanner/>}
+          {routinePage && <div className="tj-page-transition tj-routine-page" key="start-day"><DailyRoutinePopup asPage continueOnly={routineContinueOnly} saveAndOpenMarkup={routineOpenMarkupAfterSave} entryKind={routineEntryKind} routine={routineStore.routine} firstName={(displayName || "Trader").split(/\s+/)[0]} sessionFor={now => entrySessionFromOpenTime(now.toISOString().slice(11,16), now.toISOString().slice(0,10))} accountSummary={{name:routineBalance?.name || account.name,balance:fmtMoney(routineBalance ? financeTotals(account,routineBalance.id).tradingBalance : financeTotals(account).tradingBalance),weekPct:(() => { const scoped = routineBalance ? scopeChallengeAccount(account, routineBalance) : account; return weekPnlPercent({ trades: scoped.trades, financeMovements: scoped.financeMovements, balance: routineBalance ? financeTotals(account,routineBalance.id).tradingBalance : financeTotals(account).tradingBalance, weekStart: displayPreferences().weekStart }); })(),accounts:dashboardBalances.map(b => { const bal = financeTotals(account,b.id).tradingBalance, scoped = scopeChallengeAccount(account, b); return {id:b.id,name:b.name,balance:fmtMoney(bal),weekPct:weekPnlPercent({ trades: scoped.trades, financeMovements: scoped.financeMovements, balance: bal, weekStart: displayPreferences().weekStart })}; })}} weekly={routineWeekly} onClose={closeDailyRoutine} onSave={saveDailyRoutine} onSaveTicks={tickedIds => updateJournalRoutine(latest => completeRoutine(latest, tickedIds, new Date()))} onEdit={openRoutineManagement} onNews={() => {closeDailyRoutine();setPage("news");}}/></div>}
           <NavigationSession owner={user.id} workspace={account.id}>
           <BacktestViewSession owner={user.id}>
           <MobilePageStage page={page} account={account.id}>
-          <div className="tj-page-transition" key={`${page}-${account.id}`}>
+          <div className="tj-page-transition" key={`${page}-${account.id}`} hidden={routinePage || undefined}>
           <PageScrollMemory page={page}/>
           {page !== "management" && page !== "journal" && page !== "challenge" && page !== "backtest" && page !== "reviews" && page !== "case-studies" && page !== "settings" && page !== "new-account" && !(account.isPlaceholder && page === "dashboard" && !phoneViewport && SHELL_V2) && <JournalSignalHeader key={page} page={page} trades={page === "dashboard" ? dashboardAccount.trades : page === "backtest" ? backtestTrades : account.trades} markups={markups.filter(m=>m.accountId===account.id)} reviews={reviews.filter(r=>r.accountId===account.id)} guardrails={guardrails} monthCursor={monthCursor} challenge={challenge} loginQuote={loginQuote}/>} 
           {page === "new-account" && !phoneViewport && SHELL_V2 && createAccountView}
@@ -7009,7 +7009,7 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
       {modal === "import" && !tradeLogsReadOnly && !account.isPlaceholder && !guardrails.tradeEntryLocked && <ImportTradesModal account={account} onClose={() => setModal(null)} onImport={(plan, onProgress, balanceId) => importTradesToAccount(account, plan, onProgress, balanceId)} />}
       <PhoneNotificationsRunner account={account} reviews={reviews} ready={loaded && !loadError} isRunning={isRunningTrade} timeZone={user?.user_metadata?.timezone || "Africa/Accra"} onOpen={openNoticeTarget}/>
       {modal === "profile" && (phoneViewport || !SHELL_V2) && <ProfileSettingsModal navVia={modalVia.current} onLogout={onLogout} routine={routineStore.routine} onUpdateRoutine={updateJournalRoutine} onOpenRoutine={openRoutineManagement} user={{ ...user, user_metadata: { ...user.user_metadata, full_name: profileDetails.fullName, display_name: displayName, avatar_url: personalProfileImage, timezone: profileDetails.timezone, date_format: profileDetails.dateFormat, time_format: profileDetails.timeFormat, privacy_screen_enabled: privacySettings.enabled, privacy_screen_timeout_minutes: privacySettings.timeoutMinutes, theme_palettes: profilePalettes, trade_panel_position:entryPanelPosition, trade_panel_behavior:entryPanelBehavior, ...displayMetadata(displaySettings) } }} account={account} themeValue={profileTheme} themePreference={profileThemePreference} paletteValue={profilePalettes} tradePanelPosition={entryPanelPosition} tradePanelBehavior={entryPanelBehavior} onPreviewAppearance={(nextTheme, nextPalettes) => { const resolvedTheme = nextTheme === "system" ? (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? "dark" : "light") : nextTheme; applyProfilePalettes(nextPalettes, resolvedTheme); setProfileTheme(nextTheme); setProfilePalettes(nextPalettes); }} onClose={() => setModal(null)} onSave={handleSaveProfileSettings} onDeleteProfile={handleDeleteProfile} onSync={syncJournal} syncing={syncing} lastSyncedAt={lastSyncedAt} cloudSyncAccess={cloudSyncAccess} cloudSyncEntitled={cloudSyncEntitled} onOpenPricing={() => window.location.assign('/pricing')} onToggleCloudSync={toggleCloudSync} />}
-      {routinePrompt && isRoutineTradingDay() && <DailyRoutinePopup continueOnly={routineContinueOnly} saveAndOpenMarkup={routineOpenMarkupAfterSave} entryKind={routineEntryKind} routine={routineStore.routine} firstName={(displayName || "Trader").split(/\s+/)[0]} sessionFor={now => entrySessionFromOpenTime(now.toISOString().slice(11,16), now.toISOString().slice(0,10))} accountSummary={{name:routineBalance?.name || account.name,balance:fmtMoney(routineBalance ? financeTotals(account,routineBalance.id).tradingBalance : financeTotals(account).tradingBalance),weekPct:(() => { const scoped = routineBalance ? scopeChallengeAccount(account, routineBalance) : account; return weekPnlPercent({ trades: scoped.trades, financeMovements: scoped.financeMovements, balance: routineBalance ? financeTotals(account,routineBalance.id).tradingBalance : financeTotals(account).tradingBalance, weekStart: displayPreferences().weekStart }); })(),accounts:dashboardBalances.map(b => { const bal = financeTotals(account,b.id).tradingBalance, scoped = scopeChallengeAccount(account, b); return {id:b.id,name:b.name,balance:fmtMoney(bal),weekPct:weekPnlPercent({ trades: scoped.trades, financeMovements: scoped.financeMovements, balance: bal, weekStart: displayPreferences().weekStart })}; })}} weekly={routineWeekly} onClose={closeDailyRoutine} onSave={saveDailyRoutine} onSaveTicks={tickedIds => updateJournalRoutine(latest => completeRoutine(latest, tickedIds, new Date()))} onEdit={openRoutineManagement} onNews={() => {closeDailyRoutine();setPage("news");}}/>}
+      {routinePrompt && isRoutineTradingDay() && !routinePage && <DailyRoutinePopup continueOnly={routineContinueOnly} saveAndOpenMarkup={routineOpenMarkupAfterSave} entryKind={routineEntryKind} routine={routineStore.routine} firstName={(displayName || "Trader").split(/\s+/)[0]} sessionFor={now => entrySessionFromOpenTime(now.toISOString().slice(11,16), now.toISOString().slice(0,10))} accountSummary={{name:routineBalance?.name || account.name,balance:fmtMoney(routineBalance ? financeTotals(account,routineBalance.id).tradingBalance : financeTotals(account).tradingBalance),weekPct:(() => { const scoped = routineBalance ? scopeChallengeAccount(account, routineBalance) : account; return weekPnlPercent({ trades: scoped.trades, financeMovements: scoped.financeMovements, balance: routineBalance ? financeTotals(account,routineBalance.id).tradingBalance : financeTotals(account).tradingBalance, weekStart: displayPreferences().weekStart }); })(),accounts:dashboardBalances.map(b => { const bal = financeTotals(account,b.id).tradingBalance, scoped = scopeChallengeAccount(account, b); return {id:b.id,name:b.name,balance:fmtMoney(bal),weekPct:weekPnlPercent({ trades: scoped.trades, financeMovements: scoped.financeMovements, balance: bal, weekStart: displayPreferences().weekStart })}; })}} weekly={routineWeekly} onClose={closeDailyRoutine} onSave={saveDailyRoutine} onSaveTicks={tickedIds => updateJournalRoutine(latest => completeRoutine(latest, tickedIds, new Date()))} onEdit={openRoutineManagement} onNews={() => {closeDailyRoutine();setPage("news");}}/>}
       {modal === "addaccount" && (phoneViewport || !SHELL_V2) && !atAccountLimit && <AddAccountModal allowImport={!tradeLogsReadOnly} onClose={() => setModal(null)} onCreate={handleCreateAccount} userId={user.id} tradePanelPosition={entryPanelPosition} tradePanelBehavior={entryPanelBehavior}/>}
       {dayModalDate && (
         <DayTradesModal

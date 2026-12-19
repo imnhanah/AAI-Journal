@@ -6,7 +6,7 @@ const routine = readFileSync(new URL('./DailyRoutine.jsx', import.meta.url), 'ut
 const screen = readFileSync(new URL('./MobileStartDay.jsx', import.meta.url), 'utf8');
 
 test('phones get Start day and larger screens keep the popup', () => {
-  assert.match(routine, /return phone\?<MobileStartDay \{\.\.\.props\}\/>:<DesktopRoutinePopup \{\.\.\.props\}\/>/);
+  assert.match(routine, /return phone\?<MobileStartDay \{\.\.\.props\}\/>:props\.asPage\?<RoutinePage \{\.\.\.props\}\/>:<DesktopRoutinePopup \{\.\.\.props\}\/>/);
 });
 
 test('closing saves nothing and saving goes through the same path', () => {

@@ -112,22 +112,21 @@ test('desktop savings reminder and challenge celebration use the new popups and 
 
 test('desktop trade review opens in the side panel and saves through the same form', () => {
   const review = journal.slice(journal.indexOf('function TradeReviewEditorModal('), journal.indexOf('const PERIOD_REVIEW_FIELDS'));
-  const css = readFileSync(new URL('./desktopTradeReview.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('./reviewPanel.css', import.meta.url), 'utf8');
   const fields = readFileSync(new URL('./writingFields.css', import.meta.url), 'utf8');
   assert.match(review, /const \[deskReview\] = useState\(\(\) => SHELL_V2 && !window\.matchMedia\(MOBILE_MEDIA\)\.matches\);/);
   assert.match(review, /<Modal entryPanel entryPanelOpen=\{reviewPanelOpen\} entryPanelPosition=\{panelPrefs\.position\} entryPanelBehavior=\{panelPrefs\.behavior\}[^>]*entryPanelWidth=\{720\}/);
+  assert.match(review, /<div className="sp-form tr2 rv">/);
   assert.match(review, /disabled=\{savingReview\} onClick=\{save\}>\{savingReview \? "Saving…" : "Save review"\}/);
+  assert.match(review, /const saveAndNext = async \(\) => \{/);
+  assert.match(review, /const nextTrade = /);
   assert.match(review, /executionScore: saved\?\.executionScore \|\| 0/);
-  assert.match(review, /aria-label=\{`\$\{label\} score`\}/);
   assert.match(review, /\[1,2,3,4,5\]\.map/);
-  assert.match(review, /Score each area from 1 to 5, then add a short note\./);
-  assert.match(review, /const assessmentAverage = scoredAreas\.length/);
-  assert.match(css, /\.tr2-average \{/);
+  assert.match(review, /<section className="rv-score">/);
   assert.match(journal, /<PanelPrefsContext\.Provider value=\{panelPrefs\}>/);
-  assert.match(css, /^@media \(min-width:768px\) \{/m);
   assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|rgba?\(/i);
   assert.doesNotMatch(css, /font-size:(?:[0-9]|1[01])(?:\.\d+)?px/);
-  assert.equal((fields.match(/:not\(\.tr2 textarea\)/g) || []).length, 3);
+  assert.equal((fields.match(/:not\(\.rv textarea\)/g) || []).length, 3);
 });
 
 test('desktop simulated trades use the same side-panel composer as live trades', () => {

@@ -566,6 +566,7 @@ function TradeReviewEditorModal({ trade, trades = [], existing, reviews = [], ma
   const allTrades = trades.length ? trades : [trade];
   const createForm = (selectedTrade, saved) => ({ id: saved?.id, tradeId: selectedTrade.id, date: saved?.date || todayISO(), time: saved?.time || nowTime(), doneWell: saved?.doneWell || "", wentWrong: saved?.wentWrong || "", execution: saved?.execution || "", adherence: saved?.adherence || "", psychology: saved?.psychology || "", executionScore: saved?.executionScore || 0, adherenceScore: saved?.adherenceScore || 0, psychologyScore: saved?.psychologyScore || 0, lessons: saved?.lessons || "", actions: saved?.actions || "", notes: saved?.notes || "", screenshots: saved?.screenshots || [] });
   const [selectedTradeId, setSelectedTradeId] = useState(trade.id);
+  const [doneIds, setDoneIds] = useState([]);
   const [form, setForm] = useState(() => createForm(trade, existing));
   // Shell v2: on desktop the review is a side panel (after the shell mockup). It opens on the trade record.
   const panelPrefs = useContext(PanelPrefsContext);
@@ -617,60 +618,89 @@ function TradeReviewEditorModal({ trade, trades = [], existing, reviews = [], ma
     const assessmentAverage = scoredAreas.length ? (scoredAreas.reduce((total, score) => total + score, 0) / scoredAreas.length).toFixed(1) : null;
     const area = (key, label, placeholder, Icon, tone = "", tall = false, scoreKey = "") => <div className={`tr2-c ${tone}`}><label htmlFor={`tr2-${key}`}>{Icon ? <Icon size={14}/> : <i aria-hidden="true"/>}{label}{scoreKey && scoreButtons(scoreKey, label)}</label><textarea id={`tr2-${key}`} className={`tr2-t ${tall ? "is-big" : ""}`} maxLength={600} placeholder={placeholder} value={form[key]} onChange={(event) => set(key, event.target.value)}/>{tone && <span className="tr2-cc">{form[key].length}/600</span>}</div>;
     const circumference = 113.1;
+    // Redesign ("debrief"): result card, the record as one fold-out, a score dial, plain writing, and Save & Next.
+    const scoreWords = ["Poor", "Weak", "OK", "Good", "Excellent"];
+    const reviewedIds = new Set([...reviews.map((review) => review.tradeId), ...doneIds]);
+    const at = allTrades.findIndex((item) => item.id === activeTrade.id);
+    const nextTrade = [...allTrades.slice(at + 1), ...allTrades.slice(0, Math.max(0, at))].find((item) => item.id !== activeTrade.id && !reviewedIds.has(item.id)) || null;
+    const waiting = allTrades.filter((item) => item.id !== activeTrade.id && !reviewedIds.has(item.id)).length;
+    const scoreRow = (scoreKey, noteKey, label, placeholder) => <div className="rv-sc">
+      <div className="rv-sc-top"><span>{label}</span><div className="rv-dots" role="group" aria-label={`${label} score`}>{[1,2,3,4,5].map((score) => <button key={score} type="button" aria-label={`${label}: ${score} out of 5`} aria-pressed={form[scoreKey] === score} title={scoreWords[score - 1]} className={form[scoreKey] >= score ? "is-on" : ""} onClick={() => set(scoreKey, form[scoreKey] === score ? 0 : score)}/>)}</div><em>{form[scoreKey] ? scoreWords[form[scoreKey] - 1] : "Not scored"}</em></div>
+      <textarea id={`tr2-${noteKey}`} aria-label={`${label} note`} className="rv-t" maxLength={600} placeholder={placeholder} value={form[noteKey]} onChange={(event) => set(noteKey, event.target.value)}/>
+    </div>;
+    const plain = (key, label, placeholder, count = false) => <label className="rv-w"><span>{label}{count && <small>{String(form[key] || "").length}/600</small>}</span><textarea id={`tr2-${key}`} className="rv-t" maxLength={600} placeholder={placeholder} value={form[key]} onChange={(event) => set(key, event.target.value)}/></label>;
+    const saveAndNext = async () => {
+      if (savingReview) return;
+      setSavingReview(true);
+      try {
+        const success = await onSave({ ...form, tradeId: activeTrade.id });
+        if (success === false) return;
+        setDoneIds((ids) => [...ids, activeTrade.id]);
+        if (nextTrade) { selectTrade(nextTrade.id); document.querySelector(".rv .sp-scroll")?.scrollTo({ top: 0, behavior: "smooth" }); }
+        else closePanel();
+      } finally { setSavingReview(false); }
+    };
+    const avgValue = assessmentAverage ? Number(assessmentAverage) : 0;
+    const record = <>
+      <div className="tr2-g">
+        {card(Layers, "Trade brief", <span className="tr2-mini"><b>{resultLabel}</b> · {entryTypeLabel(activeTrade) || "No model"}</span>, <>
+          {row("Entry model", entryTypeLabel(activeTrade) || "Not logged", !(entryTypeLabel(activeTrade)))}
+          {row("Mood shift", `${activeTrade.moodBefore || "Not logged"} → ${activeTrade.moodAfter || "Not logged"}`)}
+          <div className="tr2-kv"><span>Rating</span><RatingDisplay value={activeTrade.rating || 0}/></div>
+          <p className="tr2-n">{activeTrade.context || "No trade note added."}</p>
+        </>)}
+        <div className="tr2-col">
+          {card(CheckCircle2, "Journal detail", <span className="tr2-mini">{confluences.length} confluence{confluences.length === 1 ? "" : "s"}</span>, <>
+            <div className="tr2-jd"><small>Confluences</small>{confluences.length ? <div className="tr2-tags">{confluences.map((item) => <em key={item}>{item}</em>)}</div> : <p>No confluences logged.</p>}</div>
+            <div className="tr2-jd"><small>Mistakes</small>{activeTrade.mistakes?.length ? <div className="tr2-tags is-bad">{activeTrade.mistakes.map((item) => <em key={item}>{item}</em>)}</div> : <p>No mistakes logged.</p>}</div>
+            <div className="tr2-jd"><small>Screenshots</small>{shots.length ? <div className="tr2-shots">{shots.map(({ screenshot, label, key }) => <ImagePreview key={key} src={screenshotSource(screenshot)} media={screenshot} alt={label}/>)}</div> : <p>No screenshots added.</p>}</div>
+          </>)}
+          {card(Link2, "Linked markup", <span className="tr2-mini">{linkedMarkup ? (linkedMarkup.status || "Planned") : "Not linked"}</span>, linkedMarkup ? <>
+            <strong className="tr2-mk">{formatDate(linkedMarkup.date)} · {linkedMarkup.instrument || linkedMarkup.market || "Untitled"}</strong>
+            <div className="tr2-tags is-plain">{[linkedMarkup.market, linkedMarkup.bias, linkedMarkup.status || "Planned"].filter(Boolean).map((item) => <em key={item}>{item}</em>)}</div>
+            {markupScreenshots.length ? <div className="tr2-shots">{markupScreenshots.map((shot) => <ImagePreview key={shot.key} src={shot.src} alt={`${shot.label} markup screenshot`}/>)}</div> : <p className="tr2-emp">No markup screenshots added yet.</p>}
+          </> : <p className="tr2-emp">No markup was linked to this trade. {checkedRules}/{totalRules} rules checked.</p>)}
+        </div>
+      </div>
+    </>;
+    const recordLine = [entryTypeLabel(activeTrade) || "No model", `${confluences.length} confluence${confluences.length === 1 ? "" : "s"}`, `${activeTrade.mistakes?.length || 0} mistake${activeTrade.mistakes?.length === 1 ? "" : "s"}`, linkedMarkup ? "markup linked" : "no markup"].join(" · ");
     return <Modal entryPanel entryPanelOpen={reviewPanelOpen} entryPanelPosition={panelPrefs.position} entryPanelBehavior={panelPrefs.behavior} entryPanelUserId={`${panelPrefs.userId || "guest"}:review`} entryPanelWidth={720} title={readOnly ? "Trade review" : "Write trade review"} onClose={closePanel} className="tj-review-panel-modal">
-      <div className="sp-form tr2">
-        <header className="sp-head"><div><span className="tr2-eb">Trade review</span><h2>{readOnly ? "Trade review" : "Write trade review"}</h2></div><button type="button" className="tj-modal-close sp-close" aria-label="Close trade review" title="Close (Esc)" onClick={closePanel}><X size={16} strokeWidth={2.4}/></button></header>
-        <div className="tr2-hero">
-          <div className="tr2-l"><div className="tr2-p"><h3>{activeTrade.asset || "Trade"}</h3><span className={`tr2-side ${activeTrade.direction === "BUY" ? "is-buy" : "is-sell"}`}>{activeTrade.direction || "—"}</span></div><div className="tr2-m"><span>{activeTrade.entrySession || activeTrade.session || "—"}</span><i/><span>{compactDate}</span><i/><span>{Number(activeTrade.rr || 0).toFixed(2)}R</span></div></div>
-          <div className="tr2-r"><small>Net P&amp;L</small><b className={activeTrade.pnl >= 0 ? "is-gain" : "is-loss"}>{fmtMoney(activeTrade.pnl)}</b></div>
-          <div className="tr2-ring" aria-label={`${written} of 7 review sections written`}><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" className="is-track"/><circle cx="22" cy="22" r="18" className="is-value" strokeDasharray={`${(circumference * written / 7).toFixed(1)} ${circumference}`}/></svg><div><b>{written}/7</b><small>Review</small></div></div>
-        </div>
-        <div className="sp-tabs" role="tablist" aria-label="Trade review sections">
-          {["Trade record", "Review"].map((title, index) => <button key={title} type="button" role="tab" aria-selected={reviewTab === index} onClick={() => setReviewTab(index)}><b>{index + 1}</b>{title}{index === 1 && <em>{written}/7</em>}</button>)}
-        </div>
+      <div className="sp-form tr2 rv">
+        <header className="rv-top"><div><h2>Trade review</h2><p>{readOnly ? "Read the record and the review" : waiting ? `${waiting} more waiting after this one` : "Last one waiting"}</p></div><button type="button" className="tj-modal-close sp-close" aria-label="Close trade review" title="Close (Esc)" onClick={closePanel}><X size={16} strokeWidth={2.4}/></button></header>
         <div className="sp-scroll">
-          {reviewTab === 0 ? <div className="sp-pane">
-            <div className="tr2-kps">{box("Net return", pct(netReturn), fmtMoney(activeTrade.pnl), netReturn >= 0 ? "is-gain" : "is-loss")}{box("Gross return", pct(grossReturn), fmtMoney(grossPnl), grossReturn >= 0 ? "is-gain" : "is-loss")}{box("Costs", costReturn ? pct(costReturn) : "0.00%", fmtMoney(-costs), costReturn ? "is-loss" : "")}{box("R:R", `${Number(activeTrade.rr || 0).toFixed(2)}R`, dayDate)}</div>
-            <div className="tr2-g">
-              {card(Layers, "Trade brief", <span className="tr2-mini"><b>{resultLabel}</b> · {entryTypeLabel(activeTrade) || "No model"}</span>, <>
-                {row("Entry model", entryTypeLabel(activeTrade) || "Not logged", !(entryTypeLabel(activeTrade)))}
-                {row("Entry price", price(activeTrade.entryPrice))}{row("Exit price", price(activeTrade.exitPrice))}
-                {row("Mood shift", `${activeTrade.moodBefore || "Not logged"} → ${activeTrade.moodAfter || "Not logged"}`)}
-                <div className="tr2-kv"><span>Rating</span><RatingDisplay value={activeTrade.rating || 0}/></div>
-                <p className="tr2-n">{activeTrade.context || "No trade note added."}</p>
-              </>)}
-              <div className="tr2-col">
-                {card(CheckCircle2, "Journal detail", <span className="tr2-mini">{confluences.length} confluence{confluences.length === 1 ? "" : "s"}</span>, <>
-                  <div className="tr2-jd"><small>Confluences</small>{confluences.length ? <div className="tr2-tags">{confluences.map((item) => <em key={item}>{item}</em>)}</div> : <p>No confluences logged.</p>}</div>
-                  <div className="tr2-jd"><small>Mistakes</small>{activeTrade.mistakes?.length ? <div className="tr2-tags is-bad">{activeTrade.mistakes.map((item) => <em key={item}>{item}</em>)}</div> : <p>No mistakes logged.</p>}</div>
-                  <div className="tr2-jd"><small>Screenshots</small>{shots.length ? <div className="tr2-shots">{shots.map(({ screenshot, label, key }) => <ImagePreview key={key} src={screenshotSource(screenshot)} media={screenshot} alt={label}/>)}</div> : <p>No screenshots added.</p>}</div>
-                </>)}
-                {card(Link2, "Linked markup", <span className="tr2-mini">{linkedMarkup ? (linkedMarkup.status || "Planned") : "Not linked"}</span>, linkedMarkup ? <>
-                  <strong className="tr2-mk">{formatDate(linkedMarkup.date)} · {linkedMarkup.instrument || linkedMarkup.market || "Untitled"}</strong>
-                  <div className="tr2-tags is-plain">{[linkedMarkup.market, linkedMarkup.bias, linkedMarkup.status || "Planned"].filter(Boolean).map((item) => <em key={item}>{item}</em>)}</div>
-                  {markupScreenshots.length ? <div className="tr2-shots">{markupScreenshots.map((shot) => <ImagePreview key={shot.key} src={shot.src} alt={`${shot.label} markup screenshot`}/>)}</div> : <p className="tr2-emp">No markup screenshots added yet.</p>}
-                </> : <p className="tr2-emp">No markup was linked to this trade. {checkedRules}/{totalRules} rules checked.</p>)}
-              </div>
-            </div>
-          </div> : readOnly ? <div className="sp-pane">
-            <section className="sp-card"><header className="sp-card-head"><i aria-hidden="true"><FileText size={16} strokeWidth={2.2}/></i><div><h3>Recorded reflection</h3><small>{existing?.date ? `Reviewed ${formatDate(existing.date)}` : "Not reviewed yet"}</small></div></header>
+          <section className={`rv-card ${activeTrade.pnl >= 0 ? "is-gain" : "is-loss"}`}>
+            <div className="rv-card-h"><h3>{activeTrade.asset || "Trade"}</h3><span className={`rv-side ${activeTrade.direction === "BUY" ? "is-buy" : "is-sell"}`}>{activeTrade.direction || "—"}</span><span className="rv-when">{activeTrade.entrySession || activeTrade.session || "—"} · {compactDate}</span></div>
+            <div className="rv-big"><b>{fmtMoney(activeTrade.pnl)}</b><span>{Number(activeTrade.rr || 0).toFixed(2)}R · {pct(netReturn)} · {resultLabel.toLowerCase()}</span></div>
+            <div className="rv-facts"><div><small>Entry</small><b>{price(activeTrade.entryPrice)}</b></div><div><small>Exit</small><b>{price(activeTrade.exitPrice)}</b></div><div><small>Gross</small><b>{fmtMoney(grossPnl)}</b></div><div><small>Costs</small><b>{fmtMoney(-costs)}</b></div></div>
+          </section>
+          <details className="rv-rec" open={readOnly || undefined}><summary><FileText size={15}/><b>Trade record</b><small>{recordLine}</small></summary><div className="rv-rec-in">{record}</div></details>
+          {readOnly ? <section className="sp-card"><header className="sp-card-head"><i aria-hidden="true"><FileText size={16} strokeWidth={2.2}/></i><div><h3>Recorded reflection</h3><small>{existing?.date ? `Reviewed ${formatDate(existing.date)}` : "Not reviewed yet"}</small></div></header>
               <div className="tr2-rec">{[["doneWell", "What went well"], ["wentWrong", "What went wrong"], ["execution", "Execution", "executionScore"], ["adherence", "Rule adherence", "adherenceScore"], ["psychology", "Psychology", "psychologyScore"], ["lessons", "Lessons learned"], ["actions", "Next adjustment"], ["notes", "Notes"]].map(([key, label, scoreKey]) => <div key={key}><small>{label}{scoreKey && scoreDisplay(existing?.[scoreKey])}</small><p>{existing?.[key] || "No note recorded."}</p></div>)}</div>
               {existing?.screenshots?.length > 0 && <div className="tr2-shots">{existing.screenshots.map((shot, index) => <ImagePreview key={index} src={screenshotSource(shot)} media={shot} alt="Review screenshot"/>)}</div>}
+            </section> : <>
+            <section className="rv-score">
+              <div className="rv-dial" style={{"--v": avgValue / 5 * 100}} role="img" aria-label={assessmentAverage ? `Average score ${assessmentAverage} out of 5` : "Not scored yet"}><div><b>{assessmentAverage || "–"}</b><small>score / 5</small></div></div>
+              <div className="rv-scs">
+                {scoreRow("executionScore", "execution", "Execution", "Entry timing, fills, management")}
+                {scoreRow("adherenceScore", "adherence", "Rule adherence", "Did you follow every rule?")}
+                {scoreRow("psychologyScore", "psychology", "Psychology", "Focus, emotion, discipline")}
+              </div>
             </section>
-          </div> : <div className="sp-pane">
-            <div className="sp-grid sp-c2"><Field label="Trade reference"><ThemeSelect className="tj-input" label="Trade reference" value={selectedTradeId} onChange={(event) => selectTrade(event.target.value)}>{allTrades.map((item) => <option key={item.id} value={item.id}>{formatDate(item.date)} · {item.asset || "Trade"} · {fmtMoney(item.pnl)}</option>)}</ThemeSelect></Field><Field label="Review date"><input type="date" className="tj-input" value={form.date} onChange={(event) => set("date", event.target.value)}/></Field></div>
-            <div className="sp-grid sp-c2 tr2-wl">{area("doneWell", "What went well", "Entries that followed the plan, patience, good risk…", null, "is-good", true)}{area("wentWrong", "What went wrong", "Rushed entries, ignored rules, moved stops…", null, "is-bad", true)}</div>
-            {card(Pencil, "Assessment", assessmentAverage && <span className="tr2-average">Avg <b>{assessmentAverage}</b> / 5</span>, <><p className="tr2-score-help">Score each area from 1 to 5, then add a short note.</p><div className="tr2-score-legend" aria-hidden="true"><span>Poor</span><span>Weak</span><span>OK</span><span>Good</span><span>Excellent</span></div><div className="sp-grid sp-c3 tr2-as">{area("execution", "Execution", "Entry timing, fills, management", Zap, "", false, "executionScore")}{area("adherence", "Rule adherence", "Did you follow every rule?", ShieldCheck, "", false, "adherenceScore")}{area("psychology", "Psychology", "Focus, emotion, discipline", UserRound, "", false, "psychologyScore")}</div></>)}
-            {card(Target, "Takeaways", null, <div className="sp-grid sp-c2">{area("lessons", "Lessons learned", "The one thing to remember", Layers)}{area("actions", "Next adjustment", "What changes on the next trade", Target)}</div>)}
-            <div className="sp-grid sp-c2 tr2-bt">{area("notes", "Notes", "Anything else worth recording…", Pencil)}<div className="tr2-c"><span className="tr2-lab"><ImagePlus size={14}/>Screenshots</span><ScreenshotUploader max={2} screenshots={form.screenshots} emptyLabel="Add image" onChange={(update) => setForm((current) => ({ ...current, mediaEdited:true, screenshots: update(current.screenshots) }))}/></div></div>
-          </div>}
+            <div className="rv-two">
+              <div className="rv-pane is-good">{plain("doneWell", "What went well", "Entries that followed the plan, patience, good risk…", true)}</div>
+              <div className="rv-pane is-bad">{plain("wentWrong", "What went wrong", "Rushed entries, ignored rules, moved stops…", true)}</div>
+            </div>
+            <section className="rv-forward"><h4><Target size={15}/>Take it forward</h4><div className="rv-two is-flat">{plain("lessons", "Lesson learned", "The one thing to remember")}{plain("actions", "Next adjustment", "What changes on the next trade")}</div></section>
+            <div className="rv-two is-flat">{plain("notes", "Notes", "Anything else worth recording…")}<div className="rv-w"><span>Screenshots</span><ScreenshotUploader max={2} screenshots={form.screenshots} emptyLabel="Add image" onChange={(update) => setForm((current) => ({ ...current, mediaEdited:true, screenshots: update(current.screenshots) }))}/></div></div>
+            <div className="sp-grid sp-c2 rv-ref"><Field label="Trade"><ThemeSelect className="tj-input" label="Trade reference" value={selectedTradeId} onChange={(event) => selectTrade(event.target.value)}>{allTrades.map((item) => <option key={item.id} value={item.id}>{formatDate(item.date)} · {item.asset || "Trade"} · {fmtMoney(item.pnl)}</option>)}</ThemeSelect></Field><Field label="Review date"><input type="date" className="tj-input" value={form.date} onChange={(event) => set("date", event.target.value)}/></Field></div>
+          </>}
         </div>
         <footer className="sp-foot">
-          <span className="sp-foot-msg">{reviewTab === 0 ? (readOnly ? "Read the record, then the review." : "Read the record, then write your review.") : `${written} of 7 sections written`}</span>
+          <span className="rv-ring" style={{"--p": written / 7 * 100}} aria-label={`${written} of 7 sections written`}><b>{written}/7</b></span>
+          <span className="sp-foot-msg">{readOnly ? "Reading the review" : <><b>{written} of 7 written</b>{nextTrade && <small>Next: {nextTrade.asset || "Trade"} · {formatDate(nextTrade.date)} · {fmtMoney(nextTrade.pnl)}</small>}</>}</span>
           <button type="button" className="tj-btn-outline" onClick={closePanel}>Cancel</button>
-          {reviewTab === 0 ? <button type="button" className="tj-btn-primary tr2-next" onClick={() => setReviewTab(1)}>{readOnly ? "View review" : "Write review"}<ChevronRight size={14} strokeWidth={2.6}/></button>
-            : readOnly ? onEdit && <button type="button" className="tj-btn-primary" onClick={onEdit}>Edit review</button>
-            : <button type="button" className="tj-btn-primary" disabled={savingReview} onClick={save}>{savingReview ? "Saving…" : "Save review"}</button>}
+          {readOnly ? onEdit && <button type="button" className="tj-btn-primary" onClick={onEdit}>Edit review</button>
+            : <div className="rv-split"><button type="button" className="tj-btn-primary" disabled={savingReview} onClick={save}>{savingReview ? "Saving…" : "Save review"}</button>{nextTrade && <button type="button" className="tj-btn-primary rv-next" disabled={savingReview} title="Save and open the next trade waiting for review" onClick={saveAndNext}>Next<ChevronRight size={14} strokeWidth={2.6}/></button>}</div>}
         </footer>
       </div>
     </Modal>;

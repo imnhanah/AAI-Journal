@@ -181,3 +181,19 @@ test('failed profile writes do not produce a saved completion',async()=>{
   await assert.rejects(()=>saveRoutineProfile(auth,'a',r=>completeRoutine(r,[],noon)),/Offline/);
   assert.equal(routineRequired(await loadRoutineProfile(auth,'a'),noon),true);
 });
+
+test('desktop Start Day is its own page: same save path, closes when you go to another page', () => {
+  const journal = readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8');
+  const page = readFileSync(new URL('./RoutinePage.jsx', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('./routinePage.css', import.meta.url), 'utf8');
+  assert.match(journal, /const routinePage = routinePrompt && SHELL_V2 && !phoneViewport && isRoutineTradingDay\(\);/);
+  assert.match(journal, /\{routinePage && <div className="tj-page-transition tj-routine-page" key="start-day"><DailyRoutinePopup asPage /);
+  assert.match(journal, /key=\{`\$\{page\}-\$\{account\.id\}`\} hidden=\{routinePage \|\| undefined\}/);
+  assert.match(journal, /\{routinePrompt && isRoutineTradingDay\(\) && !routinePage && <DailyRoutinePopup /);
+  assert.match(journal, /routineGate\.current\.cancel\(\); setRoutineOpenMarkupAfterSave\(false\); \}\n  \}, \[page\]\);/);
+  assert.match(page, /try \{ await onSave\(checked\); \}/);
+  assert.match(page, /function ChallengeWeek\(\{ weekly \}\)/);
+  assert.match(page, /rows\.length > 2 && <button type="button" className="rp-week-more"/);
+  assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|rgba?\(/i);
+  assert.doesNotMatch(css, /font-size:(?:[0-9]|1[01])(?:\.\d+)?px/);
+});

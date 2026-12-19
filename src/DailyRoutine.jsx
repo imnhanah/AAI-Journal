@@ -11,6 +11,7 @@ import MobileStartDay from './MobileStartDay.jsx';
 import RoutineAccounts from './RoutineAccounts.jsx';
 import WeeklyChallengePanel from './WeeklyChallengePanel.jsx';
 import SetupPanel from './SetupPanel.jsx';
+import RoutinePage from './RoutinePage.jsx';
 
 export function DailyRoutineProfileCard({routine,onUpdate,onManagement}) {
   const [busy,setBusy]=useState(false), [error,setError]=useState('');
@@ -69,11 +70,11 @@ function RoutineRow({item,isChecked,busy,onToggle,news,todayNews,next,accountSum
   </div>;
 }
 
-// Phones get the Start day screen; larger screens get this side panel (SetupPanel shell).
+// Phones get the Start day screen; the desktop shell shows it as a full page (asPage); the old side panel stays for the legacy shell.
 export default function DailyRoutinePopup(props) {
   const [phone,setPhone]=useState(()=>window.matchMedia(MOBILE_MEDIA).matches);
   useEffect(()=>{const media=window.matchMedia(MOBILE_MEDIA),update=()=>setPhone(media.matches);media.addEventListener('change',update);return()=>media.removeEventListener('change',update);},[]);
-  return phone?<MobileStartDay {...props}/>:<DesktopRoutinePopup {...props}/>;
+  return phone?<MobileStartDay {...props}/>:props.asPage?<RoutinePage {...props}/>:<DesktopRoutinePopup {...props}/>;
 }
 
 function DesktopRoutinePopup({entryKind='markup',routine,firstName,sessionFor,accountSummary,weekly,onSave,onClose,onEdit,onNews,continueOnly=false,saveAndOpenMarkup=false}) {

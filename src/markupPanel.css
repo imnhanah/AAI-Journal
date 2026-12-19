@@ -1,0 +1,75 @@
+/* Desktop markup side panel redesign: session card, bias compass, phase switch, key levels, conditions, outcome. Theme tokens only. Prefix mk-. */
+.tj-root .sp-form.mk {--mk-ease:cubic-bezier(.22,1,.36,1);}
+.tj-root .sp-form.mk .sp-scroll > * {flex-shrink:0;}
+.tj-root .mk-top {display:flex;align-items:center;gap:10px;padding:16px 22px 0;}
+.tj-root .mk-top > div {min-width:0;}
+.tj-root .mk-top h2 {margin:0;color:var(--accent);font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;}
+.tj-root .mk-top p {margin:0;color:var(--muted);font-size:12px;}
+.tj-root .sp-form.mk .mk-top > .sp-close {margin-left:auto !important;}
+.tj-root .mk-sess {--bias:var(--muted);margin:12px 0 14px;padding:18px;border:1px solid color-mix(in oklab,var(--bias) 30%,var(--border));border-radius:24px;background:radial-gradient(100% 140% at 0 0,color-mix(in oklab,var(--bias) 20%,transparent),transparent 60%),var(--raised);transition:border-color .4s,background .4s;}
+.tj-root .mk-sess[data-bias="Bullish"] {--bias:var(--tj-green);}
+.tj-root .mk-sess[data-bias="Bearish"] {--bias:var(--loss);}
+.tj-root .mk-sess h3 {overflow:hidden;margin:0;color:var(--text);font-size:22px;letter-spacing:-.01em;text-overflow:ellipsis;white-space:nowrap;}
+.tj-root .mk-sess h3.is-empty {color:var(--muted);font-weight:600;}
+.tj-root .mk-sess p {margin:2px 0 0;color:var(--muted);font-size:12.5px;}
+.tj-root .mk-compass {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px;}
+.tj-root .mk-compass button {--c:var(--muted);display:flex;flex-direction:column;align-items:center;gap:4px;min-height:0;padding:12px 8px;border:1px solid var(--border);border-radius:16px;background:var(--bg);color:var(--muted);font:inherit;font-size:12.5px;cursor:pointer;transition:border-color .25s,background .25s,color .25s,box-shadow .25s;}
+.tj-root .mk-compass button[data-bias="Bullish"] {--c:var(--tj-green);}
+.tj-root .mk-compass button[data-bias="Bearish"] {--c:var(--loss);}
+.tj-root .mk-compass button.is-on {border-color:var(--c);background:color-mix(in oklab,var(--c) 14%,transparent);box-shadow:0 0 0 3px color-mix(in oklab,var(--c) 14%,transparent);color:var(--text);}
+.tj-root .mk-compass button svg {color:var(--c);}
+.tj-root .mk-phase {position:relative;display:grid;grid-template-columns:1fr 1fr;margin-bottom:16px;padding:4px;border:1px solid var(--border);border-radius:18px;background:var(--bg);}
+.tj-root .mk-phase-pill {position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:14px;background:var(--raised);box-shadow:inset 0 0 0 1px var(--border);transition:transform .45s var(--mk-ease);}
+.tj-root .mk-phase.is-after .mk-phase-pill {transform:translateX(100%);}
+.tj-root .mk-phase button {position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:8px;height:44px;min-height:0;border:0;background:none;color:var(--muted);font:inherit;font-weight:700;cursor:pointer;}
+.tj-root .mk-phase button small {font-size:12px;font-weight:500;}
+.tj-root .mk-phase button[aria-selected="true"] {color:var(--text);}
+.tj-root .mk-blk {margin-bottom:18px;}
+.tj-root .mk-blk > h4 {display:flex;align-items:baseline;gap:8px;margin:0 0 10px;color:var(--text);font-size:14px;}
+.tj-root .mk-blk > h4 small {margin-left:auto;color:var(--muted);font-size:12px;font-weight:500;}
+.tj-root .mk-hint {margin:8px 0 0;color:var(--muted);font-size:12px;}
+/* Key levels */
+.tj-root .mk-lv-list {display:flex;flex-direction:column;gap:2px;margin:0 0 8px 4px;padding:4px 0;border-left:2px solid var(--border);}
+.tj-root .mk-lv {--c:var(--accent);position:relative;display:flex;align-items:center;gap:10px;height:34px;padding-left:14px;animation:mk-in .35s var(--mk-ease);}
+.tj-root .mk-lv.is-res {--c:var(--loss);}
+.tj-root .mk-lv.is-sup {--c:var(--tj-green);}
+.tj-root .mk-lv.is-zone {--c:var(--warn);}
+.tj-root .mk-lv::before {content:"";position:absolute;top:50%;right:118px;left:0;border-top:1.5px dashed var(--c);opacity:.7;}
+.tj-root .mk-lv.is-zone::before {top:9px;height:16px;border-top:0;border-radius:4px;background:color-mix(in oklab,var(--c) 18%,transparent);opacity:1;}
+.tj-root .mk-lv-lab {position:relative;z-index:1;overflow:hidden;max-width:55%;padding:0 8px;border-radius:999px;background:var(--surface);color:var(--text);font-size:12.5px;text-overflow:ellipsis;white-space:nowrap;}
+.tj-root .mk-lv-lab small {margin-left:5px;color:var(--muted);font-size:12px;}
+.tj-root .mk-lv-tag {position:relative;z-index:1;display:grid;place-items:center;min-width:96px;height:24px;margin-left:auto;padding:0 8px;border-radius:6px;background:var(--c);color:var(--bg);font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums;}
+.tj-root .mk-lv > button {position:relative;z-index:1;display:grid;place-items:center;width:24px;height:24px;min-height:0;padding:0;border:0;border-radius:50%;background:none;color:var(--muted);cursor:pointer;}
+.tj-root .mk-lv-add {display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-bottom:8px;border-bottom:1px solid var(--border);}
+.tj-root .mk-lv-add input,.tj-root .mk-cond-add input {height:34px;min-height:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--text);font:inherit;font-size:13.5px;outline:none;}
+.tj-root .mk-lv-add input:first-child {width:100px;font-weight:700;}
+.tj-root .mk-lv-add input:nth-of-type(2) {flex:1;min-width:120px;}
+.tj-root .mk-lv-types {display:flex;flex-wrap:wrap;gap:4px;}
+.tj-root .mk-lv-types button {height:26px;min-height:0;padding:0 9px;border:1px solid var(--border);border-radius:999px;background:none;color:var(--muted);font:inherit;font-size:12px;cursor:pointer;}
+.tj-root .mk-lv-types button.is-on {border-color:transparent;background:var(--raised);color:var(--text);}
+.tj-root .mk-lv-go {height:30px;min-height:0;padding:0 12px;border:0;border-radius:9px;background:var(--accent);color:var(--on-accent);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;}
+.tj-root .mk-lv-go:disabled {opacity:.4;cursor:default;}
+/* Conditions */
+.tj-root .mk-conds {display:flex;flex-direction:column;}
+.tj-root .mk-cond {display:flex;align-items:center;gap:10px;min-height:38px;border-bottom:1px solid var(--border);color:var(--text);font-size:13px;}
+.tj-root .mk-cond > span {flex:1;min-width:0;}
+.tj-root .mk-cond.is-met > span {color:var(--muted);text-decoration:line-through;text-decoration-color:color-mix(in oklab,var(--muted) 60%,transparent);}
+.tj-root .mk-cond-box {display:grid;flex:none;place-items:center;width:18px;height:18px;min-height:0;padding:0;border:1.5px solid var(--muted);border-radius:5px;background:none;color:transparent;cursor:pointer;}
+.tj-root .mk-cond.is-met .mk-cond-box {border-color:var(--accent);background:var(--accent);color:var(--on-accent);}
+.tj-root .mk-cond-x {display:grid;place-items:center;width:24px;height:24px;min-height:0;padding:0;border:0;border-radius:50%;background:none;color:var(--muted);cursor:pointer;}
+.tj-root .mk-cond-add {display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--border);color:var(--muted);}
+.tj-root .mk-cond-add input {flex:1;}
+.tj-root .mk-cond-add button {height:28px;min-height:0;padding:0 10px;border:0;border-radius:8px;background:var(--raised);color:var(--text);font:inherit;font-size:12px;font-weight:700;cursor:pointer;}
+/* Did it play out */
+.tj-root .mk-out {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+.tj-root .mk-out button {--c:var(--accent);display:flex;flex-direction:column;align-items:center;gap:2px;min-height:0;padding:14px 10px;border:1px solid var(--border);border-radius:16px;background:var(--bg);color:var(--muted);font:inherit;font-size:12.5px;cursor:pointer;transition:border-color .25s,background .25s,color .25s;}
+.tj-root .mk-out button b {font-size:20px;}
+.tj-root .mk-out .is-expected {--c:var(--tj-green);}
+.tj-root .mk-out .is-partly {--c:var(--warn);}
+.tj-root .mk-out .is-different {--c:var(--loss);}
+.tj-root .mk-out button.is-on {border-color:var(--c);background:color-mix(in oklab,var(--c) 12%,transparent);color:var(--text);}
+.tj-root .mk-out button.is-on b {color:var(--c);}
+.tj-root .mk-film {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+.tj-root .mk-film.is-two {grid-template-columns:repeat(2,minmax(0,1fr));}
+@keyframes mk-in {from {opacity:0;transform:translateY(-4px);}}
+.tj-root .sp-form.mk .sp-foot .sp-btn,.tj-root .sp-form.lt .sp-foot .sp-btn {white-space:nowrap;}
