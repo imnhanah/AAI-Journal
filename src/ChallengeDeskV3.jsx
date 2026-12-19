@@ -187,11 +187,10 @@ function Ladder(p) {
   const growth = row.start ? row.end / row.start : 0;
   return <section className="cx3-card cx3-lad">
     <header className="cx3-lh"><div><span className="cx3-eb">Compounding ladder</span><h3>One step at a time, build the life you once only imagined.</h3></div>
-      <div className="cx3-leg"><span><i className="is-passed"/>Passed</span><span><i className="is-cur"/>Current</span><span><i className="is-step"/>Stepped back</span><span><i/>Ahead</span>{maxFund && <span><i className="is-cap"/>Deposit cap</span>}</div>
+      <div className="cx3-leg"><span><i className="is-passed"/>Passed</span><span><i className="is-cur"/>Current</span><span><i className="is-step"/>Stepped back</span><span><i/>Ahead</span></div>
       <button type="button" className="cx3-btn" onClick={() => setView('list')}><List size={15}/>Level list</button>
       <button type="button" className="cx3-btn" onClick={() => setLog(!log)}>{log ? 'Log scale' : 'Linear scale'}</button></header>
     <div className="cx3-chart" style={{ '--n': plan.length }}>
-      {maxFund && maxFund < plan.length && <div className="cx3-cap" style={{ left: `${maxFund / plan.length * 100}%` }}><span>Deposits can fund up to Level {maxFund}</span></div>}
       {plan.map((item) => <button type="button" key={item.level} aria-label={`Level ${item.level}, ends at ${fmt(item.end)}`} aria-pressed={item.level === row.level} className={`is-${visualOf(item.level)}${item.level === row.level ? ' is-sel' : ''}`} style={{ height: `${height(item.end)}%` }} onClick={() => setSelected(item.level)}/>)}
     </div>
     <div className="cx3-xl" style={{ '--n': plan.length }}>{plan.map((item) => <span key={item.level} className={item.level === row.level ? 'is-sel' : ''}>{item.level}</span>)}</div>

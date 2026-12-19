@@ -69,7 +69,7 @@ test('the bell gives every alert its own fixed colour and opens trades and revie
   assert.doesNotMatch(css, /\[data-kind[^{]*\{--nb:var\(--tj-/);
   assert.match(bell, /data-impact=\{row\.impact\}/);
   assert.match(bell, /mergeCountNotice\(itemsRef\.current, notice\)/);
-  assert.match(journal, /setNoticeFocus\(\{ page: 'tradelog', id, n: Date\.now\(\) \}\)/);
+  assert.match(journal, /setNoticeFocus\(\{ page: 'tradelog', id, edit: true, n: Date\.now\(\) \}\)/);
   assert.match(journal, /if \(!loaded \|\| loadError \|\| !account \|\| account\.isPlaceholder\) return undefined;/);
   assert.match(journal, /kind: 'week', quiet: true, title: 'New week, new levels'/);
 });
@@ -87,4 +87,16 @@ test('every alert colour reads on its panel: bright shades in dark mode, one sha
     assert.ok(ratio(dark, '#161e1b') >= 4.5, `${name} dark ${dark}`);
     assert.ok(ratio(deep, '#ffffff') >= 4.5, `${name} light ${deep}`);
   }
+});
+
+test('a trade notice opens the journal that holds the trade, then the trade for updating', async () => {
+  const { readFileSync } = await import('node:fs');
+  const journal = readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8');
+  const pages = readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8');
+  assert.match(journal, /const owner = \(accounts \|\| \[\]\)\.find\(item => \(item\.trades \|\| \[\]\)\.some\(trade => String\(trade\.id\) === String\(id\)\)\);/);
+  assert.match(journal, /if \(owner\.id !== activeId\) \{ setActiveId\(owner\.id\);/);
+  assert.match(pages, /if \(focus\.edit && !readOnly && !locked\) editWorkspaceTrade\?\.\(focusTrade\);/);
+  // Trade Logs has no image state of its own; resetting the board must not reach for one.
+  const board = pages.slice(pages.indexOf('const restoreTradeLogBoard = () => {'), pages.indexOf('// Opened from a bell alert'));
+  assert.doesNotMatch(board, /setSelectedImage/);
 });

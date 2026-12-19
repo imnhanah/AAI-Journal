@@ -6900,7 +6900,13 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
     if (to === 'phone-settings') { setModal('profile'); return; }
     const [where, id] = String(to || '').split(':');
     let next = to;
-    if (where === 'trade' && id) { setNoticeFocus({ page: 'tradelog', id, n: Date.now() }); next = 'tradelog'; }
+    if (where === 'trade' && id) {
+      // The trade may live in another journal: switch to it first, then open the trade for updating.
+      const owner = (accounts || []).find(item => (item.trades || []).some(trade => String(trade.id) === String(id)));
+      if (!owner) { showInfo('That trade is no longer in your journals.'); return; }
+      if (owner.id !== activeId) { setActiveId(owner.id); showInfo(`Switched to ${owner.name}`); }
+      setNoticeFocus({ page: 'tradelog', id, edit: true, n: Date.now() }); next = 'tradelog';
+    }
     else if (where === 'review') { setNoticeFocus({ page: 'reviews', id: id || null, n: Date.now() }); next = 'reviews'; }
     if (['finance','challenge','analytics','news','tradelog','reviews'].includes(next)) { if (backNav.enabled) navigateMobile(next); else setPage(next); }
   };

@@ -1160,13 +1160,13 @@ function TradeLogPage({ focus = null, onFocused, readOnly = false, account: work
     setYearFilter(currentYear);
     setSearch(""); setAssetFilter("All"); setSessionFilter("All"); setResultFilter("All"); setMonthFilters([]);
     setSortKey("date"); setSortDir("desc");
-    setFiltersOpen(false); setSortOpen(false); setSelectedImage("");
+    setFiltersOpen(false); setSortOpen(false);
   };
   // Opened from a bell alert: clear the filters that could hide the trade, then select it.
   const focusTrade = focus ? workspace.trades.find(trade => String(trade.id) === String(focus.id)) : null;
   useEffect(() => {
     if (!focus) return;
-    if (focusTrade) { restoreTradeLogBoard(); setYearFilter("All"); setSelectedTradeId(focusTrade.id); }
+    if (focusTrade) { restoreTradeLogBoard(); setYearFilter("All"); setSelectedTradeId(focusTrade.id); if (focus.edit && !readOnly && !locked) editWorkspaceTrade?.(focusTrade); }
     onFocused?.();
   }, [focus?.n]);
 
