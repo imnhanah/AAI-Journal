@@ -3,12 +3,36 @@
 // and gives later screens one safe, small CRUD API to use.
 
 export const CASE_STUDY_CONNECTION_RELATIONSHIPS = Object.freeze([
-  { id:'supports', label:'Supports', directional:true },
-  { id:'contradicts', label:'Contradicts', directional:true },
-  { id:'builds-on', label:'Builds on', directional:true },
-  { id:'related-to', label:'Related to', directional:false },
-  { id:'alternative-approach', label:'Alternative approach', directional:false },
+  { id:'supports', label:'Supports', directional:true, group:'Evidence', hint:'Backs up its idea or results', verb:'supports' },
+  { id:'contradicts', label:'Contradicts', directional:true, group:'Evidence', hint:'Goes against its idea or results', verb:'contradicts' },
+  { id:'tests', label:'Tests', directional:true, group:'Evidence', hint:'A backtest of its rules', verb:'tests' },
+  { id:'forward-tests', label:'Forward tests', directional:true, group:'Evidence', hint:'Live or demo trading of its rules', verb:'forward tests' },
+  { id:'builds-on', label:'Builds on', directional:true, group:'Lineage', hint:'Takes its idea further', verb:'builds on' },
+  { id:'refines', label:'Refines', directional:true, group:'Lineage', hint:'A tighter version of it', verb:'refines' },
+  { id:'replaces', label:'Replaces', directional:true, group:'Lineage', hint:'The newer one you now use', verb:'replaces' },
+  { id:'alternative-approach', label:'Alternative approach', directional:false, group:'Lineage', hint:'Another way to do the same thing', verb:'are alternatives' },
+  { id:'related-to', label:'Related to', directional:false, group:'Context', hint:'Loosely connected', verb:'are related' },
+  { id:'uses', label:'Uses', directional:true, group:'Context', hint:'Borrows a concept or tool from it', verb:'uses' },
+  { id:'follow-up-to', label:'Follow-up to', directional:true, group:'Context', hint:'Continues where it stopped', verb:'follows up' },
 ]);
+
+export const CASE_STUDY_CONNECTION_GROUPS = Object.freeze(['Evidence','Lineage','Context']);
+
+// Editable starting lines for "Why are these studies connected?". a = From, b = To.
+const SUGGESTIONS = {
+  supports:(a,b)=>[`${a} backs up the main idea in ${b}.`,`Results in ${a} agree with what ${b} expects.`],
+  contradicts:(a,b)=>[`${a} shows results that go against ${b}.`,`What ${a} found does not match the rules in ${b}.`],
+  tests:(a,b)=>[`${a} is a backtest of the rules written in ${b}.`,`${a} checks ${b} on past price data.`],
+  'forward-tests':(a,b)=>[`${a} trades the rules of ${b} live or on demo.`,`${a} tracks ${b} going forward, after the backtest.`],
+  'builds-on':(a,b)=>[`${a} takes the idea in ${b} further.`,`${a} adds new rules on top of ${b}.`],
+  refines:(a,b)=>[`${a} is a tighter version of ${b}, with clearer rules.`,`${a} removes weak parts of ${b}.`],
+  replaces:(a,b)=>[`${a} is the newer version I now use instead of ${b}.`,`${b} is retired; ${a} takes its place.`],
+  'alternative-approach':(a,b)=>[`${a} and ${b} aim at the same trade in different ways.`,`Use ${a} or ${b}; they cover the same idea.`],
+  'related-to':(a,b)=>[`${a} and ${b} look at the same market idea.`,`Useful to read ${a} and ${b} together.`],
+  uses:(a,b)=>[`${a} uses a concept or indicator from ${b}.`,`${a} relies on the rules set out in ${b}.`],
+  'follow-up-to':(a,b)=>[`${a} continues the work started in ${b}.`,`${a} answers open questions left in ${b}.`],
+};
+export const caseStudyConnectionSuggestions = (relationship, fromName, toName) => (SUGGESTIONS[relationship] || SUGGESTIONS['related-to'])(fromName || 'This study', toName || 'the other study');
 
 const relationshipById = new Map(CASE_STUDY_CONNECTION_RELATIONSHIPS.map(item => [item.id, item]));
 const text = value => typeof value === 'string' ? value.trim() : '';

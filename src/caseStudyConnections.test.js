@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CaseStudyConnectionError, caseStudyConnectionsForStudy, createCaseStudyConnection, isUsableCaseStudyConnection, removeCaseStudyConnection, removeConnectionsForCaseStudy, updateCaseStudyConnection } from './caseStudyConnections.js';
+import { CASE_STUDY_CONNECTION_GROUPS, CASE_STUDY_CONNECTION_RELATIONSHIPS, caseStudyConnectionSuggestions, CaseStudyConnectionError, caseStudyConnectionsForStudy, createCaseStudyConnection, isUsableCaseStudyConnection, removeCaseStudyConnection, removeConnectionsForCaseStudy, updateCaseStudyConnection } from './caseStudyConnections.js';
 import { caseStudyBackup, normaliseCaseStudyWorkspace } from './caseStudyWorkspace.js';
 
 const workspace = () => normaliseCaseStudyWorkspace({ studies:[{id:'liquidity',title:'Liquidity'},{id:'structure',title:'Structure',archived:true},{id:'entries',title:'Entries'}] });
@@ -48,4 +48,21 @@ test('removing a connection or deleting a study never changes unrelated Case Stu
   assert.equal(deleted.connections.length,1);
   assert.equal(deleted.connections[0].target.id,'entries');
   assert.equal(deleted.studies.length,3);
+});
+
+test('relationships are grouped into Evidence, Lineage and Context with a hint and suggestions each', () => {
+  assert.deepEqual(CASE_STUDY_CONNECTION_GROUPS,['Evidence','Lineage','Context']);
+  assert.deepEqual(CASE_STUDY_CONNECTION_RELATIONSHIPS.map(item=>item.id),['supports','contradicts','tests','forward-tests','builds-on','refines','replaces','alternative-approach','related-to','uses','follow-up-to']);
+  for (const item of CASE_STUDY_CONNECTION_RELATIONSHIPS) {
+    assert.ok(CASE_STUDY_CONNECTION_GROUPS.includes(item.group), item.id);
+    assert.ok(item.hint && item.verb, item.id);
+    const lines=caseStudyConnectionSuggestions(item.id,'Backtest','PSM');
+    assert.equal(lines.length,2);
+    assert.ok(lines.every(line=>line.includes('Backtest')&&line.includes('PSM')), item.id);
+  }
+});
+
+test('new relationship types can be saved like the original ones', () => {
+  const created=createCaseStudyConnection(workspace(),{...input,relationship:'tests',explanation:'Backtest of the rules.'});
+  assert.equal(created.connection.relationship,'tests');
 });

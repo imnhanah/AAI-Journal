@@ -4,6 +4,7 @@ import {ConfirmationContext, useAlert, useConfirmation, usePrompt} from './Confi
 import {useNavStep} from './useBackNavigation.js';
 import {useStepMotion} from './MobilePageStage.jsx';
 import { ArrowRight, Bold, ChevronRight, ClipboardCheck, Eye, Focus, Heading1, Heading2, Heading3, ImagePlus, Italic, LayoutGrid, List, ListOrdered, Minus, Quote, Redo2, RemoveFormatting, ShieldCheck, Strikethrough, Underline as UnderlineIcon, Undo2, Unlink, Upload } from 'lucide-react';
+import { ArrowLeftRight, BarChart3, CircleX, FlaskConical, Infinity as InfinityIcon, Play, RefreshCw, Shuffle, Sparkles, Target, TrendingUp, Wrench } from 'lucide-react';
 import { Archive, ArrowLeft, Moon, Sun, BookOpen, Check, ChevronDown, Copy, Download, FileText, Image as ImageIcon, Link2, Maximize2, Network, Pin, Plus, Search, Star, Trash2, X, LayoutTemplate, LibraryBig, MoreHorizontal, NotebookTabs, SlidersHorizontal, FolderOpen, Clock3 } from 'lucide-react';
 import './caseStudyLibrary.css';
 import './caseStudyLibraryRedesign.css';
@@ -11,9 +12,11 @@ import './caseStudyEditor.css';
 import './desktopCaseStudies.css';
 import ChartViewer from './ChartViewer.jsx';
 import CaseStudyConnectionsExplorer from './CaseStudyConnectionsExplorer.jsx';
+import CaseStudyBacktest, { BacktestSummaryRow } from './CaseStudyBacktest.jsx';
+import { emptyBacktest } from './caseStudyBacktest.js';
 import RichDocumentEditor, { insertImageInView } from './RichDocumentEditor.jsx';
 import { addEvidenceRecords, attachDocumentImageEvidence, caseStudyBackup, linkEvidence, linkRelatedStudy, mergeCaseStudyWorkspace, normaliseCaseStudyWorkspace, unlinkEvidence, validateEvidenceImage } from './caseStudyWorkspace.js';
-import { CASE_STUDY_CONNECTION_RELATIONSHIPS, CaseStudyConnectionError, caseStudyConnectionsForStudy, createCaseStudyConnection, isDirectionalCaseStudyRelationship, removeCaseStudyConnection, removeConnectionsForCaseStudy, updateCaseStudyConnection } from './caseStudyConnections.js';
+import { CASE_STUDY_CONNECTION_GROUPS, CASE_STUDY_CONNECTION_RELATIONSHIPS, CaseStudyConnectionError, caseStudyConnectionSuggestions, caseStudyConnectionsForStudy, createCaseStudyConnection, isDirectionalCaseStudyRelationship, removeCaseStudyConnection, removeConnectionsForCaseStudy, updateCaseStudyConnection } from './caseStudyConnections.js';
 import { reportCaseStudyImageDecodeFailure, useEvidenceImageUrl } from './caseStudyEvidenceImages.js';
 import { isDocumentImageReference, readCaseStudyDocumentImage } from './caseStudyDocumentImages.js';
 import { activeEvidenceId as resolveActiveEvidenceId, outlineHasVirtualEvidence } from './caseStudyPresentation.js';
@@ -357,26 +360,70 @@ function Cs2Evidence({ evidence, studies, selectedId, onSelect, onUpload, onPatc
 }
 
 // Connections tab (stage 3): draggable study map with relationship filters, a details aside and a connect dialog.
-const CS2_REL_TONE = { supports: 'gain', contradicts: 'loss', 'builds-on': 'acc', 'related-to': 'blu', 'alternative-approach': 'warn' };
+const CS2_REL_TONE = { supports: 'gain', contradicts: 'loss', tests: 'blu', 'forward-tests': 'blu', 'builds-on': 'acc', refines: 'acc', replaces: 'warn', 'alternative-approach': 'warn', 'related-to': 'mut', uses: 'mut', 'follow-up-to': 'mut' };
 const CS2_NODE_W = 240, CS2_NODE_H = 68, CS2_MAP_H = 560;
 const CS2_POS_KEY = 'aai-case-study-map-positions';
 const readMapPositions = () => { try { return JSON.parse(window.localStorage.getItem(CS2_POS_KEY) || '{}') || {}; } catch { return {}; } };
 const writeMapPositions = (value) => { try { window.localStorage.setItem(CS2_POS_KEY, JSON.stringify(value)); } catch {} };
 const relLabel = (id) => CASE_STUDY_CONNECTION_RELATIONSHIPS.find((item) => item.id === id)?.label || 'Related to';
-function Cs2ConnectDialog({ studies, fromId, connection = null, onClose, onSave }) {
+const CS2_REL_ICON = { supports: Check, contradicts: CircleX, tests: FlaskConical, 'forward-tests': Play, 'builds-on': TrendingUp, refines: Target, replaces: RefreshCw, 'alternative-approach': Shuffle, 'related-to': InfinityIcon, uses: Wrench, 'follow-up-to': ArrowRight };
+const CS2_AV_TONES = ['acc', 'blu', 'warn', 'gain', 'loss'];
+const cs2ShortTitle = (study) => {
+  const full = studyTitle(study || {});
+  if (full.includes(':')) return full.split(':')[0].trim();
+  const head = full.split(' — ')[0].trim();
+  return head.length > 30 ? head.split(' · ').slice(0, 2).join(' · ') : head;
+};
+const cs2Initials = (study) => { const words = cs2ShortTitle(study).replace(/[^A-Za-z0-9 ]/g, ' ').trim().split(/\s+/).filter(Boolean); return ((words.length > 1 ? words.map((word) => word[0]).join('') : words[0] || 'CS').slice(0, 2)).toUpperCase(); };
+function Cs2StudyPick({ side, studies, value, other, openId, setOpenId, disabled, tone }) {
+  const [query, setQuery] = useState('');
+  const study = studies.find((item) => item.id === value);
+  const open = openId === side && !disabled;
+  const list = studies.filter((item) => !query.trim() || studyTitle(item).toLowerCase().includes(query.trim().toLowerCase()));
+  return <div className="cs2-cpk">
+    <button type="button" className="cs2-cpb" aria-haspopup="listbox" aria-expanded={open} disabled={disabled} onClick={() => { setQuery(''); setOpenId(open ? null : side); }}>
+      <span className={`cs2-cav is-${tone(value)}`}>{cs2Initials(study)}</span>
+      <span className="cs2-cpt"><small>{side === 'from' ? 'From' : 'To'}</small><b title={studyTitle(study || {})}>{study ? studyTitle(study) : 'Choose a study'}</b></span>
+      {!disabled && <ChevronDown size={15}/>}
+    </button>
+    {open && <div className="cs2-cdd" role="listbox" aria-label={side === 'from' ? 'From study' : 'To study'}>
+      <label className="cs2-cds"><Search size={14}/><input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search studies…"/></label>
+      <div className="cs2-cdl">{list.length ? list.map((item) => <button type="button" role="option" aria-selected={item.id === value} key={item.id} disabled={item.id === other} className={item.id === value ? 'is-on' : ''} onClick={() => { side === 'from' ? setOpenId({ pick: item.id, side }) : setOpenId({ pick: item.id, side }); }}>
+        <span className={`cs2-cav is-${tone(item.id)}`}>{cs2Initials(item)}</span><span className="cs2-cpt"><b>{studyTitle(item)}</b><small>{item.status || 'Draft'}</small></span>{item.id === value && <Check size={14}/>}
+      </button>) : <p className="cs2-mut">No studies match.</p>}</div>
+    </div>}
+  </div>;
+}
+function Cs2ConnectDialog({ studies, fromId, connection = null, connections = [], onClose, onSave, onRemove }) {
   const editing = !!connection;
   const [source, setSource] = useState(connection?.source.id || fromId || studies[0]?.id || '');
   const [target, setTarget] = useState(connection?.target.id || studies.find((item) => item.id !== (fromId || studies[0]?.id))?.id || '');
   const [relationship, setRelationship] = useState(connection?.relationship || 'supports');
   const [explanation, setExplanation] = useState(connection?.explanation || '');
-  const [openId, setOpenId] = useState(null);
+  const [touched, setTouched] = useState(editing);
+  const [openId, setOpenIdRaw] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  useEffect(() => { const escape = (event) => { if (event.key === 'Escape' && !saving) onClose(); }; document.addEventListener('keydown', escape); return () => document.removeEventListener('keydown', escape); }, [saving, onClose]);
-  const options = studies.map((item) => ({ value: item.id, label: studyTitle(item) }));
+  const toneIndex = useMemo(() => Object.fromEntries(studies.map((item, index) => [item.id, CS2_AV_TONES[index % CS2_AV_TONES.length]])), [studies]);
+  const tone = (id) => toneIndex[id] || 'acc';
+  const sourceStudy = studies.find((item) => item.id === source), targetStudy = studies.find((item) => item.id === target);
+  const rel = CASE_STUDY_CONNECTION_RELATIONSHIPS.find((item) => item.id === relationship) || CASE_STUDY_CONNECTION_RELATIONSHIPS[0];
+  const fromName = cs2ShortTitle(sourceStudy), toName = cs2ShortTitle(targetStudy);
+  const suggestions = caseStudyConnectionSuggestions(relationship, fromName, toName);
+  useEffect(() => { if (!touched) setExplanation(suggestions[0]); }, [touched, suggestions[0]]);
+  useEffect(() => { const escape = (event) => { if (event.key !== 'Escape' || saving) return; if (typeof openId === 'string') setOpenIdRaw(null); else onClose(); }; document.addEventListener('keydown', escape); return () => document.removeEventListener('keydown', escape); }, [saving, onClose, openId]);
+  const setOpenId = (value) => {
+    if (value && typeof value === 'object') { (value.side === 'from' ? setSource : setTarget)(value.pick); setTouched(false); setError(''); setOpenIdRaw(null); return; }
+    setOpenIdRaw(value);
+  };
+  const swap = () => { setSource(target); setTarget(source); setTouched(false); };
+  const pickRelationship = (id) => { setRelationship(id); if (!editing) setTouched(false); setError(''); };
+  const key = (item) => { const directional = isDirectionalCaseStudyRelationship(item.relationship); const ends = directional ? [item.source.id, item.target.id] : [item.source.id, item.target.id].sort(); return `${item.relationship}:${ends.join(':')}`; };
+  const duplicate = !!source && !!target && connections.some((item) => item.id !== connection?.id && key(item) === key({ source: { id: source }, target: { id: target }, relationship }));
+  const existing = connections.filter((item) => item.id !== connection?.id && (item.source.id === source || item.target.id === source) && studies.some((study) => study.id === (item.source.id === source ? item.target.id : item.source.id)));
   const submit = async (event) => {
     event.preventDefault();
-    if (saving) return;
+    if (saving || duplicate) return;
     if (!editing && source === target) { setError('Choose two different studies.'); return; }
     if (!explanation.trim()) { setError('Explain why these studies are connected.'); return; }
     setSaving(true); setError('');
@@ -384,19 +431,35 @@ function Cs2ConnectDialog({ studies, fromId, connection = null, onClose, onSave 
     catch (reason) { setError(reason?.message || 'Connection could not be saved.'); }
     finally { setSaving(false); }
   };
+  const sentence = rel.directional ? <><b>{fromName}</b> <em>{rel.verb}</em> <b>{toName}</b></> : <><b>{fromName}</b> and <b>{toName}</b> <em>{rel.verb}</em></>;
   return <div className="cs2 cs2-bk" role="presentation" onPointerDown={(event) => { if (event.target === event.currentTarget && !saving) onClose(); }}>
-    <form className="cs2-modal" role="dialog" aria-modal="true" aria-labelledby="cs2-connect-title" onSubmit={submit}>
+    <form className="cs2-modal cs2-cm" role="dialog" aria-modal="true" aria-labelledby="cs2-connect-title" onSubmit={submit} onPointerDown={(event) => { if (typeof openId === 'string' && !event.target.closest('.cs2-cpk')) setOpenIdRaw(null); }}>
       <header><div><span className="cs2-eb">Case study connection</span><h2 id="cs2-connect-title">{editing ? 'Edit connection' : 'Connect studies'}</h2><p>Link related research without changing either study's content.</p></div><button type="button" className="cs2-ic" aria-label="Close" onClick={onClose} disabled={saving}><X size={18}/></button></header>
       <div className="cs2-mbody">
-        <div className="cs2-f2">
-          <div className="cs2-f cse-connection-field"><small>From</small>{editing ? <strong className="cs2-fixed">{studyTitle(studies.find((item) => item.id === source) || {})}</strong> : <CaseStudyDropdown id="cs2-connect-from" label="From study" value={source} options={options} openId={openId} setOpenId={setOpenId} onChange={setSource}/>}</div>
-          <div className="cs2-f cse-connection-field"><small>To</small>{editing ? <strong className="cs2-fixed">{studyTitle(studies.find((item) => item.id === target) || {})}</strong> : <CaseStudyDropdown id="cs2-connect-to" label="To study" value={target} options={options} openId={openId} setOpenId={setOpenId} onChange={setTarget}/>}</div>
+        <section className="cs2-csent" aria-label="Connection">
+          <div className="cs2-cpair">
+            <Cs2StudyPick side="from" studies={studies} value={source} other={target} openId={openId} setOpenId={setOpenId} disabled={editing} tone={tone}/>
+            <button type="button" className="cs2-cswap" aria-label="Swap direction" title="Swap direction" onClick={swap} disabled={editing || !rel.directional}><ArrowLeftRight size={16}/></button>
+            <Cs2StudyPick side="to" studies={studies} value={target} other={source} openId={openId} setOpenId={setOpenId} disabled={editing} tone={tone}/>
+          </div>
+          <p className="cs2-cread">{sentence}</p>
+        </section>
+        <div className="cs2-f"><small className="cs2-clbl">Relationship<span>{rel.directional ? 'One-way · the order matters' : 'Two-way · the order does not matter'}</span></small>
+          {CASE_STUDY_CONNECTION_GROUPS.map((group) => <div className="cs2-cgrp" key={group} role="group" aria-label={group}><span className="cs2-cgn">{group}</span>
+            <div className="cs2-crels">{CASE_STUDY_CONNECTION_RELATIONSHIPS.filter((item) => item.group === group).map((item) => { const Icon = CS2_REL_ICON[item.id] || Link2; return <button type="button" key={item.id} aria-pressed={relationship === item.id} className={`cs2-crel is-${CS2_REL_TONE[item.id]}${relationship === item.id ? ' is-on' : ''}`} onClick={() => pickRelationship(item.id)}><span className="cs2-cri"><Icon size={14}/></span><span className="cs2-cpt"><b>{item.label}</b><small>{item.hint}</small></span></button>; })}</div>
+          </div>)}
         </div>
-        <div className="cs2-f"><small>Relationship</small><div className="cs2-chp" role="group" aria-label="Relationship">{CASE_STUDY_CONNECTION_RELATIONSHIPS.map((item) => <button type="button" key={item.id} aria-pressed={relationship === item.id} className={relationship === item.id ? 'is-on' : ''} onClick={() => setRelationship(item.id)}>{item.label}</button>)}</div></div>
-        <label className="cs2-f"><small>Why are these studies connected? <u>*</u></small><textarea rows={3} value={explanation} onChange={(event) => { setExplanation(event.target.value); setError(''); }} placeholder="Describe how they relate…"/></label>
-        {error && <p className="cs2-err" role="alert">{error}</p>}
+        <div className="cs2-f"><small className="cs2-clbl"><span className="cs2-clq">Why are these studies connected? <u>*</u></span><span>{explanation.length} / 280</span></small>
+          <div className="cs2-cwhy"><textarea rows={3} maxLength={280} value={explanation} onChange={(event) => { setExplanation(event.target.value); setTouched(true); setError(''); }} placeholder="Describe how they relate…"/>
+            <div className="cs2-csug"><span><Sparkles size={13}/>Suggestions</span>{suggestions.map((line, index) => <button type="button" key={index} aria-pressed={explanation === line} className={explanation === line ? 'is-on' : ''} onClick={() => { setExplanation(line); setTouched(true); setError(''); }}>{index ? 'Use other' : 'Use this'}</button>)}</div>
+          </div>
+        </div>
+        {!editing && !!sourceStudy && <div className="cs2-f"><small className="cs2-clbl">{fromName} is already connected to ({existing.length})</small>
+          <div className="cs2-cex">{existing.length ? existing.map((item) => { const other = studies.find((study) => study.id === (item.source.id === source ? item.target.id : item.source.id)); const info = CASE_STUDY_CONNECTION_RELATIONSHIPS.find((entry) => entry.id === item.relationship); const Icon = CS2_REL_ICON[item.relationship] || Link2; return <div className={`cs2-cexr is-${CS2_REL_TONE[item.relationship]}`} key={item.id}><span className="cs2-cri"><Icon size={13}/></span><span className="cs2-cpt"><b>{info?.label || 'Related to'} · {cs2ShortTitle(other)}</b><small>{item.explanation}</small></span>{onRemove && <button type="button" className="cs2-ic is-sm" aria-label={`Remove connection to ${studyTitle(other || {})}`} onClick={() => onRemove(item.id)}><X size={14}/></button>}</div>; }) : <p className="cs2-mut">No connections yet.</p>}</div>
+        </div>}
+        {(error || duplicate) && <p className="cs2-err" role="alert">{duplicate ? 'This connection already exists.' : error}</p>}
       </div>
-      <footer><button type="button" className="cs2-btn" onClick={onClose} disabled={saving}>Cancel</button><button type="submit" className="cs2-btn is-pri" disabled={saving}>{saving ? 'Saving…' : editing ? 'Save connection' : 'Create connection'}</button></footer>
+      <footer><button type="button" className="cs2-btn" onClick={onClose} disabled={saving}>Cancel</button><button type="submit" className="cs2-btn is-pri" disabled={saving || duplicate || !explanation.trim()}>{saving ? 'Saving…' : editing ? 'Save connection' : 'Create connection'}</button></footer>
     </form>
   </div>;
 }
@@ -502,7 +565,7 @@ function Cs2Connections({ studies, connections, evidence, onOpenStudy, onCreate,
           <button type="button" className="cs2-btn is-full" onClick={() => setDialog({ fromId: selected.id })} disabled={studies.length < 2}><Link2 size={15}/>Connect to another study</button>
         </aside>}
       </div>}
-    {dialog && <Cs2ConnectDialog studies={studies} fromId={dialog.fromId} connection={dialog.connection || null} onClose={() => setDialog(null)} onSave={(fields) => dialog.connection ? onEdit(dialog.connection.id, fields) : onCreate(fields)}/>}
+    {dialog && <Cs2ConnectDialog studies={studies} fromId={dialog.fromId} connection={dialog.connection || null} connections={usable} onRemove={onRemove} onClose={() => setDialog(null)} onSave={(fields) => dialog.connection ? onEdit(dialog.connection.id, fields) : onCreate(fields)}/>}
   </div>;
 }
 
@@ -689,6 +752,7 @@ function Cs2StudyWorkspace({ study, workspace, templates, trades = [], markups =
   const freeEvidence = workspace.evidence.filter((item) => !(study.evidenceIds || []).includes(item.id));
   const usedBy = (id) => workspace.studies.filter((item) => (item.evidenceIds || []).includes(id)).length;
   const connections = caseStudyConnectionsForStudy(workspace, study.id).filter((item) => workspace.studies.some((other) => other.id === (item.source.id === study.id ? item.target.id : item.source.id)));
+  const connectedBacktests = [...new Map(connections.map((item) => workspace.studies.find((other) => other.id === (item.source.id === study.id ? item.target.id : item.source.id))).filter((other) => other?.backtest && !other.archived).map((other) => [other.id, other])).values()];
   const review = normaliseCaseStudyReview(study.review);
   const readiness = reviewReadiness(study.review);
   const validated = study.status === 'Validated';
@@ -754,8 +818,9 @@ function Cs2StudyWorkspace({ study, workspace, templates, trades = [], markups =
       <aside className="cs2-out" aria-label="Study outline">
         <div className="cs2-org"><Cs2Ring value={written} total={sections.length} size={44}/><div><b>{written} of {sections.length}</b><small>sections written</small></div></div>
         <div className="cs2-ol">{sections.map((name, index) => <button type="button" key={`${name}-${index}`} className={`${texts[index].trim().length > 20 ? 'is-ok' : ''}${activeIndex === index ? ' is-on' : ''}`} onClick={() => goTo(index)}><b>{String(index + 1).padStart(2, '0')}</b><span>{name}</span><i><Check size={11} strokeWidth={3.4}/></i></button>)}
+          {study.backtest && <button type="button" className={`${study.backtest.trades?.length ? 'is-ok' : ''}${activeIndex === 'backtest' ? ' is-on' : ''}`} onClick={() => goTo('backtest')}><b><BarChart3 size={13}/></b><span>Backtest results</span><i><Check size={11} strokeWidth={3.4}/></i></button>}
           <button type="button" className={`${linkedEvidence.length ? 'is-ok' : ''}${activeIndex === 'evidence' ? ' is-on' : ''}`} onClick={() => goTo('evidence')}><b><ImageIcon size={13}/></b><span>Chart evidence</span><i><Check size={11} strokeWidth={3.4}/></i></button></div>
-        <div className="cs2-oa"><button type="button" className="cs2-btn is-full" onClick={addSection}><Plus size={14}/>Add section</button><button type="button" className="cs2-btn is-full" onClick={onOpenTemplates}><LayoutTemplate size={14}/>Add from template</button></div>
+        <div className="cs2-oa"><button type="button" className="cs2-btn is-full" onClick={addSection}><Plus size={14}/>Add section</button><button type="button" className="cs2-btn is-full" onClick={onOpenTemplates}><LayoutTemplate size={14}/>Add from template</button>{!study.backtest && <button type="button" className="cs2-btn is-full" onClick={() => { onUpdate({ backtest: emptyBacktest() }); window.setTimeout(() => goTo('backtest'), 80); }}><BarChart3 size={14}/>Add backtest</button>}</div>
       </aside>
       <section className="cs2-doc" aria-label="Study document">
         <Cs2Toolbar editor={activeEditor} sections={sections} activeIndex={activeIndex} onSelectSection={goTo} onStoreImage={onStoreDocumentImage} meta={`${totalWords} ${totalWords === 1 ? 'word' : 'words'} · Updated ${dateLabel(study.updatedAt)}`}/>
@@ -766,6 +831,13 @@ function Cs2StudyWorkspace({ study, workspace, templates, trades = [], markups =
             <RichDocumentEditor bare document={study.sectionDocuments?.[name] || (index === 0 && study.richDocument) || migrateSectionRichDocument(study, name, index)} advanced={caseStudyV8Preview(isLocalJournal())} placeholder={templateGuidance(templates.find((item) => item.id === study.templateId), name) || 'Write your notes here…'} onChange={(document) => onUpdate((latest) => patchSectionRichDocument(latest, name, index, document))} onFocusEditor={setActiveEditor} saveState={saveState} sectionName={name} documentEvidence={documentEvidence} onSaveImage={onSaveDocumentImage} onStoreImage={onStoreDocumentImage} imageOwnerUserId={imageOwnerUserId} onViewEvidence={onViewEvidence}/>
           </RichDocumentBoundary>
         </section>)}
+        {study.backtest && <section className="cs2-sec" ref={(node) => { sectionRefs.current.backtest = node; }}>
+          <CaseStudyBacktest value={study.backtest} onChange={(next) => onUpdate({ backtest: next })} onRemove={() => { onUpdate({ backtest: null }); notify('Backtest removed'); }}/>
+        </section>}
+        {connectedBacktests.length > 0 && <section className="cs2-sec">
+          <div className="cs2-sh2"><b className="cs2-num"><BarChart3 size={15}/></b><h3>Backtests</h3><span className="cs2-wc">{connectedBacktests.length} connected</span></div>
+          <div className="cs2-bts">{connectedBacktests.map((other) => <BacktestSummaryRow key={other.id} study={other} onOpen={() => onOpenStudy(other.id)}/>)}</div>
+        </section>}
         <section className="cs2-sec" ref={(node) => { sectionRefs.current.evidence = node; }}>
           <div className="cs2-sh2"><b className="cs2-num"><ImageIcon size={15}/></b><h3>Chart evidence</h3><span className="cs2-wc">{linkedEvidence.length} attached</span></div>
           {linkedEvidence.length ? linkedEvidence.map((item) => <figure className="cs2-fig" key={item.id}><button type="button" className="cs2-fi" onClick={() => onOpenViewer(item.id)}><Cs2EvidenceThumb item={item}/><span className="cs2-go"><Eye size={14}/>Open viewer &amp; annotate</span></button><figcaption><b>{item.title}</b>{study.evidencePlacements?.[item.id]?.caption && <span>{study.evidencePlacements[item.id].caption}</span>}</figcaption></figure>)
@@ -819,7 +891,7 @@ function Cs2StudyWorkspace({ study, workspace, templates, trades = [], markups =
         <p className="cs2-foot">{storageNotice || syncStatus || `Saved to ${profileName}'s profile library.`}</p>
       </aside>
     </div>
-    {connectDialog && <Cs2ConnectDialog studies={workspace.studies.filter((item) => !item.archived)} fromId={study.id} onClose={() => setConnectDialog(false)} onSave={async (fields) => { const created = await onCreateConnection(fields); notify('Connection created'); return created; }}/>}
+    {connectDialog && <Cs2ConnectDialog studies={workspace.studies.filter((item) => !item.archived)} fromId={study.id} connections={workspace.connections || []} onRemove={removeConnection} onClose={() => setConnectDialog(false)} onSave={async (fields) => { const created = await onCreateConnection(fields); notify('Connection created'); return created; }}/>}
   </main>;
 }
 

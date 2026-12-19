@@ -64,7 +64,7 @@ test('Connections tab v2 has filters, a draggable map, a details aside and a con
   assert.match(library, /: tabOf === 'connections' \? <Cs2Connections studies=\{studies\} connections=\{workspace\.connections \|\| \[\]\}/);
   assert.match(library, /onCreate=\{async \(fields\) => \{ const created = await addConnection\(fields\); notify\('Connection created'\); return created; \}\}/);
   assert.match(library, /Drag studies to arrange · click one to inspect/);
-  assert.match(library, /const CS2_REL_TONE = \{ supports: 'gain', contradicts: 'loss', 'builds-on': 'acc', 'related-to': 'blu', 'alternative-approach': 'warn' \};/);
+  assert.match(library, /const CS2_REL_TONE = \{ supports: 'gain', contradicts: 'loss', tests: 'blu', 'forward-tests': 'blu', 'builds-on': 'acc', refines: 'acc', replaces: 'warn', 'alternative-approach': 'warn', 'related-to': 'mut', uses: 'mut', 'follow-up-to': 'mut' \};/);
   for (const label of ['Connect studies', 'Connect to another study', 'Why are these studies connected?', 'Remove connection', 'Arrow keys move it.']) assert.ok(library.includes(label), label);
   assert.match(css, /\.cs2-map \{position:relative;overflow:hidden;/);
 });

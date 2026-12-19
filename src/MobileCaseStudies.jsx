@@ -16,6 +16,7 @@ import {
 import { normaliseCaseStudyWorkspace } from './caseStudyWorkspace.js';
 import { BUILT_IN_CASE_STUDY_TEMPLATES, templateSectionNames } from './caseStudyTemplates.js';
 import { CASE_STUDY_CONNECTION_RELATIONSHIPS } from './caseStudyConnections.js';
+import CaseStudyBacktest from './CaseStudyBacktest.jsx';
 import { migrateSectionRichDocument, patchSectionRichDocument, richDocumentText } from './studyRichDocument.js';
 import { reportCaseStudyImageDecodeFailure, useEvidenceImageUrl } from './caseStudyEvidenceImages.js';
 import { evidenceImageReference } from './caseStudyCover.js';
@@ -709,6 +710,7 @@ export default function MobileCaseStudies({
           {sections.length === 0 && (
             <div className="mcs-empty"><FileText size={28} strokeWidth={1.6} /><b>No sections</b><span>This study has no sections yet.</span></div>
           )}
+          {study.backtest && <div className="mcs-bt"><CaseStudyBacktest value={study.backtest} readOnly/></div>}
         </div>
 
         <div className="mcs-tools" role="toolbar" aria-label="Study tools">
