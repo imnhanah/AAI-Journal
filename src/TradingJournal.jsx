@@ -184,6 +184,7 @@ import {
 } from "lucide-react";
 const PublicSite = React.lazy(() => import('./PublicSite'));
 import ChallengePage from './ChallengePage';
+import { readAlertPrefs } from './challengeAlerts.js';
 import { applyProfilePalettes, useProfilePalettes, useSiteTheme } from './siteTheme?theme-tokens=5';
 import ThemePairPicker from './ThemePairPicker.jsx';
 import { palettesFor } from './themePairs.js';
@@ -1263,6 +1264,22 @@ export function NewTradeModal({ onClose, onSave, editing, draft, onDraftChange, 
     return { ...row, mode };
   }, [account, backtest, balanceTargets, challengeSource, challengeState, challengeStateFor, editing, multiBalance, selectedBalanceIdsForTrade.join('|')]);
   const challengePresetName = challengeRisk ? `Challenge · Level ${challengeRisk.level}` : '';
+  // Challenge alert "Before a trade": the level, its sizing and what passes it, above the trade fields.
+  const challengeStripOn = useMemo(() => readAlertPrefs().before, []);
+  const challengeStrip = challengeRisk && challengeStripOn && !(isMultiBalanceWorkspace(account) && (form.balanceResults || []).length > 1) ? (() => {
+    const row = challengeRisk, onLevel = !multiBalance && challengeState?.activeLevel === row.level;
+    const profit = onLevel ? challengeState?.currentProfitTarget ?? row.profit : row.profit;
+    const end = onLevel ? challengeState?.currentBalanceTarget ?? row.end : row.end;
+    const counts = row.mode === 'streak' || (row.mode === 'adaptive' && challengeState?.automation?.adaptiveStepBack === 'two');
+    const losses = onLevel ? challengeState?.lossStreak || 0 : 0;
+    const cur = challengeSource?.baseCurrency;
+    return <div className={`cx3-strip ${counts && losses >= 1 ? 'is-warned' : ''}`} role="note" aria-label="Challenge sizing for this trade">
+      <span className="cx3-strip-i">{row.level}</span>
+      <div><b>{challengeSource?.name || 'Challenge'} · Level {row.level}</b>
+        <small>Risk {fmtMoney(row.risk, cur).replace(/^\+/, '')}{row.mode === 'adaptive' ? '' : ` · ${row.lots.toFixed(2)} lots · SL ${row.sl.toFixed(2)} · TP ${row.tp}`} · pass with one trade of {fmtMoney(profit, cur).replace(/^\+/, '')}+ that leaves {fmtMoney(end, cur).replace(/^\+/, '')}+</small></div>
+      {counts && onLevel && <em className={losses >= 1 ? 'is-warn' : ''}>{losses} of 2 losses</em>}
+    </div>;
+  })() : null;
   useEffect(() => {
     if (!challengeRisk) return;
     setForm((current) => ({ ...current, riskPreset: challengePresetName, riskPct: String(Number(challengeRisk.riskPct.toFixed(2))) }));
@@ -1533,6 +1550,7 @@ export function NewTradeModal({ onClose, onSave, editing, draft, onDraftChange, 
     </div>
     <div className="sp-scroll">
       <div className="sp-pane" role="tabpanel" id="sp-trade-pane-0" aria-labelledby="sp-trade-tab-0" hidden={(panelStep || 0) !== 0}>
+        {challengeStrip}
         {account?.positionSizeEnabled && <section className="sp-card sp-position">
           {deskCard(Target, "Position size", "Calculated from your risk preset and stop loss")}
           <div className="sp-risk">

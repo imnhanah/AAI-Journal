@@ -5,7 +5,7 @@ import {challengeDb} from './challengeDb';
 import {isLocalJournal} from './localJournalDb';
 import {emptyChallenge, isChallengeEnabled, changeChallengeStatus} from './challengeModel';
 import {normaliseChallengeLevelCount} from './challengeModel';
-import {resetAutomation, resolveChallengeProgress, validMode} from './challengeAutomation';
+import {resetAutomation, resolveChallengeProgress, challengeTrail, validMode} from './challengeAutomation';
 import {queueChallengeWrite, waitForChallengeWrites} from './challengeAutosave';
 import {liveChallengeBalance} from './challengeLifecycle';
 import {canUseLossStreak} from './challengeModel';
@@ -27,6 +27,7 @@ export default function useChallenge(account, userId, startupProgress = null, st
   const ready=record?.key === key;
   const baseline=ready ? record.state : emptyChallenge();
   const state=useMemo(() => resolveChallengeProgress(baseline, account), [baseline, account]);
+  const trail=useMemo(() => challengeTrail(baseline, account), [baseline, account]);
   const [readVerified,setReadVerified]=useState(startupComplete===true);
   const draft=useMemo(()=>userId&&account?.id?getJournalSafety(userId).forWorkspace(account.id).draft('challenge-progress','account',{next:null}):null,[userId,key]);
   const latest=useRef(null);
@@ -113,7 +114,7 @@ export default function useChallenge(account, userId, startupProgress = null, st
     if(mode==='streak' && rewardRatio && !canUseLossStreak(rewardRatio)) {setError('Two losses on a level needs a reward of 2.8R or more.');return false;}
     return persist(resetAutomation({...state,automation:{...state.automation,rewardRatio,adaptiveRiskPct:mode==='adaptive'?Number(adaptiveRiskPct)||1:undefined,adaptiveDrawdownPct:mode==='adaptive'?Number(adaptiveDrawdownPct)||10:undefined,adaptiveStepBack:mode==='adaptive'?normaliseAdaptiveStepBack(adaptiveStepBack):undefined}},account.trades || [],mode,level,new Date(),levelCount,liveChallengeBalance(account)));
   };
-  return {state, loading:loading || (!ready && !error), saving, error, modesReady:ready && record.modesReady,
+  return {state, trail, loading:loading || (!ready && !error), saving, error, modesReady:ready && record.modesReady,
     reload, retry:()=>latest.current?.key===key ? persist(latest.current.next) : reload(),
     setMode:mode=>reset(mode,state.activeLevel),
     configure:(mode,level,levelCount,rewardRatio,adaptiveRiskPct,adaptiveDrawdownPct,adaptiveStepBack)=>reset(mode,level,levelCount,rewardRatio,adaptiveRiskPct,adaptiveDrawdownPct,adaptiveStepBack),

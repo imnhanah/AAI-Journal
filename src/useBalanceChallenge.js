@@ -5,7 +5,7 @@ import { challengeDb } from './challengeDb';
 import {preferChallengeProgress} from './challengeStorage.js';
 import { isLocalJournal } from './localJournalDb';
 import { changeChallengeStatus, emptyChallenge, normaliseChallengeLevelCount } from './challengeModel';
-import { resolveChallengeProgress, resetAutomation } from './challengeAutomation';
+import { resolveChallengeProgress, resetAutomation, challengeTrail } from './challengeAutomation';
 import {scopeChallengeAccount, liveChallengeBalance} from './challengeLifecycle';
 import {canUseLossStreak, defaultChallengeReward} from './challengeModel';
 
@@ -136,10 +136,9 @@ export default function useBalanceChallenge(balance, userId, startupProgress = n
     financeMovements:balance?.financeMovements || [],
     balances:Array.isArray(balance?.balances) ? balance.balances : balance ? [balance] : [],
   },balance || {}), [balance]);
-  const replayedState = useMemo(() => {
-    const baseline={...state,automation:state.automation ? {...state.automation,rewardRatio:state.automation.rewardRatio ?? balance?.challengeReward}:null};
-    return resolveChallengeProgress(baseline,challengeAccount);
-  }, [state, challengeAccount, balance?.challengeReward]);
+  const replayBaseline = useMemo(() => ({...state,automation:state.automation ? {...state.automation,rewardRatio:state.automation.rewardRatio ?? balance?.challengeReward}:null}), [state, balance?.challengeReward]);
+  const replayedState = useMemo(() => resolveChallengeProgress(replayBaseline,challengeAccount), [replayBaseline, challengeAccount]);
+  const trail = useMemo(() => challengeTrail(replayBaseline,challengeAccount), [replayBaseline, challengeAccount]);
   const setMode = (mode) => mode
     ? replayedState.settingsLocked || (mode==='streak' && !canUseLossStreak(balance?.challengeReward ?? defaultChallengeReward('streak'))) ? false : persist(resetAutomation(replayedState, challengeAccount.trades, mode, replayedState.activeLevel,new Date(),undefined,liveChallengeBalance(challengeAccount)))
     : replayedState.settingsLocked ? false : persist({ ...state, automation:null });
@@ -159,5 +158,5 @@ export default function useBalanceChallenge(balance, userId, startupProgress = n
     const activeLevel = Math.min(Number(replayedState.activeLevel) || 1, totalLevels);
     return persist({ ...replayedState, activeLevel, statuses, automation:{ ...(replayedState.automation || {}), levelCount:totalLevels } });
   };
-  return { state:replayedState, loading, syncing, saving, error, modesReady:true, retry:() => reload(), setMode, setLevel, setLevelCount, setReward:reward=>replayedState.settingsLocked ? false : persist({...state,automation:{...state.automation,rewardRatio:reward}}), setStatus:(level, status) => replayedState.failed || replayedState.settingsLocked ? false : persist(changeChallengeStatus(replayedState, level, status)), setNote:(level, note) => persist({ ...state, notes:{ ...state.notes, [level]:note } }), acknowledgeCompletion:certificate => persist({ ...state, automation:{ ...(state.automation || {}), completionAcknowledgedAt:new Date().toISOString(), completionCertificate:certificate || null } }) };
+  return { state:replayedState, trail, loading, syncing, saving, error, modesReady:true, retry:() => reload(), setMode, setLevel, setLevelCount, setReward:reward=>replayedState.settingsLocked ? false : persist({...state,automation:{...state.automation,rewardRatio:reward}}), setStatus:(level, status) => replayedState.failed || replayedState.settingsLocked ? false : persist(changeChallengeStatus(replayedState, level, status)), setNote:(level, note) => persist({ ...state, notes:{ ...state.notes, [level]:note } }), acknowledgeCompletion:certificate => persist({ ...state, automation:{ ...(state.automation || {}), completionAcknowledgedAt:new Date().toISOString(), completionCertificate:certificate || null } }) };
 }

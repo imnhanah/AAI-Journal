@@ -94,6 +94,13 @@ export function reviseChallengePlan(baseline, account, {rewardRatio, levelCount,
 }
 
 // Keep the challenge card and trade entry on the same failure calculation.
+// Level-by-level history of the run, from the same replay as the progress itself.
+export function challengeTrail(baseline, account) {
+  const trail = [];
+  replayChallenge(baseline, account, trail);
+  return trail;
+}
+
 export function resolveChallengeProgress(baseline, account) {
   const replay = replayChallenge(baseline, account);
   const life = challengeLifecycle(baseline, account);
@@ -104,7 +111,9 @@ export function resolveChallengeProgress(baseline, account) {
   };
 }
 
-export function replayChallenge(baseline, account) {
+// trail (optional): receives one entry per counted trade and per cash movement that moved the level,
+// for the desktop journey and attempts lists. Leaving it out changes nothing.
+export function replayChallenge(baseline, account, trail = null) {
   const state = {...baseline, statuses:{...baseline.statuses}, notes:{...baseline.notes}, levelPnl:0, lossStreak:0, counted:0,
     fundingJumps:{}, stepBacks:baseline.automation?.manualStepBacks ?? Object.entries(baseline.statuses || {}).filter(([level,status])=>Number(level)>1 && status==='Step back').length};
   const config=baseline.automation;
@@ -243,6 +252,8 @@ export function replayChallenge(baseline, account) {
     pendingPlanActivity = false;
     if (event.kind === 'cash') {
       const impact = cashImpact(event.item);
+      const cashBefore = state.activeLevel;
+      const noteCash = () => { if (trail && state.activeLevel !== cashBefore) trail.push({kind:'cash', type:event.item.type, amount:impact, at:event.eventAt, level:Math.min(cashBefore,totalLevels), to:state.activeLevel, balance:live/100}); };
       const wasFailed=state.failed;
       live += Math.round(impact*100);
       if (impact < 0 && !adaptive) {
@@ -288,6 +299,7 @@ export function replayChallenge(baseline, account) {
         if (event.item.type==='deposit' && impact>0) state.failed=hasFailedAtBalance(live);
         else if (hasFailedAtBalance(live)) state.failed=true;
         if (needsBalanceMinimum()) enforceBalanceMinimum(live);
+        noteCash();
         continue;
       }
       if (event.item.type==='deposit' && cashImpact(event.item)>0 && live>=Math.round(failureFloor*100) && state.activeLevel<=totalLevels) {
@@ -308,9 +320,11 @@ export function replayChallenge(baseline, account) {
         }
       } else if (hasFailedAtBalance(live)) state.failed=true;
       if (needsBalanceMinimum()) enforceBalanceMinimum(live);
+      noteCash();
       continue;
     }
     const trade=event.trade;
+    const levelBefore = state.activeLevel;
     // Preserve each mode’s profit/risk sizing. All modes additionally require
     // this same close’s real net balance to fund the planned ending balance.
     const stepBacksBeforeTrade = state.stepBacks;
@@ -322,6 +336,7 @@ export function replayChallenge(baseline, account) {
       if (!adaptive && !state.failed && Math.min(state.activeLevel,totalLevels) > fundedChallengeLevel(plan,live/100)) state.stepBacks++;
       if (adaptive) levelBase=live;
       state.failed=true;
+      trail?.push({kind:'trade', id:trade.id, at:event.eventAt, level:Math.min(levelBefore,totalLevels), pnl:Number(trade.pnl), outcome:'paused', to:state.activeLevel, losses:state.lossStreak, balance:live/100});
       continue;
     }
     const row=adaptive ? adaptiveRow(state.activeLevel, levelBase) : plan[state.activeLevel-1];
@@ -340,6 +355,7 @@ export function replayChallenge(baseline, account) {
     const countsLosses = (config.mode === 'streak' && canUseLossStreak(streakReward)) || adaptiveRule === 'two';
     if (countsLosses && amount < 0) state.lossStreak++;
     else if (pass) state.lossStreak=0;
+    const lossesNow = state.lossStreak;
     // Adaptive step-back rules. One loss: any loss above Level 1 steps back.
     // Two losses: the second loss on the level steps back. Net loss: wins and
     // losses on the level add up and the net loss reaching the level's risk
@@ -372,6 +388,8 @@ export function replayChallenge(baseline, account) {
     // A single close can trip the loss rule and also cross several balance
     // minimums. Keep its final level, but count the close only once.
     if (!adaptive && enforceBalanceMinimum(live) && state.stepBacks === stepBacksBeforeTrade) state.stepBacks++;
+    trail?.push({kind:'trade', id:trade.id, at:event.eventAt, level:Math.min(levelBefore,totalLevels), pnl:amount, target:profitTarget,
+      outcome:pass ? 'pass' : state.activeLevel < levelBefore ? 'back' : amount < 0 ? 'loss' : amount > 0 ? 'win' : 'even', to:state.activeLevel, losses:lossesNow, balance:live/100});
   }
   state.levelPnl=cents/100;
   state.liveBalance=liveChallengeBalance(account);

@@ -14,7 +14,7 @@ const journal = (readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 
 test('desktop Challenge shows v2; phones keep MobileChallengesV6', () => {
   assert.match(page, /const CHALLENGE_V2 = true;/);
   assert.match(page, /return phone \? <><MobileChallengesV6 /);
-  assert.match(page, / : CHALLENGE_V2 \? <><DesktopChallengeCard \{\.\.\.viewProps\} rules=\{challengeRulesFor\(mode,state\.automation\?\.adaptiveStepBack\)\} saving=\{saving\} error=\{error\}\/>\{\(celebrating\|\|certOpen\)&&<ChallengeCompletePopup [^}]*\}[\s\S]*?<\/> : <ChallengeSplitVisual/);
+  assert.match(page, / : CHALLENGE_V2 \? <><ChallengeDeskV3 \{\.\.\.viewProps\} rules=\{challengeRulesFor\(mode,state\.automation\?\.adaptiveStepBack\)\} saving=\{saving\} error=\{error\}\/>\{\(celebrating\|\|certOpen\)&&<ChallengeCompletePopup [^}]*\}[\s\S]*?<\/> : <ChallengeSplitVisual/);
   assert.match(page, /const deskV2=CHALLENGE_V2&&!phonePage;/);
   assert.match(page, /<ChallengeHero cards=\{deskCards\} selectedId=\{deskId\} onSelect=\{setDeskSel\}[^>]*\/>/);
 });
