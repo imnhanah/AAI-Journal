@@ -37,3 +37,27 @@ test('an imported timing repair preserves a manual opening time', () => {
   assert.equal(result.importedTradeUpdates[0].time,'07:45');
   assert.match(result.importedTradeUpdates[0].context,/\[opening-time:manual\]/);
 });
+
+test('desktop Import trades is its own page: tick the trades, matched like the import itself', async () => {
+  const { readFileSync } = await import('node:fs');
+  const page = readFileSync(new URL('./ImportTradesPage.jsx', import.meta.url), 'utf8');
+  const journal = readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('./importTradesPage.css', import.meta.url), 'utf8');
+  assert.match(page, /matchBrokerTrades\(account\.trades \|\| \[\], plan\.trades, null, \(\) => false\)/);
+  assert.match(page, /onImport\(\{ \.\.\.plan, trades: chosen \}, setProgress,/);
+  assert.match(journal, /'import-trades':'\/import-trades'/);
+  assert.match(journal, /\{page === "import-trades" && !phoneViewport && !account\.isPlaceholder && <ImportTradesPage /);
+  assert.match(journal, /onOpenImport=\{\(\) => settingsNavRef\.current\?\.\('import-trades'\)\}/);
+  assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|rgba?\(/i);
+  assert.doesNotMatch(css, /font-size:(?:[0-9]|1[01])(?:\.\d+)?px/);
+});
+
+test('Edit challenge: section list follows the scroll, honest preview note, pinned save bar', async () => {
+  const { readFileSync } = await import('node:fs');
+  const desk = readFileSync(new URL('./ChallengeDeskV3.jsx', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('./challengeDeskV3.css', import.meta.url), 'utf8');
+  assert.match(desk, /scroller\.addEventListener\('scroll', follow, \{ passive: true \}\)/);
+  assert.match(desk, /planChanged \? 'The dashed line is the plan you have now; the solid line is after your change\.'/);
+  assert.match(desk, /disabled=\{savingSetup \|\| !valid \|\| !dirty\}/);
+  assert.match(css, /\.cx3-setm > \.cx3-foot \{position:sticky;bottom:12px;/);
+});

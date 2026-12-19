@@ -388,6 +388,29 @@ function SettingsView(p) {
   // A save that went through clears the draft: go back to the overview and say so. A failed save keeps you here.
   useEffect(() => { if (wasSaving.current && !savingSetup && !setup) onDone('Changes saved'); wasSaving.current = savingSetup; }, [savingSetup]); // eslint-disable-line react-hooks/exhaustive-deps
   const draft = useMemoPlan(Number(setup?.startingBalance) || 0, setup?.mode, Number(setup?.levelCount) || 30, Number(setup?.reward) || 0, Number(setup?.adaptiveRiskPct), Number(setup?.adaptiveDrawdownPct));
+  // What the draft looked like when it opened, so the bar can say whether anything is unsaved.
+  const opened = useRef(null);
+  if (setup && !setup.restartCompleted && opened.current === null) opened.current = JSON.stringify(setup);
+  // The section list follows the page as you scroll.
+  const ready = !!setup && !setup.restartCompleted;
+  useEffect(() => {
+    const first = refs.current.basics;
+    if (!ready || !first) return undefined;
+    let box = first.parentElement;
+    while (box && box !== document.body && !/(auto|scroll)/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+    const scroller = box && box !== document.body ? box : window;
+    const keys = ['basics', 'mode', 'ladder', 'account', 'alerts', 'danger'];
+    const follow = () => {
+      const top = scroller === window ? 0 : scroller.getBoundingClientRect().top;
+      let current = keys[0];
+      keys.forEach((key) => { const el = refs.current[key]; if (el && el.getBoundingClientRect().top - top <= 140) current = key; });
+      const atEnd = scroller === window ? window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4 : scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 4;
+      setSec(atEnd ? keys[keys.length - 1] : current);
+    };
+    scroller.addEventListener('scroll', follow, { passive: true });
+    follow();
+    return () => scroller.removeEventListener('scroll', follow);
+  }, [ready]);
   if (!setup || setup.restartCompleted) return <section className="cx3-card"><p className="cx3-mut">Loading settings…</p></section>;
   const locked = settingsLocked;
   const planLocked = locked && setup.planCompleted;
@@ -409,6 +432,8 @@ function SettingsView(p) {
   const was = plan[level - 1], now = draft[level - 1];
   const changed = (a, b) => Math.abs((a ?? 0) - (b ?? 0)) > 0.004;
   const go = (key) => { setSec(key); refs.current[key]?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  const dirty = JSON.stringify(setup) !== opened.current;
+  const planChanged = draft.length !== plan.length || draft.some((row, index) => changed(row?.end, plan[index]?.end));
   const nav = [['basics', 'Basics'], ['mode', 'Mode'], ['ladder', 'Reward & length'], ['account', 'Account'], ['alerts', 'Alerts'], ['danger', 'Danger zone']];
   const section = (key, children, extra = '') => <section className={`cx3-card cx3-sec ${extra}`} ref={(el) => { refs.current[key] = el; }}>{children}</section>;
   return <div className="cx3-set">
@@ -436,9 +461,9 @@ function SettingsView(p) {
       {section('danger', <><span className="cx3-eb is-loss">Danger zone</span><h3>Delete this challenge</h3><p className="cx3-mut cx3-sm">Removes the challenge and its progress. Your trades and account stay.</p>
         {askDelete ? <div className="cx3-cf"><span><AlertTriangle size={15}/>Delete {account.name} and its progress?</span><button type="button" className="cx3-btn" disabled={deleting} onClick={() => setAskDelete(false)}>Keep</button><button type="button" className="cx3-btn is-dng" disabled={deleting} onClick={async () => { setDeleting(true); try { if (await onDelete()) setSetup(null); } finally { setDeleting(false); } }}>{deleting ? 'Deleting…' : 'Delete challenge'}</button></div>
           : <button type="button" className="cx3-btn is-dngo" onClick={() => setAskDelete(true)}><Trash2 size={15}/>Delete challenge</button>}</>, 'is-danger')}
-      <div className="cx3-foot">{valid ? <span className="is-gain"><Check size={15}/>Everything checks out.</span> : <span className="is-warn"><AlertTriangle size={15}/>{issue?.message || 'Check the highlighted settings.'}</span>}<span className="cx3-grow1"/>
+      <div className="cx3-foot">{valid ? (dirty ? <span className="is-acc"><Check size={15}/>Unsaved changes. Save to keep them.</span> : <span className="is-gain"><Check size={15}/>Everything checks out.</span>) : <span className="is-warn"><AlertTriangle size={15}/>{issue?.message || 'Check the highlighted settings.'}</span>}<span className="cx3-grow1"/>
         <button type="button" className="cx3-btn" disabled={savingSetup} onClick={() => { setSetup(null); onDone(''); }}>Discard changes</button>
-        <button type="button" className="cx3-btn is-pri" disabled={savingSetup || !valid} onClick={() => saveSetup({ ...setup, adaptiveStepBack: adaptive ? stepBack : undefined })}><Check size={15}/>{savingSetup ? 'Saving…' : 'Save changes'}</button></div>
+        <button type="button" className="cx3-btn is-pri" disabled={savingSetup || !valid || !dirty} onClick={() => saveSetup({ ...setup, adaptiveStepBack: adaptive ? stepBack : undefined })}><Check size={15}/>{savingSetup ? 'Saving…' : 'Save changes'}</button></div>
     </div>
     <aside className="cx3-card cx3-prev"><span className="cx3-eb">Live preview</span><h3>What changes</h3>
       <PreviewLine before={plan} after={draft}/>
@@ -448,7 +473,7 @@ function SettingsView(p) {
         {!adaptive && <div><span>Level {level} take profit</span><b>{now?.tp ?? '—'} pips</b>{changed(was?.tp, now?.tp) && <small>was {was?.tp}</small>}</div>}
         <div><span>You stay on</span><b>Level {level}</b></div>
       </div>
-      <p className="cx3-mut cx3-sm">The dashed line is the plan you have now.</p>
+      <p className="cx3-mut cx3-sm">{planChanged ? 'The dashed line is the plan you have now; the solid line is after your change.' : 'Change the reward or plan length to compare plans here.'}</p>
     </aside>
   </div>;
 }

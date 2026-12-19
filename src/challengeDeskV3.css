@@ -491,3 +491,9 @@
 .cx3s-lad path {fill:none;stroke:var(--accent);stroke-width:2.5;}
 .cx3s .cx3-tgt {margin-top:0;}
 @media (max-width:1180px) {.cx3s-grid {grid-template-columns:minmax(0,1fr);}.cx3s-sum {position:static;}}
+
+/* Edit challenge: the save bar stays on screen while you scroll the settings. */
+.tj-root .cx3-setm > .cx3-foot {position:sticky;bottom:12px;z-index:4;}
+.tj-root .cx3-foot .is-acc {color:var(--accent);}
+.tj-root .tj-content:has(.cx3-set) {padding-bottom:0 !important;}
+.tj-root .cx3-set {padding-bottom:16px;}
