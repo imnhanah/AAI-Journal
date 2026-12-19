@@ -6,8 +6,28 @@ import { claimNoticeKey, NOTICE_EVENT, NOTICE_TOAST_MS, NOTICE_UNDO_MS, addNotic
 import { loadUserNotices, saveUserNotices } from './noticesCloud.js';
 import { phoneNotificationsAvailable } from './phoneNotificationsHost.js';
 import './memberAccess.css';
+import './notificationCenter.css';
 
 const ICONS = { guard: ShieldAlert, claim: Trophy, fail: Flag, savings: PiggyBank, missed: Clock, goal: Target, news: Newspaper, admin: Megaphone, week: CalendarDays, inc: Hourglass, rev: ClipboardCheck, over: AlarmClock };
+
+const TRADE_KINDS = ['inc', 'rev', 'over'];
+const FILTERS = [['all', 'All'], ['unread', 'Unread'], ['trades', 'Trades'], ['admin', 'From admin']];
+const reviewName = (title) => String(title || '').replace(/^Review this trade:\s*/i, '');
+// Two or more "Review this trade" notices become one row; the overdue count folds into it.
+export function groupReviewNotices(rows) {
+  const reviews = rows.filter(row => row.kind === 'rev');
+  if (reviews.length < 2) return rows;
+  const over = rows.find(row => row.kind === 'over');
+  const members = [...reviews].sort((a, b) => a.at - b.at);
+  const overdue = Number(over?.count) || 0;
+  const total = Math.max(members.length, overdue);
+  // When more trades are overdue than are listed, the action opens the Review page (oldest first) instead.
+  const group = { id: 'group:rev', kind: 'rev', group: true, urgent: true, members, total, over, clearAll: over ? [...members, over] : members,
+    at: Math.max(...members.map(row => row.at || 0)), read: members.every(row => row.read) && (!over || over.read),
+    title: `${total} trades waiting for review`, label: overdue > members.length ? 'Open reviews' : 'Review the oldest',
+    text: overdue ? `${overdue === total ? `All ${overdue}` : overdue} overdue (3+ days). Start with the oldest.` : 'Closed and not reviewed yet. Start with the oldest.' };
+  return [...rows.filter(row => row.kind !== 'rev' && row.kind !== 'over'), group];
+}
 
 const panelPlace = node => { const r = node?.getBoundingClientRect?.(); return r ? { top: Math.round(r.bottom + 10), right: Math.max(12, Math.round(window.innerWidth - r.right)) } : { top: 64, right: 12 }; };
 
@@ -41,6 +61,9 @@ export default function MemberBell({ userId, onAction }) {
   const [ringing, setRinging] = useState(false);
   const [drag, setDrag] = useState(null);
   const [askClear, setAskClear] = useState(false);
+  const [filter, setFilter] = useState('all');
+  const [openGroup, setOpenGroup] = useState(false);
+  const [showAllGroup, setShowAllGroup] = useState(false);
   const sheetDrag = useRef(null);
   const panelRef = useRef(null);
   const epoch = useRef(0);
@@ -202,7 +225,10 @@ export default function MemberBell({ userId, onAction }) {
   }, [open]);
 
   const rows = useMemo(() => [...items, ...(notes || []).filter(note => !hidden.has(note.id)).map(adminToNotice)], [items, notes, hidden]);
-  const { now: needNow, earlier } = useMemo(() => groupNotices(rows), [rows]);
+  const shownRows = useMemo(() => groupReviewNotices(rows), [rows]);
+  const counts = useMemo(() => ({ all: shownRows.length, unread: shownRows.filter(row => !row.read).length, trades: shownRows.filter(row => TRADE_KINDS.includes(row.kind)).length, admin: shownRows.filter(row => row.source === 'admin').length }), [shownRows]);
+  const filtered = useMemo(() => shownRows.filter(row => filter === 'all' || (filter === 'unread' && !row.read) || (filter === 'trades' && TRADE_KINDS.includes(row.kind)) || (filter === 'admin' && row.source === 'admin')), [shownRows, filter]);
+  const { now: needNow, earlier } = useMemo(() => groupNotices(filtered), [filtered]);
   const unread = rows.filter(row => !row.read).length;
   if (!userId) return null;
 
@@ -259,6 +285,7 @@ export default function MemberBell({ userId, onAction }) {
   };
   const flip = () => { const next = !on; setOn(next); saveNoticesSwitch(userId, next); };
   const choose = row => {
+    if (row.group) { if (row.over && row.total > row.members.length) { setItems(current => markRead(current, row.over.id)); if (row.over.to && onAction) { setOpen(false); onAction(row.over.to); } return; } choose(row.members.find(item => !item.read) || row.members[0]); return; }
     if (row.source === 'admin') { read({ id: row.adminId, read: row.read }); return; }
     setItems(current => markRead(current, row.id));
     if (row.to && onAction) { setOpen(false); onAction(row.to); }
@@ -268,7 +295,7 @@ export default function MemberBell({ userId, onAction }) {
   const swipe = row => ({
     onPointerDown: event => { if (event.target.closest('button.tj-nb-x')) return; dragStart.current = { id: row.id, x: event.clientX, moved: false }; setDrag({ id: row.id, dx: 0 }); try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* Not every device captures. */ } },
     onPointerMove: event => { const start = dragStart.current; if (!start || start.id !== row.id) return; const dx = Math.min(0, event.clientX - start.x); if (dx < -6) start.moved = true; setDrag({ id: row.id, dx }); },
-    onPointerUp: () => { const start = dragStart.current; dragStart.current = null; const dx = drag?.id === row.id ? drag.dx : 0; setDrag(null); if (start?.moved && dx < -90) clear([row]); else if (!start?.moved) choose(row); },
+    onPointerUp: () => { const start = dragStart.current; dragStart.current = null; const dx = drag?.id === row.id ? drag.dx : 0; setDrag(null); if (start?.moved && dx < -90) clear(row.clearAll || [row]); else if (!start?.moved) choose(row); },
     onPointerCancel: () => { dragStart.current = null; setDrag(null); },
   });
 
@@ -284,15 +311,25 @@ export default function MemberBell({ userId, onAction }) {
   const renderRow = (row, index) => {
     const Icon = ICONS[row.kind] || Bell;
     const dragging = drag?.id === row.id;
-    return <li key={row.id} className={`tj-nb-row${row.read ? '' : ' unread'}`} data-kind={row.kind} data-impact={row.impact} style={{ '--i': index }}>
+    const members = row.group ? (showAllGroup ? row.members : row.members.slice(0, 6)) : [];
+    return <li key={row.id} className={`tj-nb-row${row.read ? '' : ' unread'}${row.group ? ' is-group' : ''}`} data-kind={row.kind} data-impact={row.impact} style={{ '--i': index }}>
       <span className="tj-nb-swipe" aria-hidden="true" style={{ opacity: dragging ? Math.min(1, Math.abs(drag.dx) / 90) : 0 }}>Clear</span>
       <div className="tj-nb-item" role="button" tabIndex={0} {...swipe(row)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); choose(row); } }} style={dragging ? { transform: `translateX(${drag.dx}px)`, transition: 'none' } : undefined}>
-        <span className="tj-nb-ico"><Icon size={16}/></span>
-        <span className="tj-nb-text"><span className="tj-nb-top"><b>{row.count > 0 && <span className="tj-nb-count">{row.count}</span>}{row.title}</b><time>{row.source === 'admin' ? `Admin · ${noticeTime(row.at)}` : noticeTime(row.at)}</time></span><span className="tj-nb-line">{row.text}</span></span>
-        {row.label && <em className="tj-nb-go">{row.label}</em>}
-        {!row.read && <i className="tj-nb-dot" aria-label="Unread"/>}
+        <span className="tj-nb-ico"><Icon size={16}/>{!row.read && <i className="tj-nb-dot" aria-label="Unread"/>}</span>
+        <span className="tj-nb-text">
+          <span className="tj-nb-top"><b>{row.group && <span className="tj-nb-count">{row.total}</span>}{!row.group && row.count > 0 && <span className="tj-nb-count">{row.count}</span>}{row.group ? row.title.replace(/^\d+\s+/, '') : row.title}</b><time>{row.source === 'admin' ? `Admin · ${noticeTime(row.at)}` : noticeTime(row.at)}</time></span>
+          {row.text && <span className="tj-nb-line">{row.text}</span>}
+          {(row.label || row.group) && <span className="tj-nb-acts">
+            {row.label && <em className="tj-nb-go">{row.label}</em>}
+            {row.group && <button type="button" className="tj-nb-more" aria-expanded={openGroup} onPointerDown={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); setOpenGroup(value => !value); }}>{openGroup ? 'Hide list' : row.members.length < row.total ? `See latest ${row.members.length}` : `See all ${row.members.length}`}<ChevronRight size={13} aria-hidden="true"/></button>}
+          </span>}
+        </span>
       </div>
-      <button type="button" className="tj-nb-x" aria-label={`Clear ${row.title}`} onClick={() => clear([row])}><X size={14}/></button>
+      <button type="button" className="tj-nb-x" aria-label={`Clear ${row.title}`} onClick={() => clear(row.clearAll || [row])}><X size={14}/></button>
+      {row.group && openGroup && <div className="tj-nb-sub">
+        {members.map(member => <button type="button" key={member.id} className={member.read ? '' : 'unread'} onClick={() => choose(member)}><b>{reviewName(member.title)}</b><small>{noticeTime(member.at)}</small><em>Review</em></button>)}
+        {!showAllGroup && row.members.length > 6 && <button type="button" className="tj-nb-subMore" onClick={() => setShowAllGroup(true)}>Show {row.members.length - 6} more</button>}
+      </div>}
     </li>;
   };
 
@@ -325,11 +362,13 @@ export default function MemberBell({ userId, onAction }) {
       </div> : <>
         <div className="tj-nb-head"><div><b>Notifications</b><small>{summary}</small></div><span>{unread > 0 && <button type="button" onClick={readAll}>Mark all read</button>}{rows.length > 0 && <button type="button" aria-expanded={askClear} onClick={() => setAskClear(value => !value)}>Clear all</button>}</span></div>
         {askClear && <div className="tj-nb-confirm" role="alert"><span>Clear all notifications?</span><span><button type="button" onClick={() => setAskClear(false)}>Cancel</button><button type="button" className="is-danger" onClick={() => { setAskClear(false); clear(rows); }}>Clear</button></span></div>}
+        {rows.length > 0 && <div className="tj-nb-chips" role="group" aria-label="Show notifications">{FILTERS.map(([id, label]) => <button type="button" key={id} aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}<span>{counts[id]}</span></button>)}</div>}
         <div className="tj-nb-scroll">
           {failed && !notes && !rows.length && <p className="tj-bell-empty">Admin messages are unavailable right now.</p>}
           {!rows.length && !failed && <div className="tj-nb-empty"><span><ShieldCheck size={20}/></span><b>All clear</b><small>Nothing needs you right now.</small></div>}
-          {needNow.length > 0 && <><h5>Needs you now</h5><ul>{needNow.map(renderRow)}</ul></>}
-          {earlier.length > 0 && <><h5>Earlier</h5><ul>{earlier.map((row, index) => renderRow(row, index + needNow.length))}</ul></>}
+          {rows.length > 0 && !filtered.length && <div className="tj-nb-empty"><span><ShieldCheck size={20}/></span><b>Nothing here</b><small>No {filter === 'unread' ? 'unread notifications' : filter === 'trades' ? 'trade notifications' : 'messages from admin'} right now.</small></div>}
+          {needNow.length > 0 && <><h5><span>Needs you now</span><span>{needNow.length}</span></h5><ul>{needNow.map(renderRow)}</ul></>}
+          {earlier.length > 0 && <><h5><span>Earlier</span><span>{earlier.length}</span></h5><ul>{earlier.map((row, index) => renderRow(row, index + needNow.length))}</ul></>}
         </div>
         {phoneNotificationsAvailable() && onAction && <button type="button" className="tj-nb-phone" onClick={() => { setOpen(false); onAction('phone-settings'); }}><span><b>Phone notifications</b><small>Lock-screen alerts</small></span><ChevronRight size={16} aria-hidden="true"/></button>}
         <div className="tj-nb-foot"><span><b>App notifications</b><small>Admin messages always show.</small></span><button type="button" role="switch" aria-checked={on} aria-label="App notifications" className={`tj-nb-switch${on ? ' is-on' : ''}`} onClick={flip}><i/></button></div>

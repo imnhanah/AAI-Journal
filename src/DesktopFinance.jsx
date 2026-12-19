@@ -7,6 +7,7 @@ import { financeMonthGroups, financeMovementIssue, financeMovementSign } from '.
 import { savingsCardModel } from './savingsCardModel.js';
 import { useDepositCheck, depositBlockText } from './useDepositCheck.js';
 import './desktopFinance.css';
+import MovementPage from './MovementPage.jsx';
 
 // Desktop Finance v2 (FINANCE_V2 in TradingJournal.jsx), after aaicorefx-desktop-finance.html.
 // It takes the same props as the phone Finance screen, so both record and show the same data.
@@ -85,13 +86,13 @@ export default function DesktopFinanceV2(p) {
   const transfers = p.allMovements.filter((movement) => movement.type === 'transfer');
   const balance = p.balances.find((item) => item.id === p.balanceId) || p.balances[0] || null;
   const openNew = (type) => { if (p.readOnly) return; p.onType(type); setError(''); setDrawer(true); };
-  const submit = async () => {
+  const submit = async (fullNote) => {
     if (saving) return;
     const issue = financeMovementIssue({ amount: p.amount, date: p.date, requiresSavings: p.requiresSavings, savingsId: p.savingsId, balanceId: p.balanceId });
     if (issue) { setError(issue); amountRef.current?.focus(); return; }
     setSaving(true); setError('');
     const type = p.type;
-    try { if (await p.onRecord()) { setDrawer(false); notify(type === 'deposit' ? 'Deposit recorded' : type === 'withdrawal' ? 'Withdrawal recorded' : 'Moved to savings'); if (type === 'transfer') setTab('savings'); } }
+    try { if (await p.onRecord(typeof fullNote === 'string' ? { note:fullNote } : undefined)) { setDrawer(false); notify(type === 'deposit' ? 'Deposit recorded' : type === 'withdrawal' ? 'Withdrawal recorded' : 'Moved to savings'); if (type === 'transfer') setTab('savings'); } }
     catch (reason) { setError(reason?.message || String(reason)); }
     finally { setSaving(false); }
   };
@@ -103,6 +104,8 @@ export default function DesktopFinanceV2(p) {
   const planTransfer = (item) => { if (p.readOnly) return; p.onPlanned(item); setError(''); setDrawer(true); };
   const flowIn = flow ? p.totals.deposits / flow * 100 : 0;
 
+  // New movement opens as its own page in Finance's place; the Finance state (tab, search) is kept.
+  if (drawer) return <MovementPage p={p} amountRef={amountRef} saving={saving} error={error} depositBlock={depositBlock} onCancel={() => { if (!saving) setDrawer(false); }} onSubmit={submit} balanceAmountOf={p.balanceAmountOf} savingsBalanceOf={p.savingsBalanceOf}/>;
   return <main className="fn2" aria-label="Finance">
     <section className="fn2-hero">
       <div className="fn2-hl"><span className="fn2-eb">Grow · Finance</span><h1><em>Keep cash flow intentional.</em><br/>Keep the balance plan visible.</h1><p>Logged trades contribute to your account result. Track cash movements and savings without mixing them into your trading statistics.</p>
@@ -151,24 +154,6 @@ export default function DesktopFinanceV2(p) {
       </div>
     </div>}
 
-    {drawer && <div className="fn2-ov" role="presentation">
-      <div className="fn2-bk" onClick={() => { if (!saving) setDrawer(false); }}/>
-      <aside className="fn2-dr" role="dialog" aria-modal="true" aria-labelledby="fn2-dr-title" onKeyDown={(event) => { if (event.key === 'Enter' && event.target.tagName === 'INPUT' && event.target.type !== 'date') { event.preventDefault(); submit(); } }}>
-        <header><div><span className="fn2-eb">Record</span><h2 id="fn2-dr-title">New movement</h2><p>{TYPES[p.type]?.[4]}</p></div><button type="button" className="fn2-x" aria-label="Close" onClick={() => setDrawer(false)} disabled={saving}><X size={18}/></button></header>
-        <div className="fn2-db">
-          <div className="fn2-tabs" role="tablist" aria-label="Movement type">{Object.entries(TYPES).map(([type, [label, , Icon]]) => <button type="button" role="tab" key={type} aria-selected={p.type === type} className={p.type === type ? 'is-on' : ''} onClick={() => p.onType(type)}><Icon size={15}/>{label}</button>)}</div>
-          {p.type === 'withdrawal' && <div className="fn2-f"><small>Withdraw from</small><div className="fn2-seg">{[['trading', 'Trading account'], ['savings', 'Savings account']].map(([id, label]) => <button type="button" key={id} aria-pressed={p.source === id} className={p.source === id ? 'is-on' : ''} onClick={() => p.onSource(id)}>{label}</button>)}</div></div>}
-          {!(p.type === 'withdrawal' && p.source === 'savings') && <div className="fn2-f"><small>{p.type === 'transfer' ? 'From account' : 'Account'}</small>{p.balances.length > 1 ? <div className="fn2-seg">{p.balances.map((item) => <button type="button" key={item.id} aria-pressed={p.balanceId === item.id} className={p.balanceId === item.id ? 'is-on' : ''} onClick={() => p.onBalance(item.id)}>{item.name}</button>)}</div> : <div className="fn2-sel"><Landmark size={15}/><i>1</i><span>{balance?.name || 'Primary account'}</span></div>}</div>}
-          {p.requiresSavings && <div className="fn2-f"><small>{p.type === 'transfer' ? 'Move to' : 'Withdraw from savings'}</small>{p.allSavings.length ? <div className="fn2-seg">{p.allSavings.map((item) => <button type="button" key={item.id} aria-pressed={p.savingsId === item.id} className={p.savingsId === item.id ? 'is-on' : ''} onClick={() => p.onSavings(item.id)}><Target size={14}/>{item.name}{item.allocationPct ? ` · ${item.allocationPct}%` : ''}</button>)}</div> : <p className="fn2-note">Add a savings account in Account Settings to use this.</p>}</div>}
-          <div className="fn2-f"><small>Amount ({p.currency})</small><label className="fn2-in is-big"><em>{currencySymbol}</em><input ref={amountRef} aria-label={`Movement amount in ${p.currency}`} type="number" inputMode={DECIMAL_INPUT_MODE} min="0.01" step="0.01" placeholder="0.00" value={p.amount} onChange={(event) => p.onAmount(event.target.value)}/></label>
-            <div className="fn2-qk">{[10, 25, 50, 100].map((value) => <button type="button" key={value} onClick={() => p.onAmount(String(value))}>{currencySymbol}{value}</button>)}</div></div>
-          <div className="fn2-f"><small>Date</small><ThemeDate value={p.date} onChange={(event) => p.onDate(event.target.value)} label="Movement date"/></div>
-          <div className="fn2-f"><small>Note <i>optional</i></small><label className="fn2-in"><input aria-label="Movement note" value={p.note} placeholder="Optional reference" onChange={(event) => p.onNote(event.target.value)}/></label></div>
-        </div>
-        {depositBlock && <div className="fn2-cap" role="alert"><span className="fn2-cap-ic"><Shield size={20}/></span><div><b>{depositBlock.reason === 'active-cap' ? 'Deposits are closed' : 'Above the challenge limit'}</b><p>{depositBlockText(depositBlock, p.money)}</p>{depositBlock.reason !== 'active-cap' && depositBlock.maximum > 0 && <button type="button" className="fn2-cap-use" onClick={() => p.onAmount(String(depositBlock.maximum))}>Use {p.money(depositBlock.maximum)}</button>}</div></div>}
-        <footer><p className="fn2-err" role="alert">{error}</p><div className="fn2-fb"><button type="button" className="fn2-btn is-ghost" onClick={() => setDrawer(false)} disabled={saving}>Cancel</button><button type="button" className="fn2-btn" onClick={submit} disabled={saving || !!depositBlock}>{React.createElement(TYPES[p.type]?.[2] || ArrowDown, { size: 16 })}{saving ? 'Saving…' : TYPES[p.type]?.[3] || 'Record movement'}</button></div></footer>
-      </aside>
-    </div>}
     {toast && <div className="fn2-toast" role="status" key={toast.id}>{toast.message}</div>}
   </main>;
 }

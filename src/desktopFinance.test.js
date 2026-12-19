@@ -23,9 +23,11 @@ test('Finance v2 records through the same handlers, keeps all-type counts and sh
   assert.match(view, /confirmLabel: 'Delete movement', tone: 'danger'/);
 });
 
-test('Finance v2 has the hero actions, ledger, savings plans and movement drawer', () => {
-  for (const label of ['Keep cash flow intentional.', 'Available capital', 'Move to savings', 'Search notes', 'Cash movements never change your trading statistics.', 'Ready to transfer', 'Transfers to savings', 'New movement', 'Withdraw from']) assert.ok(view.includes(label), label);
-  assert.match(view, /\[10, 25, 50, 100\]\.map/);
+test('Finance v2 has the hero actions, ledger, savings plans and the New movement page', () => {
+  const movement = readFileSync(new URL('./MovementPage.jsx', import.meta.url), 'utf8');
+  for (const label of ['New movement', 'From savings', 'Where did the money go?', 'After this']) assert.ok(movement.includes(label), label);
+  assert.match(movement, /\[10, 25, 50, 100\]\.map/);
+  for (const label of ['Keep cash flow intentional.', 'Available capital', 'Move to savings', 'Search notes', 'Cash movements never change your trading statistics.', 'Ready to transfer', 'Transfers to savings']) assert.ok(view.includes(label), label);
 });
 
 test('Finance v2 styles are desktop-only, hide the duplicate banner and reflow by page width', () => {

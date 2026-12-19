@@ -1858,10 +1858,10 @@ function FinancePage({ account, onRecord: onRecordRaw, onDelete: onDeleteRaw, on
     const warning = financeOverdraftWarning({...movement, tradingBalance, savingsBalance:movement.savingsAccountId ? financeSavingsBalance(account, movement.savingsAccountId) : 0, money:plainMoney});
     return !warning || await confirm(warning);
   };
-  const record = async () => {
+  const record = async (extra = {}) => {
     if (!(Number(amount) > 0) || (requiresSavings && !savingsAccountId)) return;
     if (!await confirmOverdraft({type, source:type === "withdrawal" ? source : "trading", savingsAccountId:requiresSavings ? savingsAccountId : null, amount:Number(amount)}, totals.tradingBalance)) return false;
-    const ok = await onRecord({type, source:type === "withdrawal" ? source : "trading", savingsAccountId:requiresSavings ? savingsAccountId : null, balanceId:multiBalance && type === "withdrawal" && source === "savings" ? savingsOwner(account, allSavingsAccounts.find(item => item.id === savingsAccountId)) : activeBalanceId || selectedBalance?.id || null, amount:Number(amount), date, note});
+    const ok = await onRecord({type, source:type === "withdrawal" ? source : "trading", savingsAccountId:requiresSavings ? savingsAccountId : null, balanceId:multiBalance && type === "withdrawal" && source === "savings" ? savingsOwner(account, allSavingsAccounts.find(item => item.id === savingsAccountId)) : activeBalanceId || selectedBalance?.id || null, amount:Number(amount), date, note:extra.note ?? note});
     if (ok) { setAmount(""); setNote(""); }
     return ok;
   };
@@ -1902,7 +1902,7 @@ function FinancePage({ account, onRecord: onRecordRaw, onDelete: onDeleteRaw, on
         .sort((left, right) => `${left.date || ""} ${left.time}`.localeCompare(`${right.date || ""} ${right.time}`))
         .forEach((event) => { running += event.value; if (event.id != null) balanceAfter[event.id] = +running.toFixed(2); });
     }
-    return <>{savingsPage}<div className="svp-keep" hidden={savingsOpen || undefined}><DesktopFinanceV2 readOnly={readOnly} onManageSavings={manageSavings} onCheckDeposit={onCheckDeposit}
+    return <>{savingsPage}<div className="svp-keep" hidden={savingsOpen || undefined}><DesktopFinanceV2 readOnly={readOnly} balanceAmountOf={id => financeTotals(account, multiBalance ? id : null).tradingBalance} savingsBalanceOf={id => financeSavingsBalance(account, id)} onManageSavings={manageSavings} onCheckDeposit={onCheckDeposit}
       balances={balances} balanceId={selectedBalance?.id || ''} onBalance={setBalanceId}
       totals={totals} baseline={profitCycle.baseline} currency={selectedBalance?.baseCurrency || account.baseCurrency}
       savings={savingsAccounts.map(saving => ({...saving,ownerName:balanceName(savingsOwner(account,saving)),saved:financeSavingsBalance(account,saving.id),allocation:savingsAllocation(account,saving)}))}

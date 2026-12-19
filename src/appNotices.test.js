@@ -95,3 +95,17 @@ test('the overdue summary keeps one row: a higher count turns it unread, a lower
   const same = [{ ...over(2), read: true }];
   assert.equal(mergeCountNotice(same, over(2)).items, same);
 });
+
+test('notification center: review notices fold into one row, filters, and no visible scroll bar', async () => {
+  const { readFileSync } = await import('node:fs');
+  const bell = readFileSync(new URL('./MemberBell.jsx', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('./notificationCenter.css', import.meta.url), 'utf8');
+  assert.match(bell, /export function groupReviewNotices\(rows\)/);
+  assert.match(bell, /if \(reviews\.length < 2\) return rows;/);
+  assert.match(bell, /const shownRows = useMemo\(\(\) => groupReviewNotices\(rows\), \[rows\]\);/);
+  assert.match(bell, /\['all', 'All'\], \['unread', 'Unread'\], \['trades', 'Trades'\], \['admin', 'From admin'\]/);
+  assert.match(bell, /clear\(row\.clearAll \|\| \[row\]\)/);
+  assert.match(css, /\.tj-nb-panel \.tj-nb-scroll::-webkit-scrollbar[^{]*\{display:none !important;/);
+  assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|rgba?\(/i);
+  assert.doesNotMatch(css, /font-size:(?:[0-9]|1[01])(?:\.\d+)?px/);
+});

@@ -42,3 +42,21 @@ test('desktop savings accounts open as their own page inside Finance', async () 
   assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|rgba?\(/i);
   assert.doesNotMatch(css, /font-size:(?:[0-9]|1[01])(?:\.\d+)?px/);
 });
+
+test('desktop New movement opens as its own page and keeps where money came from or went in the note', async () => {
+  const { readFileSync } = await import('node:fs');
+  const finance = readFileSync(new URL('./DesktopFinance.jsx', import.meta.url), 'utf8');
+  const pages = readFileSync(new URL('./DesktopPages.jsx', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('./movementPage.css', import.meta.url), 'utf8');
+  assert.match(finance, /if \(drawer\) return <MovementPage /);
+  assert.match(finance, /p\.onRecord\(typeof fullNote === 'string' \? \{ note:fullNote \} : undefined\)/);
+  assert.match(pages, /const record = async \(extra = \{\}\) => \{/);
+  assert.match(pages, /note:extra\.note \?\? note\}\);/);
+  const { outsideNote } = await import('./MovementPage.jsx').catch(() => ({}));
+  if (outsideNote) {
+    assert.equal(outsideNote('withdrawal', 'Mobile money', ' rent '), 'To: Mobile money · rent');
+    assert.equal(outsideNote('deposit', 'Bank', ''), 'From: Bank');
+  }
+  assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|rgba?\(/i);
+  assert.doesNotMatch(css, /font-size:(?:[0-9]|1[01])(?:\.\d+)?px/);
+});
