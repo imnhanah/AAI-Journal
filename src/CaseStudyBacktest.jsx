@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeftRight, BarChart3, CalendarDays, Check, ChevronRight, FileUp, Layers, NotebookPen, Pencil, Plus, Target, Trash2, TriangleAlert, Trophy, X } from 'lucide-react';
+import { ArrowLeftRight, GripVertical, BarChart3, CalendarDays, Check, ChevronRight, FileUp, Layers, NotebookPen, Pencil, Plus, Target, Trash2, TriangleAlert, Trophy, X } from 'lucide-react';
 import { backtestFindings, backtestSplits, backtestStats, emptyBacktest, equitySeries, formatPercent, formatR, formatWhen, groupBacktestTrades, hasAlt, importBacktestTrades, normaliseBacktest, parseR, parseWhen, backtestId, tradeHours, tradeMonth } from './caseStudyBacktest.js';
 import './caseStudyBacktest.css';
 
@@ -160,6 +160,7 @@ function Editor({ bt, onChange, onDone, onRemove }) {
   const [message, setMessage] = useState(null);
   const [newColumn, setNewColumn] = useState({ label: '', group: true });
   const [pending, setPending] = useState(null);
+  const [dragCol, setDragCol] = useState(null);
   const fileRef = useRef(null);
   const alt = hasAlt(bt);
   const doImport = (source, mode) => {
@@ -204,10 +205,28 @@ function Editor({ bt, onChange, onDone, onRemove }) {
     </section>
 
     <section className="csbt-card">
+      <header className="csbt-ch"><b>Your columns</b><small>rename, reorder, compare on or off</small></header>
+      <p className="csbt-help">Columns with <b>Compare</b> on get a tab in Compare and a line in Key findings. Turn it off for things like prices; they still show in each trade's details.</p>
+      <div className="csbt-cols">{bt.columns.map((column, index) => { const values = [...new Set(bt.trades.map((trade) => trade.fields[column.id]).filter(Boolean))]; return <div key={column.id} className={`csbt-colr${dragCol === column.id ? ' is-drag' : ''}`} draggable onDragStart={(event) => { setDragCol(column.id); event.dataTransfer.effectAllowed = 'move'; }} onDragEnd={() => setDragCol(null)} onDragOver={(event) => { if (dragCol) event.preventDefault(); }} onDrop={(event) => { event.preventDefault(); if (!dragCol || dragCol === column.id) return; const next = [...bt.columns]; const from = next.findIndex((item) => item.id === dragCol); const [moved] = next.splice(from, 1); next.splice(index, 0, moved); onChange({ columns: next }); setDragCol(null); }}>
+        <span className="csbt-grip" aria-hidden="true"><GripVertical size={15}/></span>
+        <CellInput className="csbt-colname" value={column.label} onCommit={(value) => { const label = value.trim(); if (label) onChange({ columns: bt.columns.map((item) => item.id === column.id ? { ...item, label } : item) }); }}/>
+        <span className="csbt-colvals">{!values.length ? 'empty' : values.length <= 4 ? values.join(' · ') : `${values.length} values`}</span>
+        <button type="button" role="switch" aria-checked={column.group} aria-label={`Compare by ${column.label}`} className={`csbt-sw${column.group ? ' is-on' : ''}`} onClick={() => onChange({ columns: bt.columns.map((item) => item.id === column.id ? { ...item, group: !item.group } : item) })}><i/>Compare</button>
+        {pending === column.id ? <button type="button" className="csbt-x is-danger" onClick={() => { onChange({ columns: bt.columns.filter((item) => item.id !== column.id) }); setPending(null); }}>Remove?</button> : <button type="button" className="csbt-x" aria-label={`Remove column ${column.label}`} onClick={() => setPending(column.id)}><X size={13}/></button>}
+      </div>; })}
+        {!bt.columns.length && <p className="csbt-mut csbt-help">No columns yet. Import a table, or add one like Phase or Entry model.</p>}
+      </div>
+      <div className="csbt-row">
+        <input className="csbt-newcol" value={newColumn.label} placeholder="New column, e.g. Phase" onChange={(event) => setNewColumn({ ...newColumn, label: event.target.value })} onKeyDown={(event) => { if (event.key === 'Enter') addColumn(); }}/>
+        <button type="button" className="csbt-btn" disabled={!newColumn.label.trim()} onClick={addColumn}><Plus size={15}/>Add column</button>
+      </div>
+    </section>
+
+    <section className="csbt-card">
       <header className="csbt-ch"><b>Trades</b><small>{bt.trades.length} rows · changes save when you leave a cell</small></header>
       <div className="csbt-tablewrap"><table className="csbt-table">
         <thead><tr><th>#</th><th>Opened</th><th>Closed</th><th>Side</th><th>{bt.primaryLabel} R</th>{alt && <th>{bt.altLabel} R</th>}<th>Hours</th>
-          {bt.columns.map((column) => <th key={column.id}><span className="csbt-colh">{column.label}{column.group && <em title="Used in Compare">compare</em>}{pending === column.id ? <button type="button" className="csbt-x is-danger" onClick={() => { onChange({ columns: bt.columns.filter((item) => item.id !== column.id) }); setPending(null); }}>Remove?</button> : <button type="button" className="csbt-x" aria-label={`Remove column ${column.label}`} onClick={() => setPending(column.id)}><X size={12}/></button>}</span></th>)}
+          {bt.columns.map((column) => <th key={column.id}><span className="csbt-colh">{column.label}{column.group && <em title="Used in Compare">compare</em>}</span></th>)}
           <th>Notes</th><th/></tr></thead>
         <tbody>{bt.trades.map((trade, index) => <tr key={trade.id}>
           <td className="csbt-mut">{index + 1}</td>
@@ -224,10 +243,6 @@ function Editor({ bt, onChange, onDone, onRemove }) {
       </table></div>
       <div className="csbt-row">
         <button type="button" className="csbt-btn" onClick={addTrade}><Plus size={15}/>Add trade</button>
-        <span className="csbt-grow"/>
-        <input className="csbt-newcol" value={newColumn.label} placeholder="New column, e.g. Trend" onChange={(event) => setNewColumn({ ...newColumn, label: event.target.value })} onKeyDown={(event) => { if (event.key === 'Enter') addColumn(); }}/>
-        <label className="csbt-chk"><input type="checkbox" checked={newColumn.group} onChange={(event) => setNewColumn({ ...newColumn, group: event.target.checked })}/>Use to compare</label>
-        <button type="button" className="csbt-btn" disabled={!newColumn.label.trim()} onClick={addColumn}><Plus size={15}/>Add column</button>
       </div>
     </section>
 

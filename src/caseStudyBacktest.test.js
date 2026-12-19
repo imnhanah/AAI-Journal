@@ -61,3 +61,14 @@ test('studies show the backtest on desktop and read-only on phones, with no clas
   assert.doesNotMatch(css, /(^|[^\w-])\.bt-/m);
   assert.match(css, /@container \(max-width:640px\)/);
 });
+
+test('every Compare column gets a finding, and switching Compare off removes it', () => {
+  const table = ['Opened\tSide\tR\tPhase\tEntry model\tTrend\tSession', 'Jul 1 10:00\tBuy\t2\tPhase A\tEM1\tWith\tLondon', 'Jul 2 10:00\tSell\t-1\tPhase B\tEM2\tCounter\tOverlap', 'Jul 3 10:00\tBuy\t2\tPhase C\tEM1\tWith\tLondon', 'Jul 4 10:00\tSell\t2\tPhase A\tEM2\tCounter\tOverlap'].join('\n');
+  const base = emptyBacktest();
+  const result = importBacktestTrades(table, base);
+  const bt = normaliseBacktest({ ...base, columns: result.columns, trades: result.trades });
+  const titles = backtestFindings(bt).map((item) => item.title);
+  for (const name of ['Phase', 'Entry model', 'Trend', 'Session']) assert.ok(titles.includes(name), name);
+  const off = normaliseBacktest({ ...bt, columns: bt.columns.map((column) => column.label === 'Session' ? { ...column, group: false } : column) });
+  assert.ok(!backtestFindings(off).map((item) => item.title).includes('Session'));
+});

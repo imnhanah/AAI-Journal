@@ -173,7 +173,7 @@ export const backtestFindings = (backtest, field = 'r') => {
     const lead = sells.total >= buys.total ? 'Sells' : 'Buys';
     findings.push({ tone: 'blu', icon: 'side', title: `${lead} ahead`, text: `Sells won ${sells.wins} of ${sells.count} (${formatR(sells.total)}). Buys won ${buys.wins} of ${buys.count} (${formatR(buys.total)}).` });
   }
-  const splits = [...(backtest.columns || []).filter((column) => column.group).slice(0, 3).map((column) => ({ id: column.id, label: column.label })), { id: 'month', label: 'Months' }];
+  const splits = [...(backtest.columns || []).filter((column) => column.group).map((column) => ({ id: column.id, label: column.label })), { id: 'month', label: 'Months' }];
   for (const split of splits) {
     const groups = groupBacktestTrades(backtest, split.id).filter((group) => group.key !== 'Not set').map((group) => ({ ...group, stats: backtestStats(group.trades, field) })).filter((group) => group.stats.count);
     if (groups.length < 2) continue;
