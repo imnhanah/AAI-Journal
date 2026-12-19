@@ -232,3 +232,11 @@
 }
 .cs2-bts {display:flex;flex-direction:column;gap:8px;}
 .mcs-bt {margin-top:22px;padding-top:18px;border-top:1px solid var(--border);}
+/* Opt out of the app-wide underline inputs and thin scroll bars (both use !important). */
+.tj-root .csbt :is(.csbt-edit input:not([type="checkbox"]),.csbt-edit textarea,.csbt-edit select,.csbt-notes textarea) {border:1px solid var(--border)!important;border-radius:11px!important;background:var(--surface)!important;padding:9px 11px!important;}
+.tj-root .csbt :is(.csbt-edit input:not([type="checkbox"]),.csbt-edit textarea,.csbt-notes textarea):focus {border-color:color-mix(in oklab,var(--accent) 55%,var(--border))!important;}
+.tj-root .csbt .csbt-table :is(input,select) {border-color:transparent!important;border-radius:8px!important;background:none!important;padding:5px 7px!important;}
+.tj-root .csbt .csbt-table :is(input,select):hover {border-color:var(--border)!important;}
+.tj-root .csbt .csbt-table input:focus {border-color:var(--accent)!important;background:var(--surface)!important;}
+.tj-root .csbt :is(.csbt-list,.csbt-tablewrap,.csbt-tabs) {scrollbar-width:none!important;}
+.tj-root .csbt :is(.csbt-list,.csbt-tablewrap,.csbt-tabs)::-webkit-scrollbar {display:none!important;width:0!important;height:0!important;}

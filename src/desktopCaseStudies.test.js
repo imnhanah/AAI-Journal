@@ -44,9 +44,9 @@ test('Case Studies v2 styles are desktop-only, reflow with the side panel and re
 test('Evidence tab v2 has search, upload, cards and an editable details aside', () => {
   assert.match(library, /\{tabOf === 'evidence' \? <Cs2Evidence evidence=\{workspace\.evidence\}/);
   assert.match(library, /placeholder="Search title, tag or source"/);
-  assert.match(library, /<input type="file" accept="image\/\*" multiple hidden onChange=\{upload\}/);
+  assert.match(library, /<input ref=\{fileRef\} type="file" accept="image\/\*" multiple hidden onChange=\{upload\}/);
   assert.match(library, /const invalid = files\.map\(\(file\) => validateEvidenceImage\(file\)\)\.find\(Boolean\);/);
-  for (const label of ['"Title"', '"Source"', '"Research notes"', 'Used in {related.length}', 'Delete evidence']) assert.ok(library.includes(label), label);
+  for (const label of ['"Title"', '"Source"', '"Research notes"', 'Used in {related.length}', 'Attach to a study', 'Add chart evidence', 'Drop to upload chart evidence']) assert.ok(library.includes(label), label);
 });
 
 test('Open viewer hands the evidence to the study editor viewer', () => {
@@ -63,15 +63,17 @@ test('the Case Studies search box opts out of the underline field style', () => 
 test('Connections tab v2 has filters, a draggable map, a details aside and a connect dialog', () => {
   assert.match(library, /: tabOf === 'connections' \? <Cs2Connections studies=\{studies\} connections=\{workspace\.connections \|\| \[\]\}/);
   assert.match(library, /onCreate=\{async \(fields\) => \{ const created = await addConnection\(fields\); notify\('Connection created'\); return created; \}\}/);
-  assert.match(library, /Drag studies to arrange · click one to inspect/);
+  assert.match(library, /Drag to move around · scroll to zoom · click a study or a link/);
+  assert.match(library, /const cs2MapLayout = \(studies, links\) =>/);
   assert.match(library, /const CS2_REL_TONE = \{ supports: 'gain', contradicts: 'loss', tests: 'blu', 'forward-tests': 'blu', 'builds-on': 'acc', refines: 'acc', replaces: 'warn', 'alternative-approach': 'warn', 'related-to': 'mut', uses: 'mut', 'follow-up-to': 'mut' \};/);
-  for (const label of ['Connect studies', 'Connect to another study', 'Why are these studies connected?', 'Remove connection', 'Arrow keys move it.']) assert.ok(library.includes(label), label);
+  for (const label of ['Connect studies', 'Connect to another study', 'Why are these studies connected?', 'Remove connection', 'Points to (', 'Pointed to by (', 'Not connected yet']) assert.ok(library.includes(label), label);
   assert.match(css, /\.cs2-map \{position:relative;overflow:hidden;/);
+  assert.match(css, /\.cs2-mlinks path \{fill:none;stroke:var\(--rc\)/);
 });
 
 test('Templates tab v2 lists, previews, uses and duplicates templates', () => {
-  assert.match(library, /: tabOf === 'templates' \? <Cs2Templates templates=\{creationTemplates\} onUse=\{\(id\) => setCs2NewDialog\(\{ templateId: id \}\)\}/);
-  for (const label of ['Built-in template · protected', 'My template', 'Use template', 'Duplicate template', 'New template']) assert.ok(library.includes(label), label);
+  assert.match(library, /: tabOf === 'templates' \? <Cs2Templates templates=\{creationTemplates\} studies=\{workspace\.studies\} onOpenStudy=\{\(id\) => openEditor\(id\)\} onUse=\{\(id\) => setCs2NewDialog\(\{ templateId: id \}\)\}/);
+  for (const label of ['Sections and writing prompts', 'My template', 'Use template', 'Duplicate & edit', 'New template', 'Studies using it']) assert.ok(library.includes(label), label);
   assert.match(library, /const selected = list\.find\(\(item\) => item\.id === selectedId\) \|\| list\[0\] \|\| null;/);
 });
 

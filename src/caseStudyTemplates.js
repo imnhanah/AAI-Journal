@@ -9,6 +9,7 @@ export const BUILT_IN_CASE_STUDY_TEMPLATES=[
   {id:'blank',name:'Blank study',description:'A clean page for documenting a focused idea.',sections:['Overview','Notes','Conclusion']},
   {id:'learning',name:'Learning note',description:'Capture a lesson while it is still fresh.',sections:['What I learned','Evidence','Practice']},
   {id:'research',name:'Research study',description:'A complete research workflow for testing a trading idea.',sections:['Research question','Hypothesis','Market context','Liquidity and structure','Chart evidence','Examples and counterexamples','Findings','Limitations','Conclusion','Next actions']},
+  {id:'backtest',name:'Backtest',description:'A trade table, charts and findings that build themselves.',sections:['Overview','Rules tested'],guidance:{'Overview':'The model, market and period you tested, and the question you wanted answered.','Rules tested':'The exact entry, stop and target rules you followed in every trade.'}},
   {id:'playbook',name:'Playbook',description:'Turn validated evidence into a repeatable setup.',sections:['Setup','Conditions','Risk','Execution','Review']},
 ];
 

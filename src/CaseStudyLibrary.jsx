@@ -4,7 +4,7 @@ import {ConfirmationContext, useAlert, useConfirmation, usePrompt} from './Confi
 import {useNavStep} from './useBackNavigation.js';
 import {useStepMotion} from './MobilePageStage.jsx';
 import { ArrowRight, Bold, ChevronRight, ClipboardCheck, Eye, Focus, Heading1, Heading2, Heading3, ImagePlus, Italic, LayoutGrid, List, ListOrdered, Minus, Quote, Redo2, RemoveFormatting, ShieldCheck, Strikethrough, Underline as UnderlineIcon, Undo2, Unlink, Upload } from 'lucide-react';
-import { ArrowLeftRight, BarChart3, CircleX, FlaskConical, Infinity as InfinityIcon, Play, RefreshCw, Shuffle, Sparkles, Target, TrendingUp, Wrench } from 'lucide-react';
+import { ArrowDown, ArrowUp, GripVertical, ArrowLeftRight, BarChart3, CircleX, FlaskConical, Infinity as InfinityIcon, Play, RefreshCw, Shuffle, Sparkles, Target, TrendingUp, Wrench } from 'lucide-react';
 import { Archive, ArrowLeft, Moon, Sun, BookOpen, Check, ChevronDown, Copy, Download, FileText, Image as ImageIcon, Link2, Maximize2, Network, Pin, Plus, Search, Star, Trash2, X, LayoutTemplate, LibraryBig, MoreHorizontal, NotebookTabs, SlidersHorizontal, FolderOpen, Clock3 } from 'lucide-react';
 import './caseStudyLibrary.css';
 import './caseStudyLibraryRedesign.css';
@@ -295,21 +295,48 @@ function Cs2Field({ label, value, multiline = false, onCommit }) {
     ? <textarea rows={4} value={draft} onChange={(event) => setDraft(event.target.value)} onBlur={commit}/>
     : <input value={draft} onChange={(event) => setDraft(event.target.value)} onBlur={commit} onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); }}/>}</label>;
 }
-function Cs2Evidence({ evidence, studies, selectedId, onSelect, onUpload, onPatch, onRemove, onOpenStudy, onOpenViewer }) {
+function Cs2EvidenceLightbox({ item, onClose }) {
+  const image = useCaseStudyEvidenceImage(item);
+  useEffect(() => { const key = (event) => { if (event.key === 'Escape') { event.stopPropagation(); onClose(); } }; document.addEventListener('keydown', key, true); return () => document.removeEventListener('keydown', key, true); }, [onClose]);
+  return <div className="cs2 cs2-bk cs2-exlb" role="dialog" aria-modal="true" aria-label={item.title || 'Evidence'} onPointerDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    {image.url ? <img src={image.url} alt={item.title || ''}/> : <ImageIcon size={40}/>}
+    <button type="button" className="cs2-ic cs2-exlbx" aria-label="Close full screen" onClick={onClose}><X size={18}/></button>
+  </div>;
+}
+function Cs2EvidenceDownload({ item }) {
+  const image = useCaseStudyEvidenceImage(item);
+  const name = `${(item.title || 'evidence').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase() || 'evidence'}`;
+  return <a className={`cs2-btn${image.url ? '' : ' is-off'}`} href={image.url || undefined} download={name} target="_blank" rel="noreferrer" aria-disabled={!image.url}><Download size={14}/>Download</a>;
+}
+const CS2_EV_SORTS = [['new', 'Newest first'], ['old', 'Oldest first'], ['title', 'Title A–Z'], ['used', 'Most used']];
+function Cs2Evidence({ evidence, studies, selectedId, onSelect, onUpload, onPatch, onRemove, onOpenStudy, onOpenViewer, onAttach }) {
   const [query, setQuery] = useState('');
   const [tagDraft, setTagDraft] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [use, setUse] = useState('all');
+  const [tag, setTag] = useState(null);
+  const [sort, setSort] = useState('new');
+  const [sortOpen, setSortOpen] = useState(false);
+  const [attachOpen, setAttachOpen] = useState(false);
+  const [zoom, setZoom] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const fileRef = useRef(null);
   const usedIn = (id) => studies.filter((study) => (study.evidenceIds || []).includes(id));
   const needle = query.trim().toLowerCase();
+  const stamp = (item) => String(item.updatedAt || item.createdAt || '');
+  const tags = [...new Set(evidence.flatMap((item) => item.tags || []))].slice(0, 16);
+  const counts = { all: evidence.length, used: evidence.filter((item) => usedIn(item.id).length).length };
   const list = [...evidence]
-    .filter((item) => !needle || [item.title, item.source, ...(item.tags || [])].join(' ').toLowerCase().includes(needle))
-    .sort((a, b) => String(b.updatedAt || b.createdAt).localeCompare(String(a.updatedAt || a.createdAt)));
+    .filter((item) => use === 'all' || (use === 'used') === usedIn(item.id).length > 0)
+    .filter((item) => !tag || (item.tags || []).includes(tag))
+    .filter((item) => !needle || [item.title, item.source, item.market, item.timeframe, ...(item.tags || [])].join(' ').toLowerCase().includes(needle))
+    .sort((a, b) => sort === 'old' ? stamp(a).localeCompare(stamp(b)) : sort === 'title' ? String(a.title || '').localeCompare(String(b.title || '')) : sort === 'used' ? usedIn(b.id).length - usedIn(a.id).length : stamp(b).localeCompare(stamp(a)));
   const selected = list.find((item) => item.id === selectedId) || list[0] || null;
   const related = selected ? usedIn(selected.id) : [];
-  const upload = async (event) => {
-    const files = [...(event.target.files || [])];
-    event.target.value = '';
+  const attachable = selected ? studies.filter((study) => !study.archived && !(study.evidenceIds || []).includes(selected.id)) : [];
+  useEffect(() => { setAttachOpen(false); setZoom(false); }, [selected?.id]);
+  const uploadFiles = async (files) => {
     if (!files.length) return;
     const invalid = files.map((file) => validateEvidenceImage(file)).find(Boolean);
     if (invalid) { setError(invalid); return; }
@@ -318,47 +345,73 @@ function Cs2Evidence({ evidence, studies, selectedId, onSelect, onUpload, onPatc
     catch (failure) { setError(failure?.message || 'The image could not be saved.'); }
     finally { setBusy(false); }
   };
+  const upload = (event) => { const files = [...(event.target.files || [])]; event.target.value = ''; uploadFiles(files); };
+  const drop = (event) => { event.preventDefault(); setDragging(false); if (!busy) uploadFiles([...(event.dataTransfer?.files || [])].filter((file) => file.type.startsWith('image/'))); };
   const addTag = () => {
-    const tag = tagDraft.trim();
-    if (!tag || !selected) return;
-    if (!(selected.tags || []).some((item) => item.toLowerCase() === tag.toLowerCase())) onPatch(selected.id, { tags: [...(selected.tags || []), tag] });
+    const value = tagDraft.trim();
+    if (!value || !selected) return;
+    if (!(selected.tags || []).some((item) => item.toLowerCase() === value.toLowerCase())) onPatch(selected.id, { tags: [...(selected.tags || []), value] });
     setTagDraft('');
   };
-  return <div className="cs2-ev">
-    <div className="cs2-evh">
-      <label className="cs2-sr"><Search size={16} aria-hidden="true"/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search title, tag or source" aria-label="Search evidence"/></label>
-      <label className={`cs2-btn is-pri${busy ? ' is-busy' : ''}`}><Upload size={15}/>{busy ? 'Saving…' : 'Upload evidence'}<input type="file" accept="image/*" multiple hidden onChange={upload} disabled={busy}/></label>
-    </div>
-    {error && <p className="cs2-err" role="alert">{error}</p>}
-    {!evidence.length ? <div className="cs2-empty"><ImageIcon size={28}/><h3>No evidence saved</h3><p>Upload charts or screenshots once, then reuse them in any study.</p></div>
-      : <div className="cs2-evg">
-        <div className="cs2-evl">{list.length ? list.map((item) => {
-          const count = usedIn(item.id).length;
-          return <button type="button" key={item.id} className={`cs2-evc${selected?.id === item.id ? ' is-on' : ''}`} aria-pressed={selected?.id === item.id} onClick={() => onSelect(item.id)}>
-            <span className="cs2-evt"><Cs2EvidenceThumb item={item}/></span>
-            <span className="cs2-evb"><b>{item.title || 'Untitled evidence'}</b><span>{(item.tags || []).slice(0, 3).join(' · ') || 'No tags'}</span><small>{count} {count === 1 ? 'study' : 'studies'}</small></span>
-          </button>;
-        }) : <div className="cs2-empty is-sm">No evidence found.</div>}</div>
-        {selected && <aside className="cs2-evd" aria-label="Evidence details">
-          <button type="button" className="cs2-evt is-big" onClick={() => onOpenViewer(selected.id, related[0]?.id || null)} disabled={!related.length} title={related.length ? 'Open the chart viewer' : 'Attach this evidence to a study to annotate it'}>
-            <Cs2EvidenceThumb item={selected}/><span className="cs2-go"><Eye size={14}/>{related.length ? 'Open viewer' : 'Attach to a study to annotate'}</span>
-          </button>
-          <Cs2Field key={`t-${selected.id}`} label="Title" value={selected.title} onCommit={(title) => onPatch(selected.id, { title: title || 'Untitled evidence' })}/>
-          <Cs2Field key={`s-${selected.id}`} label="Source" value={selected.source} onCommit={(source) => onPatch(selected.id, { source })}/>
-          <div className="cs2-f"><small>Tags</small>
-            <div className="cs2-tags">{(selected.tags || []).map((tag) => <span key={tag}>{tag}<button type="button" aria-label={`Remove tag ${tag}`} onClick={() => onPatch(selected.id, { tags: (selected.tags || []).filter((item) => item !== tag) })}><X size={11}/></button></span>)}
-              <input value={tagDraft} onChange={(event) => setTagDraft(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); addTag(); } }} onBlur={addTag} placeholder="Add tag" aria-label="Add tag"/></div>
+  const badge = (item) => [item.market, item.timeframe].filter((value) => String(value || '').trim()).join(' · ');
+  const added = selected?.createdAt ? dateLabel(selected.createdAt) : null;
+  return <div className={`cs2-ev cs2-ex${dragging ? ' is-drag' : ''}`} onDragOver={(event) => { if ([...(event.dataTransfer?.types || [])].includes('Files')) { event.preventDefault(); setDragging(true); } }} onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setDragging(false); }} onDrop={drop}>
+    <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={upload} disabled={busy}/>
+    {!evidence.length ? <button type="button" className="cs2-exempty" onClick={() => fileRef.current?.click()}><span className="cs2-exup"><Upload size={20}/></span><h3>No evidence saved</h3><p>Drop chart images here or click to upload. Save them once, then reuse them in any study.</p></button>
+      : <div className="cs2-exg">
+        <section className="cs2-exl">
+          <div className="cs2-exbar">
+            <label className="cs2-sr"><Search size={16} aria-hidden="true"/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search title, tag or source" aria-label="Search evidence"/></label>
+            <div className="cs2-chp" role="group" aria-label="Show">{[['all', 'All', counts.all], ['used', 'In a study', counts.used], ['free', 'Not linked', counts.all - counts.used]].map(([id, label, count]) => <button type="button" key={id} aria-pressed={use === id} className={use === id ? 'is-on' : ''} onClick={() => setUse(id)}>{label}<b>{count}</b></button>)}</div>
+            <span className="cs2-exgrow"/>
+            <div className="cs2-exsort"><button type="button" className="cs2-btn" aria-haspopup="listbox" aria-expanded={sortOpen} onClick={() => setSortOpen(!sortOpen)}>{CS2_EV_SORTS.find(([id]) => id === sort)[1]}<ChevronDown size={14}/></button>
+              {sortOpen && <div className="cs2-cdd" role="listbox" aria-label="Sort evidence"><div className="cs2-cdl">{CS2_EV_SORTS.map(([id, label]) => <button type="button" role="option" aria-selected={sort === id} key={id} className={sort === id ? 'is-on' : ''} onClick={() => { setSort(id); setSortOpen(false); }}><span className="cs2-cpt"><b>{label}</b></span>{sort === id && <Check size={14}/>}</button>)}</div></div>}
+            </div>
+            <button type="button" className={`cs2-btn is-pri${busy ? ' is-busy' : ''}`} onClick={() => fileRef.current?.click()} disabled={busy}><Upload size={15}/>{busy ? 'Saving…' : 'Upload evidence'}</button>
           </div>
-          <Cs2Field key={`n-${selected.id}`} label="Research notes" value={selected.notes} multiline onCommit={(notes) => onPatch(selected.id, { notes })}/>
-          <div className="cs2-f"><small>Used in {related.length} {related.length === 1 ? 'study' : 'studies'}</small>
-            {related.length ? related.map((study) => <button type="button" key={study.id} className="cs2-lk" onClick={() => onOpenStudy(study.id)}><FileText size={14}/><span>{studyTitle(study)}</span><Cs2Status status={study.status}/></button>) : <span className="cs2-mut">Not linked yet</span>}
+          {tags.length > 0 && <div className="cs2-extags" role="group" aria-label="Filter by tag">{tags.map((item) => <button type="button" key={item} aria-pressed={tag === item} className={tag === item ? 'is-on' : ''} onClick={() => setTag(tag === item ? null : item)}># {item}</button>)}</div>}
+          {error && <p className="cs2-err" role="alert">{error}</p>}
+          <div className="cs2-exgrid">
+            <button type="button" className="cs2-excard is-add" onClick={() => fileRef.current?.click()} disabled={busy}><span className="cs2-exup"><Upload size={20}/></span><b>Add chart evidence</b><small>Drop images here or click · PNG, JPG, WebP</small></button>
+            {list.map((item) => { const count = usedIn(item.id).length; const on = selected?.id === item.id; const label = badge(item); return <button type="button" key={item.id} className={`cs2-excard${on ? ' is-on' : ''}`} aria-pressed={on} onClick={() => onSelect(item.id)}>
+              <span className="cs2-exth"><Cs2EvidenceThumb item={item}/>{label && <em className="cs2-exbadge">{label}</em>}<i className={`cs2-excount${count ? '' : ' is-zero'}`} title={`Used in ${count} ${count === 1 ? 'study' : 'studies'}`}>{count}</i></span>
+              <span className="cs2-exb"><b>{item.title || 'Untitled evidence'}</b><span className="cs2-expills">{(item.tags || []).slice(0, 3).map((value) => <span key={value}>{value}</span>)}{(item.tags || []).length > 3 && <span>+{item.tags.length - 3}</span>}</span></span>
+            </button>; })}
           </div>
-          <button type="button" className="cs2-btn is-danger" onClick={() => onRemove(selected.id)}><Trash2 size={14}/>Delete evidence</button>
+          {!list.length && <div className="cs2-empty is-sm">No evidence matches these filters.</div>}
+        </section>
+        {selected && <aside className="cs2-exd" aria-label="Evidence details">
+          <div className="cs2-exbig">
+            <button type="button" className="cs2-exbigimg" onClick={() => setZoom(true)} aria-label="View full screen"><Cs2EvidenceThumb item={selected}/></button>
+            {badge(selected) && <em className="cs2-exbadge">{badge(selected)}</em>}
+            <div className="cs2-exov"><button type="button" className="cs2-exob is-round" aria-label="Full screen" title="Full screen" onClick={() => setZoom(true)}><Maximize2 size={15}/></button>
+              <button type="button" className="cs2-exob" onClick={() => onOpenViewer(selected.id, related[0]?.id || null)} disabled={!related.length} title={related.length ? 'Open the chart viewer' : 'Attach this evidence to a study to annotate it'}><Eye size={14}/>{related.length ? 'Open viewer' : 'Attach to annotate'}</button></div>
+          </div>
+          <div className="cs2-exbody">
+            <Cs2Field key={`t-${selected.id}`} label="Title" value={selected.title} onCommit={(title) => onPatch(selected.id, { title: title || 'Untitled evidence' })}/>
+            <div className="cs2-exmeta">{added && <span><Clock3 size={12}/>Added {added}</span>}{selected.source && <span><ImageIcon size={12}/>{selected.source}</span>}<span className={related.length ? 'is-on' : ''}>{related.length ? <><Check size={12}/>In {related.length} {related.length === 1 ? 'study' : 'studies'}</> : 'Not linked'}</span></div>
+            <div className="cs2-ex2"><Cs2Field key={`m-${selected.id}`} label="Market" value={selected.market} onCommit={(market) => onPatch(selected.id, { market: market.toUpperCase() })}/><Cs2Field key={`f-${selected.id}`} label="Timeframe" value={selected.timeframe} onCommit={(timeframe) => onPatch(selected.id, { timeframe })}/></div>
+            <Cs2Field key={`s-${selected.id}`} label="Source" value={selected.source} onCommit={(source) => onPatch(selected.id, { source })}/>
+            <div className="cs2-f"><small>Tags</small>
+              <div className="cs2-tags">{(selected.tags || []).map((value) => <span key={value}>{value}<button type="button" aria-label={`Remove tag ${value}`} onClick={() => onPatch(selected.id, { tags: (selected.tags || []).filter((item) => item !== value) })}><X size={11}/></button></span>)}
+                <input value={tagDraft} onChange={(event) => setTagDraft(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); addTag(); } }} onBlur={addTag} placeholder="+ Add tag" aria-label="Add tag"/></div>
+            </div>
+            <Cs2Field key={`n-${selected.id}`} label="Research notes" value={selected.notes} multiline onCommit={(notes) => onPatch(selected.id, { notes })}/>
+            <div className="cs2-f"><small>Used in {related.length} {related.length === 1 ? 'study' : 'studies'}</small>
+              {related.map((study) => <button type="button" key={study.id} className="cs2-lk" onClick={() => onOpenStudy(study.id)}><FileText size={14}/><span>{studyTitle(study)}</span><Cs2Status status={study.status}/></button>)}
+              {onAttach && attachable.length > 0 && <div className="cs2-exattach"><button type="button" className="cs2-btn is-full" onClick={() => setAttachOpen(!attachOpen)}><Plus size={14}/>Attach to a study<ChevronDown size={14}/></button>
+                {attachOpen && <div className="cs2-cdd" role="listbox" aria-label="Attach to a study"><div className="cs2-cdl">{attachable.map((study) => <button type="button" role="option" aria-selected="false" key={study.id} onClick={() => { onAttach(selected.id, study.id); setAttachOpen(false); }}><FileText size={14}/><span className="cs2-cpt"><b>{studyTitle(study)}</b><small>{study.status || 'Draft'}</small></span></button>)}</div></div>}
+              </div>}
+              {!related.length && !attachable.length && <span className="cs2-mut">Not linked yet</span>}
+            </div>
+          </div>
+          <footer className="cs2-exft"><button type="button" className="cs2-btn is-danger" onClick={() => onRemove(selected.id)}><Trash2 size={14}/>Delete</button><Cs2EvidenceDownload key={selected.id} item={selected}/></footer>
         </aside>}
       </div>}
+    {dragging && <div className="cs2-exdrop" aria-hidden="true"><span className="cs2-exup"><Upload size={22}/></span><b>Drop to upload chart evidence</b></div>}
+    {zoom && selected && <Cs2EvidenceLightbox item={selected} onClose={() => setZoom(false)}/>}
   </div>;
 }
-
 // Connections tab (stage 3): draggable study map with relationship filters, a details aside and a connect dialog.
 const CS2_REL_TONE = { supports: 'gain', contradicts: 'loss', tests: 'blu', 'forward-tests': 'blu', 'builds-on': 'acc', refines: 'acc', replaces: 'warn', 'alternative-approach': 'warn', 'related-to': 'mut', uses: 'mut', 'follow-up-to': 'mut' };
 const CS2_NODE_W = 240, CS2_NODE_H = 68, CS2_MAP_H = 560;
@@ -463,107 +516,131 @@ function Cs2ConnectDialog({ studies, fromId, connection = null, connections = []
     </form>
   </div>;
 }
+// Connections map (v3): automatic layout like the Goals map. A study sits above the studies that point to it
+// (a backtest below the research it supports); unconnected studies wait in a row at the bottom. Pan and zoom.
+const CS2_MW = 250, CS2_MH = 66, CS2_MGX = 70, CS2_MGY = 120, CS2_MPAD = 40;
+const cs2MapLayout = (studies, links) => {
+  const ids = new Set(studies.map((study) => study.id));
+  const usable = links.filter((item) => ids.has(item.source.id) && ids.has(item.target.id));
+  const linked = new Set(usable.flatMap((item) => [item.source.id, item.target.id]));
+  const out = new Map(); usable.filter((item) => isDirectionalCaseStudyRelationship(item.relationship)).forEach((item) => { if (!out.has(item.source.id)) out.set(item.source.id, []); out.get(item.source.id).push(item.target.id); });
+  const memo = new Map();
+  const level = (id, seen = new Set()) => { if (memo.has(id)) return memo.get(id); if (seen.has(id)) return 0; seen.add(id); const targets = out.get(id) || []; const value = targets.length ? 1 + Math.max(...targets.map((target) => level(target, new Set(seen)))) : 0; memo.set(id, value); return value; };
+  const rows = [];
+  studies.filter((study) => linked.has(study.id)).forEach((study) => { const lv = level(study.id); (rows[lv] ||= []).push(study.id); });
+  const pos = {}; const filled = rows.filter(Boolean);
+  const degree = (id) => usable.filter((item) => item.source.id === id || item.target.id === id).length;
+  const neighbours = (id) => usable.flatMap((item) => item.source.id === id ? [item.target.id] : item.target.id === id ? [item.source.id] : []);
+  filled.forEach((row, index) => {
+    if (index === 0) row.sort((a, b) => degree(b) - degree(a));
+    else row.sort((a, b) => { const centre = (id) => { const xs = neighbours(id).map((other) => pos[other]?.x).filter((x) => x !== undefined); return xs.length ? xs.reduce((t, x) => t + x, 0) / xs.length : Infinity; }; return centre(a) - centre(b); });
+    row.forEach((id, i) => { pos[id] = { x: i * (CS2_MW + CS2_MGX), y: index * (CS2_MH + CS2_MGY) }; });
+  });
+  const loose = studies.filter((study) => !linked.has(study.id)).map((study) => study.id);
+  const perRow = Math.max(3, ...filled.map((row) => row.length));
+  const looseTop = filled.length ? filled.length * (CS2_MH + CS2_MGY) + 20 : 0;
+  loose.forEach((id, i) => { pos[id] = { x: (i % perRow) * (CS2_MW + CS2_MGX), y: looseTop + Math.floor(i / perRow) * (CS2_MH + 34) }; });
+  const allRows = [...filled.map((row) => row), ...Array.from({ length: Math.ceil(loose.length / perRow) }, (_, i) => loose.slice(i * perRow, (i + 1) * perRow))];
+  const width = Math.max(CS2_MW, ...allRows.map((row) => row.length * CS2_MW + (row.length - 1) * CS2_MGX));
+  allRows.forEach((row) => { const rowW = row.length * CS2_MW + (row.length - 1) * CS2_MGX; const shift = (width - rowW) / 2; row.forEach((id) => { pos[id].x += shift + CS2_MPAD; pos[id].y += CS2_MPAD + 20; }); });
+  const height = Math.max(...Object.values(pos).map((at) => at.y + CS2_MH), 0) + CS2_MPAD;
+  return { pos, width: width + CS2_MPAD * 2, height, looseTop: loose.length && filled.length ? looseTop + CS2_MPAD : null };
+};
+const cs2MapRoute = (a, b) => {
+  const ax = a.x + CS2_MW / 2, bx = b.x + CS2_MW / 2;
+  if (Math.abs(a.y - b.y) < CS2_MH) {
+    if (Math.abs(a.x - b.x) <= CS2_MW + CS2_MGX + 1) {
+      const left = a.x < b.x, x1 = left ? a.x + CS2_MW : a.x, x2 = left ? b.x : b.x + CS2_MW, y = a.y + CS2_MH / 2, mx = (x1 + x2) / 2;
+      return { d: `M${x1} ${y}H${x2}`, p1: [x1, y], p2: [x2, y], m: [mx, y] };
+    }
+    // Same row but not side by side: arc over the top so the line never runs behind another study.
+    const top = Math.min(a.y, b.y), over = top - 34, r = 12, dx = bx > ax ? 1 : -1;
+    return { d: `M${ax} ${top}V${over + r}Q${ax} ${over} ${ax + dx * r} ${over}H${bx - dx * r}Q${bx} ${over} ${bx} ${over + r}V${top}`, p1: [ax, top], p2: [bx, top], m: [(ax + bx) / 2, over] };
+  }
+  const down = a.y < b.y, y1 = down ? a.y + CS2_MH : a.y, y2 = down ? b.y : b.y + CS2_MH, my = (y1 + y2) / 2;
+  if (Math.abs(bx - ax) < 1) return { d: `M${ax} ${y1}V${y2}`, p1: [ax, y1], p2: [bx, y2], m: [ax, my] };
+  const r = Math.min(14, Math.abs(bx - ax) / 2, Math.abs(y2 - y1) / 4), dx = bx > ax ? 1 : -1, dy = down ? 1 : -1;
+  return { d: `M${ax} ${y1}V${my - dy * r}Q${ax} ${my} ${ax + dx * r} ${my}H${bx - dx * r}Q${bx} ${my} ${bx} ${my + dy * r}V${y2}`, p1: [ax, y1], p2: [bx, y2], m: [(ax + bx) / 2, my] };
+};
+const cs2Short = (study) => cs2ShortTitle(study);
 function Cs2Connections({ studies, connections, evidence, onOpenStudy, onCreate, onEdit, onRemove }) {
   const [filter, setFilter] = useState('all');
-  const [selectedId, setSelectedId] = useState(() => connections[0]?.source.id || studies[0]?.id || null);
+  const [mode, setMode] = useState('map');
+  const [selection, setSelection] = useState(() => ({ kind: 'study', id: connections[0]?.target.id || studies[0]?.id || null }));
   const [dialog, setDialog] = useState(null);
-  const [positions, setPositions] = useState(readMapPositions);
-  const [width, setWidth] = useState(900);
+  const [view, setView] = useState({ z: 1, tx: 0, ty: 0 });
   const mapRef = useRef(null);
   const drag = useRef(null);
-  useEffect(() => {
-    const node = mapRef.current; if (!node) return undefined;
-    const measure = () => setWidth(node.clientWidth || 900);
-    measure();
-    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
-    observer?.observe(node);
-    return () => observer?.disconnect();
-  }, []);
+  const fitted = useRef(false);
   const ids = new Set(studies.map((study) => study.id));
   const usable = connections.filter((item) => ids.has(item.source.id) && ids.has(item.target.id));
   const visible = usable.filter((item) => filter === 'all' || item.relationship === filter);
+  const layout = useMemo(() => cs2MapLayout(studies, usable), [studies, usable]);
   const linksOf = (id) => usable.filter((item) => item.source.id === id || item.target.id === id);
-  const maxX = Math.max(0, width - CS2_NODE_W - 16), maxY = CS2_MAP_H - CS2_NODE_H - 16;
-  const fallback = (index) => { const col = index % 3, row = Math.floor(index / 3); return { x: 24 + col * Math.max(0, (width - CS2_NODE_W - 48) / 2), y: 70 + row * 140 + (col === 1 ? 70 : 0) }; };
-  const posOf = (id, index) => { const saved = positions[id] || fallback(index); return { x: Math.min(maxX, Math.max(16, saved.x)), y: Math.min(maxY, Math.max(56, saved.y)) }; };
-  const placed = Object.fromEntries(studies.map((study, index) => [study.id, posOf(study.id, index)]));
-  const selected = studies.find((study) => study.id === selectedId) || studies[0] || null;
-  const move = (id, x, y) => setPositions((current) => ({ ...current, [id]: { x: Math.round(x), y: Math.round(y) } }));
-  const onPointerDown = (event, id) => {
-    if (event.button !== 0) return;
-    const at = placed[id];
-    drag.current = { id, startX: event.clientX, startY: event.clientY, x: at.x, y: at.y, moved: false };
-    event.currentTarget.setPointerCapture?.(event.pointerId);
-  };
-  const onPointerMove = (event) => {
-    const state = drag.current; if (!state) return;
-    const dx = event.clientX - state.startX, dy = event.clientY - state.startY;
-    if (!state.moved && Math.hypot(dx, dy) < 4) return;
-    state.moved = true;
-    move(state.id, Math.min(maxX, Math.max(16, state.x + dx)), Math.min(maxY, Math.max(56, state.y + dy)));
-  };
-  const onPointerUp = () => {
-    const state = drag.current; drag.current = null;
-    if (!state) return;
-    if (state.moved) setPositions((current) => { writeMapPositions(current); return current; });
-    else setSelectedId(state.id);
-  };
-  const onKeyDown = (event, id) => {
-    const step = event.shiftKey ? 40 : 12, at = placed[id];
-    const delta = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[event.key];
-    if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelectedId(id); return; }
-    if (!delta) return;
-    event.preventDefault();
-    const next = { ...positions, [id]: { x: Math.min(maxX, Math.max(16, at.x + delta[0])), y: Math.min(maxY, Math.max(56, at.y + delta[1])) } };
-    setPositions(next); writeMapPositions(next);
-  };
-  const edge = (item) => {
-    const a = placed[item.source.id], b = placed[item.target.id];
-    const leftToRight = a.x <= b.x;
-    const ax = leftToRight ? a.x + CS2_NODE_W : a.x, bx = leftToRight ? b.x : b.x + CS2_NODE_W;
-    const ay = a.y + CS2_NODE_H / 2, by = b.y + CS2_NODE_H / 2, mx = (ax + bx) / 2;
-    return { d: `M${ax} ${ay} C${mx} ${ay} ${mx} ${by} ${bx} ${by}`, lx: mx, ly: (ay + by) / 2 };
-  };
-  const selectedLinks = selected ? linksOf(selected.id) : [];
   const counts = Object.fromEntries(CASE_STUDY_CONNECTION_RELATIONSHIPS.map((item) => [item.id, usable.filter((link) => link.relationship === item.id).length]));
-  return <div className="cs2-cn">
+  const fit = () => { const node = mapRef.current; if (!node) return; const z = Math.min(1, (node.clientWidth - 24) / layout.width, (node.clientHeight - 24) / layout.height); const zoom = Math.max(0.45, z); setView({ z: zoom, tx: (node.clientWidth - layout.width * zoom) / 2, ty: Math.max(8, (node.clientHeight - layout.height * zoom) / 2) }); };
+  useEffect(() => { if (mode === 'map' && !fitted.current) { fitted.current = true; fit(); } }, [mode, layout.width, layout.height]);
+  const zoomBy = (delta) => setView((current) => { const node = mapRef.current; const z = Math.min(1.6, Math.max(0.45, current.z + delta)); if (!node) return { ...current, z }; const cx = node.clientWidth / 2, cy = node.clientHeight / 2; return { z, tx: cx - (cx - current.tx) * z / current.z, ty: cy - (cy - current.ty) * z / current.z }; });
+  useEffect(() => { const node = mapRef.current; if (!node) return undefined; const wheel = (event) => { event.preventDefault(); zoomBy(-event.deltaY * 0.0015); }; node.addEventListener('wheel', wheel, { passive: false }); return () => node.removeEventListener('wheel', wheel); }, [mode]);
+  const selectedStudy = selection.kind === 'study' ? studies.find((study) => study.id === selection.id) || null : null;
+  const selectedLink = selection.kind === 'link' ? usable.find((item) => item.id === selection.id) || null : null;
+  const focusIds = selectedStudy && linksOf(selectedStudy.id).length ? new Set([selectedStudy.id, ...linksOf(selectedStudy.id).flatMap((item) => [item.source.id, item.target.id])]) : selectedLink ? new Set([selectedLink.source.id, selectedLink.target.id]) : null;
+  const linkOn = (item) => !focusIds || (selectedLink ? item.id === selectedLink.id : item.source.id === selectedStudy?.id || item.target.id === selectedStudy?.id);
+  const relIcon = (id) => CS2_REL_ICON[id] || Link2;
+  const byId = (id) => studies.find((study) => study.id === id);
+  const row = (item, otherId, outgoing) => { const info = connectionRelationship(item.relationship); const Icon = relIcon(item.relationship); const other = byId(otherId); return <button type="button" key={item.id} className={`cs2-cmr is-${CS2_REL_TONE[item.relationship]}`} onClick={() => setSelection({ kind: 'link', id: item.id })}><span className="cs2-cri"><Icon size={14}/></span><span className="cs2-cpt"><b>{studyTitle(other || {})}</b><small>{item.explanation}</small></span><em>{info?.directional ? (outgoing ? `${info.label} →` : `← ${info.label}`) : info?.label}</em></button>; };
+  return <div className="cs2-cn cs2-cn3">
     <div className="cs2-cnh">
+      <div className="cs2-cmseg" role="group" aria-label="View">{[['map', 'Map'], ['list', 'List']].map(([id, label]) => <button type="button" key={id} aria-pressed={mode === id} className={mode === id ? 'is-on' : ''} onClick={() => setMode(id)}>{label}</button>)}</div>
       <div className="cs2-chp" role="group" aria-label="Relationship filter">
         <button type="button" aria-pressed={filter === 'all'} className={filter === 'all' ? 'is-on' : ''} onClick={() => setFilter('all')}>All<b>{usable.length}</b></button>
-        {CASE_STUDY_CONNECTION_RELATIONSHIPS.map((item) => <button type="button" key={item.id} aria-pressed={filter === item.id} className={filter === item.id ? 'is-on' : ''} onClick={() => setFilter(item.id)}><i className={`cs2-dot is-${CS2_REL_TONE[item.id]}`} aria-hidden="true"/>{item.label}<b>{counts[item.id]}</b></button>)}
+        {CASE_STUDY_CONNECTION_RELATIONSHIPS.filter((item) => counts[item.id] || filter === item.id).map((item) => <button type="button" key={item.id} aria-pressed={filter === item.id} className={filter === item.id ? 'is-on' : ''} onClick={() => setFilter(item.id)}><i className={`cs2-dot is-${CS2_REL_TONE[item.id]}`} aria-hidden="true"/>{item.label}<b>{counts[item.id]}</b></button>)}
       </div>
       <span className="cs2-mut">{studies.length} {studies.length === 1 ? 'study' : 'studies'} · {usable.length} {usable.length === 1 ? 'connection' : 'connections'}</span>
-      <button type="button" className="cs2-btn is-pri" onClick={() => setDialog({ fromId: selected?.id })} disabled={studies.length < 2}><Link2 size={15}/>Connect studies</button>
+      <button type="button" className="cs2-btn is-pri" onClick={() => setDialog({ fromId: selectedStudy?.id || selectedLink?.source.id })} disabled={studies.length < 2}><Link2 size={15}/>Connect studies</button>
     </div>
     {!studies.length ? <div className="cs2-empty"><Link2 size={28}/><h3>No studies to connect</h3><p>Create two studies, then link the research that supports or challenges each other.</p></div>
       : <div className="cs2-cng">
-        <div className="cs2-map" ref={mapRef} style={{ height: CS2_MAP_H }} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
-          <span className="cs2-mhint">Drag studies to arrange · click one to inspect</span>
-          <svg className="cs2-edges" aria-hidden="true">{visible.map((item) => { const { d, lx, ly } = edge(item); const tone = CS2_REL_TONE[item.relationship]; const label = relLabel(item.relationship); const w = Math.max(76, label.length * 7 + 22); return <g key={item.id} className={`cs2-eg is-${tone}`}><path d={d} className="cs2-edge"/><g transform={`translate(${lx} ${ly})`}><rect x={-w / 2} y="-12" width={w} height="24" rx="12" className="cs2-el"/><text textAnchor="middle" y="4" className="cs2-elt">{label}</text></g></g>; })}</svg>
-          {studies.map((study) => { const at = placed[study.id]; const links = linksOf(study.id).length; return <div key={study.id} role="button" tabIndex={0} aria-pressed={selected?.id === study.id} aria-label={`${studyTitle(study)}, ${links} ${links === 1 ? 'link' : 'links'}. Arrow keys move it.`} className={`cs2-node${selected?.id === study.id ? ' is-on' : ''}${links ? '' : ' is-dim'}`} style={{ left: at.x, top: at.y, width: CS2_NODE_W, height: CS2_NODE_H }} onPointerDown={(event) => onPointerDown(event, study.id)} onKeyDown={(event) => onKeyDown(event, study.id)}>
-            <span className="cs2-nth"><StudyCover study={study} evidence={evidence} compact/></span>
-            <span className="cs2-ntx"><b>{studyTitle(study)}</b><small>{study.status || 'Draft'} · {links} {links === 1 ? 'link' : 'links'}</small></span>
-          </div>; })}
+        {mode === 'map' ? <div className="cs2-map cs2-map3" ref={mapRef}
+          onPointerDown={(event) => { if (event.button !== 0 || event.target.closest('.cs2-mnode,.cs2-mlbl,.cs2-mzoom')) return; drag.current = { x: event.clientX, y: event.clientY, tx: view.tx, ty: view.ty }; event.currentTarget.setPointerCapture?.(event.pointerId); }}
+          onPointerMove={(event) => { const state = drag.current; if (!state) return; setView((current) => ({ ...current, tx: state.tx + event.clientX - state.x, ty: state.ty + event.clientY - state.y })); }}
+          onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
+          <span className="cs2-mhint">Drag to move around · scroll to zoom · click a study or a link</span>
+          <div className="cs2-mplane" style={{ width: layout.width, height: layout.height, transform: `translate(${view.tx}px,${view.ty}px) scale(${view.z})` }}>
+            {layout.looseTop !== null && <span className="cs2-mloose" style={{ top: layout.looseTop - 8, left: CS2_MPAD }}>Not connected yet</span>}
+            <svg className="cs2-mlinks" width={layout.width} height={layout.height} aria-hidden="true">{visible.map((item) => { const a = layout.pos[item.source.id], b = layout.pos[item.target.id]; if (!a || !b) return null; const route = cs2MapRoute(a, b); const dashed = !isDirectionalCaseStudyRelationship(item.relationship); return <g key={item.id} className={`is-${CS2_REL_TONE[item.relationship]}${linkOn(item) ? '' : ' is-mute'}`}><path d={route.d} className={dashed ? 'is-dash' : ''}/><circle cx={route.p1[0]} cy={route.p1[1]} r="4.5"/><circle cx={route.p2[0]} cy={route.p2[1]} r={dashed ? 4.5 : 6.5}/></g>; })}</svg>
+            {visible.map((item) => { const a = layout.pos[item.source.id], b = layout.pos[item.target.id]; if (!a || !b) return null; const route = cs2MapRoute(a, b); const Icon = relIcon(item.relationship); return <button type="button" key={item.id} className={`cs2-mlbl is-${CS2_REL_TONE[item.relationship]}${linkOn(item) ? '' : ' is-mute'}${selectedLink?.id === item.id ? ' is-on' : ''}`} style={{ left: route.m[0], top: route.m[1] }} onClick={() => setSelection({ kind: 'link', id: item.id })}><Icon size={12}/>{relLabel(item.relationship)}</button>; })}
+            {studies.map((study) => { const at = layout.pos[study.id]; if (!at) return null; const links = linksOf(study.id).length; const on = selectedStudy?.id === study.id; return <button type="button" key={study.id} aria-pressed={on} className={`cs2-mnode${on ? ' is-on' : ''}${focusIds && !focusIds.has(study.id) ? ' is-mute' : ''}`} style={{ left: at.x, top: at.y, width: CS2_MW, height: CS2_MH }} onClick={() => setSelection({ kind: 'study', id: study.id })}>
+              <span className="cs2-mnth"><StudyCover study={study} evidence={evidence} compact/></span>
+              <span className="cs2-cpt"><b>{studyTitle(study)}</b><small><Cs2Status status={study.status}/>{links} {links === 1 ? 'link' : 'links'}</small></span>
+            </button>; })}
+          </div>
+          {usable.length > 0 && <div className="cs2-mlegend">{CASE_STUDY_CONNECTION_RELATIONSHIPS.filter((item) => counts[item.id]).map((item) => <span key={item.id} className={`is-${CS2_REL_TONE[item.id]}`}><i/>{item.label}</span>)}</div>}
+          <div className="cs2-mzoom"><button type="button" aria-label="Zoom out" onClick={() => zoomBy(-0.1)}><Minus size={15}/></button><span>{Math.round(view.z * 100)}%</span><button type="button" aria-label="Zoom in" onClick={() => zoomBy(0.1)}><Plus size={15}/></button><button type="button" aria-label="Fit to screen" title="Fit" onClick={fit}><Maximize2 size={14}/></button></div>
+          {!usable.length && <div className="cs2-mnone"><Link2 size={18}/><span>No connections yet. Use <b>Connect studies</b> to link research, backtests and playbooks.</span></div>}
         </div>
-        {selected && <aside className="cs2-mside" aria-label="Selected study">
-          <span className="cs2-eb">Case study</span>
-          <h3>{studyTitle(selected)}</h3>
-          <Cs2Status status={selected.status}/>
-          <button type="button" className="cs2-btn is-pri is-full" onClick={() => onOpenStudy(selected.id)}>Open study</button>
-          <div className="cs2-msh"><b>{selectedLinks.length} {selectedLinks.length === 1 ? 'connection' : 'connections'}</b></div>
-          {selectedLinks.length ? selectedLinks.map((item) => {
-            const outgoing = item.source.id === selected.id;
-            const other = studies.find((study) => study.id === (outgoing ? item.target.id : item.source.id));
-            const directional = isDirectionalCaseStudyRelationship(item.relationship);
-            return <div className="cs2-con" key={item.id}>
-              <div className="cs2-conh"><button type="button" className="cs2-conl" onClick={() => setSelectedId(other.id)}>{studyTitle(other)}</button>
-                <span className="cs2-cona"><button type="button" className="cs2-ic is-sm" aria-label="Edit connection" onClick={() => setDialog({ connection: item })}><SlidersHorizontal size={14}/></button><button type="button" className="cs2-ic is-sm" aria-label="Remove connection" onClick={() => onRemove(item.id)}><Trash2 size={14}/></button></span></div>
-              <span className={`cs2-rel is-${CS2_REL_TONE[item.relationship]}`}>{directional ? `${outgoing ? 'Outgoing' : 'Incoming'} · ` : ''}{relLabel(item.relationship)}</span>
-              {item.explanation && <p>{item.explanation}</p>}
-            </div>;
-          }) : <div className="cs2-empty is-sm">No connections yet.</div>}
-          <button type="button" className="cs2-btn is-full" onClick={() => setDialog({ fromId: selected.id })} disabled={studies.length < 2}><Link2 size={15}/>Connect to another study</button>
-        </aside>}
+        : <div className="cs2-mlist">{visible.length ? visible.map((item) => { const a = byId(item.source.id), b = byId(item.target.id); const Icon = relIcon(item.relationship); return <button type="button" key={item.id} className={`cs2-mlr is-${CS2_REL_TONE[item.relationship]}${selectedLink?.id === item.id ? ' is-on' : ''}`} onClick={() => setSelection({ kind: 'link', id: item.id })}>
+            <span className="cs2-mls"><b>{studyTitle(a)}</b></span><span className="cs2-mlp"><Icon size={12}/>{relLabel(item.relationship)}{isDirectionalCaseStudyRelationship(item.relationship) ? ' →' : ''}</span><span className="cs2-mls"><b>{studyTitle(b)}</b></span><span className="cs2-mlw">{item.explanation}</span>
+          </button>; }) : <div className="cs2-empty is-sm">No connections{filter === 'all' ? ' yet' : ' of this type'}.</div>}</div>}
+        <aside className="cs2-mside cs2-mside3" aria-label={selectedLink ? 'Selected connection' : 'Selected study'}>
+          {selectedLink ? (() => { const info = connectionRelationship(selectedLink.relationship); const Icon = relIcon(selectedLink.relationship); const a = byId(selectedLink.source.id), b = byId(selectedLink.target.id); return <>
+            <header className={`cs2-msh3 is-${CS2_REL_TONE[selectedLink.relationship]}`}><span className="cs2-eb">Connection</span><h3><Icon size={18}/>{info?.label}</h3></header>
+            <div className="cs2-msb">
+              <p className={`cs2-msent is-${CS2_REL_TONE[selectedLink.relationship]}`}>{info?.directional ? <><b>{cs2Short(a)}</b> <em>{info.verb}</em> <b>{cs2Short(b)}</b></> : <><b>{cs2Short(a)}</b> and <b>{cs2Short(b)}</b> <em>{info?.verb}</em></>}</p>
+              <div><span className="cs2-tplbl">Why they are connected</span><p className="cs2-mwhy">{selectedLink.explanation}</p></div>
+              <div className="cs2-mrow"><button type="button" className="cs2-btn" onClick={() => setDialog({ connection: selectedLink })}><SlidersHorizontal size={14}/>Edit</button><button type="button" className="cs2-btn is-danger" onClick={() => onRemove(selectedLink.id)}><Trash2 size={14}/>Remove connection</button></div>
+              <div className="cs2-mrow">{[a, b].map((study) => <button type="button" key={study.id} className="cs2-btn" onClick={() => setSelection({ kind: 'study', id: study.id })}><FileText size={14}/>{cs2Short(study)}</button>)}</div>
+            </div>
+          </>; })() : selectedStudy ? (() => { const out = linksOf(selectedStudy.id).filter((item) => item.source.id === selectedStudy.id); const inc = linksOf(selectedStudy.id).filter((item) => item.target.id === selectedStudy.id); return <>
+            <header className="cs2-msh3 is-acc"><span className="cs2-eb">Case study</span><h3>{studyTitle(selectedStudy)}</h3><Cs2Status status={selectedStudy.status}/></header>
+            <div className="cs2-msb">
+              <button type="button" className="cs2-btn is-pri is-full" onClick={() => onOpenStudy(selectedStudy.id)}>Open study</button>
+              <div><span className="cs2-tplbl">Points to ({out.length})</span>{out.length ? out.map((item) => row(item, item.target.id, true)) : <span className="cs2-mut">Nothing yet.</span>}</div>
+              <div><span className="cs2-tplbl">Pointed to by ({inc.length})</span>{inc.length ? inc.map((item) => row(item, item.source.id, false)) : <span className="cs2-mut">Nothing yet.</span>}</div>
+              <button type="button" className="cs2-btn is-full" onClick={() => setDialog({ fromId: selectedStudy.id })} disabled={studies.length < 2}><Link2 size={15}/>Connect to another study</button>
+            </div>
+          </>; })() : <div className="cs2-msb"><span className="cs2-mut">Click a study or a link to see its details.</span></div>}
+        </aside>
       </div>}
     {dialog && <Cs2ConnectDialog studies={studies} fromId={dialog.fromId} connection={dialog.connection || null} connections={usable} onRemove={onRemove} onClose={() => setDialog(null)} onSave={(fields) => dialog.connection ? onEdit(dialog.connection.id, fields) : onCreate(fields)}/>}
   </div>;
@@ -571,7 +648,7 @@ function Cs2Connections({ studies, connections, evidence, onOpenStudy, onCreate,
 
 // Templates tab (stage 4) plus the New Case Study and Add-from-template dialogs.
 const templateGuidance = (template, title) => template?.guidance?.[title] || templateSections(template).find((item) => item.title === title)?.guidance || '';
-function Cs2Dialog({ labelledBy, wide = false, small = false, role = 'dialog', onClose, busy = false, children }) {
+function Cs2Dialog({ labelledBy, wide = false, small = false, className = '', role = 'dialog', onClose, busy = false, children }) {
   const backdrop = useRef(null);
   useEffect(() => {
     const escape = (event) => {
@@ -584,22 +661,43 @@ function Cs2Dialog({ labelledBy, wide = false, small = false, role = 'dialog', o
     document.addEventListener('keydown', escape); return () => document.removeEventListener('keydown', escape);
   }, [busy, onClose]);
   return <div ref={backdrop} className="cs2 cs2-bk" role="presentation" onPointerDown={(event) => { if (event.target === event.currentTarget && !busy) onClose(); }}>
-    <div className={`cs2-modal${wide ? ' is-wide' : ''}${small ? ' is-sm' : ''}`} role={role} aria-modal="true" aria-labelledby={labelledBy}>{children}</div>
+    <div className={`cs2-modal${wide ? ' is-wide' : ''}${small ? ' is-sm' : ''}${className ? ` ${className}` : ''}`} role={role} aria-modal="true" aria-labelledby={labelledBy}>{children}</div>
   </div>;
 }
 function Cs2DialogHead({ id, eyebrow, title, intro, onClose, busy = false }) {
   return <header><div><span className="cs2-eb">{eyebrow}</span><h2 id={id}>{title}</h2><p>{intro}</p></div><button type="button" className="cs2-ic" aria-label="Close" onClick={onClose} disabled={busy}><X size={18}/></button></header>;
 }
-function Cs2NewStudyDialog({ templates, notebooks, initialTemplateId, onCreate, onClose }) {
+// Starting points: group, icon and colour for the built-in templates. Personal templates sit under "Your templates".
+const CS2_STARTERS = {
+  'trading-setup-research': ['Research', Target, 'acc'], 'strategy-validation': ['Research', ShieldCheck, 'gain'], 'market-structure-study': ['Research', Network, 'plum'], research: ['Research', FlaskConical, 'blu'],
+  backtest: ['Testing', BarChart3, 'blu'], playbook: ['Quick', BookOpen, 'warn'], learning: ['Quick', NotebookTabs, 'warn'], blank: ['Quick', FileText, 'mut'],
+};
+const CS2_STARTER_GROUPS = ['Research', 'Testing', 'Quick', 'Your templates'];
+const CS2_NOTEBOOK_TONES = ['acc', 'warn', 'blu', 'plum', 'gain', 'loss'];
+const CS2_MARKET_CHIPS = ['GBPUSD', 'EURUSD', 'XAUUSD', 'USDJPY', 'GBPJPY'];
+const CS2_TEMPLATE_ICONS = { target: Target, shield: ShieldCheck, network: Network, flask: FlaskConical, chart: BarChart3, book: BookOpen, notebook: NotebookTabs, file: FileText, sparkles: Sparkles, trend: TrendingUp, layers: LayoutTemplate, focus: Focus };
+const CS2_TEMPLATE_TONES = ['acc', 'gain', 'blu', 'plum', 'warn', 'loss'];
+const cs2Starter = (template) => template?.scope === 'Personal' ? ['Your templates', CS2_TEMPLATE_ICONS[template.icon] || LayoutTemplate, CS2_TEMPLATE_TONES.includes(template.tone) ? template.tone : 'acc'] : CS2_STARTERS[template?.id] || ['Quick', FileText, 'mut'];
+const cs2Hint = (template, name) => { const text = templateGuidance(template, name).split(/(?<=\.)\s/)[0].replace(/\.$/, ''); return text.length > 64 ? `${text.slice(0, 61).trim()}…` : text; };
+function Cs2NewStudyDialog({ templates, notebooks, studies = [], initialTemplateId, onCreate, onCreateNotebook, onClose }) {
   const initial = useMemo(() => ({ ...initialCaseStudyDraft({ notebooks, templates }), ...(initialTemplateId ? { templateId: initialTemplateId } : {}) }), []);
   const [draft, setDraft] = useState(initial);
-  const [openId, setOpenId] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [query, setQuery] = useState('');
+  const [nbOpen, setNbOpen] = useState(false);
+  const [nbName, setNbName] = useState(null);
   const template = templates.find((item) => item.id === draft.templateId) || templates[0];
   const sections = templateSectionNames(template);
+  const outline = template?.id === 'backtest' ? [...sections.map((name) => ({ name, hint: cs2Hint(template, name) })), { name: 'Backtest results', hint: 'Import your trades · the report builds itself', backtest: true }] : sections.map((name) => ({ name, hint: cs2Hint(template, name) }));
+  const [, StarterIcon, starterTone] = cs2Starter(template);
+  const notebookTone = (id) => CS2_NOTEBOOK_TONES[Math.max(0, notebooks.findIndex((item) => item.id === id)) % CS2_NOTEBOOK_TONES.length];
+  const notebook = notebooks.find((item) => item.id === draft.notebookId);
   const patch = (key, value) => { setDraft((current) => ({ ...current, [key]: value })); setError(''); };
   const close = () => onClose(hasCaseStudyDraftChanges(draft, initial));
+  const visible = templates.filter((item) => !query.trim() || `${item.name} ${item.description}`.toLowerCase().includes(query.trim().toLowerCase()));
+  const market = draft.instrument.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const addNotebook = async () => { const name = (nbName || '').trim(); if (!name || !onCreateNotebook) return; const id = await onCreateNotebook(name); if (id) patch('notebookId', id); setNbName(null); setNbOpen(false); };
   const submit = async (event) => {
     event.preventDefault();
     if (busy) return;
@@ -610,21 +708,46 @@ function Cs2NewStudyDialog({ templates, notebooks, initialTemplateId, onCreate, 
     catch (reason) { setError(reason?.message || 'The study could not be saved. Try again.'); }
     finally { setBusy(false); }
   };
-  return <Cs2Dialog labelledBy="cs2-new-title" wide onClose={close} busy={busy}>
-    <Cs2DialogHead id="cs2-new-title" eyebrow="Create research" title="New Case Study" intro="Start with a focused question and a structure you can develop into a playbook." onClose={close} busy={busy}/>
-    <form className="cs2-newg" onSubmit={submit}>
-      <div className="cs2-nl" role="radiogroup" aria-label="Starting point"><small>Starting point</small>
-        {templates.map((item) => <button type="button" role="radio" aria-checked={item.id === template?.id} key={item.id} className={item.id === template?.id ? 'is-on' : ''} onClick={() => patch('templateId', item.id)}><span><FileText size={17}/></span><span><b>{item.name}</b><small>{item.description}</small></span>{item.id === template?.id ? <Check size={14} strokeWidth={3}/> : <i/>}</button>)}
-      </div>
-      <div className="cs2-nr">
-        <label className="cs2-f"><small>Case study title <u>*</u></small><input className="is-big" autoFocus value={draft.title} onChange={(event) => patch('title', event.target.value)} placeholder="e.g. NY AM liquidity sweep" aria-invalid={!!error && !draft.title.trim()}/></label>
-        <div className="cs2-f2">
-          <div className="cs2-f cse-connection-field"><small>Notebook</small><CaseStudyDropdown id="cs2-new-notebook" label="Notebook" value={draft.notebookId} options={notebooks.map((item) => ({ value: item.id, label: item.name }))} openId={openId} setOpenId={setOpenId} onChange={(value) => patch('notebookId', value)}/></div>
-          <label className="cs2-f"><small>Instrument or market <i>optional</i></small><input value={draft.instrument} onChange={(event) => patch('instrument', event.target.value)} placeholder="e.g. EUR/USD"/></label>
+  return <Cs2Dialog labelledBy="cs2-new-title" wide className="cs2-nw" onClose={close} busy={busy}>
+    <form className="cs2-nwg" onSubmit={submit} onPointerDown={(event) => { if (nbOpen && !event.target.closest('.cs2-nwnb')) { setNbOpen(false); setNbName(null); } }}>
+      <aside className="cs2-nwrail">
+        <div className="cs2-nwh"><span className="cs2-eb">Create research</span><h2 id="cs2-new-title">New Case Study</h2><p>Pick a starting point. You can add or rename sections later.</p></div>
+        <label className="cs2-nws"><Search size={14}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search starting points…" aria-label="Search starting points"/></label>
+        <div className="cs2-nwl" role="radiogroup" aria-label="Starting point">
+          {CS2_STARTER_GROUPS.map((group) => { const items = visible.filter((item) => cs2Starter(item)[0] === group); return items.length ? <div key={group} className="cs2-nwgrp"><span className="cs2-cgn">{group}</span>
+            {items.map((item) => { const [, Icon, tone] = cs2Starter(item); const on = item.id === template?.id; const count = templateSectionNames(item).length + (item.id === 'backtest' ? 1 : 0); return <button type="button" role="radio" aria-checked={on} key={item.id} className={`cs2-nwt is-${tone}${on ? ' is-on' : ''}`} onClick={() => patch('templateId', item.id)}>
+              <span className="cs2-cri"><Icon size={16}/></span><span className="cs2-cpt"><b>{item.name}{item.id === 'backtest' && <em className="cs2-nwnew">New</em>}</b><small>{item.description}</small></span><i>{count}</i>
+            </button>; })}</div> : null; })}
+          {!visible.length && <p className="cs2-mut cs2-nwnone">No starting points match.</p>}
         </div>
-        <label className="cs2-f"><small>Research context <i>optional</i></small><textarea rows={3} value={draft.context} onChange={(event) => patch('context', event.target.value)} placeholder="What are you investigating? Capture the setup, market context, or question you want to test."/></label>
-        <div className="cs2-prev"><small>{template?.name} · {sections.length} {sections.length === 1 ? 'section' : 'sections'}</small><div>{sections.map((name, index) => <span key={name}><b>{String(index + 1).padStart(2, '0')}</b>{name}</span>)}</div></div>
-        <div className="cs2-mf">{error ? <span className="cs2-err" role="alert">{error}</span> : <span/>}<button type="button" className="cs2-btn" onClick={close} disabled={busy}>Cancel</button><button type="submit" className="cs2-btn is-pri" disabled={busy}><Plus size={15}/>{busy ? 'Creating…' : 'Create draft'}</button></div>
+      </aside>
+      <div className="cs2-nwm">
+        <button type="button" className="cs2-ic cs2-nwx" aria-label="Close" onClick={close} disabled={busy}><X size={18}/></button>
+        <div className="cs2-nwb">
+          <label className="cs2-nwf"><small className="cs2-clbl"><span className="cs2-clq">Case study title <u>*</u></span></small><input className="cs2-nwtitle" autoFocus value={draft.title} onChange={(event) => patch('title', event.target.value)} placeholder="e.g. NY AM liquidity sweep" aria-invalid={!!error && !draft.title.trim()}/></label>
+          <div className="cs2-nw2">
+            <div className="cs2-nwf cs2-nwnb"><small className="cs2-clbl">Notebook</small>
+              <button type="button" className="cs2-nwpick" aria-haspopup="listbox" aria-expanded={nbOpen} onClick={() => { setNbOpen(!nbOpen); setNbName(null); }}><i className={`cs2-nwdot is-${notebookTone(draft.notebookId)}`}/><b>{notebook?.name || 'Choose a notebook'}</b><ChevronDown size={15}/></button>
+              {nbOpen && <div className="cs2-cdd cs2-nwdd" role="listbox" aria-label="Notebook">
+                <div className="cs2-cdl">{notebooks.map((item) => { const count = studies.filter((study) => study.notebookId === item.id && !study.archived).length; return <button type="button" role="option" aria-selected={item.id === draft.notebookId} key={item.id} className={item.id === draft.notebookId ? 'is-on' : ''} onClick={() => { patch('notebookId', item.id); setNbOpen(false); }}><i className={`cs2-nwdot is-${notebookTone(item.id)}`}/><span className="cs2-cpt"><b>{item.name}</b></span><small>{count} {count === 1 ? 'study' : 'studies'}</small>{item.id === draft.notebookId && <Check size={14}/>}</button>; })}</div>
+                {onCreateNotebook && (nbName === null ? <button type="button" className="cs2-nwadd" onClick={() => setNbName('')}><Plus size={14}/>New notebook</button>
+                  : <div className="cs2-nwnew2"><input autoFocus value={nbName} onChange={(event) => setNbName(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); addNotebook(); } if (event.key === 'Escape') { event.stopPropagation(); setNbName(null); } }} placeholder="Notebook name"/><button type="button" className="cs2-btn is-pri" disabled={!nbName.trim()} onClick={addNotebook}>Add</button></div>)}
+              </div>}
+            </div>
+            <div className="cs2-nwf"><small className="cs2-clbl"><span className="cs2-clq">Instrument or market <i>optional</i></span></small><input className="cs2-nwin" value={draft.instrument} onChange={(event) => patch('instrument', event.target.value)} placeholder="e.g. EUR/USD"/>
+              <div className="cs2-nwchips">{CS2_MARKET_CHIPS.map((chip) => <button type="button" key={chip} aria-pressed={market === chip} className={market === chip ? 'is-on' : ''} onClick={() => patch('instrument', chip)}>{chip}</button>)}</div>
+            </div>
+          </div>
+          <label className="cs2-nwf"><small className="cs2-clbl"><span className="cs2-clq">Research context <i>optional</i></span></small><textarea className="cs2-nwctx" rows={3} value={draft.context} onChange={(event) => patch('context', event.target.value)} placeholder="What are you investigating? The setup, market context, or the question you want to test."/></label>
+          <section className={`cs2-nwout is-${starterTone}`} aria-label="Sections in this study">
+            <header><span className="cs2-cri"><StarterIcon size={15}/></span><b>What you'll get · {template?.name}</b><small>{outline.length} {outline.length === 1 ? 'section' : 'sections'}</small></header>
+            <div className="cs2-nwsecs">{outline.map((item, index) => <div key={item.name} className={item.backtest ? 'is-bt' : ''}><i>{item.backtest ? <BarChart3 size={13}/> : String(index + 1).padStart(2, '0')}</i><span className="cs2-cpt"><b>{item.name}</b>{item.hint && <small>{item.hint}</small>}</span></div>)}</div>
+          </section>
+        </div>
+        <footer className="cs2-nwft">
+          {error ? <span className="cs2-err" role="alert">{error}</span> : <span className="cs2-nwsum"><i className={`cs2-nwdot is-${starterTone}`}/><b>{template?.name}</b> · {outline.length} sections · {notebook?.name || 'No notebook'}{market ? ` · ${market}` : ''}</span>}
+          <button type="button" className="cs2-btn" onClick={close} disabled={busy}>Cancel</button><button type="submit" className="cs2-btn is-pri" disabled={busy}><Plus size={15}/>{busy ? 'Creating…' : 'Create draft'}</button>
+        </footer>
       </div>
     </form>
   </Cs2Dialog>;
@@ -645,30 +768,103 @@ function Cs2AddTemplateDialog({ study, templates, onClose, onApply }) {
     <footer><button type="button" className="cs2-btn" onClick={onClose}>Cancel</button><button type="button" className="cs2-btn is-pri" disabled={!adding.length} onClick={() => onApply(template)}>Add {adding.length} {adding.length === 1 ? 'section' : 'sections'}</button></footer>
   </Cs2Dialog>;
 }
-function Cs2Templates({ templates, onUse, onDuplicate, onRemove, onNew, onEdit }) {
+function Cs2TemplateDialog({ template, builtIns = [], onClose, onSave }) {
+  const confirm = useConfirmation();
+  const [name, setName] = useState(template.name || '');
+  const [description, setDescription] = useState(template.description || '');
+  const [icon, setIcon] = useState(template.icon || 'layers');
+  const [tone, setTone] = useState(CS2_TEMPLATE_TONES.includes(template.tone) ? template.tone : 'acc');
+  const [sections, setSections] = useState(() => templateEditorRows(template));
+  const [focusId, setFocusId] = useState(null);
+  const [dragId, setDragId] = useState(null);
+  const inputs = useRef({});
+  const initial = useRef(null);
+  if (initial.current === null) initial.current = JSON.stringify({ name, description, icon, tone, sections });
+  useEffect(() => { if (!focusId) return; inputs.current[focusId]?.focus(); setFocusId(null); }, [focusId]);
+  const patch = (id, partial) => setSections((current) => current.map((section) => section.id === id ? { ...section, ...partial } : section));
+  const move = (index, direction) => setSections((current) => { const next = [...current]; const target = index + direction; if (target < 0 || target >= next.length) return current; [next[index], next[target]] = [next[target], next[index]]; return next; });
+  const add = () => { const next = { id: uid('template-section'), title: '', guidance: '' }; setSections((current) => [...current, next]); setFocusId(next.id); };
+  const startFrom = async (source) => { const filled = sections.some((section) => section.guidance.trim() || (section.title.trim() && section.title.trim() !== 'Overview')) || sections.length > 1; if (filled && !await confirm({ title: `Start from ${source.name}?`, description: 'Your current sections are replaced with its sections and writing prompts.', confirmLabel: 'Replace sections' })) return; setSections(templateSections(source).filter((item) => item.title !== 'Backtest results').map((item) => ({ id: uid('template-section'), title: item.title, guidance: templateGuidance(source, item.title) }))); };
+  const save = () => { const titles = sections.map((section) => section.title.trim()).filter(Boolean); const guidance = Object.fromEntries(sections.map((section) => [section.title.trim(), section.guidance.trim()]).filter(([title, value]) => title && value)); onSave({ name, description, sections: titles, guidance, icon, tone }); };
+  const close = async () => { const changed = initial.current !== JSON.stringify({ name, description, icon, tone, sections }); if (!changed || await confirm({ title: 'Discard template changes?', description: 'Your unsaved template edits will be lost.', confirmLabel: 'Discard changes', tone: 'danger' })) onClose(); };
+  const Icon = CS2_TEMPLATE_ICONS[icon] || LayoutTemplate;
+  const named = sections.filter((section) => section.title.trim());
+  return <Cs2Dialog labelledBy="cs2-tpl-title" wide className={`cs2-te is-${tone}`} onClose={close}>
+    <form className="cs2-teg" onSubmit={(event) => { event.preventDefault(); if (name.trim()) save(); }}>
+      <div className="cs2-tem">
+        <header className="cs2-teh"><div><span className="cs2-eb">Personal template</span><h2 id="cs2-tpl-title">{template.id ? 'Edit template' : 'New template'}</h2></div><button type="button" className="cs2-ic" aria-label="Close" onClick={close}><X size={18}/></button></header>
+        <div className="cs2-teb">
+          <div className="cs2-teid"><span className="cs2-tpi"><Icon size={26}/></span><div><input className="cs2-tename" autoFocus required value={name} onChange={(event) => setName(event.target.value)} placeholder="e.g. London sweep study" aria-label="Template name"/><input className="cs2-tedesc" value={description} onChange={(event) => setDescription(event.target.value)} placeholder="What this structure is for (shown in the starting-point list)" aria-label="Description"/></div></div>
+          <div className="cs2-te2">
+            <div><span className="cs2-tplbl">Colour</span><div className="cs2-tepal" role="radiogroup" aria-label="Colour">{CS2_TEMPLATE_TONES.map((item) => <button type="button" role="radio" aria-checked={tone === item} aria-label={item} key={item} className={`is-${item}${tone === item ? ' is-on' : ''}`} onClick={() => setTone(item)}/>)}</div></div>
+            <div><span className="cs2-tplbl">Icon</span><div className="cs2-teics" role="radiogroup" aria-label="Icon">{Object.entries(CS2_TEMPLATE_ICONS).map(([key, ItemIcon]) => <button type="button" role="radio" aria-checked={icon === key} aria-label={key} key={key} className={icon === key ? 'is-on' : ''} onClick={() => setIcon(key)}><ItemIcon size={15}/></button>)}</div></div>
+          </div>
+          <div><span className="cs2-tplbl">Start from <i>copies its sections in</i></span><div className="cs2-nwchips">{builtIns.map((item) => <button type="button" key={item.id} onClick={() => startFrom(item)}>{item.name}</button>)}</div></div>
+          <div><span className="cs2-tplbl">Sections <i>{sections.length} · drag or use the arrows to reorder</i></span>
+            <div className="cs2-tesecs">{sections.map((section, index) => <div key={section.id} className={`cs2-tesec${dragId === section.id ? ' is-drag' : ''}`} draggable onDragStart={(event) => { setDragId(section.id); event.dataTransfer.effectAllowed = 'move'; }} onDragEnd={() => setDragId(null)} onDragOver={(event) => { if (dragId) event.preventDefault(); }} onDrop={(event) => { event.preventDefault(); if (!dragId || dragId === section.id) return; setSections((current) => { const from = current.findIndex((item) => item.id === dragId); const next = [...current]; const [moved] = next.splice(from, 1); next.splice(index, 0, moved); return next; }); setDragId(null); }}>
+              <span className="cs2-tegrip" aria-hidden="true"><GripVertical size={16}/></span>
+              <span className="cs2-tenum">{String(index + 1).padStart(2, '0')}</span>
+              <div className="cs2-tefields"><input ref={(node) => { inputs.current[section.id] = node; }} aria-label={`Section ${index + 1}`} required value={section.title} onChange={(event) => patch(section.id, { title: event.target.value })} placeholder="Section name"/><textarea rows={1} aria-label={`Writing prompt for ${section.title || `section ${index + 1}`}`} value={section.guidance} onChange={(event) => patch(section.id, { guidance: event.target.value })} placeholder="Optional writing prompt, e.g. what to write here"/></div>
+              <span className="cs2-teacts"><button type="button" aria-label={`Move ${section.title || 'section'} up`} disabled={index === 0} onClick={() => move(index, -1)}><ArrowUp size={14}/></button><button type="button" aria-label={`Move ${section.title || 'section'} down`} disabled={index === sections.length - 1} onClick={() => move(index, 1)}><ArrowDown size={14}/></button><button type="button" className="is-x" aria-label={`Remove ${section.title || 'section'}`} disabled={sections.length === 1} onClick={() => setSections((current) => current.filter((item) => item.id !== section.id))}><X size={14}/></button></span>
+            </div>)}</div>
+            <button type="button" className="cs2-teadd" onClick={add}><Plus size={15}/>Add section</button>
+          </div>
+        </div>
+        <footer className="cs2-teft"><span>New studies start with these sections. Existing studies never change.</span><button type="button" className="cs2-btn" onClick={close}>Cancel</button><button type="submit" className="cs2-btn is-pri" disabled={!name.trim()}>Save template</button></footer>
+      </div>
+      <aside className="cs2-tepv"><span className="cs2-tplbl">Preview</span>
+        <div className="cs2-tecard"><span className="cs2-cri"><Icon size={16}/></span><span className="cs2-cpt"><b>{name.trim() || 'Untitled template'}</b><small>{description.trim() || 'Your own structure'} · {named.length} {named.length === 1 ? 'section' : 'sections'}</small></span></div>
+        <span className="cs2-tplbl">A new study's page</span>
+        <div className="cs2-tepaper">{named.length ? named.map((section, index) => <div key={section.id}><b><i>{String(index + 1).padStart(2, '0')}</i>{section.title}</b>{section.guidance.trim() ? <p>{section.guidance}</p> : <><em/><em/></>}</div>) : <span className="cs2-mut">Add a section to see the page.</span>}</div>
+        <p className="cs2-mut">Writing prompts show as grey hints in each section until you start typing.</p>
+      </aside>
+    </form>
+  </Cs2Dialog>;
+}
+function Cs2Templates({ templates, studies = [], onUse, onDuplicate, onRemove, onNew, onEdit, onOpenStudy }) {
   const [scope, setScope] = useState('all');
+  const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState(templates[0]?.id || '');
   const builtIn = templates.filter((item) => item.scope === 'Built-in'), mine = templates.filter((item) => item.scope !== 'Built-in');
-  const list = scope === 'built' ? builtIn : scope === 'mine' ? mine : templates;
+  const needle = query.trim().toLowerCase();
+  const list = (scope === 'built' ? builtIn : scope === 'mine' ? mine : templates).filter((item) => !needle || `${item.name} ${item.description}`.toLowerCase().includes(needle));
   const selected = list.find((item) => item.id === selectedId) || list[0] || null;
   const sections = templateSections(selected);
   const isMine = selected?.scope !== 'Built-in';
-  return <div className="cs2-tg">
-    <section className="cs2-tl" aria-label="Templates">
-      <div className="cs2-tlh"><div className="cs2-chp" role="group" aria-label="Template filter">{[['all', 'All', templates.length], ['built', 'Built-in', builtIn.length], ['mine', 'Mine', mine.length]].map(([id, label, count]) => <button type="button" key={id} aria-pressed={scope === id} className={scope === id ? 'is-on' : ''} onClick={() => setScope(id)}>{label}<b>{count}</b></button>)}</div></div>
-      {list.length ? list.map((item) => <button type="button" key={item.id} aria-pressed={selected?.id === item.id} className={`cs2-tc${selected?.id === item.id ? ' is-on' : ''}`} onClick={() => setSelectedId(item.id)}><span><FileText size={18}/></span><span><b>{item.name}</b><small>{item.description}</small></span><em>{item.scope === 'Built-in' ? 'Built-in' : 'Mine'}</em></button>)
-        : <div className="cs2-empty is-sm">No personal templates yet. Duplicate a built-in one to start.</div>}
+  const usedBy = (id) => studies.filter((study) => study.templateId === id && !study.archived);
+  const using = selected ? usedBy(selected.id) : [];
+  const outline = selected?.id === 'backtest' ? [...sections.map((item) => ({ ...item, guide: templateGuidance(selected, item.title) })), { id: 'backtest-results', title: 'Backtest results', guide: 'Import trades; the report, charts and findings build themselves.', backtest: true }] : sections.map((item) => ({ ...item, guide: templateGuidance(selected, item.title) }));
+  const [group, Icon, tone] = cs2Starter(selected);
+  return <div className="cs2-tg2">
+    <section className="cs2-tl2" aria-label="Templates">
+      <div className="cs2-chp" role="group" aria-label="Template filter">{[['all', 'All', templates.length], ['built', 'Built-in', builtIn.length], ['mine', 'Mine', mine.length]].map(([id, label, count]) => <button type="button" key={id} aria-pressed={scope === id} className={scope === id ? 'is-on' : ''} onClick={() => setScope(id)}>{label}<b>{count}</b></button>)}</div>
+      <label className="cs2-nws"><Search size={14}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search templates…" aria-label="Search templates"/></label>
+      <div className="cs2-tll">{CS2_STARTER_GROUPS.map((name) => { const items = list.filter((item) => cs2Starter(item)[0] === name); return items.length ? <div key={name} className="cs2-nwgrp"><span className="cs2-cgn">{name}</span>
+        {items.map((item) => { const [, ItemIcon, itemTone] = cs2Starter(item); const on = selected?.id === item.id; return <button type="button" key={item.id} aria-pressed={on} className={`cs2-nwt is-${itemTone}${on ? ' is-on' : ''}`} onClick={() => setSelectedId(item.id)}><span className="cs2-cri"><ItemIcon size={16}/></span><span className="cs2-cpt"><b>{item.name}</b><small>{item.description}</small></span><i>{templateSections(item).length + (item.id === 'backtest' ? 1 : 0)}</i></button>; })}
+      </div> : null; })}
+        {!list.length && <p className="cs2-mut cs2-nwnone">{scope === 'mine' && !needle ? 'No templates of your own yet. Duplicate a built-in one or start a new one.' : 'No templates match.'}</p>}
+      </div>
       <button type="button" className="cs2-btn cs2-tnew" onClick={onNew}><Plus size={15}/>New template</button>
     </section>
-    {selected && <section className="cs2-tp" aria-label="Template preview">
-      <span className="cs2-eb">{isMine ? 'My template' : 'Built-in template · protected'}</span>
-      <h2>{selected.name}</h2>
-      <p>{selected.description}</p>
-      <div className="cs2-secs">{sections.map((item, index) => { const guide = templateGuidance(selected, item.title); return <div key={item.id || item.title}><b>{String(index + 1).padStart(2, '0')}</b><div><strong>{item.title}</strong>{guide && <small>{guide}</small>}</div></div>; })}</div>
-      <div className="cs2-tact">
-        <button type="button" className="cs2-btn is-pri" onClick={() => onUse(selected.id)}><Plus size={15}/>Use template</button>
-        <button type="button" className="cs2-btn" onClick={() => { const copy = onDuplicate(selected); if (copy?.id) { setScope('mine'); setSelectedId(copy.id); } }}><Copy size={15}/>Duplicate template</button>
-        {isMine && <><button type="button" className="cs2-btn" onClick={() => onEdit(selected)}><SlidersHorizontal size={15}/>Edit</button><button type="button" className="cs2-btn is-danger" onClick={() => onRemove(selected.id)}><Trash2 size={15}/>Delete</button></>}
+    {selected && <section className={`cs2-tp2 is-${tone}`} aria-label="Template preview">
+      <header className="cs2-tph">
+        <div className="cs2-tphr"><span className="cs2-tpi"><Icon size={24}/></span><div><span className="cs2-eb">{isMine ? 'My template' : `${group} template`}</span><h2>{selected.name}{!isMine && <em className="cs2-tplock"><ShieldCheck size={12}/>Built-in</em>}</h2>{selected.description && <p>{selected.description}</p>}</div></div>
+        <div className="cs2-tpst"><div><b>{outline.length}</b><small>sections</small></div><div><b>{outline.filter((item) => item.guide).length}</b><small>with writing prompts</small></div><div><b>{using.length}</b><small>{using.length === 1 ? 'study uses it' : 'studies use it'}</small></div></div>
+        <div className="cs2-tact">
+          <button type="button" className="cs2-btn is-pri" onClick={() => onUse(selected.id)}><Plus size={15}/>Use template</button>
+          <button type="button" className="cs2-btn" onClick={() => { const copy = onDuplicate(selected); if (copy?.id) { setScope('mine'); setSelectedId(copy.id); } }}><Copy size={15}/>{isMine ? 'Duplicate' : 'Duplicate & edit'}</button>
+          {isMine && <><button type="button" className="cs2-btn" onClick={() => onEdit(selected)}><SlidersHorizontal size={15}/>Edit</button><button type="button" className="cs2-btn is-danger" onClick={() => onRemove(selected.id)}><Trash2 size={15}/>Delete</button></>}
+        </div>
+      </header>
+      <div className="cs2-tpb">
+        <div><span className="cs2-tplbl">Sections and writing prompts</span>
+          <ol className="cs2-tptl">{outline.map((item, index) => <li key={item.id || item.title} className={item.backtest ? 'is-bt' : ''}><i>{item.backtest ? <BarChart3 size={14}/> : String(index + 1).padStart(2, '0')}</i><div><b>{item.title}</b><p className={item.guide ? '' : 'is-empty'}>{item.guide || 'No prompt · a blank page to write in'}</p></div></li>)}</ol>
+        </div>
+        <aside className="cs2-tpside">
+          <div className="cs2-tpcard"><span className="cs2-tplbl">Page preview</span><div className="cs2-tppaper">{outline.slice(0, 5).map((item) => <span key={item.title}><i/><em/><em/></span>)}</div></div>
+          <div className="cs2-tpcard"><span className="cs2-tplbl">Studies using it</span>{using.length ? using.slice(0, 6).map((study) => <button type="button" key={study.id} className="cs2-lk" onClick={() => onOpenStudy?.(study.id)}><FileText size={14}/><span>{studyTitle(study)}</span><Cs2Status status={study.status}/></button>) : <span className="cs2-mut">No studies use it yet.</span>}</div>
+          <div className="cs2-tpcard"><span className="cs2-tplbl">{isMine ? 'Your template' : 'Built-in templates'}</span><span className="cs2-mut">{isMine ? 'Changes only affect new studies. Studies you already made from it keep their sections.' : 'Protected so they always stay the same. Duplicate one to make your own version you can rename, reorder and add prompts to.'}</span></div>
+        </aside>
       </div>
     </section>}
   </div>;
@@ -1212,7 +1408,8 @@ function CaseStudyLibraryReady({ profileWorkspace, sessionOwner='', allowCloudIm
   };
   const createStudyFromSetup = async (draft, template, id) => {
     const createdAt=now();
-    const created=createCaseStudyDraft({draft,template,id:id || uid('study'),createdAt,richDocument:template.richDocument || richDocumentFromSections(template.sections)});
+    const base=createCaseStudyDraft({draft,template,id:id || uid('study'),createdAt,richDocument:template.richDocument || richDocumentFromSections(template.sections)});
+    const created=template?.id === 'backtest' ? { ...base, backtest:{ ...emptyBacktest(), market:(draft.instrument || '').trim() } } : base;
     const saved=await save({ ...workspace, studies:[created,...workspace.studies] }, true);
     if (!saved) { setWorkspace(workspace); return false; }
     openEditor(created.id);
@@ -1330,6 +1527,7 @@ function CaseStudyLibraryReady({ profileWorkspace, sessionOwner='', allowCloudIm
   };
   const openEvidenceLibrary=(id)=>{setEvidenceSelection(id);returnToLibrary();setLibraryView('evidence');};
   const patchStudy = (id, partial) => save({ ...workspace, studies: workspace.studies.map((study) => study.id === id ? { ...study, ...partial, updatedAt:now() } : study) }, true);
+  const createNotebookNamed = async (name) => { const id = uid('notebook'); const saved = await save({ ...workspaceRef.current, notebooks:[...workspaceRef.current.notebooks,{id,name:name.trim()}] }, true); return saved ? id : null; };
   const createNotebook = async () => {
     const name = await prompt({title:'New notebook',description:'Create a private place for related studies, evidence, and research notes.',label:'Notebook name',placeholder:'e.g. London session research',confirmLabel:'Create notebook',promptType:'notebook',hint:'You can rename it later. Existing studies stay where they are.'});
     if (name?.trim()) save({ ...workspace, notebooks:[...workspace.notebooks,{id:uid('notebook'),name:name.trim()}] }, true);
@@ -1356,7 +1554,7 @@ function CaseStudyLibraryReady({ profileWorkspace, sessionOwner='', allowCloudIm
     const sections=[...new Map((fields.sections || []).map(item=>String(item || '').trim()).filter(Boolean).map(item=>[item.toLocaleLowerCase(),item])).values()];
     const safeSections=sections.length ? sections : ['Overview'];
     const guidance=Object.fromEntries(safeSections.map(section=>[section, String(fields.guidance?.[section] || '').trim()]).filter(([,value])=>value));
-    const template = { id:existingId || uid('template'), name:fields.name.trim(), description:fields.description?.trim() || 'A personal study structure.', sections:safeSections, guidance, updatedAt:now(), createdAt:existingId ? undefined : now() };
+    const template = { id:existingId || uid('template'), name:fields.name.trim(), description:fields.description?.trim() || 'A personal study structure.', sections:safeSections, guidance, ...(fields.icon ? { icon:fields.icon } : {}), ...(fields.tone ? { tone:fields.tone } : {}), updatedAt:now(), createdAt:existingId ? undefined : now() };
     save({ ...workspace, personalTemplates:existingId ? workspace.personalTemplates.map((item) => item.id===existingId ? {...item,...template} : item) : [template,...workspace.personalTemplates] }, true);
   };
   const duplicateTemplate = (template) => save({ ...workspace, personalTemplates:[{...template,id:uid('template'),name:`${template.name} copy`,createdAt:now(),updatedAt:now()},...workspace.personalTemplates] }, true);
@@ -1425,9 +1623,9 @@ function CaseStudyLibraryReady({ profileWorkspace, sessionOwner='', allowCloudIm
       {(temporaryNotice || syncStatus) && <p className="cs2-sync" role="status">{temporaryNotice || (syncStatus === 'Synced' ? 'Library records synced' : syncStatus)}</p>}
       <nav className="cs2-tabs" aria-label="Case Study Library sections">{tabs.map(([id, label, icon, count]) => <button key={id} type="button" aria-current={tabOf === id ? 'page' : undefined} className={tabOf === id ? 'is-on' : ''} onClick={() => openTab(id)}>{icon}{label}<b>{count}</b></button>)}</nav>
       <div className="cs2-body">
-      {tabOf === 'evidence' ? <Cs2Evidence evidence={workspace.evidence} studies={workspace.studies} selectedId={evidenceSelection} onSelect={setEvidenceSelection} onUpload={async (fields) => { await addEvidence(fields); notify('Evidence saved'); }} onPatch={patchEvidence} onRemove={removeEvidence} onOpenStudy={(id) => openEditor(id)} onOpenViewer={(evidenceId, studyId) => { if (studyId) openEditor(studyId, evidenceId); }}/>
+      {tabOf === 'evidence' ? <Cs2Evidence evidence={workspace.evidence} studies={workspace.studies} selectedId={evidenceSelection} onSelect={setEvidenceSelection} onUpload={async (fields) => { await addEvidence(fields); notify('Evidence saved'); }} onPatch={patchEvidence} onRemove={removeEvidence} onOpenStudy={(id) => openEditor(id)} onOpenViewer={(evidenceId, studyId) => { if (studyId) openEditor(studyId, evidenceId); }} onAttach={async (evidenceId, studyId) => { const current = workspaceRef.current; await save({ ...current, studies: current.studies.map((study) => study.id === studyId ? { ...linkEvidence(study, evidenceId), updatedAt: now() } : study) }, true); notify('Evidence attached'); }}/>
         : tabOf === 'connections' ? <Cs2Connections studies={studies} connections={workspace.connections || []} evidence={workspace.evidence} onOpenStudy={(id) => openEditor(id)} onCreate={async (fields) => { const created = await addConnection(fields); notify('Connection created'); return created; }} onEdit={async (id, fields) => { const edited = await editConnection(id, fields); notify('Connection updated'); return edited; }} onRemove={async (id) => { if (await confirm({ title: 'Remove this connection?', description: 'The two studies stay as they are; only the link between them is removed.', confirmLabel: 'Remove connection', tone: 'danger' })) { await deleteConnection(id); notify('Connection removed'); } }}/>
-        : tabOf === 'templates' ? <Cs2Templates templates={creationTemplates} onUse={(id) => setCs2NewDialog({ templateId: id })} onDuplicate={duplicateTemplateV2} onRemove={removeTemplate} onNew={() => setCs2TemplateEdit({ sections: ['Overview'] })} onEdit={(template) => setCs2TemplateEdit({ ...template, sections: templateSectionNames(template) })}/>
+        : tabOf === 'templates' ? <Cs2Templates templates={creationTemplates} studies={workspace.studies} onOpenStudy={(id) => openEditor(id)} onUse={(id) => setCs2NewDialog({ templateId: id })} onDuplicate={duplicateTemplateV2} onRemove={removeTemplate} onNew={() => setCs2TemplateEdit({ sections: ['Overview'] })} onEdit={(template) => setCs2TemplateEdit({ ...template, sections: templateSectionNames(template) })}/>
         : <>
           {(current || pins.length > 0) && <div className="cs2-top">
             {current ? <section className="cs2-cont"><div className="cs2-ctx"><span className="cs2-eb">Continue researching</span><h2>{studyTitle(current)}</h2><p>{continueSummary(current).slice(0, 140) || 'Pick up where you left off.'}{continueSummary(current).length > 140 ? '…' : ''}</p><div className="cs2-rg"><Cs2Ring value={currentProgress.written} total={currentProgress.total}/><div><b>{currentProgress.total && currentProgress.written >= currentProgress.total ? 'All sections written · ready to validate' : `${currentProgress.written} of ${currentProgress.total} sections written`}</b><span>Updated {dateLabel(current.updatedAt)}</span></div></div><button type="button" className="cs2-btn is-pri" onClick={() => openEditor(current.id)}>{currentProgress.total && currentProgress.written >= currentProgress.total ? 'Review study' : 'Resume study'} <ArrowRight size={15}/></button></div><div className="cs2-cimg"><StudyCover study={current} evidence={workspace.evidence} notebook={notebookOf(current)}/><i aria-hidden="true"/></div></section>
@@ -1449,8 +1647,8 @@ function CaseStudyLibraryReady({ profileWorkspace, sessionOwner='', allowCloudIm
           {syncConflict && <p className="case-sync-conflict" role="alert">Sync conflict: both device and cloud versions are preserved. <button type="button" onClick={() => setReconcileOpen(true)}>Review and merge</button></p>}
           {evidenceDialog && <EvidenceDialog onClose={() => setEvidenceDialog(false)} onSave={(fields) => addEvidence(fields, { linkToSelectedStudy: true })}/>}
       {restoreDialog && <Cs2RestoreDialog onClose={() => setRestoreDialog(false)} onImport={async (file, conflict) => { const restored = await importLibrary(file, conflict); if (restored) notify('Library restored'); return restored; }}/>}
-      {cs2NewDialog && <Cs2NewStudyDialog templates={creationTemplates} notebooks={workspace.notebooks} initialTemplateId={cs2NewDialog.templateId} onCreate={async (draft, template) => { const created = await createStudyFromSetup(draft, template); if (created) setCs2NewDialog(null); return created; }} onClose={async (dirty) => { if (!dirty || await confirm({ title: 'Discard this new study?', description: 'The title and notes you entered will be lost.', confirmLabel: 'Discard' })) setCs2NewDialog(null); }}/>}
-      {cs2TemplateEdit && <PersonalTemplateDialog template={cs2TemplateEdit} onClose={() => setCs2TemplateEdit(null)} onSave={(fields) => { savePersonalTemplate(fields, cs2TemplateEdit.id || null); setCs2TemplateEdit(null); }}/>}
+      {cs2NewDialog && <Cs2NewStudyDialog templates={creationTemplates} notebooks={workspace.notebooks} studies={workspace.studies} onCreateNotebook={createNotebookNamed} initialTemplateId={cs2NewDialog.templateId} onCreate={async (draft, template) => { const created = await createStudyFromSetup(draft, template); if (created) setCs2NewDialog(null); return created; }} onClose={async (dirty) => { if (!dirty || await confirm({ title: 'Discard this new study?', description: 'The title and notes you entered will be lost.', confirmLabel: 'Discard' })) setCs2NewDialog(null); }}/>}
+      {cs2TemplateEdit && <Cs2TemplateDialog template={cs2TemplateEdit} builtIns={TEMPLATES} onClose={() => setCs2TemplateEdit(null)} onSave={(fields) => { savePersonalTemplate(fields, cs2TemplateEdit.id || null); setCs2TemplateEdit(null); }}/>}
       {reconcileOpen && syncConflict && onReconcileConflict && <CaseStudyReconciliationDialog conflict={syncConflict} onClose={() => setReconcileOpen(false)} onSave={onReconcileConflict}/>}
     </main>;
   }
