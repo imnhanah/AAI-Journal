@@ -1,0 +1,60 @@
+/* Desktop Settings page (SettingsPage.jsx). Theme tokens only. Prefix: tj-setp-. */
+.tj-root .tj-setp {--sp-ease:cubic-bezier(.22,1,.36,1);display:flex;flex-direction:column;gap:14px;grid-column:1/-1;min-width:0;padding:6px 0 40px;color:var(--text);}
+.tj-root .tj-setp,.tj-root .tj-setp * {scrollbar-width:none!important;}
+.tj-root .tj-setp ::-webkit-scrollbar {display:none!important;}
+.tj-setp > * {animation:tj-setp-in .5s var(--sp-ease) both;}
+@keyframes tj-setp-in {from {opacity:0;transform:translateY(10px);}}
+.tj-setp-hero {scroll-margin-top:16px;overflow:hidden;padding:20px 22px;border:1px solid var(--border);border-radius:22px;background:radial-gradient(70% 140% at 100% 0,color-mix(in oklab,var(--accent) 14%,transparent),transparent 60%),var(--surface);}
+.tj-root .tj-setp-pf {display:block;width:auto;height:auto;padding:0;border:0;background:none;box-shadow:none;}
+.tj-root .tj-setp-hero .tj-setp-pf .pf2-head {padding:0;border:0;background:none;}
+.tj-root .tj-setp-hero .tj-setp-pf .sp-summary {margin:14px 0 0;}
+.tj-setp-save {display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid var(--border);}
+.tj-setp-st {display:inline-flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;font-weight:600;}
+.tj-setp-st i {width:8px;height:8px;border-radius:50%;background:var(--tj-green);}
+.tj-setp-st svg {color:var(--tj-green);}
+.tj-setp-save.is-dirty .tj-setp-st {color:var(--warn);}
+.tj-setp-save.is-dirty .tj-setp-st i {background:var(--warn);}
+.tj-setp-warn {display:inline-flex;align-items:center;gap:6px;color:var(--loss);font-size:12.5px;}
+.tj-setp-grow {flex:1;}
+.tj-root .tj-setp-btn {display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 15px;border:1px solid var(--border);border-radius:12px;background:var(--raised);color:var(--text);font:inherit;font-size:13px;font-weight:650;cursor:pointer;}
+.tj-root .tj-setp-btn:disabled {opacity:.45;cursor:default;}
+.tj-root .tj-setp-btn.is-pri {border-color:transparent;background:var(--accent);color:var(--on-accent);}
+.tj-setp-lay {display:grid;grid-template-columns:230px minmax(0,1fr);gap:14px;align-items:start;}
+.tj-setp-nav {position:sticky;top:12px;display:grid;gap:2px;padding:12px;border:1px solid var(--border);border-radius:22px;background:var(--surface);}
+.tj-setp-nav h4 {margin:10px 10px 4px;color:var(--muted);font-size:12px;font-weight:750;letter-spacing:.12em;text-transform:uppercase;}
+.tj-setp-nav h4:first-child {margin-top:2px;}
+.tj-root .tj-setp-nav button {display:flex;align-items:center;gap:10px;height:40px;padding:0 10px;border:0;border-radius:12px;background:none;color:var(--muted);font:inherit;font-size:13px;font-weight:600;text-align:left;cursor:pointer;transition:background .2s,color .2s;}
+.tj-root .tj-setp-nav button:hover {color:var(--text);}
+.tj-root .tj-setp-nav button.is-on {background:var(--raised);color:var(--text);}
+.tj-root .tj-setp-nav button.is-dng {color:var(--loss);}
+.tj-setp-nav i {display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;background:var(--raised);}
+.tj-root .tj-setp-nav button.is-on i {background:var(--accent);color:var(--on-accent);}
+.tj-setp-main {display:flex;flex-direction:column;gap:14px;min-width:0;}
+.tj-setp-group {scroll-margin-top:16px;margin:4px 2px 0;}
+.tj-setp-eb {display:block;color:var(--accent);font-size:12px;font-weight:750;letter-spacing:.12em;text-transform:uppercase;}
+.tj-setp-group h2 {margin:2px 0 0;font-size:20px;letter-spacing:-.01em;}
+.tj-setp-group p {margin:2px 0 0;color:var(--muted);font-size:13px;}
+.tj-root .tj-setp-moved {display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:12px 14px;border:1px solid var(--border);border-radius:16px;background:linear-gradient(90deg,color-mix(in oklab,var(--accent) 10%,var(--raised)),var(--raised));color:var(--text);font:inherit;text-align:left;cursor:pointer;}
+.tj-setp-moved > svg {flex:none;color:var(--accent);}
+.tj-setp-moved span {flex:1;}
+.tj-setp-moved b {display:block;font-size:13.5px;}
+.tj-setp-moved small {color:var(--muted);font-size:12.5px;}
+.tj-setp-moved em {color:var(--accent);font-size:13px;font-style:normal;font-weight:700;white-space:nowrap;}
+.tj-setp-locked {display:flex;align-items:center;gap:14px;padding:18px 20px;border:1px solid color-mix(in oklab,var(--loss) 40%,var(--border));border-radius:22px;background:color-mix(in oklab,var(--loss) 6%,var(--surface));}
+.tj-setp-locked > svg {flex:none;color:var(--loss);}
+.tj-setp-locked b {display:block;}
+.tj-setp-locked p {margin:2px 0 0;color:var(--muted);font-size:13px;}
+.tj-setp-slot {display:flex;flex-direction:column;gap:14px;min-width:0;}
+/* The account editor reuses the panel's card styles (wrapped in .sp-body .tj-account-panel-modal); undo the panel frame. */
+.tj-root .tj-setp .sp-body.tj-setp-spbody {display:block;flex:none;min-height:0;overflow:visible;}
+.tj-root.tj-root .tj-setp .tj-setp-accwrap .tj-settings-flat.tj-setp-acc {flex:none;min-height:0;overflow:visible;padding:0!important;}
+/* Profile slots wear an inert .sp-panel wrapper for the profile styles; undo the floating panel. */
+.tj-root .tj-setp .sp-panel.tj-setp-panel {position:static;inset:auto;z-index:auto;display:block;width:auto;max-width:none;height:auto;visibility:visible;transform:none;transition:none;border:0;background:none;box-shadow:none;}
+/* The account editor and profile sections as page cards. */
+.tj-root .tj-setp-acc {display:flex;flex-direction:column;gap:14px;padding:0;}
+.tj-root .tj-setp-pf .sp-card {scroll-margin-top:16px;margin:0;border:1px solid var(--border);border-radius:22px;background:var(--surface);box-shadow:none;}
+.tj-root .tj-setp-pf .sp-card-head > i {display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:50%;background:color-mix(in oklab,var(--accent) 14%,var(--raised));color:var(--accent);}
+.tj-root .tj-setp-pf {display:flex;flex-direction:column;gap:14px;}
+.tj-root .tj-setp-pf .sp-card {padding:18px 20px;}
+.tj-root .tj-setp-slot .tj-setp-pf {display:flex;}
+@media (max-width:1100px) {.tj-setp-lay {grid-template-columns:minmax(0,1fr);}.tj-setp-nav {position:static;grid-template-columns:repeat(3,minmax(0,1fr));}.tj-setp-nav h4 {grid-column:1/-1;}}

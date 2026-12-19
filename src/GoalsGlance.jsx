@@ -1,8 +1,10 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {MONTHS, MONTHS_LONG, LEVEL_NAMES, avg, weekValues, monthGrid, dayValues, isoWeekOf, isoWeekStart, addDays, weeksInYear, accountStats, accountGoals, currencySymbol, defaultAccountPlan} from './goalsModel.js';
+import {MONTHS, MONTHS_LONG, LEVEL_NAMES, avg, weekValues, monthGrid, dayValues, isoWeekOf, isoWeekStart, addDays, weeksInYear, accountStats, accountGoals, currencySymbol, defaultAccountPlan, accountLinks, labelOf, soloLinked} from './goalsModel.js';
+import './goalsLinks.css';
 import {Ring, Bar, SlidePill, cx, money, useMedia} from './goalsUi.jsx';
 import {EmptyPlan} from './GoalsViews.jsx';
 import {accountLabel} from './goalsAccounts.js';
+import {LimitsPill, LossLimitsSheet, LossRoom, limitsFor} from './GoalsLimits.jsx';
 
 const ordinal = i => ({'--i': i});
 const mix = (c, pct) => `color-mix(in srgb, ${c} ${pct}%, var(--tj-panel-alt))`;
@@ -111,6 +113,7 @@ export function AccountsView({ctx}) {
   const {accounts, plans, now, year} = ctx, ui = ctx.ui;
   const [clr, setClr] = useState(null);
   const [manage, setManage] = useState(false);
+  const [limitsOpen, setLimitsOpen] = useState(false);
   const [mode, setMode] = useState(() => { try { return localStorage.getItem(SHOW_KEY) === 'pct' ? 'pct' : 'fig'; } catch { return 'fig'; } });
   const pick = m => { setMode(m); try { localStorage.setItem(SHOW_KEY, m); } catch { /* storage unavailable */ } };
   const current = accounts.find(a => a.id === ui.acct) || accounts[0];
@@ -118,29 +121,41 @@ export function AccountsView({ctx}) {
   const chip = a => <button type="button" key={a.id} className={cx('tj-goals-chip', a.id === current.id && 'is-on')} style={{'--c': 'var(--tj-accent)'}} onClick={() => ui.setAcct(a.id)}><i/>{a.name} · {currencySymbol(a.baseCurrency)}</button>;
   const wsGroups = []; accounts.forEach(a => { const w = wsGroups.find(x => x.id === a.workspaceId); w ? w.list.push(a) : wsGroups.push({id: a.workspaceId, name: a.workspaceName, list: [a]}); });
   const chips = <div className="tj-goals-chips is-ws">{wsGroups.map(w => w.list.length > 1 ? <div className="tj-goals-wsg" key={w.id}><small>{w.name}</small><div>{w.list.map(chip)}</div></div> : chip(w.list[0]))}</div>;
-  const plan = plans[current.id];
+  // Plan goals linked to this account alone set its targets for their periods; the rest follow the plan.
+  const links = accountLinks(ctx.goals, current, year);
+  const plan = plans[current.id] || (links.any ? defaultAccountPlan(current, year) : undefined);
   const sym = currencySymbol(current.baseCurrency);
-  if (!plan) return <>{chips}<div className="tj-goals-card tj-goals-empty" key={current.id}><b>No goals set on {accountLabel(current)}</b><p>Set a yearly target and its quarter, month and week shares, and this account starts tracking itself from its closed trades.</p><div className="tj-goals-row"><button type="button" className="tj-goals-btn is-primary" disabled={ctx.readOnly} onClick={() => ctx.actions.editPlan(current)}>Set goals for {accountLabel(current)}</button></div></div></>;
-  const s = accountStats(plan, current, year, now), t = s.targets;
+  const g = limitsFor(current, ctx.workspaces);
+  const limitsSheet = <LossLimitsSheet account={current} g={g} open={limitsOpen} onClose={() => setLimitsOpen(false)} onSave={ctx.actions.saveLimits}/>;
+  if (!plan) return <>{chips}<div className="tj-goals-card tj-goals-empty" key={current.id}><b>No goals set on {accountLabel(current)}</b><p>Set a yearly target and its quarter, month and week shares, and this account starts tracking itself from its closed trades.</p><div className="tj-goals-row"><button type="button" className="tj-goals-btn is-primary" disabled={ctx.readOnly} onClick={() => ctx.actions.editPlan(current)}>Set goals for {accountLabel(current)}</button></div></div>{g && <div className="tj-goals-card tj-goals-hero is-sum tj-gl-solo"><div className="tj-goals-sumtop"><small>{accountLabel(current)} · {String(current.baseCurrency || 'USD').toUpperCase()}</small><div className="tj-goals-sumr"><LimitsPill g={g} now={ctx.now}/></div></div><LossRoom g={g} sym={sym} now={ctx.now} onEdit={() => setLimitsOpen(true)} readOnly={ctx.readOnly}/></div>}{limitsSheet}</>;
+  const s = accountStats(plan, current, year, now, links), t = s.targets;
   const ag = accountGoals(current, year), part = (n, x) => x ? `${n} ${x.pct != null ? `+${+x.pct.toFixed(2)}%` : ''}${x.amount != null ? ` = ${money(x.amount, sym)}` : ''}` : '';
   const settingsLine = [part('Yearly goal', ag.yearly), part('monthly goal', ag.monthly)].filter(Boolean).join(' · ');
   const names = {Y: 'Year', Q: `Q${s.ladder[1].quarter + 1}`, M: MONTHS[s.ladder[2].month], W: `Week ${s.ladder[3].week}`};
-  const titles = {Y: `Grow ${current.name} by ${money(t.yearly, sym)}`, Q: `Quarter share, ${plan.qp}% of the year`, M: `Month share, ${plan.mp}% of the year`, W: `Week share, ${plan.wp}% of the year`};
+  const src = t.src, qNow = s.ladder[1].quarter, mNow = s.ladder[2].month, wNow = s.ladder[3].week;
+  const ladderGoal = {Y: links.Y, Q: links.Q[qNow], M: links.M[mNow], W: links.W.get(wNow) || null};
+  const ladderSrc = {Y: links.Y ? 'goal' : 'plan', Q: src ? src.Q[qNow] : 'plan', M: src ? src.M[mNow] : 'plan', W: ladderGoal.W ? 'goal' : 'plan'};
+  const shareTitle = {Q: 'Quarter share of what the year has left', M: 'Month share of what the quarter has left', W: 'Week share'};
+  const titles = Object.fromEntries(['Y', 'Q', 'M', 'W'].map(L => [L, ladderGoal[L] ? ladderGoal[L].title : ladderSrc[L] === 'share' ? shareTitle[L] : ({Y: `Grow ${current.name} by ${money(t.yearly, sym)}`, Q: `Quarter share, ${plan.qp}% of the year`, M: `Month share, ${plan.mp}% of the year`, W: `Week share, ${plan.wp}% of the year`})[L]]));
+  const srcTag = (kind, goal) => kind === 'goal' ? <button type="button" className="tj-gk-src is-goal" title={goal ? `Set by “${goal.title}”` : 'Set by a plan goal'} onClick={goal && !ctx.readOnly ? () => ctx.actions.edit(goal) : undefined}><i/>From goal</button> : kind === 'share' ? <span className="tj-gk-src"><i/>Share of what's left</span> : null;
+  const used = links.used;
   const maxV = Math.max(t.month(now.getMonth()) * 2, ...s.months.map(m => m.actual), 1) * 1.1;
   const phone = !!ctx.phone, W = phone ? 500 : 1000, H = phone ? 250 : 190, pad = 14, bw = phone ? 22 : 44, gap = (W - pad * 2 - 12 * bw) / 11, ch = H - 44;
   const ty = H - 26 - t.month(Math.min(11, now.getMonth())) / maxV * ch;
   return <>{chips}<div key={current.id}>
-    <SummaryCard ctx={ctx} current={current} s={s} sym={sym} mode={mode} pick={pick}/>
+    <SummaryCard ctx={ctx} current={current} s={s} sym={sym} mode={mode} pick={pick} g={g} onLimits={() => setLimitsOpen(true)}/>
     {(ag.yearly || ag.monthly) && <button type="button" className="tj-goals-managebtn" aria-expanded={manage} onClick={() => { setManage(v => !v); setClr(null); }}>{manage ? 'Hide account goals' : 'Manage account goals'}</button>}
     {manage && (ag.yearly || ag.monthly) && <div className="tj-goals-card tj-goals-clr"><div className="tj-goals-clrh"><b>{accountLabel(current)} · Goals</b></div>
       {[['yearly', 'Yearly goal', ag.yearly], ['monthly', 'Monthly goal', ag.monthly]].filter(r => r[2]).map(([k, label, x]) => <div className="tj-goals-clrr" key={k}><div><small>{label}</small><b>{x.pct != null ? `+${+x.pct.toFixed(2)}%` : ''}{x.pct != null && x.amount != null ? ' · ' : ''}{x.amount != null ? money(x.amount, sym) : ''}</b></div><button type="button" className="tj-goals-btn is-danger" disabled={ctx.readOnly} onClick={() => setClr(k)}>Clear</button></div>)}
       {clr && <div className="tj-goals-clra" role="alertdialog"><b>Clear the {clr} goal?</b><span>It is removed from this account everywhere. Your trades are not touched.</span><div className="tj-goals-carrybtns"><button type="button" className="tj-goals-btn is-danger is-solid" onClick={() => { ctx.clearAccountGoal(current, clr); setClr(null); }}>Yes, clear it</button><button type="button" className="tj-goals-btn" onClick={() => setClr(null)}>Keep it</button></div></div>}
     </div>}
     {year === now.getFullYear() && !ctx.monthConfirmed(current.id) && <div className="tj-goals-card tj-goals-newm"><div><b>Set {MONTHS_LONG[now.getMonth()]}’s target for {accountLabel(current)}?</b><small>{s.ladder[2].target > 0 ? `Last month’s ${money(s.ladder[2].target, sym)} is filled in. Keep it, or type a new amount.` : 'Type the amount you want to make this month.'}</small></div><div className="tj-goals-row">{s.ladder[2].target > 0 && <button type="button" className="tj-goals-btn is-primary" disabled={ctx.readOnly} onClick={() => ctx.actions.keepMonth(current)}>Keep {money(s.ladder[2].target, sym)}</button>}<button type="button" className="tj-goals-btn" disabled={ctx.readOnly} onClick={() => ctx.actions.editMonth(current)}>{s.ladder[2].target > 0 ? 'Change' : 'Set target'}</button></div></div>}
+    {used.length > 0 && <div className="tj-goals-card tj-gk-used"><div className="tj-gk-usedh"><b>Used by {used.length} plan goal{used.length === 1 ? '' : 's'}</b><small>A goal linked to {current.name} alone sets its target for that period. A goal shared with other accounts adds up their own targets.</small></div>
+      <div className="tj-gk-usedl">{used.map(goal => <button type="button" key={goal.id} disabled={ctx.readOnly} onClick={() => ctx.actions.edit(goal)}><span className="tj-goals-tag">{labelOf(goal, now)}</span><b>{goal.title}</b><small>{(goal.accs || []).length > 1 ? `Shared · adds up ${(goal.accs || []).length} accounts` : soloLinked(goal, current) ? 'Sets the target' : 'Linked · no target yet'}</small><span className="go">›</span></button>)}</div></div>}
     <div className="tj-goals-sect">Goal ladder<small>Each goal is tagged to {current.name} and counts its closed trades in its own period.</small></div>
     <div className="tj-goals-ladder2">{s.ladder.map((r, i) => <div className="tj-goals-lstep" key={r.L} style={ordinal(i)}>
       <div className="tj-goals-lsh"><span className="tj-goals-tag">{names[r.L]}</span><span className={cx('tj-goals-pc', `is-${r.pace.tone}`)}>{r.pace.label}{r.actual > r.target && r.target > 0 ? (mode === 'fig' ? ` · +${money(r.actual - r.target, sym)}` : '') : ''}</span></div>
-      <h4>{titles[r.L]}</h4>
+      <h4>{titles[r.L]}</h4>{srcTag(ladderSrc[r.L], ladderGoal[r.L])}
       <div className="tj-goals-lsn">{mode === 'fig' ? <><b>{money(r.actual, sym)}</b><span> of {money(r.target, sym)}</span></> : <><b>{r.pct}%</b><span> of the {names[r.L].toLowerCase()} target</span></>}</div>
       <Bar value={r.pct}/>
       <div className="tj-goals-note">{mode === 'fig' ? `${r.pct}%` : money(r.actual, sym)}{r.remaining > 0 ? ` · ${r.L === 'W' ? `${mode === 'fig' ? money(r.perDay, sym) : `${r.target > 0 ? +(r.perDay / r.target * 100).toFixed(1) : 0}% of the target`} a day for the rest of the week` : `${mode === 'fig' ? money(r.perWeek, sym) : `${r.target > 0 ? +(r.perWeek / r.target * 100).toFixed(1) : 0}% of the target`} a week to finish`}` : ' · anything extra is a bonus'}</div></div>)}</div>
@@ -162,34 +177,36 @@ export function AccountsView({ctx}) {
       <div className="tj-goals-leg2"><span className="is-up">■</span> met <span className="is-dn">■</span> below <span>▭</span> this month</div></div>
     <div className="tj-goals-sect">Quarters<small>Surplus stays in the total and the next target does not shrink.</small></div>
     <div className="tj-goals-qrow">{s.quarters.map((q, i) => { const p = q.closed ? (q.actual >= q.target ? {l: 'Closed · above', tone: 'ok', d: ''} : {l: 'Closed · below', tone: 'low', d: ''}) : q.future ? {l: 'Upcoming', tone: 'mid', d: ''} : {l: 'In progress', tone: 'mid', d: ''}; const qp = q.target > 0 ? Math.max(0, Math.min(100, Math.round(q.actual / q.target * 100))) : 0; return <div key={i} className={cx('tj-goals-qc2', !q.closed && !q.future && 'is-cur', q.future && 'is-fut')} style={ordinal(i)}>
-      <div className="tj-goals-qhd"><b>Q{i + 1}</b><span className={cx('tj-goals-pc', `is-${p.tone}`)}>{p.l}{mode === 'fig' ? ` ${p.d}` : ''}</span></div>
+      {srcTag(src?.Q[i] || 'plan', links.Q[i])}<div className="tj-goals-qhd"><b>Q{i + 1}</b><span className={cx('tj-goals-pc', `is-${p.tone}`)}>{p.l}{mode === 'fig' ? ` ${p.d}` : ''}</span></div>
       <div className="tj-goals-gauge"><svg viewBox="0 0 120 70" aria-hidden="true"><path className="tr" d="M10 62 A50 50 0 0 1 110 62" pathLength="100"/>{qp > 0 && <path className="vl" d="M10 62 A50 50 0 0 1 110 62" pathLength="100" strokeDasharray={`${qp} 100`}/>}</svg><div><b>{qp}%</b><small>of target</small></div></div>
       <div className="tj-goals-ms">{[0, 1, 2].map(k => <span key={k} className={`is-${s.months[i * 3 + k].state}`}>{MONTHS[i * 3 + k]}</span>)}</div>
       <div className="tj-goals-amq"><b>{mode === 'fig' ? money(q.actual, sym) : `${qp}%`}</b><small>{mode === 'fig' ? `of ${money(q.target, sym)}` : 'of the quarter'}</small></div></div>; })}</div>
     <SnapDots/>
     <div className="tj-goals-card"><h3>Your plan</h3><p className="tj-goals-sb">Changes only happen when you choose.</p>
       <div className="tj-goals-acts2">{[
-        ['is-pri', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z', 'Edit targets', 'Change the yearly goal and its shares', () => ctx.actions.editPlan(current)],
-        ['is-pri', 'M7 3v3M17 3v3M4 9h16M6 5h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z', 'Month target', 'Set what to make this month', () => ctx.actions.editMonth(current)],
+        ['is-pri', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z', links.Y ? 'Year goal' : 'Edit targets', links.Y ? `Set by “${links.Y.title}”. Open the goal to change it` : 'Change the yearly goal and its shares', () => links.Y ? ctx.actions.edit(links.Y) : ctx.actions.editPlan(current)],
+        ['is-pri', 'M7 3v3M17 3v3M4 9h16M6 5h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z', 'Month target', links.M[mNow] ? `Set by “${links.M[mNow].title}”. Open the goal to change it` : 'Set what to make this month', () => links.M[mNow] ? ctx.actions.edit(links.M[mNow]) : ctx.actions.editMonth(current)],
         ['', 'M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5', 'Re-plan the rest of the year', 'Spread what is left over the months ahead', () => ctx.actions.replan(current)],
         ['', 'M12 21V3M5 10l7-7 7 7', 'Re-base from today’s balance', 'Aim from the balance you have now', () => ctx.actions.rebase(current)],
+        ['', 'M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3Z', 'Loss limits', 'Daily and monthly limits that pause trading on this account', () => setLimitsOpen(true)],
       ].map(([cl, d, t, sub, fn]) => <button type="button" key={t} className={cx('tj-goals-act2', cl)} disabled={ctx.readOnly} onClick={fn}><span className="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d}/></svg></span><span><b>{t}</b><small>{sub}</small></span><span className="go">›</span></button>)}</div>
       <p className="tj-goals-note" style={{marginTop: 10}}>Only closed trades count. Deposits and withdrawals stay on the Capital page and never change these numbers.</p></div>
-  </div></>;
+  </div>{limitsSheet}</>;
 }
 
-function SummaryCard({ctx, current, s, sym, mode, pick}) {
+function SummaryCard({ctx, current, s, sym, mode, pick, g, onLimits}) {
   const fig = mode === 'fig', mo = s.ladder[2];
   const base = s.balance > 0 ? s.balance : s.start;
   const v = n => fig ? money(n, sym) : base > 0 ? `${+(n / base * 100).toFixed(2)}%` : '–';
   const monthName = MONTHS_LONG[mo.month];
   return <div className="tj-goals-card tj-goals-hero is-sum">
     <div className="tj-goals-sumtop"><small>{accountLabel(current)} · {String(current.baseCurrency || 'USD').toUpperCase()}</small>
-      <div className="tj-goals-sumr"><div className="tj-goals-vsw" role="group" aria-label="Show figures or percent">{[['fig', 'Figures'], ['pct', 'Percent']].map(([k, n]) => <button type="button" key={k} className={cx(mode === k && 'is-on')} aria-pressed={mode === k} onClick={() => pick(k)}>{n}</button>)}</div></div></div>
+      <div className="tj-goals-sumr"><LimitsPill g={g} now={ctx.now}/><div className="tj-goals-vsw" role="group" aria-label="Show figures or percent">{[['fig', 'Figures'], ['pct', 'Percent']].map(([k, n]) => <button type="button" key={k} className={cx(mode === k && 'is-on')} aria-pressed={mode === k} onClick={() => pick(k)}>{n}</button>)}</div></div></div>
     <div className="tj-goals-sumgrid2">
       <Ring value={mo.pct} size={ctx.phone ? 104 : 130} stroke={ctx.phone ? 11 : 13} label={`${mo.pct}%`}/>
       <div><small>{monthName} target</small>
         <div className="tj-goals-sbig"><b>{v(mo.actual)}</b><span> of {v(mo.target)}</span></div>
         <div className="tj-goals-note">{mo.remaining > 0 ? <>{mo.daysLeft} day{mo.daysLeft === 1 ? '' : 's'} left · about <b>{v(mo.perDay)} a day</b> to hit it</> : 'Target met. Anything extra is a bonus.'}</div></div>
-    </div></div>;
+    </div>
+    <LossRoom g={g} sym={sym} now={ctx.now} onEdit={onLimits} readOnly={ctx.readOnly}/></div>;
 }

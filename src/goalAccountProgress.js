@@ -19,14 +19,14 @@ function figures(workspace, balanceId, accountFigures) {
   } catch { return {balance:null, cash:null}; }
 }
 
-export function goalFinancialProgress(goal, {accounts = [], workspaces = [], accountFigures, goals = [], now = new Date()} = {}) {
+export function goalFinancialProgress(goal, {accounts = [], workspaces = [], accountFigures, goals = [], now = new Date(), targetFor = null} = {}) {
   if (goal?.type !== 'Number' || !goal.accs?.length || goal.sav) return null;
   const [from, to] = periodRange(goal), start = ymd(from), end = ymd(to);
   const today = ymd(now), future = start > today, finished = end <= today;
   const linked = accounts.filter(account => goal.accs.includes(account.id) || goal.accs.includes(account.workspaceId));
   const missingLinks = goal.accs.filter(id => !linked.some(account => account.id === id || account.workspaceId === id));
   const mixed = new Set(linked.map(account => String(account.baseCurrency || 'USD').toUpperCase())).size > 1;
-  const auto = goalAuto(goal, accounts, [], {goals, now});
+  const auto = goalAuto(goal, accounts, [], {goals, now, targetFor});
   const rows = linked.map(account => {
     const workspace = workspaces.find(item => item.id === account.workspaceId);
     const current = figures(workspace, account.balanceId, accountFigures);
@@ -34,7 +34,8 @@ export function goalFinancialProgress(goal, {accounts = [], workspaces = [], acc
     const close = future ? current : figures(workspace && before(workspace, end), account.balanceId, accountFigures);
     const cash = future ? 0 : opening.cash === null || close.cash === null ? null : cents(close.cash - opening.cash);
     const actual = cents(pnlBetween(account, from, to));
-    const target = goal.tg === 'Amount' ? (linked.length === 1 && !missingLinks.length ? finite(auto?.target) : null)
+    const part = auto?.summed ? auto.parts.find(item => item.id === account.id) : null;
+    const target = part ? finite(part.target) : goal.tg === 'Amount' ? (linked.length === 1 && !missingLinks.length ? finite(auto?.target) : null)
       : cents(yearStartBalance(account, goal.y) * Number(String(goal.tgv || '').replace(/[^0-9.\-]/g, '')) / 100);
     return {id:account.id, name:account.name, workspaceName:account.workspaceName, solo:account.solo,
       currency:String(account.baseCurrency || 'USD').toUpperCase(), currentBalance:current.balance,

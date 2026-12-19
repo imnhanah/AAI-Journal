@@ -11,7 +11,7 @@ const accountName = row => row.solo || !row.workspaceName ? row.name : `${row.wo
 
 export default function GoalAccountProgress({goal, ctx, compact = false, showTitle = false, expanded = false}) {
   const [open, setOpen] = useState(false);
-  const data = useMemo(() => goalFinancialProgress(goal, ctx), [goal, ctx.accounts, ctx.workspaces, ctx.accountFigures, ctx.goals, ctx.now]);
+  const data = useMemo(() => goalFinancialProgress(goal, ctx), [goal, ctx.accounts, ctx.workspaces, ctx.accountFigures, ctx.goals, ctx.now, ctx.targetFor]);
   if (!data) return null;
   const names = data.rows.map(accountName).join(' + ') || 'Linked account unavailable';
   const money = value => amount(value,data.currency);

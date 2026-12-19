@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom';
 import { AlertTriangle, ArrowDownToLine, ArrowRight, BookOpen, Check, Flag, Info, LayoutGrid, List, Lock, Minus, Plus, Settings, ShieldCheck, Star, Target, Trash2, Undo2, Wallet, X } from 'lucide-react';
 import { buildChallengePlan, challengeModeActivationRule, challengeRewardRange, defaultChallengeReward, maxFundedChallengeLevel, snapChallengeReward } from './challengeModel.js';
 import { ADAPTIVE_STEP_BACK_RULES, normaliseAdaptiveStepBack } from './challengeRules.js';
-import { targetAmount, changeSetupTarget } from './challengeSetupTargets';
 import { challengeVisual } from './DesktopChallenge.jsx';
 import { projectedFinishGap } from './challengeDisplay.js';
 import ChallengeStartDesk from './ChallengeStartDesk.jsx';
@@ -380,15 +379,6 @@ function Switch({ on, onChange, label, disabled }) {
   return <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled} className={`cx3-sw ${on ? 'is-on' : ''}`} onClick={() => onChange(!on)}><i/></button>;
 }
 
-function GoalRow({ label, field, setup, setSetup, currency, limit, tone }) {
-  const base = Number(setup.startingBalance) || 0;
-  const amount = setup[`${field}Amount`] ?? targetAmount(setup[field], base);
-  return <div className="cx3-grow"><span><i className={tone}/>{label}</span>
-    <label className="cx3-in"><input aria-label={`${label} percent`} type="number" min="0" max={limit ? 100 : undefined} step="0.01" value={setup[field]} onChange={(event) => setSetup((current) => changeSetupTarget(current, field, event.target.value, 'percentage'))}/><em>%</em></label>
-    <label className="cx3-in"><em>{currency === 'USD' ? '$' : currency}</em><input aria-label={`${label} amount`} type="number" min="0" max={limit ? base : undefined} step="0.01" value={amount} onChange={(event) => setSetup((current) => changeSetupTarget(current, field, event.target.value, 'amount'))}/></label>
-  </div>;
-}
-
 function SettingsView(p) {
   const { account, setup, setSetup, openSetup, saveSetup, savingSetup, deleting, setDeleting, onDelete, settingsLocked, plan, current, fmt, prefs, setPref, live, onDone } = p;
   const [askDelete, setAskDelete] = useState(false);
@@ -420,8 +410,7 @@ function SettingsView(p) {
   const was = plan[level - 1], now = draft[level - 1];
   const changed = (a, b) => Math.abs((a ?? 0) - (b ?? 0)) > 0.004;
   const go = (key) => { setSec(key); refs.current[key]?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
-  const currency = account.baseCurrency || 'USD';
-  const nav = [['basics', 'Basics'], ['mode', 'Mode'], ['ladder', 'Reward & length'], ['account', 'Account & goals'], ['alerts', 'Alerts'], ['danger', 'Danger zone']];
+  const nav = [['basics', 'Basics'], ['mode', 'Mode'], ['ladder', 'Reward & length'], ['account', 'Account'], ['alerts', 'Alerts'], ['danger', 'Danger zone']];
   const section = (key, children, extra = '') => <section className={`cx3-card cx3-sec ${extra}`} ref={(el) => { refs.current[key] = el; }}>{children}</section>;
   return <div className="cx3-set">
     <nav className="cx3-card cx3-nav" aria-label="Settings sections">{nav.map(([key, label], index) => <button type="button" key={key} className={`${sec === key ? 'is-on' : ''}${key === 'danger' ? ' is-dng' : ''}`} onClick={() => go(key)}><i>{key === 'danger' ? '!' : index + 1}</i>{label}</button>)}</nav>
@@ -439,11 +428,10 @@ function SettingsView(p) {
         <small className="cx3-lbl">Plan length</small>
         <div className="cx3-seg4" role="radiogroup" aria-label="Plan length">{LENGTHS.map((count) => <button type="button" role="radio" aria-checked={levelCount === count} key={count} disabled={planLocked || count < minimumLength} className={levelCount === count ? 'is-on' : ''} onClick={() => patch({ levelCount: count })}><b>{count}</b>levels</button>)}</div>
         {minimumLength > 1 && <p className="cx3-mut cx3-sm">You have reached Level {minimumLength}, so the plan can’t be shorter than that.</p>}</>)}
-      {section('account', <><span className="cx3-eb">Account &amp; goals</span><h3>Where it trades</h3>
+      {section('account', <><span className="cx3-eb">Account</span><h3>Where it trades</h3>
         <div className="cx3-acc"><i className="is-gain"/><span><b>{account.name}</b><small>Live balance {fmt(live)}</small></span><em>Linked</em></div>
         <div className="cx3-lockrow"><Lock size={14}/><span>Starting balance <b>{fmt(start)}</b>, captured from this account’s live balance when the challenge started. Deposits never count as growth.</span></div>
-        <small className="cx3-lbl">Goals &amp; guardrails · set 0 to turn one off</small>
-        <div className="cx3-goals"><GoalRow label="Monthly goal" field="monthlyGoalPct" setup={setup} setSetup={setSetup} currency={currency} tone="is-gain"/><GoalRow label="Yearly goal" field="yearlyGoalPct" setup={setup} setSetup={setSetup} currency={currency} tone="is-gain"/><GoalRow label="Daily loss limit" field="dailyLossLimitPct" setup={setup} setSetup={setSetup} currency={currency} tone="is-loss" limit/><GoalRow label="Monthly loss limit" field="monthlyLossLimitPct" setup={setup} setSetup={setSetup} currency={currency} tone="is-loss" limit/></div></>)}
+        <small className="cx3-lbl">Goals and loss limits for this account are set on the Goals page, under Accounts.</small></>)}
       {section('alerts', <><span className="cx3-eb">Alerts</span><h3>Nudges while you trade</h3><p className="cx3-mut cx3-sm">Saved on this device straight away. They only show for challenge accounts.</p>
         <div className="cx3-alerts">{CHALLENGE_ALERTS.map(([key, label, text]) => <div key={key}><span><b>{label}</b><small>{text}</small></span><Switch on={prefs[key]} label={label} onChange={(on) => setPref(key, on)}/></div>)}</div></>)}
       {section('danger', <><span className="cx3-eb is-loss">Danger zone</span><h3>Delete this challenge</h3><p className="cx3-mut cx3-sm">Removes the challenge and its progress. Your trades and account stay.</p>

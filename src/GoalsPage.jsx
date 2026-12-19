@@ -1,5 +1,5 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {LEVELS, LEVEL_SHORT, MONTHS, MONTHS_LONG, STARTER_PILLARS, SUGGESTIONS, genericSuggestion, makeIndex, makePct, goalAuto, pendingCarry, labelOf, parseYmd, descendants, kidsOf, newId, planGoals, copyYear, readStore, writeStore, isoWeekOf, isoWeekStart, weeksInYear, monthWeeks, shortDate, ymd, addDays, currencySymbol, replanPlan, rebasePlan, defaultAccountPlan, accountGoals, monthKey, planTargets, avg, parseTarget} from './goalsModel.js';
+import {accountPeriodTarget, LEVELS, LEVEL_SHORT, MONTHS, MONTHS_LONG, STARTER_PILLARS, SUGGESTIONS, genericSuggestion, makeIndex, makePct, goalAuto, pendingCarry, labelOf, parseYmd, descendants, kidsOf, newId, planGoals, copyYear, readStore, writeStore, isoWeekOf, isoWeekStart, weeksInYear, monthWeeks, shortDate, ymd, addDays, currencySymbol, replanPlan, rebasePlan, defaultAccountPlan, accountGoals, monthKey, planTargets, avg, parseTarget} from './goalsModel.js';
 import {Rail, Icon, SlidePill, PickerSheet, Sheet, Toast, cx, money, useMedia} from './goalsUi.jsx';
 import {ListView, TodayView, CalendarView, MapView, ProgressPhone} from './GoalsViews.jsx';
 import {Glance, AccountsView} from './GoalsGlance.jsx';
@@ -48,8 +48,6 @@ export default function GoalsPage({userId, accounts: workspaces = [], readOnly =
   const accounts = useMemo(() => collectTradingAccounts(workspaces, accountFigures), [workspaces, accountFigures]);
   const savings = useMemo(() => collectSavings(workspaces), [workspaces]);
   const dayKey = new Date().toDateString();
-  const carry = useMemo(() => ({goals: store.goals, now: new Date()}), [store.goals, dayKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  const pct = useMemo(() => makePct(index, accounts, savings, carry), [index, accounts, savings, carry]);
   // An account with goals in Account Settings starts on them. A plan saved here always wins.
   const curKey = monthKey(now.getFullYear(), now.getMonth());
   const rawPlan = useCallback(a => store.plans[a.id] || (accountGoals(a, year).yearly ? defaultAccountPlan(a, year) : undefined), [store.plans, year]);
@@ -60,6 +58,10 @@ export default function GoalsPage({userId, accounts: workspaces = [], readOnly =
     accounts.forEach(a => { const p = all[a.id], gm = accountGoals(a, year).monthly, pending = p?.mt?.[curKey] != null && p?.ms?.[curKey] !== p.mt[curKey]; if (p && !pending && year === now.getFullYear() && gm?.amount > 0) all[a.id] = {...p, mt: {...(p.mt || {}), [curKey]: +gm.amount.toFixed(2)}}; });
     return all;
   }, [accounts, store.plans, year, curKey, now]);
+  // Each account's own target for a goal's period: its plan, overridden by goals linked to that account alone.
+  const targetFor = useCallback((a, goal, excludeId = null) => accountPeriodTarget(plans[a.id], a, goal, store.goals, excludeId), [plans, store.goals]);
+  const carry = useMemo(() => ({goals: store.goals, now: new Date(), targetFor}), [store.goals, targetFor, dayKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pct = useMemo(() => makePct(index, accounts, savings, carry), [index, accounts, savings, carry]);
   // One answer per goal per data change: every view asks for the same goals many times while rendering.
   const autoOf = useMemo(() => { const seen = new WeakMap(); return g => { if (!g || typeof g !== 'object') return goalAuto(g, accounts, savings, carry); if (!seen.has(g)) seen.set(g, goalAuto(g, accounts, savings, carry)); return seen.get(g); }; }, [accounts, savings, carry]);
   // Targets set here reach Account Settings: the month's target when its month is the current one, and the yearly target on save.
@@ -138,6 +140,8 @@ export default function GoalsPage({userId, accounts: workspaces = [], readOnly =
     move: (g, p, name) => { setGoals(list => list.map(x => x.id === g.id ? {...x, p} : x)); setLanded(g.id); setTimeout(() => setLanded(null), 900); say(`Moved “${g.title}” to ${name}.`); },
     remove: g => { const gone = [g, ...descendants(index, g)]; undoRef.current = gone; setGoals(list => list.filter(x => !gone.includes(x))); setMenu(null); setDelAsk(null); say(`Deleted “${g.title}”${gone.length > 1 ? ` and ${gone.length - 1} goals under it` : ''}.`, true); },
     editPlan: a => { setPlanFor(a); setSheet('plan'); },
+    // Loss limits are the account's own guardrails: saved through the same Account Settings save as goals.
+    saveLimits: async (a, patch) => { if (!onSaveGoals) return {error: 'Saving is not available here.'}; const r = (await onSaveGoals(a.workspaceId, a.balanceId || null, patch)) || {}; if (!r.error) say(`Loss limits saved for ${accountLabel(a)}.`); return r; },
     editMonth: a => { setPlanFor(a); setSheet('month'); },
     keepMonth: a => { const v = +planTargets(plans[a.id], a, now.getFullYear()).month(now.getMonth()).toFixed(2); mutate(s => ({plans: {...s.plans, [a.id]: {...rawPlan(a), mt: {...(s.plans[a.id]?.mt || {}), [curKey]: v}, ms: {...(s.plans[a.id]?.ms || {}), [curKey]: v}, fromSettings: undefined}}})); },
     replan: a => { const plan = plans[a.id]; const r = replanPlan(plan, a, year, now); mutate(s => ({plans: {...s.plans, [a.id]: r.plan}})); const sym = currencySymbol(a.baseCurrency); say(`Re-plan: ${money(r.left, sym)} left, spread over ${r.monthsLeft} months, ${money(r.value, sym)} a month. Earlier months keep their targets.`); },
@@ -236,7 +240,7 @@ export default function GoalsPage({userId, accounts: workspaces = [], readOnly =
     const r = onSaveGoals && !readOnly ? await onSaveGoals(a.workspaceId, a.balanceId || null, patch) : {error: 'read-only'};
     say(r?.error ? `Could not clear the ${which} goal.` : `Cleared the ${which} goal.`);
   }, [onSaveGoals, readOnly, say]);
-  const ctx = {workspaces, accountFigures, clearAccountGoal, readOnly, goals, index, pct, autoOf, savings, onOpenFinance, pillars, pillarOf, year, now, accounts, plans, fromSettings: id => !store.plans[id] && !!plans[id], monthConfirmed: id => store.plans[id]?.mt?.[curKey] != null, phone, pillar, ui, actions, landed, countUnder: ctxCount};
+  const ctx = {targetFor, workspaces, accountFigures, clearAccountGoal, readOnly, goals, index, pct, autoOf, savings, onOpenFinance, pillars, pillarOf, year, now, accounts, plans, fromSettings: id => !store.plans[id] && !!plans[id], monthConfirmed: id => store.plans[id]?.mt?.[curKey] != null, phone, pillar, ui, actions, landed, countUnder: ctxCount};
 
   const go = key => { const idx = TABS.findIndex(t => t[0] === key); dirRef.current = {idx, dir: idx >= dirRef.current.idx ? 1 : -1}; setLv(key); setMenu(null); setDelAsk(null); };
   const showBar = LEVELS.includes(lv);

@@ -55,13 +55,29 @@ test('Log trade panel fields stay boxed and empty screenshot zones are centred w
   assert.match(form, /\.sp-shots \.tj-dropzone \.tj-trade-add-image \.tj-phone-image-icon \{display:block!important;/);
 });
 
-test('desktop Profile opens in the side panel with its own width and keeps the profile handlers', () => {
+test('desktop Account and Profile open one Settings page, not side panels; the phone keeps its own', () => {
+  const page = readFileSync(new URL('./SettingsPage.jsx', import.meta.url), 'utf8');
+  assert.match(journal, /settings:'\/settings'/);
+  assert.match(journal, /\{page === "settings" && !phoneViewport && <SettingsPage /);
+  assert.match(journal, /if \(!SHELL_V2 \|\| phoneViewport\) return;/);
+  assert.match(journal, /if \(modal !== 'account' && modal !== 'profile'\) return;/);
+  // New account is a page too; after sign-up it is the welcome page.
+  assert.match(journal, /if \(modal === 'addaccount'\) \{ setModal\(null\); if \(page !== 'new-account'\) settingsNavRef\.current\?\.\('new-account'\); return; \}/);
+  assert.match(journal, /\{page === "new-account" && !phoneViewport && SHELL_V2 && createAccountView\}/);
+  assert.match(journal, /welcome=\{!!account\.isPlaceholder\}/);
+  assert.doesNotMatch(journal, /name: `Account \$\{items\.length \+ 1\}`/);
+  assert.match(journal, /\{modal === "profile" && \(phoneViewport \|\| !SHELL_V2\) && <ProfileSettingsModal/);
+  assert.match(journal, /\{modal === "account" && \(phoneViewport \|\| !SHELL_V2\) && !account\.isPlaceholder/);
+  assert.match(page, /Goals and loss limits live on the Goals page/);
+});
+
+test('desktop Profile keeps its panel layout and profile handlers for the Settings page', () => {
   const panel = readFileSync(new URL('./DesktopProfilePanel.jsx', import.meta.url), 'utf8');
   const side = readFileSync(new URL('./SidePanel.jsx', import.meta.url), 'utf8');
   assert.match(journal, /if \(SHELL_V2 && !phone\) \{\n    const closePassword/);
   assert.match(journal, /<Modal entryPanel entryPanelOpen=\{profilePanelOpen\} entryPanelPosition=\{panelPosition\} entryPanelBehavior=\{panelBehavior\} entryPanelUserId=\{`\$\{user\.id\}:profile`\} entryPanelWidth=\{600\}/);
   assert.match(journal, /if \(deleteOpen\) \{ cancelDelete\(\); return; \}/);
-  assert.match(journal, /aria-pressed=\{SHELL_V2 \? modal === "profile" : undefined\}/);
+  assert.match(journal, /aria-label="Profile" aria-pressed=\{SHELL_V2 \? \(phoneViewport \? modal === "profile" : page === "settings" && settingsJump\.section === "you"\) : undefined\}/);
   assert.match(side, /defaultWidth = PANEL_DEFAULT, children\}\) \{/);
   assert.match(panel, /<ThemePairPicker mode=\{appearance\.mode\} palettes=\{appearance\.palettes\} onPick=\{appearance\.onPair\} onPreview=\{appearance\.onPreviewPair\}\/>/);
   assert.match(readFileSync(new URL('./ThemePairPicker.jsx', import.meta.url), 'utf8'), /<Mini theme=\{`light-\$\{pair\.light\}`\}\/><Mini theme=\{`dark-\$\{pair\.dark\}`\}\/>/);

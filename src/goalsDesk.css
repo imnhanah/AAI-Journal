@@ -40,6 +40,8 @@
 .tj-gx-pact small {display:block;color:var(--g-m);font-size:12px;}
 .tj-gx-new {display:inline-flex;align-items:center;gap:8px;height:54px;padding:0 20px;border:0;border-radius:16px;background:var(--g-acc);color:var(--g-on);font:inherit;font-size:14px;font-weight:750;cursor:pointer;box-shadow:0 10px 26px -12px var(--g-acc);}
 .tj-gx-new:disabled {opacity:.5;cursor:default;}
+/* A general button colour rule outranks .tj-gx-new; without this the label goes white on a white accent in Ink. */
+.tj-root .tj-goals button.tj-gx-new {color:var(--g-on);}
 
 /* Period tiles */
 .tj-gx-strip {display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px;margin-bottom:14px;}

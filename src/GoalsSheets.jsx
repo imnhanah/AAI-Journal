@@ -1,5 +1,5 @@
 import React, {useEffect, useState} from 'react';
-import {LEVELS, LEVEL_NAMES, LEVEL_SHORT, MONTHS, MONTHS_LONG, TEMPLATES, PILLAR_COLOURS, PILLAR_SYMBOLS, CURRENCIES, currencySymbol, isoWeekOf, weeksInYear, isoWeekStart, monthWeeks, shortDate, addDays, planTargets, defaultAccountPlan, labelOf, savingsAuto, ymd, accountGoals, currentBalance, parseTarget, yearStartBalance} from './goalsModel.js';
+import {LEVELS, LEVEL_NAMES, LEVEL_SHORT, MONTHS, MONTHS_LONG, TEMPLATES, PILLAR_COLOURS, PILLAR_SYMBOLS, CURRENCIES, currencySymbol, isoWeekOf, weeksInYear, isoWeekStart, monthWeeks, shortDate, addDays, planTargets, defaultAccountPlan, labelOf, savingsAuto, ymd, accountGoals, currentBalance, parseTarget, yearStartBalance, goalAmountFor} from './goalsModel.js';
 import {Sheet, Icon, cx, money} from './goalsUi.jsx';
 import {accountLabel} from './goalsAccounts.js';
 import {crumbOf, nounOf} from './GoalsViews.jsx';
@@ -28,8 +28,9 @@ function PillarRow({ctx, value, onPick, onCreate, startOpen}) {
 }
 
 export function GoalSheet({ctx, form, setForm, open, onClose, onSave, onDelete}) {
-  const [picker, setPicker] = useState(null), [step, setStep] = useState(0), [dir, setDir] = useState(1);
+  const [picker, setPicker] = useState(null), [step, setStep] = useState(0), [dir, setDir] = useState(1), [justLinked, setJustLinked] = useState(null);
   const f = form, ed = !!f.edit, set = patch => setForm({...f, ...patch});
+  useEffect(() => { if (open) setJustLinked(null); }, [open]);
   // On the phone a new goal is made in short steps: where it lives, what it is, then its target.
   const stepped = !!ctx.phone && !ed, last = f.type === 'Number' ? 2 : 1, at = n => !stepped || step === n;
   useEffect(() => { if (open) { setStep(stepped ? Math.min(f.step0 || 0, 2) : 0); setDir(1); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -68,7 +69,30 @@ export function GoalSheet({ctx, form, setForm, open, onClose, onSave, onDelete})
         : <div className="tj-goals-hint">{f.sm === 'bal' ? 'Set a target on this savings account in Finance and progress will fill itself.' : 'This savings account is not available right now.'}</div>}
       <div className="tj-goals-hint">Read only. Goals never change what is on your Finance page.</div></>}
   </div>;
-  const toggleAcc = id => set({accs: f.accs.includes(id) ? f.accs.filter(x => x !== id) : [...f.accs, id]});
+  const toggleAcc = id => { const next = f.accs.includes(id) ? f.accs.filter(x => x !== id) : [...f.accs, id]; set({accs: next}); setJustLinked(!f.accs.includes(id) && next.length === 1 ? id : null); };
+  // One account linked: this goal sets that account's target for its period. Ask once if the two numbers differ.
+  // Several accounts linked: the goal has no number of its own; it adds up each account's own target.
+  const linkable = f.type === 'Number' && f.pillar === 'trading' && !f.sav && ['Y', 'Q', 'M', 'W'].includes(f.L) && typeof ctx.targetFor === 'function';
+  const linkGoal = {y: year, L: f.L, p: f.L === 'Y' ? 0 : f.p};
+  const periodName = f.L === 'Y' ? String(year) : f.L === 'Q' ? `Q${f.p + 1}` : f.L === 'M' ? MONTHS_LONG[f.p] : `week ${f.p}`;
+  const soloAcc = linkable && sel.length === 1 ? sel[0] : null;
+  const ownTarget = soloAcc ? ctx.targetFor(soloAcc, linkGoal, f.edit || null) : null;
+  const goalTarget = soloAcc ? goalAmountFor({tg: f.tg, tgv: f.tgv, y: year}, soloAcc) : null;
+  const asking = !!soloAcc && justLinked === soloAcc.id && ownTarget > 0 && (goalTarget == null || Math.abs(goalTarget - ownTarget) > 0.005);
+  const shared = linkable && sel.length > 1 ? sel.map(a => ({a, target: ctx.targetFor(a, linkGoal, f.edit || null)})) : null;
+  const sharedReady = !!shared && !mixed && shared.every(x => x.target > 0);
+  const useOwn = () => { set({tg: 'Amount', tgv: String(+ownTarget.toFixed(2))}); setJustLinked(null); };
+  const askBox = asking && <div className="tj-gk-ask" role="alertdialog" aria-label={`${soloAcc.name} already has a ${periodName} target`}>
+    <b>{soloAcc.name} already has a {periodName} target</b>
+    <p>{goalTarget ? `This goal says ${money(goalTarget, sym)}. ${soloAcc.name}'s ${periodName} target is ${money(ownTarget, sym)}. Which one should ${soloAcc.name} use?` : `${soloAcc.name}'s ${periodName} target is ${money(ownTarget, sym)}. Use it for this goal, or type your own below.`}</p>
+    {goalTarget ? <div className="tj-gk-cmp"><button type="button" className="is-on" onClick={() => setJustLinked(null)}><small>This goal</small><strong>{money(goalTarget, sym)}</strong><em>Recommended · goals lead</em></button><button type="button" onClick={useOwn}><small>{soloAcc.name}'s current target</small><strong>{money(ownTarget, sym)}</strong><em>Change this goal to {money(ownTarget, sym)}</em></button></div> : null}
+    <div className="tj-gk-acts">{goalTarget ? <button type="button" className="tj-goals-btn is-primary" onClick={() => setJustLinked(null)}>Use {money(goalTarget, sym)} for {soloAcc.name}</button> : <button type="button" className="tj-goals-btn is-primary" onClick={useOwn}>Use {money(ownTarget, sym)}</button>}<button type="button" className="tj-goals-btn" onClick={() => toggleAcc(soloAcc.id)}>Unlink {soloAcc.name}</button></div>
+  </div>;
+  const sharedBox = shared && <div className="tj-gk-sum">
+    {shared.map(({a, target}) => <div key={a.id} className={cx('tj-gk-row', !(target > 0) && 'is-none')}><span><b>{a.name}</b><small>{target > 0 ? `Its own ${periodName} target` : `No ${periodName} target yet. Set one in Goals › Accounts`}</small></span><strong>{target > 0 ? money(target, currencySymbol(a.baseCurrency)) : '—'}</strong></div>)}
+    {sharedReady ? <div className="tj-gk-total"><span>Goal total · added up from the accounts</span><strong>{money(shared.reduce((sum, x) => sum + x.target, 0), sym)}</strong></div>
+      : <div className="tj-goals-hint">{mixed ? 'These accounts use different currencies, so their targets are shown one by one and not added together.' : 'Until every linked account has its own target, the number below is used.'}</div>}
+  </div>;
   return <>
     <Sheet open={open} onClose={onClose} title={ed ? 'Edit goal' : 'New goal'} subtitle={stepped ? `Step ${Math.min(step, last) + 1} of ${last + 1} · ${['Where it lives', 'What it is', 'Target'][Math.min(step, last)]}` : undefined} wide footer={stepped ? <div className="tj-goals-row is-between">
       <button type="button" className="tj-goals-btn" disabled={step === 0} onClick={() => goStep(-1)}>Back</button>
@@ -119,17 +143,21 @@ export function GoalSheet({ctx, form, setForm, open, onClose, onSave, onDelete})
           return groups.map(g => <div key={g.id} className="tj-goals-law"><div className="tj-goals-wsh">{g.list.length > 1 || !g.list[0].solo ? g.name : 'Workspace'}</div><div className="tj-goals-lag">{g.list.map(card)}</div></div>);
         })() : <div className="tj-goals-hint">Add a journal to link it here.</div>}
         {sel.length > 0 && !mixed && <div className="tj-goals-lasum"><span>Combined balance</span><b>{money(sel.reduce((t, a) => t + currentBalance(a), 0), sym)}</b></div>}
+        {askBox}
         <div className="tj-goals-wsh">Target</div>
+        {sharedBox}
+        {!sharedReady && <>
         <div className="tj-goals-tg2"><label className="tj-goals-lain"><input inputMode="decimal" placeholder="0" value={f.tgv} onChange={event => set({tgv: event.target.value})}/><span>{f.tg === 'Percent' ? '%' : sym}</span></label><div className="tj-goals-sg">{['Percent', 'Amount'].map(m => <button type="button" key={m} className={cx(f.tg === m && 'is-on')} onClick={() => set({tg: m})}>{m}</button>)}</div></div>
         <div className="tj-goals-lach">{(f.tg === 'Percent' ? ['1', '2', '3', '5', '10'] : ['50', '100', '250', '500']).map(c => <button type="button" key={c} className={cx(String(f.tgv) === c && 'is-on')} onClick={() => set({tgv: c})}>{c}{f.tg === 'Percent' ? '%' : ''}</button>)}</div>
         <div className="tj-goals-hint">{f.tg === 'Amount' && mixed ? 'These accounts use different currencies, so an amount cannot be added up. Use Percent, or one goal per account.' : (() => { const n = parseTarget(f.tgv); if (!sel.length || !n) return f.tg === 'Amount' ? `Shown in ${sym}.` : 'Percent works across any mix of accounts and fills itself from your closed trades.'; const base = sel.reduce((t, a) => t + yearStartBalance(a, year), 0); return f.tg === 'Amount' ? `Aim to make ${money(n, sym)}.` : `${n}% of ${money(base, sym)} = ${money(base * n / 100, sym)} to make.`; })()}</div>
-        {f.tg === 'Amount' && f.accs.length > 0 && ['W', 'M', 'Q', 'Y'].includes(f.L) && <div className="tj-goals-cf">
+        </>}
+        {!sharedReady && f.tg === 'Amount' && f.accs.length > 0 && ['W', 'M', 'Q', 'Y'].includes(f.L) && <div className="tj-goals-cf">
           <button type="button" role="switch" aria-checked={!!f.cf} className={cx('tj-goals-tgl', f.cf && 'is-on')} onClick={() => set({cf: f.cf ? '' : 'ask'})}><i/></button>
           <div><b>Carry any shortfall forward</b><small>If this period ends short, the gap can move into the next one.</small></div>
           {f.cf && <div className="tj-goals-sg"><button type="button" className={cx(f.cf === 'ask' && 'is-on')} onClick={() => set({cf: 'ask'})}>Ask me</button><button type="button" className={cx(f.cf === 'auto' && 'is-on')} onClick={() => set({cf: 'auto'})}>Add it for me</button></div>}
         </div>}
       </div> : f.pillar === 'money' || f.pillar === 'business' ? <>{f.pillar === 'money' && savingsBox}{!f.sav && <div className="tj-goals-box"><div className="tj-goals-fl" style={{marginTop: 0}}>Currency</div><div className="tj-goals-sg">{CURRENCIES.map(c => <button type="button" key={c.code} className={cx(f.cu === c.symbol && 'is-on')} onClick={() => set({cu: c.symbol})}>{c.symbol}</button>)}</div><div className="tj-goals-hint">Each goal keeps its own currency. Rings use progress, so currencies are never added together.</div></div>}</> : <div className="tj-goals-hint">You update this number yourself.</div>}
-      {leaf && !f.sav && !(f.type === 'Number' && f.pillar === 'trading' && f.accs.length && f.tgv) && <><div className="tj-goals-fl">Progress · {own}%</div><input className="tj-goals-range" type="range" min="0" max="100" step="5" value={own} onChange={event => set({own: +event.target.value})}/></>}
+      {leaf && !f.sav && !sharedReady && !(f.type === 'Number' && f.pillar === 'trading' && f.accs.length && f.tgv) && <><div className="tj-goals-fl">Progress · {own}%</div><input className="tj-goals-range" type="range" min="0" max="100" step="5" value={own} onChange={event => set({own: +event.target.value})}/></>}
       </>}
       </div>
     </Sheet>

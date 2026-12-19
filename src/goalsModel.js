@@ -188,6 +188,17 @@ export function goalAuto(goal, accounts, savings = [], carry = null) {
   if (goal.type !== 'Number' || !goal.accs?.length) return null;
   // an older link to a whole workspace still counts every trading account inside it
   const linked = accounts.filter(a => goal.accs.includes(a.id) || goal.accs.includes(a.workspaceId));
+  // A goal linked to several accounts has no number of its own: it adds up each account's own target for the period.
+  if (linked.length > 1 && typeof carry?.targetFor === 'function' && ['Y', 'Q', 'M', 'W'].includes(goal.L)) {
+    const [from, to] = periodRange(goal);
+    const parts = linked.map(a => ({id: a.id, name: a.name, currency: String(a.baseCurrency || 'USD'), target: carry.targetFor(a, goal), actual: pnlBetween(a, from, to)}));
+    if (parts.every(part => part.target != null && part.target > 0)) {
+      if (new Set(parts.map(part => part.currency)).size > 1) return null;
+      const target = Math.round(parts.reduce((sum, part) => sum + part.target, 0) * 100) / 100;
+      const actual = parts.reduce((sum, part) => sum + part.actual, 0);
+      return {actual, target, pct: Math.round(clamp(actual / target * 100)), amount: true, currency: linked[0].baseCurrency, carried: 0, carriedFrom: null, summed: true, parts};
+    }
+  }
   const baseTgv = parseTarget(goal.tgv);
   const cin = carry && goal.tg === 'Amount' ? carryIn(goal, carry.goals, accounts, carry.now) : null;
   const tgv = baseTgv ? baseTgv + (cin ? cin.amt : 0) : baseTgv;
@@ -263,7 +274,7 @@ export const defaultAccountPlan = (account, year) => {
   const g = account ? accountGoals(account, year).yearly : null;
   return g ? {...plan, mode: g.amount != null ? 'Amount' : g.mode, target: g.amount != null ? +g.amount.toFixed(2) : g.target, fromSettings: true} : plan;
 };
-export function planTargets(plan, account, year) {
+function basePlanTargets(plan, account, year) {
   const start = yearStartBalance(account, year);
   const yearly = plan.mode === 'Percent' ? start * (Number(plan.target) || 0) / 100 : Number(plan.target) || 0;
   const monthly = m => {
@@ -278,6 +289,64 @@ export function planTargets(plan, account, year) {
   };
   return {start, yearly, quarter: yearly * (Number(plan.qp) || 0) / 100, month: monthly, week: yearly * (Number(plan.wp) || 0) / 100};
 }
+/* ---------- plan goals linked to one account set that account's targets ---------- */
+// A Number goal linked to exactly this account (Year, Quarter, Month or Week) sets the account's target for its period.
+// Goals linked to several accounts never set a number; they add up the accounts' own targets (see goalAuto).
+const LINK_LEVELS = ['Y', 'Q', 'M', 'W'];
+const linksAccount = (id, account) => id === account?.id || (account?.solo && id === account?.workspaceId);
+export const soloLinked = (goal, account) => !!goal && goal.type === 'Number' && !goal.sav && LINK_LEVELS.includes(goal.L) && Array.isArray(goal.accs) && goal.accs.length === 1 && linksAccount(goal.accs[0], account) && parseTarget(goal.tgv) > 0;
+export function goalAmountFor(goal, account) {
+  const value = parseTarget(goal?.tgv);
+  if (!(value > 0)) return null;
+  return goal.tg === 'Amount' ? value : yearStartBalance(account, goal.y) * value / 100;
+}
+export function accountLinks(goals, account, year, excludeId = null) {
+  const list = (goals || []).filter(g => g.y === year && g.id !== excludeId && soloLinked(g, account));
+  const first = (L, p) => list.find(g => g.L === L && (L === 'Y' || g.p === p)) || null;
+  const weeks = new Map();
+  list.filter(g => g.L === 'W').forEach(g => { if (!weeks.has(g.p)) weeks.set(g.p, g); });
+  const used = (goals || []).filter(g => g.y === year && g.type === 'Number' && !g.sav && (g.accs || []).some(id => linksAccount(id, account)));
+  return {Y: first('Y'), Q: [0, 1, 2, 3].map(q => first('Q', q)), M: Array.from({length: 12}, (_, m) => first('M', m)), W: weeks, any: list.length > 0, used};
+}
+export function planTargets(plan, account, year, links = null) {
+  if (!links?.any) { const t = basePlanTargets(plan, account, year); return {...t, quarterOf: () => t.quarter, weekOf: () => t.week, src: null}; }
+  const amount = g => g ? goalAmountFor(g, account) : null;
+  const yGoal = amount(links.Y);
+  const base = basePlanTargets(yGoal != null ? {...plan, mode: 'Amount', target: yGoal} : plan, account, year);
+  const yearly = base.yearly;
+  const qGoals = links.Q.map(amount), qSet = qGoals.filter(v => v != null).length;
+  const qLeft = Math.max(0, yearly - qGoals.reduce((sum, v) => sum + (v || 0), 0));
+  // A quarter without its own goal shares what the year has left, so the quarters always add up to the year.
+  const quarterOf = q => qGoals[q] != null ? qGoals[q] : qSet ? qLeft / (4 - qSet) : base.quarter;
+  const mGoals = links.M.map(amount);
+  const monthsOf = q => [q * 3, q * 3 + 1, q * 3 + 2];
+  const sharedMonths = q => qSet > 0 || monthsOf(q).some(m => mGoals[m] != null);
+  const month = m => {
+    if (mGoals[m] != null) return mGoals[m];
+    const q = Math.floor(m / 3);
+    if (!sharedMonths(q)) return base.month(m);
+    const set = monthsOf(q).filter(i => mGoals[i] != null);
+    const left = Math.max(0, quarterOf(q) - set.reduce((sum, i) => sum + mGoals[i], 0));
+    return left / (3 - set.length);
+  };
+  const weekOf = n => { const g = links.W.get(n); return g ? amount(g) : base.week; };
+  const src = {
+    Y: links.Y,
+    Q: [0, 1, 2, 3].map(q => links.Q[q] ? 'goal' : qSet ? 'share' : 'plan'),
+    M: Array.from({length: 12}, (_, m) => links.M[m] ? 'goal' : sharedMonths(Math.floor(m / 3)) ? 'share' : 'plan'),
+    goalQ: links.Q, goalM: links.M, goalW: links.W,
+  };
+  return {start: base.start, yearly, quarter: base.quarter, quarterOf, month, week: base.week, weekOf, src};
+}
+// The target an account has for a goal's period, from its plan and its own linked goals.
+export function accountPeriodTarget(plan, account, goal, goals, excludeId = null) {
+  if (!LINK_LEVELS.includes(goal?.L)) return null;
+  const links = accountLinks(goals, account, goal.y, excludeId);
+  if (!plan && !links.any) return null;
+  const t = planTargets(plan || defaultAccountPlan(account, goal.y), account, goal.y, links);
+  const value = goal.L === 'Y' ? t.yearly : goal.L === 'Q' ? t.quarterOf(goal.p) : goal.L === 'M' ? t.month(goal.p) : t.weekOf(goal.p);
+  return Number.isFinite(value) ? Math.round(value * 100) / 100 : null;
+}
 export function pace(actual, target, elapsed) {
   if (target > 0 && actual >= target) return {label: 'Target met', tone: 'ok'};
   if (target <= 0) return {label: 'No target', tone: 'mid'};
@@ -288,8 +357,8 @@ export function pace(actual, target, elapsed) {
 }
 const dayMs = 86400000;
 const fraction = (from, to, now) => clamp((now - from) / (to - from), 0, 1) / 100 * 100;
-export function accountStats(plan, account, year, now = new Date()) {
-  const t = planTargets(plan, account, year);
+export function accountStats(plan, account, year, now = new Date(), links = null) {
+  const t = planTargets(plan, account, year, links);
   const cm = now.getFullYear() === year ? now.getMonth() : (year < now.getFullYear() ? 11 : -1);
   const monthsData = Array.from({length: 12}, (_, m) => {
     const actual = pnlBetween(account, new Date(year, m, 1), new Date(year, m + 1, 1));
@@ -301,7 +370,8 @@ export function accountStats(plan, account, year, now = new Date()) {
     const actual = pnlBetween(account, new Date(year, q * 3, 1), new Date(year, q * 3 + 3, 1));
     const closed = now.getFullYear() > year || (now.getFullYear() === year && now.getMonth() >= q * 3 + 3);
     const future = now.getFullYear() < year || (now.getFullYear() === year && now.getMonth() < q * 3);
-    return {q, actual, target: t.quarter, closed, future, diff: actual - t.quarter};
+    const target = t.quarterOf(q);
+    return {q, actual, target, closed, future, diff: actual - target};
   });
   const qNow = Math.floor(Math.max(0, cm) / 3);
   const wk = isoWeekOf(now);
@@ -312,7 +382,7 @@ export function accountStats(plan, account, year, now = new Date()) {
     M: [new Date(year, Math.max(0, cm), 1), new Date(year, Math.max(0, cm) + 1, 1)],
     W: [wStart, addDays(wStart, 7)],
   };
-  const targets = {Y: t.yearly, Q: t.quarter, M: t.month(Math.max(0, cm)), W: t.week};
+  const targets = {Y: t.yearly, Q: t.quarterOf(qNow), M: t.month(Math.max(0, cm)), W: wk.year === year ? t.weekOf(wk.week) : t.week};
   const ladder = ['Y', 'Q', 'M', 'W'].map(L => {
     const [from, to] = ranges[L];
     const actual = pnlBetween(account, from, to);

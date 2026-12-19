@@ -1,0 +1,121 @@
+/* Settings page › Accounts: switcher track + one connected account sheet (AccountSheet.jsx). Theme tokens only. Prefix: tj-as-. */
+.tj-root .tj-as-root {--as-c0:var(--accent);--as-c1:var(--tj-green);--as-c2:var(--tj-blue);--as-c3:var(--tj-amber);--as-c4:var(--tj-purple);--as-ease:cubic-bezier(.22,1,.36,1);display:flex;flex-direction:column;gap:16px;min-width:0;}
+.tj-root .tj-as-root,.tj-root .tj-as-root * {scrollbar-width:none;}
+.tj-root .tj-as-root ::-webkit-scrollbar {display:none;}
+
+/* Switcher: one track, the picked account lifts. */
+.tj-root .tj-as-track {position:relative;display:flex;align-items:stretch;gap:2px;padding:5px;overflow-x:auto;border:1px solid var(--border);border-radius:20px;background:var(--surface);}
+.tj-root .tj-as-pill {position:absolute;top:5px;bottom:5px;border-radius:15px;background:var(--raised);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--c) 45%,transparent),0 8px 24px color-mix(in oklab,var(--c) 14%,transparent);transition:left .45s var(--as-ease),width .45s var(--as-ease),box-shadow .45s;pointer-events:none;}
+.tj-root .tj-as-acc {position:relative;z-index:1;flex:1 1 0;min-width:150px;display:flex;align-items:center;gap:11px;height:auto;min-height:0;padding:10px 14px;border:0;border-radius:15px;background:none;color:var(--muted);font:inherit;text-align:left;cursor:pointer;}
+.tj-root .tj-as-dot {flex:none;display:grid;place-items:center;width:30px;height:30px;aspect-ratio:1;border-radius:50%;background:var(--c);color:var(--bg);font-size:12px;font-weight:800;}
+.tj-root .tj-as-acc-copy {min-width:0;}
+.tj-root .tj-as-acc b {display:block;overflow:hidden;color:var(--text);font-size:13.5px;text-overflow:ellipsis;white-space:nowrap;}
+.tj-root .tj-as-acc small {display:block;font-size:12px;}
+.tj-root .tj-as-acc small.is-gain {color:var(--tj-green);}
+.tj-root .tj-as-acc small.is-loss {color:var(--loss);}
+.tj-root .tj-as-acc:not(.is-on) .tj-as-dot {opacity:.75;}
+.tj-root .tj-as-add {position:relative;z-index:1;flex:none;display:flex;align-items:center;gap:9px;height:auto;min-height:0;padding:0 16px;border:0;border-left:1px solid var(--border);border-radius:0;background:none;color:var(--muted);font:inherit;font-size:13px;text-align:left;cursor:pointer;}
+.tj-root .tj-as-add i {display:grid;place-items:center;width:28px;height:28px;aspect-ratio:1;border:1px dashed var(--muted);border-radius:50%;}
+.tj-root .tj-as-add small {display:block;font-size:12px;}
+.tj-root .tj-as-add:hover {color:var(--text);}
+
+/* The sheet. */
+.tj-root .tj-as-sheet {position:relative;overflow:hidden;border:1px solid var(--border);border-radius:24px;background:linear-gradient(180deg,color-mix(in oklab,var(--c) 7%,var(--surface)),var(--surface) 220px);}
+.tj-root .tj-as-sheet::before {content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,var(--c),transparent 70%);}
+.tj-root .tj-as-swap {animation:tj-as-in .45s var(--as-ease);}
+@keyframes tj-as-in {from {opacity:0;transform:translateY(8px);}}
+.tj-root .tj-as-head {display:flex;align-items:center;flex-wrap:wrap;gap:16px;padding:22px 26px 20px;border-bottom:1px solid var(--border);}
+.tj-root .tj-as-big {display:grid;place-items:center;flex:none;width:52px;height:52px;aspect-ratio:1;border-radius:50%;background:var(--c);color:var(--bg);font-size:17px;font-weight:800;box-shadow:0 0 0 6px color-mix(in oklab,var(--c) 16%,transparent);}
+.tj-root .tj-as-head-copy {min-width:0;}
+.tj-root .tj-as-head h3 {margin:0;color:var(--text);font-size:20px;letter-spacing:-.01em;}
+.tj-root .tj-as-head p {margin:2px 0 0;color:var(--muted);font-size:13px;}
+.tj-root .tj-as-chips {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-left:auto;}
+.tj-root .tj-as-chip {display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border:1px solid var(--border);border-radius:999px;background:var(--raised);color:var(--muted);font-size:12.5px;white-space:nowrap;}
+.tj-root .tj-as-chip b {color:var(--text);}
+.tj-root .tj-as-chip i {width:7px;height:7px;aspect-ratio:1;border-radius:50%;background:var(--tj-green);}
+.tj-root .tj-as-chip.is-off i {background:var(--muted);}
+
+/* Spine: every section hangs off the picked account. Shared sections get a quieter node. */
+.tj-root .tj-as-body {position:relative;padding:6px 26px 8px;}
+.tj-root .tj-as-body::before {content:"";position:absolute;top:0;bottom:46px;left:44px;width:2px;background:linear-gradient(var(--c),color-mix(in oklab,var(--c) 15%,transparent));}
+.tj-root .tj-as-sec {position:relative;display:grid;grid-template-columns:minmax(180px,240px) minmax(0,1fr);gap:26px;padding:22px 0 22px 58px;border-bottom:1px solid color-mix(in oklab,var(--border) 70%,transparent);scroll-margin-top:16px;}
+.tj-root .tj-as-sec:last-child {border-bottom:0;}
+.tj-root .tj-as-node {position:absolute;top:20px;left:0;z-index:1;display:grid;place-items:center;width:38px;height:38px;aspect-ratio:1;border:2px solid var(--c);border-radius:50%;background:var(--surface);color:var(--c);}
+.tj-root .tj-as-sec.is-shared .tj-as-node {border-style:dashed;}
+.tj-root .tj-as-lab b {display:block;color:var(--text);font-size:14.5px;}
+.tj-root .tj-as-lab span {display:block;margin-top:3px;color:var(--muted);font-size:12.5px;}
+.tj-root .tj-as-lab em {display:inline-flex;margin-top:10px;padding:3px 9px;border-radius:999px;background:color-mix(in oklab,var(--c) 12%,transparent);color:var(--c);font-size:12px;font-style:normal;font-weight:650;}
+.tj-root .tj-as-sec.is-shared .tj-as-lab em {background:var(--raised);color:var(--muted);}
+.tj-root .tj-as-ctl,.tj-root .tj-as-sub {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;align-content:start;min-width:0;}
+.tj-root .tj-as-full {grid-column:1/-1;}
+.tj-root .tj-as-sub.is-dim {opacity:.45;transition:opacity .3s;}
+
+/* Fields. */
+.tj-root .tj-as-field {display:block;min-width:0;}
+.tj-root .tj-as-label {display:block;margin-bottom:6px;color:var(--muted);font-size:12px;font-weight:650;}
+.tj-root .tj-as-label i {font-style:normal;font-weight:500;color:var(--c);}
+.tj-root .tj-as-in {display:flex;align-items:center;gap:8px;height:42px;padding:0 13px;border:1px solid var(--border);border-radius:12px;background:var(--bg);transition:border-color .2s;}
+.tj-root .tj-as-in:focus-within {border-color:var(--c);}
+.tj-root .tj-as-in input {flex:1;min-width:0;height:100%;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--text);font:inherit;font-size:14px;outline:none;}
+.tj-root .tj-as-in input:disabled {cursor:default;}
+.tj-root .tj-as-in em {flex:none;color:var(--muted);font-size:12.5px;font-style:normal;}
+.tj-root .tj-as-locked {display:flex;align-items:center;gap:8px;height:42px;padding:0 13px;border:1px dashed var(--border);border-radius:12px;color:var(--muted);font-size:14px;}
+.tj-root .tj-as-hint {display:block;margin-top:6px;color:var(--muted);font-size:12px;}
+.tj-root .tj-as-ctl > .tj-as-hint {margin-top:-4px;}
+.tj-root .tj-as-field .tj-picker-trigger,.tj-root .tj-as-field .tj-input {width:100%;height:42px;min-height:0;border:1px solid var(--border);border-radius:12px;background:var(--bg);color:var(--text);}
+.tj-root .tj-as-switch {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:14px;background:color-mix(in oklab,var(--c) 6%,transparent);}
+.tj-root .tj-as-switch b {color:var(--text);font-size:13.5px;}
+.tj-root .tj-as-switch small {display:block;color:var(--muted);font-size:12px;}
+.tj-root .tj-as-tog {position:relative;flex:none;width:44px;height:26px;min-height:0;padding:0;border:0;border-radius:999px;background:var(--border);cursor:pointer;transition:background .25s;}
+.tj-root .tj-as-tog i {position:absolute;top:3px;left:3px;width:20px;height:20px;aspect-ratio:1;border-radius:50%;background:var(--text);transition:transform .3s var(--as-ease);}
+.tj-root .tj-as-tog.is-on {background:var(--c);}
+.tj-root .tj-as-tog.is-on i {transform:translateX(18px);background:var(--bg);}
+.tj-root .tj-as-seg {display:flex;padding:3px;border:1px solid var(--border);border-radius:12px;background:var(--bg);}
+.tj-root .tj-as-seg button {flex:1;height:34px;min-height:0;padding:0;border:0;border-radius:9px;background:none;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;}
+.tj-root .tj-as-seg button.is-on {background:var(--raised);box-shadow:inset 0 0 0 1px var(--border);color:var(--text);}
+.tj-root .tj-as-call {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}
+.tj-root .tj-as-call div {padding:10px 12px;border-left:2px solid var(--c);border-radius:0 10px 10px 0;background:color-mix(in oklab,var(--c) 5%,transparent);}
+.tj-root .tj-as-call small {display:block;color:var(--muted);font-size:12px;}
+.tj-root .tj-as-call b {color:var(--text);font-size:13.5px;}
+
+/* Broker specs and import reuse their own markup; calm them into the sheet. */
+.tj-root .tj-as-specs details {margin:0;padding:0;border:0;background:none;}
+.tj-root .tj-as-specs summary {display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;cursor:pointer;}
+.tj-root .tj-as-specs summary:hover {color:var(--text);}
+.tj-root .tj-as-specs p {color:var(--muted);font-size:12.5px;}
+.tj-root .tj-as-import .tj-settings-import-field {display:flex;flex-direction:column;gap:10px;}
+.tj-root .tj-as-import .tj-settings-import-drop {display:flex;align-items:center;justify-content:center;gap:8px;min-height:64px;padding:14px 16px;border:1px dashed var(--border);border-radius:14px;background:none;color:var(--muted);font-size:13px;cursor:pointer;transition:border-color .2s,background .2s;}
+.tj-root .tj-as-import .tj-settings-import-drop:hover {border-color:var(--c);background:color-mix(in oklab,var(--c) 5%,transparent);}
+.tj-root .tj-as-import .tj-settings-import-drop strong {color:var(--text);}
+
+/* Danger strip at the foot of the sheet. */
+.tj-root .tj-as-foot {display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:14px 26px;border-top:1px solid var(--border);background:color-mix(in oklab,var(--loss) 4%,transparent);scroll-margin-top:16px;}
+.tj-root .tj-as-foot > :last-child {flex:1;min-width:0;}
+.tj-root .tj-as-remove {height:34px;min-height:0;padding:0 13px;border:1px solid color-mix(in oklab,var(--loss) 40%,var(--border));border-radius:10px;background:none;color:var(--loss);font:inherit;font-size:12.5px;font-weight:650;cursor:pointer;}
+
+@media (max-width:980px) {
+  .tj-root .tj-as-sec {grid-template-columns:minmax(0,1fr);gap:14px;}
+  .tj-root .tj-as-chips {margin-left:0;justify-content:flex-start;}
+}
+
+/* Names: quick picks and the clash warning. */
+.tj-root .tj-as-picks {display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+.tj-root .tj-as-picks button {height:28px;min-height:0;padding:0 11px;border:1px solid var(--border);border-radius:999px;background:var(--raised);color:var(--muted);font:inherit;font-size:12px;cursor:pointer;transition:color .2s,border-color .2s,background .2s;}
+.tj-root .tj-as-picks button:hover {color:var(--text);}
+.tj-root .tj-as-picks button.is-on {border-color:color-mix(in oklab,var(--c) 50%,transparent);background:color-mix(in oklab,var(--c) 12%,transparent);color:var(--text);}
+.tj-root .tj-as-in.is-clash {border-color:var(--warn);}
+.tj-root .tj-as-hint.is-warn {color:var(--warn);}
+
+/* Single account strip and the in-place confirms. */
+.tj-root .tj-as-single {padding:12px 14px;border:1px solid var(--border);border-radius:20px;background:var(--surface);}
+.tj-root .tj-as-single-row {display:flex;align-items:center;flex-wrap:wrap;gap:12px;}
+.tj-root .tj-as-single-copy {flex:1;min-width:0;}
+.tj-root .tj-as-single-copy b {display:block;color:var(--text);font-size:14px;}
+.tj-root .tj-as-single-copy small {color:var(--muted);font-size:12.5px;}
+.tj-root .tj-as-ghost,.tj-root .tj-as-solid {display:inline-flex;align-items:center;gap:7px;height:36px;min-height:0;padding:0 14px;border:1px solid var(--border);border-radius:11px;background:var(--raised);color:var(--text);font:inherit;font-size:13px;font-weight:650;cursor:pointer;}
+.tj-root .tj-as-solid {border-color:transparent;background:var(--accent);color:var(--on-accent);}
+.tj-root .tj-as-confirm {margin-top:12px;padding:14px 16px;border:1px solid color-mix(in oklab,var(--accent) 40%,var(--border));border-radius:16px;background:color-mix(in oklab,var(--accent) 6%,transparent);animation:tj-as-in .35s var(--as-ease);}
+.tj-root .tj-as-confirm b {color:var(--text);}
+.tj-root .tj-as-confirm p {margin:4px 0 12px;color:var(--muted);font-size:13px;}
+.tj-root .tj-as-confirm > div {display:flex;flex-wrap:wrap;gap:8px;}
+.tj-root .tj-as-tosingle {height:34px;min-height:0;padding:0 13px;border:1px solid color-mix(in oklab,var(--loss) 40%,var(--border));border-radius:10px;background:none;color:var(--loss);font:inherit;font-size:12.5px;font-weight:650;cursor:pointer;}

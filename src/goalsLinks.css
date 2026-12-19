@@ -1,0 +1,38 @@
+/* Goals › Accounts: where each period's target comes from, and which plan goals use the account. Prefix tj-gk-. */
+:is(.tj-goals,.tj-goals-layer) .tj-gk-src {display:inline-flex;align-items:center;gap:6px;width:max-content;height:24px;min-height:0;margin:2px 0 6px;padding:0 9px;border:0;border-radius:999px;background:var(--g-raised);color:var(--g-m);font:inherit;font-size:12px;font-weight:650;white-space:nowrap;}
+:is(.tj-goals,.tj-goals-layer) .tj-gk-src i {width:7px;height:7px;aspect-ratio:1;border:1.5px dashed currentColor;border-radius:50%;}
+:is(.tj-goals,.tj-goals-layer) .tj-gk-src.is-goal {background:color-mix(in srgb,var(--g-acc) 14%,transparent);color:var(--g-acc);cursor:pointer;}
+:is(.tj-goals,.tj-goals-layer) .tj-gk-src.is-goal i {border:0;background:currentColor;}
+:is(.tj-goals,.tj-goals-layer) .tj-gk-src.is-goal:hover {background:color-mix(in srgb,var(--g-acc) 22%,transparent);}
+:is(.tj-goals,.tj-goals-layer) .tj-gk-used {display:flex;flex-direction:column;gap:12px;}
+:is(.tj-goals,.tj-goals-layer) .tj-gk-usedh b {display:block;color:var(--g-t);font-size:14.5px;}
+:is(.tj-goals,.tj-goals-layer) .tj-gk-usedh small {display:block;margin-top:2px;color:var(--g-m);font-size:12.5px;}
+:is(.tj-goals,.tj-goals-layer) .tj-gk-usedl {display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;}
+:is(.tj-goals,.tj-goals-layer) .tj-gk-usedl button {display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;column-gap:10px;min-height:0;padding:11px 13px;border:1px solid var(--g-bd);border-radius:14px;background:var(--g-raised);color:var(--g-t);font:inherit;text-align:left;cursor:pointer;transition:border-color .2s;}
+:is(.tj-goals,.tj-goals-layer) .tj-gk-usedl button:hover {border-color:color-mix(in srgb,var(--g-acc) 45%,var(--g-bd));}
+:is(.tj-goals,.tj-goals-layer) .tj-gk-usedl button:disabled {cursor:default;}
+:is(.tj-goals,.tj-goals-layer) .tj-gk-usedl .tj-goals-tag {grid-row:1/3;}
+:is(.tj-goals,.tj-goals-layer) .tj-gk-usedl b {overflow:hidden;font-size:13.5px;text-overflow:ellipsis;white-space:nowrap;}
+:is(.tj-goals,.tj-goals-layer) .tj-gk-usedl small {grid-column:2;color:var(--g-m);font-size:12px;}
+:is(.tj-goals,.tj-goals-layer) .tj-gk-usedl .go {grid-column:3;grid-row:1/3;color:var(--g-m);}
+/* Goal editor: the mismatch question and the added-up target of a shared goal. */
+:is(.tj-goals,.tj-goals-layer) .tj-gk-ask {margin-top:12px;padding:14px 16px;border:1px solid color-mix(in srgb,var(--tj-amber) 45%,var(--g-bd));border-radius:16px;background:color-mix(in srgb,var(--tj-amber) 7%,transparent);}
+:is(.tj-goals,.tj-goals-layer) .tj-gk-ask b {color:var(--g-t);}
+:is(.tj-goals,.tj-goals-layer) .tj-gk-ask p {margin:4px 0 12px;color:var(--g-m);font-size:13px;}
+:is(.tj-goals,.tj-goals-layer) .tj-gk-cmp {display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;}
+:is(.tj-goals,.tj-goals-layer) .tj-gk-cmp button {display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:0;padding:12px 14px;border:1px solid var(--g-bd);border-radius:14px;background:var(--g-card);color:var(--g-t);font:inherit;text-align:left;cursor:pointer;transition:border-color .2s,box-shadow .2s;}
+:is(.tj-goals,.tj-goals-layer) .tj-gk-cmp button.is-on {border-color:var(--g-acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--g-acc) 14%,transparent);}
+:is(.tj-goals,.tj-goals-layer) .tj-gk-cmp small {color:var(--g-m);font-size:12px;}
+:is(.tj-goals,.tj-goals-layer) .tj-gk-cmp strong {font-size:19px;}
+:is(.tj-goals,.tj-goals-layer) .tj-gk-cmp em {color:var(--g-acc);font-size:12px;font-style:normal;font-weight:650;}
+:is(.tj-goals,.tj-goals-layer) .tj-gk-acts {display:flex;flex-wrap:wrap;gap:8px;}
+:is(.tj-goals,.tj-goals-layer) .tj-gk-sum {display:flex;flex-direction:column;gap:8px;margin-top:6px;}
+:is(.tj-goals,.tj-goals-layer) .tj-gk-row {display:flex;align-items:center;gap:12px;padding:11px 13px;border:1px solid var(--g-bd);border-radius:14px;background:var(--g-card);}
+:is(.tj-goals,.tj-goals-layer) .tj-gk-row span {flex:1;min-width:0;}
+:is(.tj-goals,.tj-goals-layer) .tj-gk-row span b {display:block;color:var(--g-t);font-size:13.5px;}
+:is(.tj-goals,.tj-goals-layer) .tj-gk-row span small {color:var(--g-m);font-size:12px;}
+:is(.tj-goals,.tj-goals-layer) .tj-gk-row > strong {color:var(--g-t);font-size:15px;}
+:is(.tj-goals,.tj-goals-layer) .tj-gk-row.is-none > strong {color:var(--g-m);font-weight:500;}
+:is(.tj-goals,.tj-goals-layer) .tj-gk-total {display:flex;align-items:center;gap:12px;padding:10px 13px;border-top:1px dashed var(--g-bd);color:var(--g-m);font-size:13px;}
+:is(.tj-goals,.tj-goals-layer) .tj-gk-total span {flex:1;}
+:is(.tj-goals,.tj-goals-layer) .tj-gk-total strong {color:var(--g-t);font-size:19px;}

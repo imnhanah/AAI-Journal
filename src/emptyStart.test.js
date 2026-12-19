@@ -46,6 +46,7 @@ test('workspace-dependent pages show NoWorkspaceState when placeholder', () => {
 
 test('account settings and import modals are suppressed for placeholder', () => {
   const source = (read('TradingJournal.jsx')+'\n'+read('DesktopPages.jsx'));
-  assert.match(source, /modal === "account" && !account\.isPlaceholder/);
+  assert.match(source, /modal === "account" && \(phoneViewport \|\| !SHELL_V2\) && !account\.isPlaceholder/);
+  assert.match(source, /renderAccount=\{\(\{key, slot, onBind\}\) => account\.isPlaceholder \? null :/);
   assert.match(source, /modal === "import" && !tradeLogsReadOnly && !account\.isPlaceholder/);
 });
