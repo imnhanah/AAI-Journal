@@ -189,29 +189,6 @@ export function WizardSheet({ctx, wiz, setWiz, open, onClose, onCreate}) {
   </Sheet>;
 }
 
-export function PlanSheet({ctx, account, open, onClose, onSave}) {
-  const base = account ? (ctx.plans[account.id] || defaultAccountPlan(account, ctx.year)) : defaultAccountPlan();
-  const [draft, setDraft] = useState(null);
-  const d = draft || base, set = patch => setDraft({...d, ...patch});
-  if (!account) return null;
-  const sym = currencySymbol(account.baseCurrency), t = planTargets(d, account, ctx.year);
-  const close = () => { setDraft(null); onClose(); };
-  const tnum = Number(d.target) || 0;
-  const pctShown = d.mode === 'Percent' ? d.target : (t.start > 0 && tnum > 0 ? String(+(tnum / t.start * 100).toFixed(4)) : '');
-  const amtShown = d.mode === 'Amount' ? d.target : (t.start > 0 && tnum > 0 ? String(+(t.start * tnum / 100).toFixed(2)) : '');
-  return <Sheet open={open} onClose={close} title={`Goals for ${accountLabel(account)}`} subtitle="Set the year, then its shares" wide footer={<button type="button" className="tj-goals-save" disabled={!(Number(d.target) > 0)} onClick={() => { onSave(account, {...d, target: Number(d.target), qp: Number(d.qp) || 0, mp: Number(d.mp) || 0, wp: Number(d.wp) || 0}); setDraft(null); }}>Save targets</button>}>
-    <div className="tj-goals-fl">Yearly target</div>
-    <div className="tj-goals-two2">
-      <label><span>Percent</span><div><input className="tj-goals-inp" inputMode="decimal" value={pctShown} onChange={event => set({mode: 'Percent', target: event.target.value})}/><em>%</em></div></label>
-      <label><span>Amount</span><div><em>{sym}</em><input className="tj-goals-inp" inputMode="decimal" value={amtShown} onChange={event => set({mode: 'Amount', target: event.target.value})}/></div></label>
-    </div>
-    <div className="tj-goals-hint">{t.start > 0 ? `${pctShown || 0}% of the ${money(t.start, sym)} you started the year with = ${money(t.yearly, sym)}. Type either one and the other follows.` : `A fixed ${money(t.yearly, sym)} for the year. Add a starting balance to see its percent.`}</div>
-    <div className="tj-goals-fl">Shares of the yearly target</div>
-    <div className="tj-goals-shares">{[['qp', 'Quarter', t.quarter], ['mp', 'Month', t.month(0)], ['wp', 'Week', t.week]].map(([k, n, v]) => <label key={k}><span>{n}</span><div><input className="tj-goals-inp" inputMode="decimal" value={d[k]} onChange={event => set({[k]: event.target.value})}/><em>%</em></div><small>{money(Number(d[k]) / 100 * t.yearly, sym)}</small></label>)}</div>
-    <div className="tj-goals-hint">Only closed trades count. Deposits and withdrawals never change these numbers, and anything above a target is a bonus that does not lower the next one.</div>
-  </Sheet>;
-}
-
 export function MonthTargetSheet({ctx, account, open, onClose, onSave}) {
   const {now, year} = ctx;
   const curM = year === now.getFullYear() ? now.getMonth() : year < now.getFullYear() ? 12 : -1;
