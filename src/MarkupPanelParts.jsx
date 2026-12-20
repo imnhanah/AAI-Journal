@@ -25,6 +25,8 @@ export function PhaseSwitch({ value, onChange, afterNote }) {
   </div>;
 }
 
+// Key levels as a price ladder: highest price on top like the chart, one round marker per level in its
+// type's colour (a zone shows its range in the price). Below it, one line to add a level.
 export function KeyLevels({ levels, onChange }) {
   const [price, setPrice] = useState(''), [type, setType] = useState('liq'), [label, setLabel] = useState('');
   const prices = parsePrices(price);
@@ -36,18 +38,19 @@ export function KeyLevels({ levels, onChange }) {
   };
   const sorted = levels.map((level, index) => ({ level, index })).sort((a, b) => topOf(b.level) - topOf(a.level));
   return <div className="mk-levels">
-    {sorted.length > 0 && <div className="mk-lv-list">{sorted.map(({ level, index }) => <div key={index} className={`mk-lv is-${level.t}`}>
-      <span className="mk-lv-lab">{level.l || levelName(level.t)}<small>{levelName(level.t)}</small></span>
-      <span className="mk-lv-tag">{showPrice(level.p)}</span>
+    {sorted.length > 0 ? <div className="mk-ladder">{sorted.map(({ level, index }) => <div key={index} className={`mk-lv is-${level.t}`}>
+      <span className="mk-lv-lab"><b>{level.l || levelName(level.t)}</b>{level.l && <small>{levelName(level.t)}</small>}</span>
+      <span className="mk-lv-px">{showPrice(level.p)}</span>
       <button type="button" aria-label={`Remove ${level.l || levelName(level.t)}`} onClick={() => onChange(levels.filter((_, at) => at !== index))}><X size={13}/></button>
-    </div>)}</div>}
+    </div>)}</div> : <div className="mk-lv-empty"><span aria-hidden="true"><i/><i/><i/></span>No levels yet. Add the prices you are watching; they line up highest first.</div>}
     <div className="mk-lv-add" onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); add(); } }}>
-      <input aria-label="Level price" inputMode="decimal" placeholder={type === 'zone' ? 'From–to' : 'Price'} value={price} onChange={(event) => setPrice(event.target.value)}/>
-      <span className="mk-lv-types" role="radiogroup" aria-label="Level type">{LEVEL_TYPES.map(([key, name]) => <button key={key} type="button" role="radio" aria-checked={type === key} className={`is-${key}${type === key ? ' is-on' : ''}`} onClick={() => setType(key)}>{name}</button>)}</span>
-      <input aria-label="Level label" placeholder="Label, e.g. Asia low" value={label} onChange={(event) => setLabel(event.target.value)}/>
-      <button type="button" className="mk-lv-go" disabled={!prices.length} onClick={add}>Add</button>
+      <span className="mk-lv-types" role="radiogroup" aria-label="Level type">{LEVEL_TYPES.map(([key, name]) => <button key={key} type="button" role="radio" aria-checked={type === key} className={`is-${key}${type === key ? ' is-on' : ''}`} onClick={() => setType(key)}><i aria-hidden="true"/>{name}</button>)}</span>
+      <div className="mk-lv-line">
+        <label className="mk-lv-f is-price"><small>{type === 'zone' ? 'From – to' : 'Price'}</small><input aria-label="Level price" inputMode="decimal" placeholder={type === 'zone' ? '2652 – 2656' : '2650.00'} value={price} onChange={(event) => setPrice(event.target.value)}/></label>
+        <label className="mk-lv-f"><small>Name</small><input aria-label="Level label" placeholder="e.g. London low" value={label} onChange={(event) => setLabel(event.target.value)}/></label>
+        <button type="button" className="mk-lv-go" aria-label="Add level" disabled={!prices.length} onClick={add}><Plus size={18}/></button>
+      </div>
     </div>
-    <p className="mk-hint">A level needs a price. They sort themselves top to bottom like your chart, and a zone takes two prices (e.g. 2652–2656). No exact price? Write it in the narrative.</p>
   </div>;
 }
 

@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { BarChart2, Brain, CheckCircle2, ChevronDown, Clock3, Crosshair, WalletCards } from 'lucide-react';
 import './tradePanel.css';
+import './logTradeAccounts.css';
 
 // Desktop Log trade side panel (redesign): folding chapters, a progress rail, the position tool and mood chips.
 // Presentational only; NewTradeModal owns every value.
@@ -54,5 +56,42 @@ export function MoodChips({ label, value, options, onChange }) {
   return <div className="lt-moods" role="radiogroup" aria-label={label}>
     <span className="lt-moods-l">{label}</span>
     <div>{options.map((mood) => <button key={mood} type="button" role="radio" aria-checked={value === mood} className={value === mood ? 'is-on' : ''} onClick={() => onChange(mood)}>{mood}</button>)}</div>
+  </div>;
+}
+
+// Log trade accounts: plain name cards to pick accounts, then one result row per account.
+// Challenge risk and target appear only on the result row, as Stop and Target quick fills.
+const accountInitials = (name) => String(name || 'Account').replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2).toUpperCase() || 'AC';
+
+export function AccountPicks({ accounts, selected, onToggle }) {
+  return <div className="la-picks" role="group" aria-label="Accounts that took this trade">{accounts.map((account, index) => {
+    const on = selected.has(account.id), locked = Boolean(account.lockedReason);
+    return <button key={account.id} type="button" className={`la-pick a${index % 3}${on ? ' is-on' : ''}${locked ? ' is-locked' : ''}`} aria-pressed={on} disabled={locked} title={account.lockedReason || undefined} onClick={() => onToggle(account, !on)}>
+      <span className="la-av" aria-hidden="true">{accountInitials(account.name)}</span>
+      <span className="la-pick-tx"><b>{account.name}</b>{locked && <small>Locked · {account.lockedReason}</small>}</span>
+      <span className="la-ck" aria-hidden="true">✓</span>
+    </button>;
+  })}</div>;
+}
+
+const cleanAmount = (value, signed) => { let text = String(value).replace(/\u2212/g, '-').replace(signed ? /[^\d.-]/g : /[^\d.]/g, ''); if (signed) text = text.replace(/(?!^)-/g, ''); return text; };
+
+export function ResultRow({ id, name, index = 0, challenge = null, gross, commission, swap, money, onGross, onCommission, onSwap }) {
+  const [costsOpen, setCostsOpen] = useState(false);
+  const blank = gross === '' || gross == null || gross === '-';
+  const net = blank ? null : (Number(gross) || 0) - (Number(commission) || 0) - (Number(swap) || 0);
+  const status = net == null ? ['is-run', 'Running'] : net > 0 ? ['is-win', 'Won'] : net < 0 ? ['is-loss', 'Lost'] : ['is-be', 'Break-even'];
+  const showCosts = costsOpen || Number(commission) || Number(swap);
+  return <div className={`la-row a${index % 3}`}>
+    <i className="la-edge" aria-hidden="true"/>
+    <div className="la-body">
+      <div className="la-top"><span className="la-av" aria-hidden="true">{accountInitials(name)}</span><span className="la-name"><b>{name}</b>{challenge && <small>Challenge · Level {challenge.level}</small>}</span><span className={`la-st ${status[0]}`}>{status[1]}</span></div>
+      <div className="la-ent">
+        <label className="la-f"><small>Gross P&amp;L</small><span className="la-amt"><span aria-hidden="true">$</span><input id={id} inputMode="decimal" placeholder="0.00" aria-label={`${name} gross P&L`} value={gross ?? ''} onChange={(event) => onGross(cleanAmount(event.target.value, true))}/></span></label>
+        <span className="la-net"><small>Net</small><b className={net == null || net === 0 ? 'is-muted' : net > 0 ? 'is-gain' : 'is-loss'}>{net == null ? '—' : money(net)}</b></span>
+      </div>
+      {challenge && <div className="la-quick"><button type="button" onClick={() => onGross((-Math.abs(challenge.risk)).toFixed(2))}>Stop <b className="is-loss">{money(-Math.abs(challenge.risk))}</b></button><button type="button" onClick={() => onGross(Math.abs(challenge.target).toFixed(2))}>Target <b className="is-gain">{money(Math.abs(challenge.target))}</b></button></div>}
+      <div className="la-costs">{showCosts ? <><label>Commission <input inputMode="decimal" placeholder="0" aria-label={`${name} commission`} value={commission ?? ''} onChange={(event) => onCommission(cleanAmount(event.target.value, false))}/></label><label>Swap <input inputMode="decimal" placeholder="0" aria-label={`${name} swap`} value={swap ?? ''} onChange={(event) => onSwap(cleanAmount(event.target.value, true))}/></label></> : <button type="button" className="la-tog" onClick={() => setCostsOpen(true)}>+ Add commission or swap</button>}</div>
+    </div>
   </div>;
 }

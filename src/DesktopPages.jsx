@@ -1041,7 +1041,7 @@ function ReviewLibraryPage({ focus = null, onFocused, readOnly = false, account:
 
 function CountText({ value, format }) { return format(useDashboardBalanceCountUp(value)); }
 
-function TradeLogPage({ focus = null, onFocused, readOnly = false, account: workspace, reviews = [], markups = [], onEdit: editWorkspaceTrade, onDelete, onNewTrade, onLinkMarkup: linkWorkspaceMarkup, onSaveReview, onRetrySave, locked = false }) {
+function TradeLogPage({ focus = null, onFocused, readOnly = false, account: workspace, reviews = [], markups = [], onEdit: editWorkspaceTrade, onDelete, onNewTrade, onLinkMarkup: linkWorkspaceMarkup, onSaveReview, onRetrySave, onSaveNote, locked = false }) {
   const [phone,setPhone]=useState(()=>window.matchMedia(MOBILE_MEDIA).matches);
   const [phoneFilters,setPhoneFilters]=usePageState('tradelog', 'tj-nav-phoneFilters', emptyPhoneTradeFilters);
   useEffect(()=>{const media=window.matchMedia(MOBILE_MEDIA),update=()=>setPhone(media.matches);media.addEventListener('change',update);return()=>media.removeEventListener('change',update);},[]);
@@ -1073,6 +1073,11 @@ function TradeLogPage({ focus = null, onFocused, readOnly = false, account: work
   const [sortOpen, setSortOpen] = useState(false);
   const [linkDrafts, setLinkDrafts] = useState({});
   const [selectedTradeId, setSelectedTradeId] = usePageState('tradelog', 'tj-nav-selectedTrade', null);
+  const [openSections, setOpenSections] = useState({ plan:true, exec:true, process:true, mind:false, review:false });
+  const [noteDraft, setNoteDraft] = useState(null);
+  const [shotIndex, setShotIndex] = useState(0);
+  const [statsOpen, setStatsOpen] = useState(false);
+  const noteSaved = useRef(null);
   const toolbarRef = useCloseOnOutside(filtersOpen || sortOpen, () => { setFiltersOpen(false); setSortOpen(false); });
 
   const cap = account.breakevenCap;
@@ -1109,7 +1114,9 @@ function TradeLogPage({ focus = null, onFocused, readOnly = false, account: work
     rr: tradeRiskReward(trade),
     heldFor: formatTradeDuration(trade),
     _return: accountOpeningBalance ? Number(trade.pnl || 0) / accountOpeningBalance * 100 : 0,
-    balanceResults: (trade.balanceResults || []).map((result) => ({
+    // Only the accounts this trade was tagged to: a closed trade can carry empty, still-open
+    // rows for accounts that never took it (left from turning a workspace into multi-account).
+    balanceResults: (trade.balanceResults || []).filter((result) => isRunningTrade(trade) || !(result.status === "open" && !Number(result.netPnl ?? result.grossPnl ?? 0))).map((result) => ({
       ...result,
       accountName: result.accountName || balanceNames.get(result.balanceId) || "Account",
     })),
@@ -1134,6 +1141,26 @@ function TradeLogPage({ focus = null, onFocused, readOnly = false, account: work
     });
     return points;
   }, [account, account.trades, account.financeMovements]);
+  // Each account's balance just before each trade, so the account rows can show the return on that account.
+  const balanceBeforeTrade = useMemo(() => {
+    const before = new Map();
+    const stamp = (date, time) => `${date || ""} ${time || ""}`;
+    const tradeNet = (trade, balanceId) => {
+      if (!balanceId) return Number(trade.pnl) || 0;
+      const result = (trade.balanceResults || []).find((item) => item.balanceId === balanceId);
+      return result ? Number(result.netPnl ?? ((Number(result.grossPnl) || 0) - (Number(result.commission) || 0) - (Number(result.swap) || 0))) || 0 : null;
+    };
+    const ids = activeBalances(workspace).length > 1 || (workspace.trades || []).some((trade) => (trade.balanceResults || []).length) ? activeBalances(workspace).map((balance) => balance.id) : [""];
+    ids.forEach((balanceId) => {
+      let running = tradingOpeningBalance(workspace, balanceId || null);
+      const events = [
+        ...(workspace.trades || []).map((trade) => ({ at:stamp(trade.date, trade.time), trade, value:tradeNet(trade, balanceId) })).filter((event) => event.value != null),
+        ...(workspace.financeMovements || []).filter((movement) => financeMovementBelongsToBalance(workspace, movement, balanceId || null)).map((movement) => ({ at:stamp(movement.date, movement.createdAt), value:financeTradingImpact(movement) })),
+      ].sort((left, right) => left.at.localeCompare(right.at));
+      events.forEach((event) => { if (event.trade) before.set(`${event.trade.id}:${balanceId}`, running); running += event.value; });
+    });
+    return before;
+  }, [workspace]);
   const netReturn = accountOpeningBalance ? (stats.netPnl / accountOpeningBalance) * 100 : 0;
   const totalCosts = stats.totalCommission + stats.totalSwap;
   const averageTrade = stats.total ? stats.netPnl / stats.total : 0;
@@ -1178,8 +1205,8 @@ function TradeLogPage({ focus = null, onFocused, readOnly = false, account: work
     return {trade,running,result:running?'running':classify(pnl,cap),return:accountOpeningBalance ? pnl / accountOpeningBalance * 100 : 0,confluences:(trade.confluence||trade.types||[]).length,reviewed:reviewedTradeIds.has(trade.id),linked:markups.some(markup=>markup.id===trade.premarketMarkupId),screenshots:tradeScreenshotItems(trade.screenshots).map(({screenshot,label,key})=>({src:screenshotSource(screenshot),media:screenshot,label,key}))};
   };
   if(phone)return <><MobileJournalTimeline focusId={focusTrade?.id} focusKey={focus?.n} trades={filtered} allTrades={workspace.trades} decorate={decoratePhoneTrade} netPnl={stats.netPnl} count={filtered.length} filters={phoneFilters} onFilters={setPhoneFilters} onReset={restoreTradeLogBoard} search={search} onSearch={setSearch} money={fmtMoney} date={formatDate} balances={activeBalances(workspace)} markups={markups} noteOf={tradeNote} renderScreenshot={({src,media,label,key})=><ImagePreview key={key} src={src} media={media} alt={label}/>} onReview={(trade,preview)=>{ if (!readOnly || preview) setLogReviewEditor({trade:workspace.trades.find(item=>item.id===trade.id)||trade,preview}); }} onEdit={onEdit} onDelete={onDelete} onLinkMarkup={onLinkMarkup} onNewTrade={onNewTrade} locked={locked || readOnly}/>{reviewEditor}</>;
-  // Desktop Trade Logs v2 (desktopTradeLogs.css, tl2- classes) after
-  // aaicorefx-desktop-trade-logs.html. It is the only desktop Trade Logs layout.
+  // Desktop Trade Logs (desktopTradeLogs.css tl2- base + tradeLogsV3.css tl3- layout).
+  // It is the only desktop Trade Logs layout.
   const signedMoney = (value, currency = account.baseCurrency) => `${Number(value) < 0 ? "−" : "+"}${currencySymbol(currency)}${Math.abs(Number(value) || 0).toLocaleString(undefined, { minimumFractionDigits:2, maximumFractionDigits:2 })}`;
   const plainMoney = (value) => fmtMoney(value, account.baseCurrency).replace(/^\+/, "");
   const ring = 2 * Math.PI * 26;
@@ -1188,7 +1215,96 @@ function TradeLogPage({ focus = null, onFocused, readOnly = false, account: work
   const setSortMode = (mode) => { if (mode === "best" || mode === "worst") { setSortKey("pnl"); setSortDir(mode === "best" ? "desc" : "asc"); } else { setSortKey("date"); setSortDir(mode === "oldest" ? "asc" : "desc"); } };
   const yearIndex = tradeYears.indexOf(yearFilter);
   const groupsV2 = Array.from(referenceTrades.reduce((groups, trade) => { const key = String(trade.date || "").slice(0, 7) || "undated"; if (!groups.has(key)) groups.set(key, []); groups.get(key).push(trade); return groups; }, new Map()).entries());
-  const selectedTrade = referenceTrades.find((trade) => trade.id === selectedTradeId) || referenceTrades[0] || null;
+  const selectedTrade = referenceTrades.find((trade) => trade.id === selectedTradeId) || referenceTrades.find((trade) => !isRunningTrade(trade)) || referenceTrades[0] || null;
+  // Trade Logs v3 (tradeLogsV3.css, tl3- classes): stats strip, filter chips, running trades pinned,
+  // a trade ticket with a stop / entry / target bar, account ring cards and the trade story.
+  const numOrNull = (value) => value === "" || value == null || !Number.isFinite(Number(value)) ? null : Number(value);
+  const priceText = (value) => numOrNull(value) == null ? "—" : Number(value).toLocaleString(undefined, { maximumFractionDigits:8 });
+  const pipsText = (value) => { const v = numOrNull(value); if (v == null) return "—"; return `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toLocaleString(undefined, { maximumFractionDigits:1 })} pips`; };
+  const rText = (value) => value == null ? "—" : `${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(value).toFixed(2)}R`;
+  const tradeLevels = (t) => {
+    const pips = t.calculationMethod === "pips";
+    const entry = numOrNull(t.entryPrice), stop = numOrNull(t.stopLossPrice), target = numOrNull(t.takeProfitPrice), exit = numOrNull(t.exitPrice);
+    const slPips = numOrNull(t.stopLossPips), tpPips = numOrNull(t.takeProfitPips);
+    const risk = entry != null && stop != null ? Math.abs(entry - stop) : null;
+    let tpR = numOrNull(t.plannedRr);
+    if (tpR == null) { if (pips && slPips && tpPips != null) tpR = Math.abs(tpPips) / slPips; else if (risk && target != null) tpR = Math.abs(target - entry) / risk; }
+    let exitR = isRunningTrade(t) ? null : numOrNull(t.rr);
+    if (exitR == null && !isRunningTrade(t) && risk && exit != null) exitR = (t.direction === "SELL" ? entry - exit : exit - entry) / risk;
+    let exitPips = numOrNull(t.exitPips);
+    if (pips && exitPips == null && exitR != null && slPips) exitPips = exitR * slPips;
+    const hasStop = pips ? slPips > 0 : risk > 0;
+    return { pips, entry, stop, target, exit, slPips, tpPips, exitPips, tpR: tpR > 0 ? tpR : null, exitR, hasStop };
+  };
+  const levelBar = (t, L, running) => {
+    if (!L.hasStop) return null;
+    const exitR = running ? null : L.exitR;
+    const lo = Math.min(-1, exitR ?? 0), hi = Math.max(L.tpR ?? 1, exitR ?? 0, 0.5);
+    const at = (value) => (value - lo) / (hi - lo) * 100;
+    const e = at(0), st = at(-1), tg = L.tpR != null ? at(L.tpR) : null, x = exitR != null ? at(exitR) : null;
+    const hitSL = exitR != null && Math.abs(exitR + 1) < 0.03;
+    const hitTP = exitR != null && L.tpR != null && Math.abs(exitR - L.tpR) < 0.03;
+    const up = exitR != null && exitR >= 0;
+    const stopV = L.pips ? pipsText(-L.slPips) : priceText(L.stop);
+    const tpV = L.pips ? pipsText(L.tpPips) : priceText(L.target);
+    const entV = L.pips ? "0 pips" : priceText(L.entry);
+    const exV = L.pips ? pipsText(L.exitPips) : priceText(L.exit);
+    const outcome = running ? "Trade is still open" : hitSL ? "Stopped out at your stop" : hitTP ? "Closed at your target" : exitR == null ? "Closed" : exitR > 0 && L.tpR ? `Closed early at ${exitR.toFixed(1)}R of ${L.tpR.toFixed(1)}R` : `Closed at ${rText(exitR)}`;
+    return <div className="tl3-pos">
+      <div className="tl3-pos-h"><span>{outcome}</span>{L.pips && <em className="tl3-unit">Logged in pips</em>}</div>
+      <div className="tl3-track">
+        <i className="tl3-zone is-risk" data-chart-fill="horizontal" style={{ left:`${st}%`, width:`${e - st}%` }}/>
+        {tg != null && <i className="tl3-zone is-reward" data-chart-fill="horizontal" style={{ left:`${e}%`, width:`${tg - e}%` }}/>}
+        {x != null && <i className={`tl3-run ${up ? "is-gain" : "is-loss"}`} data-chart-fill="horizontal" style={{ left:`${Math.min(e, x)}%`, width:`${Math.abs(x - e)}%` }}/>}
+        <span className="tl3-tick" style={{ left:`${st}%` }}/>
+        {tg != null && <span className="tl3-tick" style={{ left:`${tg}%` }}/>}
+        <span className="tl3-pin" style={{ left:`${e}%` }}/>
+        {x != null && <span className={`tl3-pin is-exit ${up ? "is-gain" : "is-loss"}`} style={{ left:`${x}%` }}/>}
+        {x != null && !hitSL && !hitTP && <span className={`tl3-xlab ${x > 85 ? "is-end" : x < 15 ? "is-start" : ""}`} style={{ left:`${x}%` }}>Exit <b className="tl2-num">{exV}</b></span>}
+      </div>
+      <div className="tl3-marks">
+        <span className="tl3-mk is-l" style={{ left:`${st}%` }}><b className="tl2-num">{stopV}</b><small>{hitSL ? "Stop · hit" : "Stop"}</small></span>
+        <span className="tl3-mk is-c" style={{ left:`${e}%` }}><b className="tl2-num">{entV}</b><small>Entry</small></span>
+        {tg != null && <span className="tl3-mk is-r" style={{ left:`${tg}%` }}><b className="tl2-num">{tpV}</b><small>{hitTP ? "Target · hit" : "Target"}</small></span>}
+      </div>
+    </div>;
+  };
+  const resultNet = (result) => Number(result.netPnl ?? ((Number(result.grossPnl) || 0) - (Number(result.commission) || 0) - (Number(result.swap) || 0)));
+  const accountRows = (t, L) => {
+    const running = isRunningTrade(t);
+    const results = (t.balanceResults || []).length ? t.balanceResults : [{ balanceId:"", accountName:account.name, netPnl:t.pnl, positionSize:t.positionSize, riskPct:t.riskPct }];
+    return <div className="tl3-accrows">{results.map((result, index) => {
+      const net = resultNet(result), base = balanceBeforeTrade.get(`${t.id}:${result.balanceId || ""}`);
+      const lots = Number(result.positionSize) > 0 ? Number(result.positionSize) : null, risk = Number(result.riskPct) > 0 ? Number(result.riskPct) : null;
+      const ret = !running && base > 0 ? net / base * 100 : null;
+      const name = result.accountName || "Account";
+      return <div key={result.balanceId || index} className={`tl3-accrow a${index % 3}`}>
+        <i className="tl3-accedge" aria-hidden="true"/>
+        <span className="tl3-accname"><i aria-hidden="true">{name.slice(0, 2).toUpperCase()}</i><b>{name}</b></span>
+        <span className="tl3-accstats">
+        <span><small>Result</small><b className="tl2-num">{running ? "Open" : rText(L.exitR ?? t.rr)}</b></span>
+        <span><small>Lots</small><b className="tl2-num">{lots != null ? lots.toLocaleString(undefined, { maximumFractionDigits:3 }) : "—"}</b></span>
+        <span><small>Risk</small><b className="tl2-num">{risk != null ? `${risk.toFixed(2)}%` : "—"}</b></span>
+        <span><small>Return</small><b className={`tl2-num ${ret == null ? "" : ret >= 0 ? "is-gain" : "is-loss"}`}>{ret == null ? "—" : `${ret >= 0 ? "+" : "−"}${Math.abs(ret).toFixed(2)}%`}</b></span>
+        </span>
+        <b className={`tl3-accpl tl2-num ${running ? "is-warn" : net >= 0 ? "is-gain" : "is-loss"}`}>{running ? "Running" : signedMoney(net)}</b>
+      </div>;
+    })}</div>;
+  };
+  const toggleSection = (key) => setOpenSections((current) => ({ ...current, [key]: !current[key] }));
+  const storyStep = (key, n, title, sub, summary, body, empty = false) => <div className={`tl3-step ${openSections[key] ? "is-open" : ""} ${empty ? "is-empty" : ""}`}>
+    <button type="button" className="tl3-step-h" aria-expanded={!!openSections[key]} onClick={() => toggleSection(key)}><span className="tl3-dot">{n}</span><span className="tl3-tt"><b>{title}</b><small>{sub}</small></span><span className="tl3-sum">{summary}</span><ChevronDown size={16} className="tl3-ch" aria-hidden="true"/></button>
+    {openSections[key] && <div className="tl3-step-b">{body}</div>}
+  </div>;
+  const factRow = (rows) => <div className="tl3-fx">{rows.map(([label, value]) => <div key={label}><small>{label}</small><b className="tl2-num">{value}</b></div>)}</div>;
+  const quiet = (text, label, action) => <p className="tl3-miss">{text}{action && !locked && !readOnly && <> <button type="button" className="tl3-act" onClick={action}>{label}</button></>}</p>;
+  const saveNote = (t, value) => {
+    const next = value.trim();
+    setNoteDraft(null);
+    if (next === tradeNote(t) || (noteSaved.current?.id === t.id && noteSaved.current.value === next)) return;
+    noteSaved.current = { id:t.id, value:next };
+    onSaveNote?.(workspace.trades.find((item) => item.id === t.id) || t, next);
+  };
   const detailV2 = (() => {
     const t = selectedTrade;
     if (!t) return null;
@@ -1196,82 +1312,135 @@ function TradeLogPage({ focus = null, onFocused, readOnly = false, account: work
     const pendingSave = t._syncState === 'saving' || t._syncState === 'failed';
     const reviewed = reviewedTradeIds.has(t.id);
     const results = t.balanceResults || [];
-    const gross = results.length ? results.reduce((total, result) => total + Number(result.grossPnl ?? result.netPnl ?? 0), 0) : (t.grossPnl === "" || t.grossPnl == null ? null : Number(t.grossPnl));
     const costs = (Number(t.commission) || 0) + (Number(t.swap) || 0);
     const rules = t.ruleEvaluations || [], rulesChecked = rules.filter((rule) => rule.checked).length;
-    const accountMax = Math.max(1, ...results.map((result) => Math.abs(Number(result.netPnl ?? result.grossPnl ?? 0))));
+    const rulesShare = rules.length ? rulesChecked / rules.length : 0;
     const linkedMarkup = markups.find((markup) => String(markup.id) === String(t.premarketMarkupId || "")) || null;
     const linkValue = linkDrafts[t.id] ?? t.premarketMarkupId ?? "";
-    const dateLine = (date, time) => date ? `${formatDate(date)}${time ? ` · ${formatTime(time)}` : ""}` : "Not logged";
     const confluences = confluenceLabels(t);
+    const mistakes = t.mistakes || [];
     const note = tradeNote(t);
-    return <section className="tl2-detail" aria-label={`${t.asset || "Trade"} detail`}>
-      <div className={`tl2-card tl2-head ${running ? "" : win ? "is-win" : "is-loss"}`}>
-        <div>
-          <h2>{t.asset || "No instrument"}<span className={`tl2-side ${t.direction === "SELL" ? "is-sell" : "is-buy"}`}>{t.direction}</span></h2>
-          <div className={`tl2-big tl2-num ${running ? "is-warn" : win ? "is-gain" : "is-loss"}`}>{running ? "Running" : signedMoney(pnl)}</div>
-          <span className={`tl2-pill ${pendingSave || running ? "is-warn" : win ? "is-gain" : "is-loss"} tl2-num`}>{pendingSave ? (t._syncState === 'saving' ? 'Saving…' : 'Cloud save failed') : running ? "Open trade" : `${t._return >= 0 ? "+" : "−"}${Math.abs(t._return).toFixed(2)}% net return`}</span>
-        </div>
-        <div>
-          <div className="tl2-actions">
-            {t._syncState === 'failed' && <button type="button" className="tl2-btn is-primary" onClick={() => onRetrySave?.(t)}>Retry save</button>}
-            <button type="button" className="tl2-btn is-primary" disabled={running || (readOnly && !reviewed)} title={running ? "This trade is still open and cannot be reviewed yet" : undefined} onClick={() => setLogReviewEditor({ trade:workspace.trades.find((item) => item.id === t.id) || t, preview:reviewed })}>{reviewed ? <><CheckCircle2 size={15}/>View review</> : "Write review"}</button>
-            <button type="button" className="tl2-icon" aria-label="Edit trade" title={locked ? "Trade changes are locked by the account loss limit" : "Edit trade"} disabled={locked} onClick={() => onEdit(t)}><Pencil size={16}/></button>
-            <details className="tl2-more"><summary className="tl2-icon" aria-label="More trade actions">···</summary><div><ConfirmDeleteButton className="tl2-menu-delete" disabled={locked} title="Delete trade" onClick={() => onDelete(t.id)}><Trash2 size={14}/> Delete trade</ConfirmDeleteButton></div></details>
-          </div>
-          <div className="tl2-timeline">
-            <div className="tl2-timeline-labels"><span>Entry<b className="tl2-num">{cTraderOpeningIsUnknown(t) ? "Not in report" : dateLine(t.date, t.time)}</b></span><span>Exit<b className="tl2-num">{running ? "Open" : dateLine(t.closeDate, t.closeTime)}</b></span></div>
-            <div className="tl2-line"><i/><span className="is-start"/><span className="is-end"/><em>Held {t.heldFor || "—"}</em></div>
-          </div>
-        </div>
+    const L = tradeLevels(t);
+    const model = entryTypeLabel(t);
+    const session = t.entrySession || t.session || "";
+    const when = cTraderOpeningIsUnknown(t) ? "Opening time not in report" : `${formatDate(t.date)}${t.time ? ` · ${formatTime(t.time)}` : ""}`;
+    const accountsLabel = results.length > 1 ? results.map((result) => result.accountName).join(" + ") : results[0]?.accountName || account.name;
+    const canChange = !locked && !readOnly;
+    const editNote = noteDraft?.id === t.id;
+    const shots = t.screenshots || [];
+    const shot = shots[Math.min(shotIndex, Math.max(shots.length - 1, 0))];
+    const tone = running ? "is-run" : win ? "is-win" : "is-lose";
+    const head = <div className="tl3-th">
+      <div><div className="tl3-nm"><h2>{t.asset || "No instrument"}</h2><span className={`tl2-side ${t.direction === "SELL" ? "is-sell" : "is-buy"}`}>{t.direction}</span><span className="tl3-status">{pendingSave ? (t._syncState === 'saving' ? 'Saving…' : 'Cloud save failed') : running ? "Running" : win ? "Won" : "Lost"}</span></div><span className="tl3-when tl2-num">{running ? "Opened " : ""}{when}{session ? ` · ${session}` : ""} · {accountsLabel}</span></div>
+      <div className="tl3-acts">
+        {t._syncState === 'failed' && <button type="button" className="tl3-btn is-pri" onClick={() => onRetrySave?.(t)}>Retry save</button>}
+        {running ? <button type="button" className="tl3-btn is-warn" disabled={!canChange} onClick={() => onEdit(t)}>Mark TP or SL</button> : <button type="button" className={`tl3-btn ${reviewed ? "" : "is-pri"}`} disabled={readOnly && !reviewed} onClick={() => setLogReviewEditor({ trade:workspace.trades.find((item) => item.id === t.id) || t, preview:reviewed })}>{reviewed ? <><CheckCircle2 size={15}/>View review</> : "Write review"}</button>}
+        <button type="button" className="tl3-btn" aria-label="Edit trade" title={locked ? "Trade changes are locked by the account loss limit" : "Edit trade"} disabled={locked} onClick={() => onEdit(t)}><Pencil size={15}/>Edit</button>
+        <details className="tl2-more"><summary className="tl3-btn is-icon" aria-label="More trade actions">···</summary><div><ConfirmDeleteButton className="tl2-menu-delete" disabled={locked} title="Delete trade" onClick={() => onDelete(t.id)}><Trash2 size={14}/> Delete trade</ConfirmDeleteButton></div></details>
       </div>
-      <div className="tl2-card tl2-strip tl2-strip-4">
-        <div><small>Gross P&amp;L</small><b className={`tl2-num ${gross == null ? "" : gross >= 0 ? "is-gain" : "is-loss"}`}>{gross == null || running ? "—" : signedMoney(gross)}</b><em>{gross == null || running ? "Not recorded" : `${t._return >= 0 ? "+" : "−"}${Math.abs(t._return).toFixed(2)}%`}</em></div>
-        <div><small>Costs</small><b className="tl2-num">{running ? "—" : costs ? `−${plainMoney(costs)}` : plainMoney(0)}</b><em>Commission + swap</em></div>
-        <div><small>Rules checked</small><b className="tl2-num">{rules.length ? `${rulesChecked}/${rules.length}` : "—"}</b><em>{!rules.length ? "No rules logged" : rulesChecked === rules.length ? "All followed" : `${rules.length - rulesChecked} not followed`}</em></div>
-        <div><small>Held for</small><b className="tl2-num">{t.heldFor || "—"}</b><em>{t.entrySession || t.session || "No session"}</em></div>
+    </div>;
+    if (running) return <section className={`tl3-det ${tone}`} aria-label={`${t.asset || "Trade"} detail`}>
+      <div className="tl3-ticket">{head}
+        <div className="tl3-res"><span className="tl3-big">Open</span><span className="tl3-chips">{L.tpR != null && <span>Planned <b className="tl2-num">{L.tpR.toFixed(1)}R</b></span>}{model && <span>Entry model <b>{model}</b></span>}</span></div>
+        {levelBar(t, L, true)}
+        {accountRows(t, L)}
       </div>
-      <div className="tl2-two">
-        <div className="tl2-card tl2-pad"><h3>Execution</h3><div className="tl2-kv">
-          <div><span>Entry model</span><b>{entryTypeLabel(t) || "—"}</b></div>
-          <div><span>Entry / exit price</span><b className="tl2-num">{t.entryPrice === "" || t.entryPrice == null ? "—" : Number(t.entryPrice).toLocaleString(undefined, { maximumFractionDigits:8 })} / {t.exitPrice === "" || t.exitPrice == null ? "—" : Number(t.exitPrice).toLocaleString(undefined, { maximumFractionDigits:8 })}</b></div>
-          <div><span>Mood shift</span><b>{t.moodBefore || "—"} → {t.moodAfter || "—"}</b></div>
-          <div><span>Rating</span><b><RatingDisplay value={t.rating} noRules={!rules.length && !t.rating}/></b></div>
-          <div><span>Mistakes</span><div className="tl2-chips is-end">{t.mistakes?.length ? t.mistakes.map((mistake) => <span key={mistake} className="tl2-chip is-loss">{mistake}</span>) : <b>—</b>}</div></div>
-        </div></div>
-        <div className="tl2-card tl2-pad"><h3>By account</h3>{results.length ? <div className="tl2-accounts">{results.map((result) => { const net = Number(result.netPnl ?? ((Number(result.grossPnl) || 0) - (Number(result.commission) || 0) - (Number(result.swap) || 0))); return <div key={result.balanceId}><div className="tl2-account-row"><span>{result.accountName}</span><b className={`tl2-num ${net >= 0 ? "is-gain" : "is-loss"}`}>{signedMoney(net)}</b></div><div className="tl2-track"><i data-chart-fill="horizontal" className={net >= 0 ? "is-gain" : "is-loss"} style={{width:`${Math.abs(net) / accountMax * 100}%`}}/></div></div>; })}</div> : <div className="tl2-empty"><b>No account split saved</b>Per-account results appear here once recorded.</div>}</div>
+      <p className="tl3-foot-note">The result, review and process sections open once the trade is closed.</p>
+    </section>;
+    const planEmpty = !model && !linkedMarkup;
+    const plan = <>
+      {factRow([["Entry model", model || "—"], ["Entry session", session || "—"], ["Markup", linkedMarkup ? [formatDate(linkedMarkup.date), linkedMarkup.instrument || linkedMarkup.market || "Markup", linkedMarkup.bias].filter(Boolean).join(" · ") : "Not linked"]])}
+      {!model && quiet("No entry model recorded.", "Add entry model", () => onEdit(t))}
+      {!readOnly && <div className="tl3-link"><ThemeSelect label="Linked markup" className="tj-input" value={linkValue} onChange={(event) => setLinkDrafts((current) => ({ ...current, [t.id]: event.target.value }))}><option value="">No linked markup</option>{recentMarkups.map((markup) => <option key={markup.id} value={markup.id}>{formatDate(markup.date)} · {markup.instrument || "Untitled"} · {markup.bias || "No bias"}</option>)}</ThemeSelect><button type="button" className="tl3-act" disabled={String(linkValue || "") === String(t.premarketMarkupId || "")} onClick={() => onLinkMarkup(t, linkValue || null)}>Save link</button></div>}
+    </>;
+    const execution = factRow(L.pips
+      ? [["Stop", pipsText(-L.slPips)], ["Target", pipsText(L.tpPips)], ["Exit", pipsText(L.exitPips)]]
+      : [["Entry", priceText(t.entryPrice)], ["Stop", priceText(t.stopLossPrice)], ["Target", priceText(t.takeProfitPrice)], ["Exit", priceText(t.exitPrice)]]);
+    const process = <>
+      <div className="tl3-blk"><h5>Rules {rules.length > 0 && <em className={rulesShare >= .8 ? "is-g" : rulesShare >= .5 ? "is-a" : "is-r"}>{rulesChecked} of {rules.length} followed</em>}</h5>{rules.length ? <ul className="tl3-rules">{rules.map((rule) => <li key={rule.ruleId || rule.name} className={rule.checked ? "is-ok" : "is-no"}><i aria-hidden="true">{rule.checked ? "✓" : "✕"}</i>{rule.name || "Rule"}</li>)}</ul> : quiet("No rules were checked on this trade.", "Check rules", () => onEdit(t))}</div>
+      <div className="tl3-two">
+        <div className="tl3-blk"><h5>Confluences <span>{confluences.length}</span></h5>{confluences.length ? <div className="tl3-tags">{confluences.map((item) => <span key={item} className="tl3-tag is-ok">{item}</span>)}</div> : quiet("None picked.", "Add confluences", () => onEdit(t))}</div>
+        <div className="tl3-blk"><h5>Mistakes <span>{mistakes.length}</span></h5>{mistakes.length ? <div className="tl3-tags">{mistakes.map((item) => <span key={item} className="tl3-tag is-no">{item}</span>)}</div> : <p className="tl3-clean">✓ No mistakes on this trade</p>}</div>
       </div>
-      <div className="tl2-two">
-        <div className="tl2-card tl2-pad"><div className="tl2-row"><h3>Confluences</h3><span className="tl2-pill is-muted">{confluences.length} logged</span></div>{confluences.length ? <div className="tl2-chips">{confluences.map((item) => <span key={item} className="tl2-chip">{item}</span>)}</div> : <div className="tl2-empty"><b>Nothing logged</b>Add the confluences that supported this entry.</div>}</div>
-        <div className="tl2-card tl2-pad"><div className="tl2-row"><h3>Linked markup</h3><span className={`tl2-pill ${linkedMarkup ? "is-gain" : "is-muted"}`}>{linkedMarkup ? "Linked" : "Not linked"}</span></div>{linkedMarkup && <p className="tl2-linked">{[formatDate(linkedMarkup.date), linkedMarkup.instrument || linkedMarkup.market || "Untitled markup", linkedMarkup.bias].filter(Boolean).join(" · ")}</p>}<div className="tl2-link"><ThemeSelect label="Linked markup" className="tj-input" value={linkValue} onChange={(event) => setLinkDrafts((current) => ({ ...current, [t.id]: event.target.value }))}><option value="">No linked markup</option>{recentMarkups.map((markup) => <option key={markup.id} value={markup.id}>{formatDate(markup.date)} · {markup.instrument || "Untitled"} · {markup.bias || "No bias"}</option>)}</ThemeSelect><button type="button" className="tl2-btn" disabled={String(linkValue || "") === String(t.premarketMarkupId || "")} onClick={() => onLinkMarkup(t, linkValue || null)}>Save link</button></div></div>
+      <div className="tl3-blk"><h5>Notes</h5>{editNote || (!note && canChange)
+        ? <input className="tl3-note-in" aria-label="Trade note" placeholder="Write a note about this trade…" autoFocus={editNote} value={editNote ? noteDraft.value : ""} onFocus={() => { if (!editNote) setNoteDraft({ id:t.id, value:note }); }} onChange={(event) => setNoteDraft({ id:t.id, value:event.target.value })} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); saveNote(t, event.currentTarget.value); } if (event.key === "Escape") setNoteDraft(null); }} onBlur={(event) => saveNote(t, event.currentTarget.value)}/>
+        : note ? <><p className="tl3-note">{note}</p>{canChange && <button type="button" className="tl3-act" onClick={() => setNoteDraft({ id:t.id, value:note })}>Edit note</button>}</> : <p className="tl3-miss">No note.</p>}</div>
+    </>;
+    const mind = <>
+      <div className="tl3-blk"><h5>Mood</h5>{t.moodBefore || t.moodAfter ? <div className="tl3-mood"><span className="tl3-mp"><small>Before</small>{t.moodBefore || "—"}</span><i aria-hidden="true">→</i><span className="tl3-mp"><small>After</small>{t.moodAfter || "—"}</span></div> : quiet("No mood recorded.", "Add mood", () => onEdit(t))}</div>
+      <div className="tl3-blk"><h5>Charts <span>{shots.length}</span></h5>{shots.length ? <div className="tl3-gal">
+        <div className="tl3-main"><ImagePreview src={shot.src} media={shot.media} alt={shot.alt} className="tl-live-shot"/><span className="tl3-cap">{shot.tag}</span></div>
+        <div className="tl3-thumbs">{shots.map((item, index) => <div role="button" tabIndex={0} key={`${item.alt}-${index}`} className={`tl3-thumb ${item === shot ? "is-on" : ""}`} aria-label={`Show ${item.tag}`} onClick={() => setShotIndex(index)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setShotIndex(index); } }}><ImagePreview src={item.src} media={item.media} alt={item.alt}/><span>{item.tag}</span></div>)}{canChange && <button type="button" className="tl3-thumb is-add" onClick={() => onEdit(t)}>＋<span>Add chart</span></button>}</div>
+      </div> : canChange ? <button type="button" className="tl3-drop" onClick={() => onEdit(t)}>＋ Add charts<small>Opens this trade so you can add screenshots</small></button> : <p className="tl3-miss">No charts saved.</p>}</div>
+    </>;
+    const review = reviewed ? <p className="tl3-miss">This trade has been reviewed. <button type="button" className="tl3-act" onClick={() => setLogReviewEditor({ trade:workspace.trades.find((item) => item.id === t.id) || t, preview:true })}>View review</button></p> : quiet("This trade has no review yet.", "Write review", readOnly ? null : () => setLogReviewEditor({ trade:workspace.trades.find((item) => item.id === t.id) || t, preview:false }));
+    return <section className={`tl3-det ${tone}`} aria-label={`${t.asset || "Trade"} detail`}>
+      <div className="tl3-ticket">{head}
+        <div className="tl3-res"><span className="tl3-big tl2-num">{signedMoney(pnl)}</span><span className="tl3-chips"><span><b className="tl2-num">{rText(L.exitR ?? t.rr)}</b></span><span className="tl2-num">{`${t._return >= 0 ? "+" : "−"}${Math.abs(t._return).toFixed(2)}%`}</span>{rules.length > 0 && <span>Rules <b className="tl2-num">{rulesChecked} of {rules.length}</b></span>}<span>Rating <b><RatingDisplay value={t.rating} noRules={!rules.length && !t.rating}/></b></span></span></div>
+        {levelBar(t, L, false)}
+        <div className="tl3-facts"><div><small>Held for</small><b className="tl2-num">{t.heldFor || "—"}</b></div><div><small>Costs</small><b className="tl2-num">{costs ? `−${plainMoney(costs)}` : plainMoney(0)}</b></div><div><small>Session</small><b>{session || "—"}</b></div></div>
+        {accountRows(t, L)}
       </div>
-      <div className="tl2-two is-wide-left">
-        <div className="tl2-card tl2-pad"><div className="tl2-row"><h3>Screenshots</h3><span className="tl2-pill is-muted">{t.screenshots.length} saved</span></div>{t.screenshots.length ? <div className="tl2-shots">{t.screenshots.map((shot, index) => <div className="tl2-shot" key={`${shot.alt}-${index}`}><ImagePreview src={shot.src} media={shot.media} alt={shot.alt} className="tl-live-shot"/><span>{shot.tag}</span></div>)}</div> : <div className="tl2-empty"><b>No screenshots yet</b>Add an entry or exit image when you edit the trade.</div>}</div>
-        <div className="tl2-card tl2-pad tl2-note"><div className="tl2-row"><h3>Note</h3>{!locked && <button type="button" className="tl2-link-btn" onClick={() => onEdit(t)}>Edit</button>}</div>{note ? <p>{note}</p> : <div className="tl2-empty"><b>No note</b>Write what you saw and felt.</div>}</div>
+      <div className="tl3-story">
+        {storyStep("plan", 1, "Plan", "Setup and where it came from", model || "Not recorded", plan, planEmpty)}
+        {storyStep("exec", 2, "Execution", "Prices and timing", L.pips ? "Logged in pips" : `${priceText(t.entryPrice)} → ${priceText(t.exitPrice)}`, execution)}
+        {storyStep("process", 3, "Process", "Rules, confluences, mistakes and notes", `${rules.length ? `${rulesChecked}/${rules.length} rules` : "No rules"} · ${mistakes.length} mistake${mistakes.length === 1 ? "" : "s"}`, process)}
+        {storyStep("mind", 4, "Mind & screenshots", "Mood and charts", `${t.moodBefore || t.moodAfter ? `${t.moodBefore || "—"} → ${t.moodAfter || "—"}` : "No mood"} · ${shots.length} chart${shots.length === 1 ? "" : "s"}`, mind, !(t.moodBefore || t.moodAfter) && !shots.length)}
+        {storyStep("review", 5, "Review", "Your debrief", reviewed ? "Reviewed" : "Not reviewed yet", review, !reviewed)}
       </div>
     </section>;
   })();
-  const desktopV2 = <div className="tl2">
-    <div className="tl2-card tl2-overview">
-      <div><small>Account balance</small><div className="tl2-spark-row"><div className="tl2-value tl2-num"><DdMoneyCount value={accountBalance} currency={account.baseCurrency}/></div><div className="tl2-spark" aria-label="Account balance curve">{balanceCurve.length > 1 && <ResponsiveContainer width="100%" height="100%"><AreaChart data={balanceCurve} margin={{ top:4, right:4, bottom:4, left:4 }}><defs><linearGradient id="tl2Spark" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--accent)" stopOpacity={.28}/><stop offset="100%" stopColor="var(--accent)" stopOpacity={0}/></linearGradient></defs><YAxis hide domain={["dataMin", "dataMax"]}/><Area {...getChartAnimation("line")} type="monotone" dataKey="balance" stroke="var(--accent)" fill="url(#tl2Spark)" strokeWidth={2.4} dot={false}/></AreaChart></ResponsiveContainer>}</div></div></div>
-      <div><small>Net return</small><div><div className={`tl2-value tl2-num ${netReturn >= 0 ? "is-gain" : "is-loss"}`}>{netReturn >= 0 ? "+" : "−"}{Math.abs(netReturn).toFixed(2)}%</div><span className="tl2-label tl2-num">{signedMoney(stats.netPnl)} {yearFilter === "All" ? "all time" : `in ${yearFilter}`}</span></div></div>
-      <div><small>Win rate</small><div className="tl2-ring-row"><svg width="62" height="62" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" className="tl2-ring-loss" strokeWidth="8"/>{stats.winRate > 0 && <circle cx="32" cy="32" r="26" fill="none" className="tl2-ring-gain" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${Math.max(0, ring * stats.winRate / 100 - 3)} ${ring}`} transform="rotate(-90 32 32)"/>}</svg><div><b className="tl2-num">{stats.winRate.toFixed(0)}%</b><span className="tl2-label">{stats.wins}W · {stats.losses}L · {stats.be} B/E</span></div></div></div>
-      <div><small>Plan alignment</small><div className="tl2-ring-row"><svg width="62" height="62" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" className="tl2-ring-track" strokeWidth="8"/>{planAlignment > 0 && <circle cx="32" cy="32" r="26" fill="none" className="tl2-ring-accent" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${ring * planAlignment / 100} ${ring}`} transform="rotate(-90 32 32)"/>}</svg><div><b className="tl2-num">{planAlignment == null ? "—" : `${planAlignment.toFixed(0)}%`}</b><span className="tl2-label">{planAlignment == null ? "Link a bullish/bearish markup" : `${planAlignedTrades.length}/${tradesWithPlanBias.length} followed markup bias`}</span></div></div></div>
-    </div>
-    <div className="tl2-card tl2-strip tl2-strip-6">
-      <div><small>Average trade</small><b className={`tl2-num ${averageTrade >= 0 ? "is-gain" : "is-loss"}`}>{signedMoney(averageTrade)}</b><em>Expected result per trade</em></div>
-      <div><small>Profit factor</small><b className="tl2-num">{formatRatio(stats.profitFactor)}</b><em>Gross profit vs loss</em></div>
-      <div><small>Avg RR</small><b className="tl2-num">{stats.averageR == null ? "—" : `${stats.averageR.toFixed(2)}R`}</b><em>All results</em></div>
-      <div><small>Best trade</small><b className={`tl2-num ${bestTrade?.pnl >= 0 ? "is-gain" : "is-loss"}`}>{bestTrade ? signedMoney(bestTrade.pnl) : "—"}</b><em>{bestTrade ? `${bestTrade.asset || "No instrument"} · ${bestTrade.date || "No date"}` : "No trades shown"}</em></div>
-      <div><small>Largest loss</small><b className={`tl2-num ${largestLoss ? "is-loss" : ""}`}>{largestLoss ? signedMoney(largestLoss.pnl) : "—"}</b><em>{largestLoss ? `${largestLoss.asset || "No instrument"} · ${largestLoss.date || "No date"}` : "No trades shown"}</em></div>
-      <div><small>Costs</small><b className="tl2-num">{plainMoney(totalCosts)}</b><em>{accountOpeningBalance ? `${((totalCosts / accountOpeningBalance) * 100).toFixed(2)}% of balance` : "No opening balance"}</em></div>
-    </div>
+  const runningTrades = referenceTrades.filter((trade) => isRunningTrade(trade));
+  const closedGroups = Array.from(referenceTrades.filter((trade) => !isRunningTrade(trade)).reduce((groups, trade) => { const key = String(trade.date || "").slice(0, 7) || "undated"; if (!groups.has(key)) groups.set(key, []); groups.get(key).push(trade); return groups; }, new Map()).entries());
+  const tradeRow = (trade) => {
+    const running = isRunningTrade(trade), sell = trade.direction === "SELL";
+    const unreviewed = !running && !reviewedTradeIds.has(trade.id);
+    return <div key={trade.id} className={`tl3-rowwrap ${selectedTrade?.id === trade.id ? "is-on" : ""}`}>
+      <button type="button" className="tl3-row" aria-current={selectedTrade?.id === trade.id ? "true" : undefined} onClick={() => { setSelectedTradeId(trade.id); setShotIndex(0); setNoteDraft(null); }}>
+        <span className={`tl3-dir ${running ? "is-run" : sell ? "is-sell" : "is-buy"} ${unreviewed ? "is-unreviewed" : ""}`} aria-hidden="true">{running ? <ClockIcon size={15}/> : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d={sell ? "M7 7l10 10M17 8v9H8" : "M7 17L17 7M8 7h9v9"}/></svg>}</span>
+        <span className="tl3-rt"><b>{trade.asset || "No instrument"}<span className={`tl2-side ${sell ? "is-sell" : "is-buy"}`}>{trade.direction}</span></b><small className="tl2-num">{cTraderOpeningIsUnknown(trade) ? "Opening time not included" : `${formatDate(trade.date)} · ${formatTime(trade.time)}`} · {trade.entrySession || trade.session || "—"}</small></span>
+        {!running && <span className="tl3-rv"><b className={`tl2-num ${Number(trade.pnl) >= 0 ? "is-gain" : "is-loss"}`}>{signedMoney(trade.pnl)}</b><small className="tl2-num">{trade.rr ? rText(trade.rr) : "—"}</small></span>}
+      </button>
+      {running && <button type="button" className="tl3-upd" disabled={locked || readOnly} onClick={() => onEdit(trade)}>Update</button>}
+    </div>;
+  };
+  const filterChips = [
+    yearFilter !== "All" && [`Year: ${yearFilter}`, () => { setYearFilter("All"); setMonthFilters([]); }],
+    monthFilters.length > 0 && [`${monthFilters.length === 1 ? MONTH_NAMES[monthFilters[0] - 1] : `${monthFilters.length} months`}`, () => setMonthFilters([])],
+    balanceFilter && [`Account: ${balances.find((balance) => balance.id === balanceFilter)?.name || "Account"}`, () => setBalanceFilter("")],
+    assetFilter !== "All" && [`Instrument: ${assetFilter}`, () => setAssetFilter("All")],
+    sessionFilter !== "All" && [`Session: ${sessionFilter}`, () => setSessionFilter("All")],
+    resultFilter !== "All" && [`Result: ${{ win:"Wins", loss:"Losses", be:"Break-even" }[resultFilter] || resultFilter}`, () => setResultFilter("All")],
+  ].filter(Boolean);
+  const sortLabel = { newest:"Newest first", oldest:"Oldest first", best:"Best P&L", worst:"Worst P&L" }[sortMode];
+  const reviewedCount = filtered.filter((trade) => !isRunningTrade(trade) && reviewedTradeIds.has(trade.id)).length;
+  const closedCount = filtered.filter((trade) => !isRunningTrade(trade)).length;
+  const desktopV2 = <div className="tl2 tl3">
+    <section className="tl2-card tl3-strip" aria-label="Summary">
+      <div className="tl3-st is-bal"><span><small>Account balance</small><b className="tl2-num"><DdMoneyCount value={accountBalance} currency={account.baseCurrency}/></b></span><div className="tl3-spark" aria-label="Account balance curve">{balanceCurve.length > 1 && <ResponsiveContainer width="100%" height="100%"><AreaChart data={balanceCurve} margin={{ top:4, right:4, bottom:4, left:4 }}><defs><linearGradient id="tl3Spark" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--accent)" stopOpacity={.28}/><stop offset="100%" stopColor="var(--accent)" stopOpacity={0}/></linearGradient></defs><YAxis hide domain={["dataMin", "dataMax"]}/><Area {...getChartAnimation("line")} type="monotone" dataKey="balance" stroke="var(--accent)" fill="url(#tl3Spark)" strokeWidth={2.2} dot={false}/></AreaChart></ResponsiveContainer>}</div></div>
+      <div className="tl3-st"><small>Net result</small><b className={`tl2-num ${stats.netPnl >= 0 ? "is-gain" : "is-loss"}`}>{signedMoney(stats.netPnl)}</b><em className="tl2-num">{netReturn >= 0 ? "+" : "−"}{Math.abs(netReturn).toFixed(2)}% {yearFilter === "All" ? "all time" : `in ${yearFilter}`}</em></div>
+      <div className="tl3-st"><small>Win rate</small><b className="tl2-num">{stats.winRate.toFixed(0)}%</b><em>{stats.wins} won · {stats.losses} lost{stats.be ? ` · ${stats.be} B/E` : ""}</em></div>
+      <div className="tl3-st"><small>Profit factor</small><b className="tl2-num">{formatRatio(stats.profitFactor)}</b><em>Gross profit vs loss</em></div>
+      <div className="tl3-st"><small>Average R</small><b className="tl2-num">{stats.averageR == null ? "—" : `${stats.averageR.toFixed(2)}R`}</b><em>All results</em></div>
+      <div className="tl3-st"><small>Trades</small><b className="tl2-num">{filtered.length}</b><em>{runningTrades.length ? `${runningTrades.length} running` : "None running"}</em></div>
+      <div className="tl3-more"><button type="button" aria-expanded={statsOpen} onClick={() => setStatsOpen((value) => !value)}>{statsOpen ? "Fewer stats" : "More stats"}{statsOpen ? <ChevronUp size={14}/> : <ChevronDown size={14}/>}</button></div>
+    </section>
+    {statsOpen && <div className="tl3-extra">
+      <div><small>Average trade</small><b className={`tl2-num ${averageTrade >= 0 ? "is-gain" : "is-loss"}`}>{signedMoney(averageTrade)}</b></div>
+      <div><small>Best trade</small><b className="tl2-num is-gain">{bestTrade ? signedMoney(bestTrade.pnl) : "—"}</b><em>{bestTrade ? `${bestTrade.asset || "No instrument"} · ${bestTrade.date}` : "No trades shown"}</em></div>
+      <div><small>Largest loss</small><b className={`tl2-num ${largestLoss ? "is-loss" : ""}`}>{largestLoss ? signedMoney(largestLoss.pnl) : "—"}</b><em>{largestLoss ? `${largestLoss.asset || "No instrument"} · ${largestLoss.date}` : "No losses shown"}</em></div>
+      <div><small>Costs</small><b className="tl2-num">{plainMoney(totalCosts)}</b><em>Commission + swap</em></div>
+      <div><small>Plan alignment</small><b className="tl2-num">{planAlignment == null ? "—" : `${planAlignment.toFixed(0)}%`}</b><em>{planAlignment == null ? "Link a bullish/bearish markup" : `${planAlignedTrades.length}/${tradesWithPlanBias.length} followed bias`}</em></div>
+      <div><small>Reviewed</small><b className="tl2-num">{reviewedCount} of {closedCount}</b><em>Closed trades</em></div>
+    </div>}
     <div className="tl2-tools" ref={toolbarRef}>
-    <div className="tl2-toolbar">
-      <button type="button" className={`tl2-tool ${filtersOpen ? "is-on" : ""}`} aria-expanded={filtersOpen} onClick={() => { setFiltersOpen((value) => !value); setSortOpen(false); }}><SlidersHorizontal size={15}/>Filter{activeFilterCount > 0 && <b>{activeFilterCount}</b>}</button>
-      <button type="button" className={`tl2-tool ${sortOpen ? "is-on" : ""}`} aria-expanded={sortOpen} onClick={() => { setSortOpen((value) => !value); setFiltersOpen(false); }}><ArrowDownUp size={15}/>Sort</button>
-      <button type="button" className="tl2-tool" onClick={restoreTradeLogBoard}>Reset</button>
-      <span className="tl2-count tl2-num">{filtered.length} trade{filtered.length === 1 ? "" : "s"}{yearFilter === "All" ? "" : ` · ${yearFilter}`}{monthFilters.length ? ` · ${monthFilters.length} month${monthFilters.length === 1 ? "" : "s"}` : ""}</span>
+    <div className="tl3-bar">
+      <label className="tl3-search"><Search size={15} aria-hidden="true"/><input placeholder="Search instrument or notes" aria-label="Search trades" value={search} onChange={(event) => setSearch(event.target.value)}/>{search && <button type="button" aria-label="Clear search" onClick={() => setSearch("")}><X size={13}/></button>}</label>
+      {filterChips.map(([label, clear]) => <span key={label} className="tl3-chip">{label}<button type="button" aria-label={`Remove ${label}`} onClick={clear}><X size={12}/></button></span>)}
+      <button type="button" className={`tl3-addf ${filtersOpen ? "is-on" : ""}`} aria-expanded={filtersOpen} onClick={() => { setFiltersOpen((value) => !value); setSortOpen(false); }}><SlidersHorizontal size={14}/>Filter</button>
+      {(filterChips.length > 0 || search) && <button type="button" className="tl3-reset" onClick={restoreTradeLogBoard}>Reset</button>}
+      <span className="tl3-count tl2-num">{filtered.length} trade{filtered.length === 1 ? "" : "s"} shown</span>
+      <button type="button" className={`tl3-sort ${sortOpen ? "is-on" : ""}`} aria-expanded={sortOpen} onClick={() => { setSortOpen((value) => !value); setFiltersOpen(false); }}><ArrowDownUp size={14}/>Sort <b>{sortLabel}</b></button>
     </div>
     <div className={`tl2-panel ${filtersOpen ? "is-open" : ""}`} aria-hidden={!filtersOpen}><div><div className="tl2-card tl2-pad">
       <div className="tl2-row"><div><h4>Filter trades</h4><p className="tl2-sub">Focus the trade log on the exact instrument, session, or result you want to review.</p></div><div className="tl2-panel-actions"><span className="tl2-match tl2-num">{filtered.length} trade{filtered.length === 1 ? "" : "s"} match</span><button type="button" className="tl2-small" onClick={() => { setSearch(""); setBalanceFilter(""); setAssetFilter("All"); setSessionFilter("All"); setResultFilter("All"); setMonthFilters([]); setYearFilter("All"); }}>Clear all</button><button type="button" className="tl2-icon is-small" aria-label="Close filters" onClick={() => setFiltersOpen(false)}><X size={14}/></button></div></div>
@@ -1294,16 +1463,14 @@ function TradeLogPage({ focus = null, onFocused, readOnly = false, account: work
       </div>
     </div></div></div>
     </div>
-    {filtered.length ? <div className="tl2-layout">
-      <aside className="tl2-card tl2-list" aria-label="Trades"><div className="tl2-list-scroll">
-        {groupsV2.map(([key, items]) => { const total = items.reduce((sum, trade) => sum + (Number(trade.pnl) || 0), 0); return <React.Fragment key={key}>
-          <div className="tl2-month-head"><span>{key === "undated" ? "Undated trades" : new Intl.DateTimeFormat(undefined, { month:"long", year:"numeric" }).format(new Date(`${key}-01T00:00:00`))}</span><span className={`tl2-num ${total >= 0 ? "is-gain" : "is-loss"}`}>{signedMoney(total)}</span></div>
-          {items.map((trade) => { const running = isRunningTrade(trade), sell = trade.direction === "SELL"; return <button type="button" key={trade.id} className={`tl2-item ${selectedTrade?.id === trade.id ? "is-on" : ""}`} aria-current={selectedTrade?.id === trade.id ? "true" : undefined} onClick={() => setSelectedTradeId(trade.id)}>
-            <span className={`tl2-side-icon ${sell ? "is-sell" : "is-buy"}`} aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d={sell ? "M7 7l10 10M17 8v9H8" : "M7 17L17 7M8 7h9v9"}/></svg></span>
-            <span className="tl2-item-copy"><b>{trade.asset || "No instrument"}<span className={`tl2-side ${sell ? "is-sell" : "is-buy"}`}>{trade.direction}</span></b><small className="tl2-num">{cTraderOpeningIsUnknown(trade) ? "Opening time not included" : `${formatDate(trade.date)} · ${formatTime(trade.time)}`} · {trade.entrySession || trade.session || "—"}</small></span>
-            <span className="tl2-item-result"><b className={`tl2-num ${running ? "is-warn" : Number(trade.pnl) >= 0 ? "is-gain" : "is-loss"}`}>{running ? "Running" : signedMoney(trade.pnl)}</b><small className="tl2-num">{running ? "Open" : trade.rr ? `${trade.rr > 0 ? "+" : "−"}${Math.abs(trade.rr).toFixed(2)}R` : "—"}</small></span>
-          </button>; })}
+    {filtered.length ? <div className="tl2-layout tl3-layout">
+      <aside className="tl2-card tl3-list" aria-label="Trades"><div className="tl3-list-scroll">
+        {runningTrades.length > 0 && <><div className="tl3-grp is-att"><span>Needs attention</span><span>{runningTrades.length} running</span></div>{runningTrades.map(tradeRow)}</>}
+        {closedGroups.map(([key, items]) => { const total = items.reduce((sum, trade) => sum + (Number(trade.pnl) || 0), 0); return <React.Fragment key={key}>
+          <div className="tl3-grp"><span>{key === "undated" ? "Undated trades" : new Intl.DateTimeFormat(undefined, { month:"long", year:"numeric" }).format(new Date(`${key}-01T00:00:00`))}</span><span className={`tl2-num ${total >= 0 ? "is-gain" : "is-loss"}`}>{signedMoney(total)}</span></div>
+          {items.map(tradeRow)}
         </React.Fragment>; })}
+        {closedCount > reviewedCount && <div className="tl3-legend"><i/>Not reviewed yet</div>}
       </div></aside>
       {detailV2}
     </div> : <div className="tl2-card tl2-pad"><div className="tl2-empty"><b>No trades match these filters</b>Try another filter, or press Reset.</div></div>}

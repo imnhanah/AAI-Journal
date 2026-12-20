@@ -77,6 +77,12 @@
   .tj-gr-status {border-right:0;border-bottom:1px solid var(--border);border-radius:21px 21px 0 0;}
   .tj-gr-col+.tj-gr-col {border-top:1px solid var(--border);border-left:0;}
 }
+/* Same stacking when the page itself is narrow, e.g. with a side panel open on a wide window. */
+@container journal-workspace (max-width:1000px) {
+  .tj-root.tj-root .tj-gr,.tj-root.tj-root .tj-gr[data-layout] {grid-template-columns:1fr;}
+  .tj-gr-status {border-right:0;border-bottom:1px solid var(--border);border-radius:21px 21px 0 0;}
+  .tj-gr-col+.tj-gr-col {border-top:1px solid var(--border);border-left:0;}
+}
 
 /* ---------- phone ---------- */
 .tj-root .tj-pgr {margin:14px 0 6px;overflow:hidden;border:.5px solid var(--border);border-radius:32px;background:var(--phone-surface,var(--surface));color:var(--text);}

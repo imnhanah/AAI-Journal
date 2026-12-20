@@ -1057,3 +1057,5 @@
 .tj-pg-dot{fill:var(--c,var(--st))}
 /* Desktop calendar: the month card is as tall as the selected-day card, and the extra height goes to the day cells. */
 @media(min-width:768px){.tj-gc{align-items:stretch}.tj-gc-main{grid-template-rows:auto auto 1fr}.tj-gc-weeks{grid-auto-rows:1fr}.tj-gc-wk,.tj-gc-days{height:100%}.tj-gc-days{grid-auto-rows:1fr}.tj-gc-panel{align-self:stretch;align-content:start}}
+/* Narrow page on desktop (small window or a side panel open): give the quarter cards, the two-up cards and the year story room. */
+@container journal-workspace (max-width:760px){.tj-goals:not(.is-phone) .tj-goals-qs{grid-template-columns:repeat(2,minmax(0,1fr))}.tj-goals:not(.is-phone) .tj-goals-two{grid-template-columns:minmax(0,1fr)}.tj-goals:not(.is-phone) .tj-goals-ig{grid-template-columns:repeat(2,minmax(0,1fr))}.tj-goals:not(.is-phone) .tj-goals-sav{grid-template-columns:minmax(0,1fr)}}

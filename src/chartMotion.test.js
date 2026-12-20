@@ -44,7 +44,8 @@ test('every journal line/bar and percentage fill uses the shared entry motion', 
   // The active per-account challenge and completion panels own
   // the remaining fills. Keep this inventory explicit so new animated fills
   // cannot bypass the shared marker above.
-  assert.equal(chartCount,11);assert.equal(fillCount,37);
+  // Trade Logs: the By account track gave way to the ticket's risk, reward and result bars (3 fills).
+  assert.equal(chartCount,11);assert.equal(fillCount,39);
   assert.match(source,/key=\{`\$\{page\}-\$\{account.id\}`\}/);
 });
 

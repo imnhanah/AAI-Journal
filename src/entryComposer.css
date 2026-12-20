@@ -2925,3 +2925,5 @@
     .tj-root .tj-panel-fit.tj-trade-composer-modal .tj-position-lot-summary { padding:12px 0 0; border-top:1px solid color-mix(in srgb,var(--tj-green) 35%,var(--tj-border)); border-left:0; }
   }
 }
+/* Analytics: when the page is narrow (small window or a side panel open), the deck tabs move to their own row and scroll sideways instead of pushing the page wider. */
+@container journal-workspace (max-width:1000px) { .tj-root .tj-reference-analytics-overview>.tj-view-transition { grid-template-columns:1fr; } .tj-root.tj-root .tj-reference-analytics .tj-analytics-deck { grid-template-columns:minmax(0,1fr) auto; } .tj-root.tj-root .tj-reference-analytics .tj-analytics-deck .tj-analytics-deck-tabs { grid-column:1/-1; grid-row:2; justify-self:stretch; min-width:0; overflow-x:auto; flex-wrap:nowrap; scrollbar-width:none; } .tj-root.tj-root .tj-reference-analytics .tj-analytics-deck .tj-analytics-deck-tabs::-webkit-scrollbar { display:none; } }

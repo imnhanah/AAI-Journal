@@ -1,0 +1,56 @@
+/* Log trade side panel: account picks and per-account result rows (AccountPicks / ResultRow in
+   TradePanelParts.jsx). Cards show only the account name; challenge Stop / Target sit on the result row.
+   Amounts are typed on plain lines, not boxes. Theme tokens only. Class prefix: la-. */
+.tj-root .la-picks {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:6px;}
+.tj-root .la-pick,.tj-root .la-row {--c:var(--accent);}
+.tj-root :is(.la-pick,.la-row).a1 {--c:var(--tj-blue);}
+.tj-root :is(.la-pick,.la-row).a2 {--c:var(--warn);}
+.tj-root .tj-trade-composer-modal .la-pick,.tj-root .la-pick {display:flex;align-items:center;gap:12px;min-width:0;height:auto;min-height:60px;padding:12px 14px;border:1.5px solid var(--border);border-radius:16px;background:transparent;box-shadow:none;color:var(--text);font:inherit;text-align:left;cursor:pointer;transition:border-color .2s,background .2s,box-shadow .2s;}
+.tj-root .la-pick.is-on {border-color:var(--c);background:color-mix(in oklab,var(--c) 7%,transparent);box-shadow:0 8px 22px -14px var(--c);}
+.tj-root .la-pick.is-locked {opacity:.5;cursor:not-allowed;}
+.tj-root .la-av {display:grid;flex:none;width:36px;height:36px;place-items:center;border-radius:50%;background:color-mix(in oklab,var(--c) 16%,transparent);color:var(--c);font-size:12px;font-weight:800;}
+.tj-root .la-pick-tx {display:flex;flex:1;flex-direction:column;min-width:0;}
+.tj-root .la-pick-tx b {overflow:hidden;font-size:14px;font-weight:650;text-overflow:ellipsis;white-space:nowrap;}
+.tj-root .la-pick-tx small {overflow:hidden;color:var(--muted);font-size:12px;text-overflow:ellipsis;white-space:nowrap;}
+.tj-root .la-ck {display:grid;flex:none;width:22px;height:22px;place-items:center;border:1.5px solid var(--border);border-radius:50%;color:transparent;font-size:12px;font-weight:900;}
+.tj-root .la-pick.is-on .la-ck {border-color:var(--c);background:var(--c);color:var(--on-accent);}
+
+.tj-root .la-results {display:flex;flex-direction:column;}
+.tj-root .la-row {display:grid;grid-template-columns:4px minmax(0,1fr);gap:16px;padding:14px 0;}
+.tj-root .la-row+.la-row {border-top:1px solid var(--border);}
+.tj-root .la-edge {border-radius:4px;background:var(--c);}
+.tj-root .la-body {display:flex;flex-direction:column;gap:12px;min-width:0;}
+.tj-root .la-top {display:flex;align-items:center;gap:10px;}
+.tj-root .la-top .la-av {width:30px;height:30px;}
+.tj-root .la-name {display:flex;flex-direction:column;min-width:0;}
+.tj-root .la-name b {overflow:hidden;font-size:14px;font-weight:650;text-overflow:ellipsis;white-space:nowrap;}
+.tj-root .la-name small {color:var(--muted);font-size:12px;}
+.tj-root .la-st {flex:none;margin-left:auto;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;}
+.tj-root .la-st.is-run {background:color-mix(in oklab,var(--warn) 13%,transparent);color:var(--warn);}
+.tj-root .la-st.is-win {background:color-mix(in oklab,var(--tj-green) 13%,transparent);color:var(--tj-green);}
+.tj-root .la-st.is-loss {background:color-mix(in oklab,var(--loss) 13%,transparent);color:var(--loss);}
+.tj-root .la-st.is-be {background:var(--raised);color:var(--muted);}
+.tj-root .la-ent {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:16px;}
+.tj-root .la-f {display:flex;flex-direction:column;gap:2px;min-width:0;}
+.tj-root .la-f small {color:var(--muted);font-size:12px;}
+.tj-root .la-amt {display:flex;align-items:center;gap:4px;padding:2px 0 6px;border-bottom:1.5px solid var(--border);}
+.tj-root .la-amt:focus-within {border-bottom-color:var(--accent);}
+.tj-root .la-amt>span {color:var(--muted);font-size:20px;font-weight:700;}
+.tj-root .tj-trade-composer-modal .la-amt input,.tj-root .la-amt input {flex:1;width:100%;min-width:0;height:auto;min-height:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--text);font:inherit;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;outline:none;}
+.tj-root .la-net {text-align:right;}
+.tj-root .la-net small {display:block;color:var(--muted);font-size:12px;}
+.tj-root .la-net b {font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.tj-root :is(.la-net,.la-quick,.la-total) .is-gain {color:var(--tj-green);}
+.tj-root :is(.la-net,.la-quick,.la-total) .is-loss {color:var(--loss);}
+.tj-root :is(.la-net,.la-total) .is-muted {color:var(--muted);}
+.tj-root .la-quick {display:flex;flex-wrap:wrap;gap:8px;}
+.tj-root .tj-trade-composer-modal .la-quick button,.tj-root .la-quick button {display:inline-flex;align-items:center;gap:6px;height:30px;min-height:0;padding:0 12px;border:1px solid var(--border);border-radius:999px;background:transparent;box-shadow:none;color:var(--muted);font:inherit;font-size:12px;cursor:pointer;}
+.tj-root .la-quick button:hover {background:var(--raised);}
+.tj-root .la-quick b {font-variant-numeric:tabular-nums;}
+.tj-root .la-costs {display:flex;flex-wrap:wrap;align-items:center;gap:14px;color:var(--muted);font-size:13px;}
+.tj-root .la-costs label {display:flex;align-items:center;gap:6px;}
+.tj-root .tj-trade-composer-modal .la-costs input,.tj-root .la-costs input {width:76px;height:auto;min-height:0;padding:2px 0;border:0;border-bottom:1.5px solid var(--border);border-radius:0;background:none;box-shadow:none;color:var(--text);font:inherit;font-variant-numeric:tabular-nums;outline:none;}
+.tj-root .la-costs input:focus {border-bottom-color:var(--accent);}
+.tj-root .tj-trade-composer-modal .la-tog,.tj-root .la-tog {height:auto;min-height:0;padding:0;border:0;background:none;box-shadow:none;color:var(--accent);font:inherit;font-weight:650;cursor:pointer;}
+.tj-root .la-total {display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:12px;border-top:1px solid var(--border);font-weight:650;}
+.tj-root .la-total b {font-size:18px;font-variant-numeric:tabular-nums;}
