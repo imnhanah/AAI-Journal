@@ -1,6 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Check, ChevronLeft, FileUp, Upload } from 'lucide-react';
 import { matchBrokerTrades } from './brokerImportPlan.js';
+import { MT5LiveSync } from './MT5LiveSync.jsx';
 import './importTradesPage.css';
 
 // Import trades as a full desktop page: choose the account, load a broker file, tick the trades, import.
@@ -8,7 +9,8 @@ import './importTradesPage.css';
 const fileDay = (value) => { const day = new Date(`${String(value || '').slice(0, 10)}T12:00:00`); return Number.isNaN(day.getTime()) ? '' : day.toLocaleDateString(undefined, { day:'numeric', month:'short', year:'numeric' }); };
 const rowDay = (value) => { const day = new Date(`${String(value || '').slice(0, 10)}T12:00:00`); return Number.isNaN(day.getTime()) ? String(value || '') : day.toLocaleDateString(undefined, { day:'2-digit', month:'short' }); };
 
-export default function ImportTradesPage({ account, accounts = [], parse, onImport, money, onBack, onOpenTradeLogs, readOnly = false }) {
+export default function ImportTradesPage({ account, accounts = [], parse, onImport, money, onBack, onOpenTradeLogs, readOnly = false, liveSync = null }) {
+  const [mode, setMode] = useState('file');
   const [accountId, setAccountId] = useState(() => accounts[0]?.id || '');
   const [file, setFile] = useState(null);
   const [plan, setPlan] = useState(null);
@@ -75,7 +77,12 @@ export default function ImportTradesPage({ account, accounts = [], parse, onImpo
         <button type="button" className="itp-back" onClick={onBack} disabled={state === 'busy'}><ChevronLeft size={15}/>Settings</button>
         <h1 id="itp-title">Import trades</h1>
         <p>Bring a broker export into your journal. You check every trade before anything is saved, and trades you already have are never added twice.</p>
+        {liveSync && <div className="itp-mode" role="tablist" aria-label="How to bring trades in">
+          <button type="button" role="tab" aria-selected={mode === 'file'} onClick={() => setMode('file')} disabled={state === 'busy'}>File import</button>
+          <button type="button" role="tab" aria-selected={mode === 'live'} onClick={() => setMode('live')} disabled={state === 'busy'}>Live sync</button>
+        </div>}
       </header>
+      {mode === 'live' && liveSync ? <MT5LiveSync account={account} accounts={accounts} money={money} readOnly={readOnly} {...liveSync}/> : <>
       <div className="itp-steps">{step(1, 'Choose file', s1)}<span className="itp-ln"/>{step(2, 'Check trades', s2)}<span className="itp-ln"/>{step(3, 'Import', s3)}</div>
 
       <div className="itp-cols">
@@ -141,6 +148,7 @@ export default function ImportTradesPage({ account, accounts = [], parse, onImpo
             : <div className="itp-acts"><button type="button" className="itp-btn is-pri" disabled={readOnly || !plan || (!chosen.length && !cash)} onClick={run}><FileUp size={16}/>Import {plan ? `${chosen.length} ` : ''}trades</button><button type="button" className="itp-btn" onClick={onBack}>Cancel</button></div>}
         </aside>
       </div>
+      </>}
     </div>
   </section>;
 }

@@ -81,7 +81,7 @@ const dayLabel = at => {
 };
 
 const mock = (() => {
-  let rows = mockRows().map(row => ({ ...row, goals_allowed: true, goals_permission_supported: true, aai_allowed: true, aai_permission_supported: true }));
+  let rows = mockRows().map(row => ({ ...row, goals_allowed: true, goals_permission_supported: true, aai_allowed: true, aai_permission_supported: true, live_sync_allowed: false, live_sync_permission_supported: true }));
   let log = seedLog();
   let nextLog = 100;
   const note = (a, target, ok, cat, who = 'aaicorefx') => { log = [{ id: nextLog++, at: Date.now(), who, a, tg: target, ok, cat }, ...log]; };
@@ -110,7 +110,7 @@ const mock = (() => {
       return { expiresAt: Date.now() + 15 * 60 * 1000 };
     },
     async lock() { return true; },
-    async updateMember({ user_id, plan, journal_sync, image_access, features, goals_allowed, aai_allowed, multiple_accounts_allowed, account_limit, apply_plan_defaults = false, expected_revision, pin }) {
+    async updateMember({ user_id, plan, journal_sync, image_access, features, goals_allowed, aai_allowed, live_sync_allowed, multiple_accounts_allowed, account_limit, apply_plan_defaults = false, expected_revision, pin }) {
       await wait(250);
       const who0 = rows.find(r => r.user_id === user_id);
       guardPin(pin, 'member change', who0?.email || 'member', 'mem');
@@ -123,6 +123,7 @@ const mock = (() => {
         plan, journal_sync, image_access,
         goals_allowed: typeof goals_allowed === 'boolean' ? goals_allowed : row.goals_allowed,
         aai_allowed: typeof aai_allowed === 'boolean' ? aai_allowed : row.aai_allowed,
+        live_sync_allowed: typeof live_sync_allowed === 'boolean' ? live_sync_allowed : row.live_sync_allowed,
         features: { ...(base ? base.features : features) },
         multiple_accounts_allowed: base ? base.multiple_accounts_allowed : multiple_accounts_allowed,
         account_limit: base ? base.account_limit : account_limit,
@@ -278,7 +279,7 @@ const createLiveApi = () => {
     async lock() { try { await call('admin_lock'); } catch { /* already locked */ } return true; },
     async listMembers({ search = '', filter = 'all', after = null } = {}) {
       const result = await call('admin_list_members', { search, filter, after: after || undefined, page_size: 50 });
-      const rows = result.rows.map(row => ({ ...row, goals_permission_supported: result.goals_permission_supported === true && typeof row.goals_allowed === 'boolean', aai_permission_supported: result.aai_permission_supported === true && typeof row.aai_allowed === 'boolean' }));
+      const rows = result.rows.map(row => ({ ...row, goals_permission_supported: result.goals_permission_supported === true && typeof row.goals_allowed === 'boolean', aai_permission_supported: result.aai_permission_supported === true && typeof row.aai_allowed === 'boolean', live_sync_permission_supported: result.live_sync_permission_supported === true && typeof row.live_sync_allowed === 'boolean' }));
       remember(rows);
       return { rows, counts: result.counts, hasMore: !!result.next_after, nextAfter: result.next_after };
     },
@@ -286,10 +287,11 @@ const createLiveApi = () => {
       const result = await call('admin_update_member', fields);
       if (typeof fields.goals_allowed === 'boolean' && (result.goals_permission_supported !== true || result.member?.goals_allowed !== fields.goals_allowed)) throw fail('goals_permission_unavailable');
       if (typeof fields.aai_allowed === 'boolean' && (result.aai_permission_supported !== true || result.member?.aai_allowed !== fields.aai_allowed)) throw fail('aai_permission_unavailable');
-      const member = { ...result.member, goals_permission_supported: result.goals_permission_supported === true && typeof result.member?.goals_allowed === 'boolean', aai_permission_supported: result.aai_permission_supported === true && typeof result.member?.aai_allowed === 'boolean' };
+      if (typeof fields.live_sync_allowed === 'boolean' && (result.live_sync_permission_supported !== true || result.member?.live_sync_allowed !== fields.live_sync_allowed)) throw fail('live_sync_permission_unavailable');
+      const member = { ...result.member, goals_permission_supported: result.goals_permission_supported === true && typeof result.member?.goals_allowed === 'boolean', aai_permission_supported: result.aai_permission_supported === true && typeof result.member?.aai_allowed === 'boolean', live_sync_permission_supported: result.live_sync_permission_supported === true && typeof result.member?.live_sync_allowed === 'boolean' };
       remember(member); return member;
     },
-    async setStatus(fields) { const result = await call('admin_set_status', fields); remember(result.member); return { ...result.member, goals_permission_supported: result.goals_permission_supported === true && typeof result.member?.goals_allowed === 'boolean', aai_permission_supported: result.aai_permission_supported === true && typeof result.member?.aai_allowed === 'boolean' }; },
+    async setStatus(fields) { const result = await call('admin_set_status', fields); remember(result.member); return { ...result.member, goals_permission_supported: result.goals_permission_supported === true && typeof result.member?.goals_allowed === 'boolean', aai_permission_supported: result.aai_permission_supported === true && typeof result.member?.aai_allowed === 'boolean', live_sync_permission_supported: result.live_sync_permission_supported === true && typeof result.member?.live_sync_allowed === 'boolean' }; },
     async sendAnnouncement(fields) { const result = await call('admin_send_announcement', fields); return { id: result.id, recipients: result.recipient_count }; },
     async listAnnouncements() {
       const result = await call('admin_list_announcements', { page_size: 50 });

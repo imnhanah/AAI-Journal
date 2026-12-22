@@ -28,6 +28,7 @@ export function normalizeAccess(raw) {
   if (!featuresOk || !deletionOk || !limitOk || typeof raw.multiple_accounts_allowed !== 'boolean' || !count(raw.accounts_used)
     || (Object.hasOwn(raw, 'goals_allowed') && typeof raw.goals_allowed !== 'boolean')
     || (Object.hasOwn(raw, 'aai_allowed') && typeof raw.aai_allowed !== 'boolean')
+    || (Object.hasOwn(raw, 'live_sync_allowed') && typeof raw.live_sync_allowed !== 'boolean')
     || typeof raw.journal_cloud_write_allowed !== 'boolean' || typeof raw.image_upload_allowed !== 'boolean') return unavailableAccess();
   return {
     available: true,
@@ -36,6 +37,8 @@ export function normalizeAccess(raw) {
     features: { ...features },
     goalsAllowed: raw.goals_allowed !== false,
     aaiAllowed: raw.aai_allowed !== false,
+    // Live sync is off unless an Owner switches it on (Owners always have it).
+    liveSyncAllowed: raw.live_sync_allowed === true,
     multipleAccountsAllowed: raw.multiple_accounts_allowed,
     accountLimit: raw.account_limit,
     accountsUsed: raw.accounts_used,

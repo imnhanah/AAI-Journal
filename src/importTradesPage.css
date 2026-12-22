@@ -90,3 +90,9 @@
 .tj-root .tj-as-import-open:hover {border-color:var(--accent);}
 .tj-root .tj-as-import-open small {display:block;color:var(--muted);font-size:var(--text-min);}
 .tj-root .tj-as-import-open em {font-style:normal;font-weight:700;color:var(--accent);white-space:nowrap;}
+
+/* File import / Live sync switch: green text with an underline for the chosen one. */
+.tj-root .itp-mode {display:flex;gap:22px;margin-top:14px;border-bottom:1px solid var(--border);}
+.tj-root .itp-mode button {padding:8px 0;border:0;background:none;color:var(--muted);font:inherit;font-size:13px;font-weight:550;cursor:pointer;}
+.tj-root .itp-mode button[aria-selected="true"] {color:var(--profit, var(--tj-green));box-shadow:inset 0 -2px 0 var(--profit, var(--tj-green));}
+.tj-root .itp-mode button:focus-visible {outline:2px solid var(--accent);outline-offset:2px;}

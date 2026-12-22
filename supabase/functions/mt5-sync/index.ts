@@ -1,0 +1,100 @@
+// mt5-sync: receives small messages from the AAI Sync EA in MetaTrader 5.
+// Deploy with JWT verification OFF (the EA has no Supabase login); the sync key is the credential.
+// Messages: ping (every 15 min on weekdays), position (open / stop or target moved / part or full close),
+// history (past closed positions, sent once when the journal asks). Nothing here writes trades:
+// the journal app reads the inbox and saves trades through its normal broker import.
+import { createClient } from 'npm:@supabase/supabase-js@2';
+
+const MAX_BODY = 256 * 1024;
+const MAX_HISTORY = 100;
+const json = (status: number, body: Record<string, unknown>) =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+
+const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+  auth: { persistSession: false },
+});
+
+async function sha256(text: string) {
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+const num = (value: unknown) => { const n = Number(value); return Number.isFinite(n) ? n : null; };
+const TIME = /^\d{4}[.-]\d{2}[.-]\d{2} \d{2}:\d{2}(:\d{2})?$/;
+
+// Keep only the fields the journal uses, with strict limits.
+function cleanPosition(raw: any) {
+  if (!raw || typeof raw !== 'object') return null;
+  const ticket = String(raw.ticket ?? '');
+  const symbol = String(raw.symbol ?? '').trim();
+  const side = String(raw.side ?? '').toUpperCase();
+  if (!/^[0-9]{1,20}$/.test(ticket) || !/^[A-Za-z0-9._#+-]{1,32}$/.test(symbol) || !['BUY', 'SELL'].includes(side)) return null;
+  if (!TIME.test(String(raw.open_time ?? ''))) return null;
+  const closes = Array.isArray(raw.closes) ? raw.closes.slice(0, 50).map((c: any) => ({
+    t: TIME.test(String(c?.t ?? '')) ? String(c.t) : null,
+    v: num(c?.v), p: num(c?.p), profit: num(c?.profit), commission: num(c?.commission), swap: num(c?.swap),
+  })).filter((c: any) => c.t && c.v !== null && c.p !== null) : [];
+  const state = {
+    ticket, symbol, side, open_time: String(raw.open_time), open_price: num(raw.open_price), volume: num(raw.volume),
+    sl0: num(raw.sl0), tp0: num(raw.tp0), sl: num(raw.sl), tp: num(raw.tp),
+    commission_in: num(raw.commission_in), closes, closed: raw.closed === true,
+  };
+  if (state.open_price === null || state.volume === null) return null;
+  return state;
+}
+
+Deno.serve(async (req) => {
+  if (req.method !== 'POST') return json(405, { ok: false });
+  const length = Number(req.headers.get('content-length') || 0);
+  if (length > MAX_BODY) return json(413, { ok: false, error: 'too large' });
+  let body: any;
+  try { const text = await req.text(); if (text.length > MAX_BODY) return json(413, { ok: false }); body = JSON.parse(text); }
+  catch { return json(400, { ok: false, error: 'bad json' }); }
+
+  const key = String(body?.key ?? '');
+  if (!/^aai_live_[0-9a-f]{48}$/.test(key)) return json(401, { ok: false, error: 'bad key' });
+  const { data: link } = await admin.from('mt5_sync_links')
+    .select('id,user_id,workspace_id,balance_id,history_done,revoked_at')
+    .eq('key_hash', await sha256(key)).maybeSingle();
+  if (!link || link.revoked_at) return json(401, { ok: false, error: 'key not active' });
+  // Owners always; members only while an Owner has Live sync switched on for them.
+  const { data: allowed } = await admin.rpc('tj_live_sync_allowed_for', { who: link.user_id });
+  if (allowed !== true) return json(403, { ok: false, error: 'live sync off' });
+
+  const now = new Date().toISOString();
+  const kind = String(body?.kind ?? '');
+  const base = { link_id: link.id, user_id: link.user_id, workspace_id: link.workspace_id, balance_id: link.balance_id };
+
+  if (kind === 'ping') {
+    await admin.from('mt5_sync_links').update({ last_ping_at: now }).eq('id', link.id);
+    return json(200, { ok: true, history: !link.history_done });
+  }
+
+  if (kind === 'position') {
+    const state = cleanPosition(body?.position);
+    if (!state) return json(422, { ok: false, error: 'bad position' });
+    const { error } = await admin.from('mt5_sync_inbox').upsert({
+      ...base, ticket: state.ticket, state, closed: state.closed, history: false, updated_at: now,
+    }, { onConflict: 'link_id,ticket' });
+    if (error) return json(500, { ok: false });
+    await admin.from('mt5_sync_links').update({ last_trade_at: now, last_ping_at: now }).eq('id', link.id);
+    return json(200, { ok: true });
+  }
+
+  if (kind === 'history') {
+    if (link.history_done) return json(200, { ok: true, history: false });
+    const list = (Array.isArray(body?.positions) ? body.positions.slice(0, MAX_HISTORY) : [])
+      .map(cleanPosition).filter((state: any) => state && state.closed);
+    if (list.length) {
+      // Past trades never overwrite a live message for the same ticket.
+      const { error } = await admin.from('mt5_sync_inbox').upsert(list.map((state: any) => ({
+        ...base, ticket: state.ticket, state, closed: true, history: true, updated_at: now,
+      })), { onConflict: 'link_id,ticket', ignoreDuplicates: true });
+      if (error) return json(500, { ok: false });
+    }
+    if (body?.done === true) await admin.from('mt5_sync_links').update({ history_done: true, last_ping_at: now }).eq('id', link.id);
+    return json(200, { ok: true, received: list.length });
+  }
+
+  return json(400, { ok: false, error: 'unknown kind' });
+});

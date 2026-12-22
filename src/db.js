@@ -170,6 +170,14 @@ export async function hasMigratedLocalData(userId){const {data}=await supabase.f
 export async function importLegacyAccount(userId,x){const a=await createAccount(userId,x);if(a.error)return a;for(const t of x.trades||[]){const r=await createTrade(userId,a.data.id,t);if(r.error)return r;}for(const r of x.rules||[])await createRule(userId,a.data.id,r.text);return {data:{accountId:a.data.id}};}
 
 
+// MT5 live sync: keys (only a hint is readable), the small inbox the EA fills, and clearing saved rows.
+const MT5_LINK_COLUMNS='id,workspace_id,balance_id,key_hint,created_at,revoked_at,last_ping_at,last_trade_at,history_done';
+export async function listMt5Links(workspaceId){try{const {data,error}=await supabase.from('mt5_sync_links').select(MT5_LINK_COLUMNS).eq('workspace_id',workspaceId).is('revoked_at',null);return error?{error:['42P01','PGRST205','PGRST202','PGRST106'].includes(error.code)?'unavailable':databaseErrorMessage(error,'load live sync')}:{data:data||[]};}catch(e){return fail(e,'load live sync');}}
+export async function createMt5Link(workspaceId,balanceId=null){if(globalThis.__tjCloudWritesPaused===true)return{error:'Saving is paused for this account.'};try{const {data,error}=await supabase.rpc('mt5_sync_create_link',{p_workspace:workspaceId,p_balance:balanceId});return error?fail(error,'make a sync key'):{data};}catch(e){return fail(e,'make a sync key');}}
+export async function revokeMt5Link(linkId){try{const {error}=await supabase.rpc('mt5_sync_revoke_link',{p_link:linkId});return error?fail(error,'turn off the sync key'):{data:true};}catch(e){return fail(e,'turn off the sync key');}}
+export async function readMt5Inbox(workspaceId,{history=null}={}){try{let q=supabase.from('mt5_sync_inbox').select('link_id,ticket,balance_id,state,closed,history,updated_at').eq('workspace_id',workspaceId);if(history!==null)q=q.eq('history',history);const {data,error}=await q.limit(500);return error?{error:['42P01','PGRST205','PGRST202','PGRST106'].includes(error.code)?'unavailable':databaseErrorMessage(error,'read live sync')}:{data:data||[]};}catch(e){return fail(e,'read live sync');}}
+export async function clearMt5Inbox(linkId,tickets){if(!tickets?.length)return{data:0};try{const {error}=await supabase.from('mt5_sync_inbox').delete().eq('link_id',linkId).in('ticket',tickets);return error?fail(error,'clear live sync'):{data:tickets.length};}catch(e){return fail(e,'clear live sync');}}
+
 // Broker imports use one server transaction. A missing or failed RPC never
 // falls back to the old independent account/trade/cash requests.
 export async function readBrokerImportSnapshot(workspaceId, userId) {

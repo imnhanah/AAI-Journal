@@ -6,6 +6,7 @@ const lower = text => String(text || '').toLowerCase();
 // Member switches AAI can change through the Administration Center (after the Owner unlocks it).
 export const MEMBER_SWITCHES = [
   { field: 'aai_allowed', label: 'AAI', words: ['aai', 'the coach', 'the robot'] },
+  { field: 'live_sync_allowed', label: 'Live sync', words: ['live sync', 'mt5 sync', 'trade sync', 'auto sync'] },
   { field: 'goals_allowed', label: 'Goals', words: ['goals', 'goal'] },
   { field: 'features.strategy_testing', label: 'Strategy Testing', words: ['strategy testing', 'strategy test', 'backtest', 'backtesting'] },
   { field: 'features.case_studies', label: 'Case Studies', words: ['case studies', 'case study'] },

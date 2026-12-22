@@ -31,7 +31,9 @@ import {followAnalyticsPointer} from './analyticsTooltip.js';
 import {reconcileImportedBases} from './importedAccountBase.js';
 import {brokerProfitValues} from './brokerProfitColumns.js';
 import {brokerImportHasRows, matchBrokerTrades} from './brokerImportPlan.js';
-import { readBrokerImportSnapshot, saveBrokerImport } from './db.js';
+import { readBrokerImportSnapshot, saveBrokerImport, listMt5Links, createMt5Link, revokeMt5Link, readMt5Inbox, clearMt5Inbox } from './db.js';
+import { MT5RunningStrip } from './MT5LiveSync.jsx';
+import { positionToTrade, runningRow, sortInbox } from './mt5Sync.js';
 import { accountInsertRows, balanceRow, toTrade } from './db.js';
 import {usePhoneTradeDialog} from './usePhoneTradeDialog.js';
 import {MobileMarkupOverview,MobileMarkupForm} from './MobileMarkups.jsx';
@@ -4094,6 +4096,20 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
   const [aaiSound, setAaiSound] = useState(() => soundFrom(user.user_metadata));
   useEffect(() => onAAISoundChange(setAaiSound), []);
   useEffect(() => { setAAISoundPrefs(aaiSound); }, [aaiSound]);
+  // MT5 live sync: running trades shown on Trade Logs; closed ones are saved through the broker import.
+  const [mt5Running, setMt5Running] = useState([]);
+  const mt5SyncRef = useRef(null);
+  const mt5State = useRef({ busy: false, linked: null, stuck: new Set() });
+  useEffect(() => {
+    const run = (force) => { void mt5SyncRef.current?.(force); };
+    const first = setTimeout(() => run(true), 4000);
+    const timer = setInterval(() => run(false), 120000);
+    const onVisible = () => { if (!document.hidden) run(false); };
+    const onLinks = () => run(true);
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('tj:mt5-links', onLinks);
+    return () => { clearTimeout(first); clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); window.removeEventListener('tj:mt5-links', onLinks); };
+  }, []);
   const aaiCtxRef = useRef({});
   const [aaiAdminIntent, setAaiAdminIntent] = useState(null);
   const aaiHandlersRef = useRef({});
@@ -5623,7 +5639,7 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
     return true;
   };
 
-  const commitCloudBrokerImport = async (workspaceId, sourcePlan, onProgress, balanceId, newAccount = null) => {
+  const commitCloudBrokerImport = async (workspaceId, sourcePlan, onProgress, balanceId, newAccount = null, options = {}) => {
     const trades = Array.isArray(sourcePlan) ? sourcePlan : sourcePlan?.trades || [];
     const cash = Array.isArray(sourcePlan) ? [] : sourcePlan?.cashMovements || [];
     let snapshot = null;
@@ -5654,8 +5670,8 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
     const {unique, importedTradeUpdates, duplicates, challengeExistingTradeIds} =
       matchBrokerTrades(target.trades || [], trades, automation, trade => trade.importHasEvidence);
     if (!newAccount && !unique.length && !cash.length && !importedTradeUpdates.length && !duplicates.length) {
-      showInfo('Those trades are already in this account.');
-      return false;
+      if (!options.quiet) showInfo('Those trades are already in this account.');
+      return options.quiet ? true : false;
     }
     const inserts = unique.map(trade => ({...toTrade(user.id,workspaceId,trade),id:uuid()}));
     const challengeIds = ['risk','streak','adaptive'].includes(automation?.mode)
@@ -5701,8 +5717,44 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
       showWarning('The import committed. Refresh the journal to see the saved records.');
     }
     const {trade_count, cash_count, repaired_count, removed_count} = response.data;
-    showInfo(`${trade_count} trade${trade_count === 1 ? '' : 's'}${cash_count ? ` and ${cash_count} cash movement${cash_count === 1 ? '' : 's'}` : ''} imported${repaired_count ? `; ${repaired_count} existing trades repaired` : ''}${removed_count ? `; ${removed_count} duplicate copies removed` : ''}.`);
+    showInfo(options.source === 'mt5' ? `${trade_count} trade${trade_count === 1 ? '' : 's'} synced from MT5.` : `${trade_count} trade${trade_count === 1 ? '' : 's'}${cash_count ? ` and ${cash_count} cash movement${cash_count === 1 ? '' : 's'}` : ''} imported${repaired_count ? `; ${repaired_count} existing trades repaired` : ''}${removed_count ? `; ${removed_count} duplicate copies removed` : ''}.`);
     return true;
+  };
+
+  // MT5 live sync, run every 2 minutes while the journal is open and visible (and when it comes back).
+  // One small read of the inbox; closed trades are saved through the broker import, then cleared.
+  mt5SyncRef.current = async (force = false) => {
+    const st = mt5State.current;
+    const liveSyncAllowed = membership?.membership === 'owner' || memberAccess?.liveSyncAllowed === true;
+    if (!liveSyncAllowed) { setMt5Running([]); return; }
+    if (st.busy || localJournal.isLocalJournal() || !account?.id || account.isPlaceholder || (!force && document.hidden)) return;
+    st.busy = true;
+    try {
+      if (force || st.linked === null || st.linked.workspace !== account.id) {
+        const links = await listMt5Links(account.id);
+        st.linked = { workspace: account.id, count: links.error ? 0 : links.data.length };
+      }
+      if (!st.linked.count) { setMt5Running([]); return; }
+      const inbox = await readMt5Inbox(account.id, { history: false });
+      if (inbox.error) return;
+      const { running, live } = sortInbox(inbox.data);
+      setMt5Running(running.map(runningRow));
+      const byLink = new Map();
+      live.forEach((row) => { if (!st.stuck.has(`${row.link_id}:${row.ticket}:${row.updated_at}`)) byLink.set(row.link_id, [...(byLink.get(row.link_id) || []), row]); });
+      for (const [linkId, rows] of byLink) {
+        const trades = rows.map((row) => positionToTrade(row.state, { sessionOf: entrySessionFromOpenTime })).filter(Boolean);
+        const ok = trades.length ? await commitCloudBrokerImport(account.id, { trades }, null, rows[0].balance_id || null, null, { quiet: true, source: 'mt5' }) : true;
+        if (ok) await clearMt5Inbox(linkId, rows.map((row) => row.ticket));
+        else rows.forEach((row) => st.stuck.add(`${row.link_id}:${row.ticket}:${row.updated_at}`));
+      }
+    } finally { st.busy = false; }
+  };
+  const mt5LiveSyncProps = {
+    available: !localJournal.isLocalJournal(), sessionOf: entrySessionFromOpenTime,
+    locked: !(membership?.membership === 'owner' || memberAccess?.liveSyncAllowed === true),
+    contact: memberAccess?.supportEmail,
+    api: { list: listMt5Links, create: createMt5Link, revoke: revokeMt5Link, readInbox: (id) => readMt5Inbox(id, { history: null }), clear: clearMt5Inbox },
+    onAddTrades: (trades, balanceId) => commitCloudBrokerImport(account.id, { trades }, null, balanceId, null, { quiet: true, source: 'mt5' }),
   };
 
   const importTradesToAccount = async (targetAccount, plan, onProgress, targetBalanceId = null) => {
@@ -7121,8 +7173,9 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
           <PageScrollMemory page={page}/>
           {page !== "management" && page !== "journal" && page !== "challenge" && page !== "backtest" && page !== "reviews" && page !== "case-studies" && page !== "settings" && page !== "teach-aai" && page !== "new-account" && page !== "import-trades" && !(account.isPlaceholder && page === "dashboard" && !phoneViewport && SHELL_V2) && <JournalSignalHeader key={page} page={page} trades={page === "dashboard" ? dashboardAccount.trades : page === "backtest" ? backtestTrades : account.trades} markups={markups.filter(m=>m.accountId===account.id)} reviews={reviews.filter(r=>r.accountId===account.id)} guardrails={guardrails} monthCursor={monthCursor} challenge={challenge} loginQuote={loginQuote}/>} 
           {page === "new-account" && !phoneViewport && SHELL_V2 && createAccountView}
-          {page === "import-trades" && !phoneViewport && !account.isPlaceholder && <ImportTradesPage key={account.id} account={account} accounts={isMultiBalanceWorkspace(account) ? targetableBalances(account) : []} parse={parseBrokerFile} money={fmtMoney} readOnly={tradeLogsReadOnly || guardrails.tradeEntryLocked} onImport={(plan, onProgress, balanceId) => importTradesToAccount(account, plan, onProgress, balanceId)} onBack={() => settingsNavRef.current?.('settings')} onOpenTradeLogs={() => settingsNavRef.current?.('tradelog')}/>}
+          {page === "import-trades" && !phoneViewport && !account.isPlaceholder && <ImportTradesPage key={account.id} account={account} accounts={isMultiBalanceWorkspace(account) ? targetableBalances(account) : []} parse={parseBrokerFile} money={fmtMoney} readOnly={tradeLogsReadOnly || guardrails.tradeEntryLocked} liveSync={mt5LiveSyncProps} onImport={(plan, onProgress, balanceId) => importTradesToAccount(account, plan, onProgress, balanceId)} onBack={() => settingsNavRef.current?.('settings')} onOpenTradeLogs={() => settingsNavRef.current?.('tradelog')}/>}
           {page === "dashboard" && (account.isPlaceholder ? (SHELL_V2 && !phoneViewport) ? createAccountView : <div className="tj-panel tj-empty-start-dashboard"><NoWorkspaceState onAdd={() => setModal('addaccount')} importLink={() => requireWorkspace(() => setModal('addaccount'))}/></div> : financialValidation.valid ? <DashboardSurface routine={routineStore.routine} onStartDay={openNewMarkup} routineBusy={routineTriggerBusy || tradeLogsReadOnly} account={dashboardAccount} workspace={account} stats={dashboardStats} liveBalance={financeTotals(dashboardAccount).tradingBalance} monthCursor={monthCursor} setMonthCursor={setMonthCursor} onDayClick={openDayDetails} guardrails={dashboardGuardrails || guardrails} displayName={displayName} loginQuote={loginQuote} challenge={challenge} userId={user.id} balances={dashboardBalances} selectedBalanceId={dashboardBalanceId} onSelectBalance={setDashboardBalanceId} onViewTrades={() => { window.history.pushState({}, "", JOURNAL_PATHS.tradelog); setPage("tradelog"); }} onViewCalendar={() => navigateMobile('calendar')} onViewChallenge={() => navigateMobile('challenge')} /> : <FinancialDataCorrection issues={financialValidation.issues}/>)}
+          {(page === "tradelog" || page === "journal") && !account.isPlaceholder && mt5Running.length > 0 && <MT5RunningStrip rows={mt5Running} money={(value) => fmtMoney(value)}/>}
           {(page === "tradelog" || page === "journal") && <FeatureReadOnly off={tradeLogsReadOnly}>{(account.isPlaceholder ? <div className="tj-panel"><NoWorkspaceState onAdd={() => setModal('addaccount')}/></div> : <TradeLogPage focus={noticeFocus?.page === 'tradelog' ? noticeFocus : null} onFocused={() => setNoticeFocus(null)} readOnly={tradeLogsReadOnly} account={account} reviews={reviews.filter((review) => review.accountId === account.id)} markups={markups.filter((markup) => markup.accountId === account.id)} onSaveReview={handleSaveReview} onNewTrade={() => openNewTrade()} onEdit={(t) => { if (guardrails.tradeEntryLocked) return showInfo("This account is locked by its loss limit. Trade changes resume after the applicable reset period."); beginTradeEntry({editing:t}); }} onRetrySave={(trade) => { void saveTrade(trade); }} onDelete={handleDeleteTrade} onLinkMarkup={(trade, markupId) => saveTrade({ ...trade, premarketMarkupId: markupId })} onSaveNote={(trade, note) => saveTrade({ ...trade, context: contextWithNote(trade.context, note) })} locked={guardrails.tradeEntryLocked} />)}</FeatureReadOnly>}
           
           {page === "backtest" && <FeatureReadOnly off={featureOff(memberAccess, 'strategy_testing')}>{(backtestSnapshotReady ? <BacktestAccounts key={user.id} user={user} membership={membership} api={localBacktests ? localBacktestApi : backtestCloud} localOnly={localBacktests} presentTrade={trade=>presentBacktestEntryModel(trade,accounts)} initialData={startupBacktestData} onClearLegacy={() => { ['profile', ...accounts.map(item => item.id)].forEach(scope => window.localStorage.removeItem(backtestStorageKey(user.id,scope))); setBacktestTrades([]); }} instruments={knownInstruments} defaultRules={account.rules || []} legacyTrades={readBacktestTrades(user.id,accounts)} onViewImage={setImageViewerSrc} renderLog={props => <BacktestCenterPage {...props} logOnly/>} renderTradeForm={({run,trade,trades,onClose,onSave,busy}) => <NewTradeModal backtest backtestLocalOnly={localBacktests} entryModelWorkspace={account} entryModelWorkspaces={accounts} testType={run.testType} lockedInstrument={run.instrument} saving={busy} editing={trade} draft={trade ? null : {asset:run.instrument,timeframe:run.timeframe}} typeTags={typeTags} mistakeTags={visibleMistakeTags(mistakeTags, account?.hiddenMistakeTags)} confluenceSessions={confluenceSessions} instruments={[run.instrument]} markups={[]} rules={run.rules || []} defaultCommission={0} account={{...account,id:run.id,name:run.name,balance:run.startingBalance,baseCurrency:run.currency,defaultRiskPct:run.riskPct,workspaceType:WORKSPACE_TYPES.STANDARD,balances:[],trades,positionSizeEnabled:true}} onClose={onClose} onSave={onSave}/>} /> : <section className="tj-panel" role="status">Preparing backtests…</section>)}</FeatureReadOnly>}
