@@ -489,3 +489,11 @@
 .ao .dfoot .btn.pri{width:100%;padding:15px;border-radius:14px;font-size:15px;box-shadow:0 8px 24px rgba(217,165,242,.3)}
 .ao .ao-frame.phone .drawer{width:100%;max-height:92%;border-radius:26px 26px 0 0}
 @media (max-width:520px){.ao .drawer{width:100%}}
+/* Phone fixes: the six code boxes shrink to fit instead of pushing the gate card off screen,
+   and a row with two buttons puts them under its text instead of squeezing the text. */
+.ao .pin input{flex:0 1 48px;min-width:0}
+.ao .prow.stack{flex-wrap:wrap;flex-shrink:0;min-height:fit-content}
+.ao .prow.stack>span{flex:1 1 calc(100% - 52px)}
+.ao .prow.stack>div:last-child{flex:1 1 100%;padding-left:52px}
+.ao .prow.stack>div:last-child>div{display:grid!important;grid-template-columns:1fr 1fr}
+@media (max-width:480px){.ao .gate{padding:16px}.ao .gate .gc{padding:24px 18px}.ao .pin{gap:6px}}

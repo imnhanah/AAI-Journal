@@ -471,7 +471,7 @@ function VaultView({ phone, onAction, refreshKey }) {
   ];
   const recovery = <div className="note"><Info size={16}/><span>Forgot your PIN or lost your authenticator? Self-service recovery isn’t available yet. It will be switched on only after it’s been tested and approved.</span></div>;
   return phone
-    ? <>{tiles.map(([Icon, name, text, control]) => <div className="prow" key={name}><div className="ic"><Icon size={18}/></div><span><b>{name}</b><small>{text}</small></span><div>{control}</div></div>)}{recovery}<button type="button" className="prow" onClick={() => onAction('goto-user')}><div className="ic"><UserRound size={18}/></div><span><b>Member view</b><small>Preview what members see in each situation</small></span><ChevronRight size={16}/></button></>
+    ? <>{tiles.map(([Icon, name, text, control]) => <div className={`prow${name === 'Backup codes' && info?.backup_codes === null ? ' stack' : ''}`} key={name}><div className="ic"><Icon size={18}/></div><span><b>{name}</b><small>{text}</small></span><div>{control}</div></div>)}{recovery}<button type="button" className="prow" onClick={() => onAction('goto-user')}><div className="ic"><UserRound size={18}/></div><span><b>Member view</b><small>Preview what members see in each situation</small></span><ChevronRight size={16}/></button></>
     : <><div className="vault">{tiles.map(([Icon, name, text, control]) => <div className="vt" key={name}><div className="ic"><Icon size={20}/></div><div style={{ flex: 1 }}><b>{name}</b><p>{text}</p>{control}</div></div>)}</div><div style={{ marginTop: 14 }}>{recovery}</div></>;
 }
 
