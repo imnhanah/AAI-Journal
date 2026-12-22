@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowUp, ChevronUp, GraduationCap, Mic, Pause, Play, Sparkles, X } from 'lucide-react';
+import { AlertCircle, ArrowUp, ChevronUp, GraduationCap, Mic, Pause, Play, Sparkles, X } from 'lucide-react';
 import AAICharacter from './AAICharacter.jsx';
 import AAICard from './AAICards.jsx';
 import './aaiCards.css';
@@ -36,6 +36,9 @@ const chipsFor = hour => {
 };
 // Talk to AAI: the browser's own free speech-to-text. Hidden where the browser doesn't have it (e.g. Firefox).
 const SpeechInput = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition || null) : null;
+// The browser's own language when it's English (e.g. en-GB, en-US); otherwise en-GB.
+const MIC_LANG = (() => { const lang = typeof navigator !== 'undefined' ? navigator.language || '' : ''; return /^en(-|$)/i.test(lang) ? lang : 'en-GB'; })();
+const MIC_LANG_NAME = (() => { try { return new Intl.DisplayNames(['en'], { type: 'language' }).of(MIC_LANG); } catch { return 'English'; } })();
 const MALE_VOICES = ['Aaron', 'Daniel', 'Arthur', 'Reed', 'Eddy', 'Alex', 'Evan', 'Nathan', 'Tom', 'Oliver', 'Google UK English Male', 'Microsoft Guy', 'Microsoft David', 'Microsoft Mark'];
 const posKey = userId => `tj:aai-position:${userId}`;
 const readPos = userId => { try { const value = JSON.parse(localStorage.getItem(posKey(userId)) || 'null'); return value && typeof value === 'object' ? value : null; } catch { return null; } };
@@ -123,19 +126,45 @@ export default function AAIAssistant({ userId, phone, dockTarget, rootEl, isOwne
   const [moreOpen, setMoreOpen] = useState(false);
   const [confirmNew, setConfirmNew] = useState(false);
   const [listening, setListening] = useState(false);
+  const [micError, setMicError] = useState('');
   const recogniser = useRef(null);
-  const stopListening = () => { try { recogniser.current?.stop(); } catch { /* none */ } };
+  const wantListening = useRef(false);
+  const quickEnds = useRef(0);
+  const textNow = useRef('');
+  textNow.current = text;
+  const stopListening = () => { wantListening.current = false; try { recogniser.current?.stop(); } catch { /* none */ } };
+  const micUnavailable = () => { wantListening.current = false; recogniser.current = null; setListening(false); setMicError('Mic isn’t available here. You can type instead.'); };
+  useEffect(() => { if (!micError) return undefined; const timer = setTimeout(() => setMicError(''), 5000); return () => clearTimeout(timer); }, [micError]);
+  // Talk to AAI: words fill in live while the member speaks, and it keeps listening until they tap the mic again.
+  const startRecogniser = () => {
+    let rec;
+    try { rec = new SpeechInput(); } catch { micUnavailable(); return; }
+    const base = textNow.current.trim() ? `${textNow.current.trim()} ` : '';
+    rec.lang = MIC_LANG; rec.interimResults = true; rec.continuous = true;
+    rec.onresult = event => {
+      let heard = '';
+      for (let i = 0; i < event.results.length; i++) heard += event.results[i][0]?.transcript || '';
+      setText((base + heard).replace(/\s+/g, ' ').trimStart());
+    };
+    rec.onerror = event => { if (['not-allowed', 'service-not-allowed', 'audio-capture', 'network', 'language-not-supported'].includes(event?.error)) micUnavailable(); };
+    // Some browsers end a session after a long quiet spell; carry on until the member taps the mic.
+    const startedAt = Date.now();
+    rec.onend = () => {
+      if (recogniser.current !== rec) return;
+      recogniser.current = null;
+      if (!wantListening.current) { setListening(false); return; }
+      // A browser that keeps cutting the mic off straight away: stop and say so, instead of looping.
+      quickEnds.current = Date.now() - startedAt < 1000 ? quickEnds.current + 1 : 0;
+      if (quickEnds.current >= 3) { quickEnds.current = 0; micUnavailable(); return; }
+      startRecogniser();
+    };
+    recogniser.current = rec;
+    try { rec.start(); setListening(true); } catch { micUnavailable(); }
+  };
   const toggleListening = () => {
     if (!SpeechInput) return;
-    if (recogniser.current) { stopListening(); return; }
-    let rec;
-    try { rec = new SpeechInput(); } catch { return; }
-    const base = text.trim() ? `${text.trim()} ` : '';
-    rec.lang = navigator.language || 'en-US'; rec.interimResults = true; rec.continuous = false;
-    rec.onresult = event => setText(base + Array.from(event.results).map(result => result[0]?.transcript || '').join('').trimStart());
-    rec.onend = rec.onerror = () => { recogniser.current = null; setListening(false); };
-    recogniser.current = rec;
-    try { rec.start(); setListening(true); } catch { recogniser.current = null; setListening(false); }
+    if (recogniser.current || wantListening.current) { stopListening(); setListening(false); return; }
+    setMicError(''); wantListening.current = true; quickEnds.current = 0; startRecogniser();
   };
   useEffect(() => { if (!open) { stopListening(); setMoreOpen(false); } }, [open]);
   useEffect(() => {
@@ -560,7 +589,8 @@ export default function AAIAssistant({ userId, phone, dockTarget, rootEl, isOwne
           <button type="button" className={`aai-chip is-more${moreOpen ? ' is-open' : ''}`} aria-expanded={moreOpen} aria-label="More suggestions" onClick={() => setMoreOpen(value => !value)}>More<ChevronUp size={12} aria-hidden="true"/></button></div>}
       </div>;
     })()}
-    {listening && <div className="aai-listening" role="status">Listening… tap the mic to stop</div>}
+    {listening && <div className="aai-listening" role="status"><i aria-hidden="true"/>Listening…<small>{MIC_LANG_NAME} · tap the mic to stop</small></div>}
+    {!listening && micError && <div className="aai-mic-note" role="status"><AlertCircle size={14} aria-hidden="true"/>{micError}</div>}
     <form className="aai-ask" onSubmit={event => { event.preventDefault(); send(); }}>
       <button type="button" className={`aai-spark${moreOpen || (showChips && feed.some(entry => entry.role === 'me')) ? ' is-on' : ''}`} aria-label="Suggestions" title="Suggestions" onClick={() => { if (feed.some(entry => entry.role === 'me')) { setShowChips(value => !value); setMoreOpen(false); } else setMoreOpen(value => !value); }}><Sparkles size={15} aria-hidden="true"/></button>
       <input ref={inputRef} value={text} onChange={event => setText(event.target.value)} placeholder="Ask AAI about your journal…" aria-label="Ask AAI" maxLength={300} enterKeyHint="send"/>

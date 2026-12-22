@@ -63,3 +63,13 @@ test('mic: browser speech-to-text, hidden where the browser has none', () => {
   assert.match(ui, /window\.SpeechRecognition \|\| window\.webkitSpeechRecognition/);
   assert.match(ui, /\{SpeechInput && <button type="button" className=\{`aai-mic/);
 });
+
+test('mic: browser language when English (else en-GB), live words, keeps listening, calm line when blocked', () => {
+  const ui = readFileSync(new URL('./aai/AAIAssistant.jsx', import.meta.url), 'utf8');
+  assert.match(ui, /return \/\^en\(-\|\$\)\/i\.test\(lang\) \? lang : 'en-GB'/);
+  assert.match(ui, /rec\.lang = MIC_LANG; rec\.interimResults = true; rec\.continuous = true;/);
+  assert.match(ui, /Mic isn’t available here\. You can type instead\./);
+  assert.match(ui, /if \(quickEnds\.current >= 3\)/);
+  const css = readFileSync(new URL('./aai/aai.css', import.meta.url), 'utf8');
+  assert.match(css, /\.aai-mic\.is-on::before, \.aai-mic\.is-on::after \{[^}]*border-radius: 50%/);
+});
