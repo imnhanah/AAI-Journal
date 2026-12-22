@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, ArrowDownUp, BadgeDollarSign, Banknote, Calculator, Check, Clock3, Lock, Palette, PanelRight, ShieldAlert, Target, Trash2, UserRound } from 'lucide-react';
+import { AlertTriangle, ArrowDownUp, BadgeDollarSign, Banknote, Bot, Calculator, Check, Clock3, Lock, Palette, PanelRight, ShieldAlert, Target, Trash2, UserRound } from 'lucide-react';
 import './settingsPage.css';
 
 // Desktop Settings: one page for the trading accounts and the profile, in place of the two side panels.
@@ -7,7 +7,7 @@ import './settingsPage.css';
 // render into the slots below and report their state through onBind, so this page only lays them out and
 // runs Save / Discard for both. Goals and loss limits live on the Goals page.
 const ACCOUNT_NAV = [['set-account', 'Basics', Banknote], ['set-fees', 'Costs & breakeven', BadgeDollarSign], ['set-sizing', 'Position sizing', Calculator], ['set-currency', 'Import trades', ArrowDownUp], ['set-danger', 'Account danger zone', ShieldAlert]];
-const YOU_NAV = [['set-profile', 'Profile', UserRound], ['set-look', 'Appearance', Palette], ['set-region', 'Region & display', Clock3], ['set-panels', 'Panels', PanelRight], ['set-privacy', 'Privacy & security', Lock], ['set-delete', 'Delete profile', Trash2]];
+const YOU_NAV = [['set-profile', 'Profile', UserRound], ['set-look', 'Appearance', Palette], ['set-region', 'Region & display', Clock3], ['set-panels', 'Panels', PanelRight], ['set-aai', 'AAI', Bot], ['set-privacy', 'Privacy & security', Lock], ['set-delete', 'Delete profile', Trash2]];
 
 export default function SettingsPage({ section = 'accounts', jump = 0, accountLocked = false, onOpenGoals, renderAccount, renderProfile }) {
   const [hero, setHero] = useState(null), [accSlot, setAccSlot] = useState(null), [youSlot, setYouSlot] = useState(null);

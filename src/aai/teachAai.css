@@ -1,0 +1,58 @@
+/* Settings → Teach AAI (full page). Glass cards in the app's theme; writing fields are plain lines. */
+.tai { max-width: 980px; margin: 0 auto; padding: 8px 0 80px; display: flex; flex-direction: column; gap: 16px; color: var(--text); }
+.tai, .tai * { scrollbar-width: none; } .tai *::-webkit-scrollbar { display: none; }
+.tai-head { display: flex; align-items: center; gap: 16px; }
+.tai-head h1 { margin: 0; font-size: 26px; letter-spacing: -.01em; }
+.tai-head p { margin: 4px 0 0; color: var(--muted); max-width: 580px; line-height: 1.5; }
+.tai-flash { align-self: flex-start; padding: 9px 14px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--text); font-size: 13px; }
+.tai-note { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, var(--accent) 10%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); font-size: 13px; line-height: 1.45; }
+.tai-note svg { flex: none; color: var(--accent); }
+.tai-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.tai-kpi, .tai-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 22px; box-shadow: 0 0 40px -26px var(--accent); }
+.tai-kpi { padding: 16px; }
+.tai-kpi span { color: var(--muted); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+.tai-kpi strong { display: block; margin-top: 4px; font-size: 26px; }
+.tai-kpi.is-warn strong { color: var(--warn); }
+.tai-panel { padding: 18px; min-width: 0; }
+.tai-panel h3 { margin: 0 0 4px; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.tai-panel h3 em { font-style: normal; width: 22px; height: 22px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 12px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+.tai-panel > p { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
+.tai-ph { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+.tai-empty { color: var(--muted); font-size: 13px; }
+.tai-q { border-top: 1px solid var(--border); padding: 14px 2px; }
+.tai-q:first-of-type { border-top: 0; }
+.tai-qtop { display: flex; align-items: flex-start; gap: 12px; }
+.tai-qtop > div:first-child { flex: 1; min-width: 0; }
+.tai-qtop b { font-weight: 600; overflow-wrap: anywhere; }
+.tai-qtop small { display: block; color: var(--muted); font-size: 12px; margin-top: 3px; }
+.tai-qacts { display: flex; gap: 6px; flex: none; }
+.tai-ans { margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tai-form { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+.tai-field { display: flex; flex-direction: column; gap: 4px; }
+.tai-field > span { color: var(--muted); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+.tai-field input, .tai-field textarea, .tai-line, .tai-search input { width: 100%; padding: 8px 2px; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; color: var(--text); font: inherit; font-size: 14px; outline: none; resize: none; box-sizing: border-box; }
+.tai-field input:focus, .tai-field textarea:focus, .tai-line:focus, .tai-search input:focus { border-bottom-color: var(--accent); }
+.tai-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--border); margin-top: 8px; }
+.tai-field .tai-tags { margin-top: 0; }
+.tai-tags input { flex: 1; min-width: 140px; border: 0 !important; padding: 4px 2px; }
+.tai-tag { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); font-size: 12px; font-weight: 600; }
+.tai-tag button { width: 16px; height: 16px; flex: none; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; opacity: .75; }
+.tai-q > .tai-tags { border-bottom: 0; padding-bottom: 0; }
+.tai-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.tai-btn { padding: 8px 13px; border: 0; border-radius: 10px; background: var(--accent); color: var(--on-accent); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.tai-btn:disabled { opacity: .45; cursor: default; }
+.tai-btn.is-ghost { background: transparent; border: 1px solid var(--border); color: var(--text); }
+.tai-rb { width: 30px; height: 30px; flex: none; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; }
+.tai-rb:hover { color: var(--accent); border-color: var(--accent); }
+.tai-error { margin: 0; color: var(--loss); font-size: 13px; }
+.tai-search { display: flex; align-items: center; gap: 6px; color: var(--muted); width: min(240px, 100%); }
+.tai-search input { font-size: 13px; padding: 6px 2px; }
+.tai-match { margin: 10px 0 0; color: var(--muted); font-size: 13px; }
+.tai-match b { color: var(--text); }
+@media (max-width: 640px) {
+  .tai { padding: 4px 0 120px; }
+  .tai-head { align-items: flex-start; }
+  .tai-head h1 { font-size: 22px; }
+  .tai-qtop { flex-direction: column; }
+  .tai-field input, .tai-field textarea, .tai-line { font-size: 16px; }
+}

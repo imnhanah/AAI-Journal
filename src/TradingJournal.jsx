@@ -44,6 +44,12 @@ const GoalsPage = lazyPage(() => import('./GoalsPage.jsx'), {variant:'list', lab
 const MobileCaseStudies = lazyPage(() => import('./MobileCaseStudies.jsx'), {variant:'list', label:'Loading case studies'});
 import SidebarShell from './SidebarShell?sidebar-divider=2';
 import {lazyPage} from './lazyPage.jsx';
+import AAIAssistant from './aai/AAIAssistant.jsx';
+import {AAIContext} from './aai/AAIProfileSection.jsx';
+import {cardStyleFrom, onCardStyleChange, onShowAAIChange, setAAICardStyle, setShowAAI, showAAIFrom} from './aai/aaiTeachStore.js';
+import {coachFrom, onCoachChange, setAAICoach} from './aai/aaiTeachStore.js';
+import {signalMoment} from './aai/aaiMoments.js';
+const TeachAAIPage = lazyPage(() => import('./aai/TeachAAIPage.jsx'), {variant:'list', label:'Loading Teach AAI'});
 import MobileShell from './MobileShell.jsx';
 import MobileDashboardV6 from './MobileDashboardV6.jsx';
 
@@ -128,7 +134,7 @@ import SettingsDangerZone from './SettingsDangerZone';
 import SingleAccountSwitchDialog from './SingleAccountSwitchDialog';
 import ProfileDeleteDialog from './ProfileDeleteDialog';
 import MemberAccessNotice, { useMemberAccess } from './MemberAccessNotice.jsx';
-import { goalsAreReadOnly, accountSlots, accountsFull, applyMemberAccess, brokerImportAccessError, featureOff, imageUploadsAreExplicitlyPaused, memberAccessUiEnabled, writesAreExplicitlyPaused } from './memberAccess.js';
+import { aaiOff, goalsAreReadOnly, accountSlots, accountsFull, applyMemberAccess, brokerImportAccessError, featureOff, imageUploadsAreExplicitlyPaused, memberAccessUiEnabled, writesAreExplicitlyPaused } from './memberAccess.js';
 import FeatureReadOnly from './FeatureReadOnly.jsx';
 import { setCloudWritesPaused } from './db.js';
 import { AccountCapacityContext } from './capacityContext.js';
@@ -195,7 +201,7 @@ import ChallengePage from './ChallengePage';
 import { readAlertPrefs } from './challengeAlerts.js';
 import { applyProfilePalettes, useProfilePalettes, useSiteTheme } from './siteTheme?theme-tokens=5';
 import ThemePairPicker from './ThemePairPicker.jsx';
-import { palettesFor } from './themePairs.js';
+import { palettesFor, THEME_PAIRS } from './themePairs.js';
 import { readActiveAccount, rememberActiveAccount, readActivePage, rememberActivePage, resolveActiveAccount } from './activeAccount';
 import JournalPreloader from './JournalPreloader?preloader-start=1';
 import { ThemedFields, ThemeSelect, ThemeTime, ThemeDate, ConfirmDeleteButton, ThemeInstrument, ThemeRiskReward } from './JournalControls';
@@ -214,7 +220,7 @@ import {scopeChallengeAccount, linkedChallengeTrades, challengeLifecycle, liveCh
 import {useNavigationCache as useChallengeProgressCache} from './NavigationSession.jsx';
 import {accountLossGuardrails, tradeEntryLockReason} from './accountRisk';
 import {psychologyMetrics} from './psychologyMetrics';
-import {replayChallenge, resetAutomation, reviseChallengePlan, adaptiveProjectedPlan} from './challengeAutomation';
+import {replayChallenge, resetAutomation, reviseChallengePlan, adaptiveProjectedPlan, resolveChallengeProgress} from './challengeAutomation';
 import { activeBalances, isMultiBalanceWorkspace, normaliseBalance, targetableBalances, WORKSPACE_TYPES } from "./balanceModel";
 import ResetPasswordForm from "./ResetPasswordForm";
 import { FinancialDisclaimerGate } from './FinancialDisclaimer.jsx';
@@ -390,7 +396,7 @@ const NAV = [
 ];
 const SIDEBAR_ICONS = {dashboard:LayoutGrid,markups:Bookmark,tradelog:List,reviews:CircleCheck,"case-studies":BookOpen,analytics:BarChart2,calendar:CalendarIcon,psychology:Smile,news:Newspaper,goals:Target,challenge:Trophy,finance:Landmark,backtest:FlaskConical,management:SlidersHorizontal};
 function SidebarIcon({id}) { const Icon=SIDEBAR_ICONS[id]; return <Icon size={24} strokeWidth={1.8} aria-hidden="true"/>; }
-const PAGE_GROUPS = {settings:"Setup","new-account":"Setup","import-trades":"Setup",dashboard:"Trading",journal:"Trading",markups:"Trading",tradelog:"Trading",reviews:"Trading","case-studies":"Insights",analytics:"Insights",calendar:"Insights",psychology:"Insights",news:"Insights",goals:"Grow",challenge:"Grow",finance:"Grow",backtest:"Grow",management:"Setup"};
+const PAGE_GROUPS = {settings:"Setup","teach-aai":"Setup","new-account":"Setup","import-trades":"Setup",dashboard:"Trading",journal:"Trading",markups:"Trading",tradelog:"Trading",reviews:"Trading","case-studies":"Insights",analytics:"Insights",calendar:"Insights",psychology:"Insights",news:"Insights",goals:"Grow",challenge:"Grow",finance:"Grow",backtest:"Grow",management:"Setup"};
 
 function JournalHeaderSearch({ account, markups, reviews, onNavigate }) {
   const [query, setQuery] = useState("");
@@ -415,7 +421,7 @@ function JournalHeaderSearch({ account, markups, reviews, onNavigate }) {
     {focused && query.trim() && <div className="tj-header-search-results" role="region" aria-label="Journal search results"><small>{matches.length} matching records in this journal</small>{matches.slice(0,8).map((record) => <button type="button" key={record.id} onClick={() => {setQuery("");setFocused(false);onNavigate(record.page);}}><span>{record.kind}</span><strong>{record.title}</strong>{record.text && <p>{record.text}</p>}</button>)}{!matches.length && <p>No matching trades, markups, or notes.</p>}</div>}
   </div>;
 }
-const JOURNAL_PATHS = Object.freeze({...Object.fromEntries(NAV.map(({ id }) => [id, `/${id === NAV[2].id ? `${id.slice(0, 5)}-${id.slice(5)}` : id === NAV[3].id ? id.slice(0, -1) : id}`])),journal:'/journal-hub',settings:'/settings','new-account':'/new-account','import-trades':'/import-trades'});
+const JOURNAL_PATHS = Object.freeze({...Object.fromEntries(NAV.map(({ id }) => [id, `/${id === NAV[2].id ? `${id.slice(0, 5)}-${id.slice(5)}` : id === NAV[3].id ? id.slice(0, -1) : id}`])),journal:'/journal-hub',settings:'/settings','teach-aai':'/teach-aai','new-account':'/new-account','import-trades':'/import-trades'});
 const LEGACY_JOURNAL_PATH = `/${['j', 'o', 'u', 'r', 'n', 'a', 'l'].join('')}`;
 const JOURNAL_PAGES_BY_PATH = Object.freeze({ ...Object.fromEntries(Object.entries(JOURNAL_PATHS).map(([page, path]) => [path, page])), [LEGACY_JOURNAL_PATH]: NAV[0].id });
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July",
@@ -4063,6 +4069,33 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
   setDisplayPreferences(displaySettings);
   const moneyPrivacyRoot = useRef(null);
   const [amountsHidden, toggleAmounts] = useAmountVisibility(user.id, displaySettings.hideBalances);
+  // AAI, the journal coach: on by default; a member hides it in Profile, an Owner can switch it off per member.
+  const [aaiShow, setAaiShow] = useState(() => showAAIFrom(user.user_metadata));
+  const [aaiDock, setAaiDock] = useState(null);
+  const [aaiCardStyle, setAaiCardStyle] = useState(() => cardStyleFrom(user.user_metadata));
+  useEffect(() => onCardStyleChange(setAaiCardStyle), []);
+  const [aaiCoach, setAaiCoach] = useState(() => coachFrom(user.user_metadata));
+  useEffect(() => onCoachChange(setAaiCoach), []);
+  const aaiCtxRef = useRef({});
+  const aaiHandlersRef = useRef({});
+  useEffect(() => onShowAAIChange(setAaiShow), []);
+  useEffect(() => { setAaiShow(showAAIFrom(user.user_metadata)); }, [user.user_metadata?.show_aai]); // eslint-disable-line react-hooks/exhaustive-deps
+  const aaiGetContext = useCallback(() => aaiCtxRef.current, []);
+  const aaiHandlers = useMemo(() => ({
+    get themes() { return aaiHandlersRef.current.themes || []; },
+    setMode: mode => aaiHandlersRef.current.setMode?.(mode),
+    setTheme: id => aaiHandlersRef.current.setTheme?.(id),
+    setHidden: hidden => aaiHandlersRef.current.setHidden?.(hidden),
+    openPage: page => aaiHandlersRef.current.openPage?.(page),
+    openTrade: draft => aaiHandlersRef.current.openTrade?.(draft),
+    openMarkup: draft => aaiHandlersRef.current.openMarkup?.(draft),
+    instruments: () => aaiHandlersRef.current.instruments?.() || [],
+    routine: {
+      items: () => aaiHandlersRef.current.routineItems?.() || [],
+      status: () => aaiHandlersRef.current.routineStatus?.() || null,
+      tick: ids => aaiHandlersRef.current.routineTick?.(ids) ?? false,
+    },
+  }), []);
   useBalancePrivacy(amountsHidden, moneyPrivacyRoot);
   const displayName = profileDetails.displayName;
   const panelPrefs = useMemo(() => ({ position: entryPanelPosition, behavior: entryPanelBehavior, userId: user?.id || null }), [entryPanelPosition, entryPanelBehavior, user?.id]);
@@ -6120,7 +6153,7 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
     onLocked: () => showInfo("Trade entry is paused by your account loss cap. Adjust the guardrail or wait for its reset period."),
     onOpen: entry => {
       if (entry.kind === 'trade') void beginTradeEntry({draft:entry.draft});
-      else openMarkupEntry();
+      else void beginMarkupEntry({ draft: entry.draft || null });
     },
   };
   const openNewMarkup = () => {
@@ -6163,7 +6196,7 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
     return true;
   };
   const handleDeleteMarkup = async (id) => { if (rejectTradeLogsChange()) return false; const res=await deleteMarkup(id); if(res.error)return showError(res.error); setMarkups(x=>x.filter(m=>m.id!==id)); };
-  const handleSaveReview = async (r) => { if (rejectTradeLogsChange() || !account?.id) return false; const res=await saveTradeReview(user.id,account.id,{ ...r, mediaMembership: membership, mediaGetMembership: () => resolveJournalMembership({ authenticated: true }) }); if(res.error){showError(res.error);return false;}setReviews(x=>{const i=x.findIndex(v=>v.id===res.data.id);return i<0?[res.data,...x]:x.map(v=>v.id===res.data.id?res.data:v);}); return true; };
+  const handleSaveReview = async (r) => { if (rejectTradeLogsChange() || !account?.id) return false; const res=await saveTradeReview(user.id,account.id,{ ...r, mediaMembership: membership, mediaGetMembership: () => resolveJournalMembership({ authenticated: true }) }); if(res.error){showError(res.error);return false;}setReviews(x=>{const i=x.findIndex(v=>v.id===res.data.id);return i<0?[res.data,...x]:x.map(v=>v.id===res.data.id?res.data:v);}); signalMoment('review', { review: res.data }); return true; };
   const handleSavePeriodReview = async (review,attempt) => {
     if (rejectTradeLogsChange()) return false;
     if (!account?.id) return false;
@@ -6821,6 +6854,7 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
   };
   const openNewTrade = (draft = null) => {
     if (rejectTradeLogsChange()) return false;
+    signalMoment('log-open');
     if (entryPanelMode) {
       if (draft) { void beginTradeEntry({draft}); return; }
       setModal('newtrade');
@@ -6887,6 +6921,66 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
     onClose={() => navigateMobile('dashboard')} userId={user.id}
     onCreate={async (...args) => { const ok = await handleCreateAccount(...args); if (ok) navigateMobile('dashboard'); return ok; }}/>;
   const startDayNeeded = routineRequired(routineStore.routine);
+  // AAI reads the journal as it is right now (read-only) and acts through the same controls the app already has.
+  const aaiIsOwner = membership?.membership === 'owner';
+  const aaiBlocked = aaiOff(memberAccess);
+  const aaiVisible = aaiShow && !aaiBlocked && !account.isPlaceholder;
+  const aaiTrades = (dashboardAccount || account)?.trades || [];
+  // Each running challenge: the per-account challenges inside a workspace, or the workspace's own.
+  // Worked out only when AAI is asked, the same way the dashboard's challenge rows do it.
+  const aaiChallenges = () => {
+    try {
+      const describe = (name, state, scoped, fallback = {}) => {
+        if (!state) return { name, state: null };
+        const auto = state.automation || {};
+        const plan = buildChallengePlan(challengeStartingBalance(state, scoped), auto.mode || fallback.mode || 'risk', auto.levelCount || fallback.levelCount, auto.rewardRatio ?? fallback.reward, auto);
+        const level = Math.min(Math.max(Number(state.activeLevel) || 1, 1), plan.length || 1);
+        const passed = Object.values(state.statuses || {}).filter(status => status === 'Pass').length;
+        return { name, state, level, levels: plan.length, passed, complete: plan.length > 0 && passed >= plan.length, failed: !!state.failed,
+          target: Number(state.currentBalanceTarget ?? plan[level - 1]?.end) || 0, winTarget: Number(state.currentProfitTarget ?? plan[level - 1]?.profit) || 0,
+          risk: Number(state.currentRisk ?? plan[level - 1]?.risk) || 0, balance: Number(financeTotals(scoped)?.tradingBalance) || 0,
+          start: state.currentBalanceTarget != null && state.currentProfitTarget != null ? Number(state.currentBalanceTarget) - Number(state.currentProfitTarget) : Number(plan[level - 1]?.start) };
+      };
+      const perAccount = activeBalances(account).filter(balance => balance.challengeEnabled && Number(balance.startingBalance) > 0);
+      if (perAccount.length) return perAccount.map(balance => {
+        const saved = challengeProgress?.balance?.[balance.id];
+        if (!saved) return { name: balance.name, state: null };
+        const baseline = { activeLevel: saved.activeLevel ?? saved.active_level, statuses: saved.statuses || {}, notes: saved.notes || {}, automation: saved.automation ? { ...saved.automation, rewardRatio: saved.automation.rewardRatio ?? balance.challengeReward } : null };
+        const scoped = scopeChallengeAccount({ trades: account.trades || [], financeMovements: account.financeMovements || [], balances: account.balances || [balance] }, balance);
+        return describe(balance.name, resolveChallengeProgress(baseline, scoped), scoped, { mode: balance.challengeMode, levelCount: balance.challengeLevelCount, reward: balance.challengeReward });
+      });
+      return isChallengeEnabled(account) ? [describe(account.name, challenge?.state, account)] : [];
+    } catch { return []; }
+  };
+  aaiCtxRef.current = {
+    userId: user.id, firstName: String(displayName || '').trim().split(/\s+/)[0] || '', now: new Date(),
+    account, accountName: (dashboardAccount || account)?.name || account.name, accountBalance: (() => { try { return Number(financeTotals(dashboardAccount || account)?.tradingBalance); } catch { return NaN; } })(), accounts: (accounts || []).filter(item => !item.isPlaceholder), financeTotals,
+    trades: aaiTrades, isRunning: isRunningTrade,
+    markups: markups.filter(item => item.accountId === account.id), reviews: reviews.filter(item => !item.accountId || item.accountId === account.id), periodReviews,
+    guardrails, get challenges() { return aaiChallenges(); },
+    routine: routineStore.routine, caseStudies: profileCaseStudyWorkspace?.studies || [],
+    fmtMoney: value => fmtMoney(Number(value) || 0),
+  };
+  aaiHandlersRef.current = {
+    themes: THEME_PAIRS.map(pair => ({ id: pair.id, name: pair.name })),
+    setMode: mode => { setProfileTheme(mode); try { window.localStorage.setItem(`tj:profile-theme:${user.id}`, mode); } catch { /* device only */ } },
+    setTheme: id => { const pair = THEME_PAIRS.find(item => item.id === id); if (!pair) return false; setProfilePalettes(palettesFor(pair, profilePalettes)); return true; },
+    setHidden: hidden => { if (!!amountsHidden !== !!hidden) toggleAmounts(); },
+    // Quick tools: AAI only fills in the form; the member checks it and saves.
+    openTrade: draft => { if (guardrails?.tradeEntryLocked) return 'locked'; return openNewTrade(draft) === false ? false : true; },
+    openMarkup: draft => { if (rejectTradeLogsChange()) return false; if (entryPanelMode) { void beginMarkupEntry({ draft }); return true; } routineGate.current.request('markup', draft); return true; },
+    instruments: () => knownInstruments,
+    routineItems: () => activeRoutineItems(routineStore.routine),
+    routineStatus: () => routineProgress(routineStore.routine),
+    routineTick: ids => Promise.resolve(updateJournalRoutine(latest => completeRoutine(latest, [...routineProgress(latest).tickedIds, ...ids], new Date()))).then(result => result !== false).catch(() => false),
+    openPage: target => {
+      if (target === 'profile') { setModal('profile'); return true; }
+      if (target === 'settings') { setModal('account'); return true; }
+      if ((target === 'teach-aai' && aaiIsOwner) || NAV.some(item => item.id === target)) { navigateMobile(target); return true; }
+      return false;
+    },
+  };
+  const aaiContextValue = { show: aaiShow, blocked: aaiBlocked, isOwner: aaiIsOwner, onToggle: next => { setAaiShow(next); setShowAAI(next); }, cardStyle: aaiCardStyle, onCardStyle: next => { setAaiCardStyle(next); setAAICardStyle(next); }, coach: aaiCoach, onCoach: next => { setAaiCoach(next); setAAICoach(next); }, onOpenTeach: () => { setModal(null); navigateMobile('teach-aai'); } };
   const pageMeta = NAV.find((item) => item.id === page);
   const entryPanel = <PersistentEntryPanel
     mode={entryPanelMode || 'trade'}
@@ -6915,7 +7009,7 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
     if (['finance','challenge','analytics','news','tradelog','reviews'].includes(next)) { if (backNav.enabled) navigateMobile(next); else setPage(next); }
   };
   return (
-    <AccountCapacityContext.Provider value={accountRoom}><NewsAlertsProvider activePage={page} onViewEvent={() => setPage("news")} userId={user.id}><ImageViewerContext.Provider value={setImageViewerSrc}><PanelPrefsContext.Provider value={panelPrefs}>
+    <AccountCapacityContext.Provider value={accountRoom}><NewsAlertsProvider activePage={page} onViewEvent={() => setPage("news")} userId={user.id}><ImageViewerContext.Provider value={setImageViewerSrc}><PanelPrefsContext.Provider value={panelPrefs}><AAIContext.Provider value={aaiContextValue}>
     <div ref={mountJournalRoot} className={`tj-root journal-dashboard-arrive ${(typeof document !== "undefined" && document.querySelector(".tj-ma-modal") ? maHidden : headerHidden) ? "tj-chrome-hidden" : ""} ${SHELL_V2 ? "tj-shell-v2" : ""} tj-entry-panel-position-${entryPanelPosition} ${profileTheme === "light" ? "tj-theme-light" : "tj-theme-dark"}`}>
       <style>{CSS}</style>
     {loadError && <div role="alert" style={{position:"fixed",bottom:16,right:16,zIndex:200,maxWidth:440,padding:16,border:"1px solid var(--tj-border)",borderRadius:12,background:"var(--tj-panel)",color:"var(--tj-text)"}}><strong>Cloud sync needs attention</strong><p style={{fontSize:12}}>{loadError}</p><button type="button" className="tj-btn-secondary" onClick={loadFromServer}>Retry sync</button><button type="button" className="tj-btn-secondary" onClick={() => setLoadError("")}>Dismiss</button></div>}
@@ -6933,6 +7027,7 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
         <div className="tj-sidebar-list-wrap"><div className="tj-sidebar-scroll">
           {[["Trading", ["dashboard","markups","tradelog","reviews"]],["Insights", ["analytics","calendar","psychology","news","case-studies"]],["Grow", ["goals","challenge","finance","backtest"]],["Setup", ["management"]]].map(([group, ids]) => <div className="tj-sidebar-nav-group" key={group}><div className="tj-nav-label">{group}</div><div className="tj-nav">{ids.map((id) => NAV.find((item) => item.id === id)).map((n) => <button key={n.id} aria-label={n.label} aria-current={page === n.id ? "page" : undefined} className={`tj-nav-item ${page === n.id ? "tj-nav-active" : ""}`} onClick={() => { if (window.location.pathname !== JOURNAL_PATHS[n.id]) window.history.pushState({}, "", JOURNAL_PATHS[n.id]); setPage(n.id); setShowAccountMenu(false); if (window.innerWidth <= 900) updateSidebarOpen(false); }}><SidebarIcon id={n.id}/> <span>{n.label}</span></button>)}</div></div>)}
         </div><span className="tj-sidebar-scroll-cue tj-sidebar-scroll-cue-top" aria-hidden="true"/><span className="tj-sidebar-scroll-cue tj-sidebar-scroll-cue-bottom" aria-hidden="true"/></div>
+        {aaiVisible && !phoneViewport && <div className="aai-dock-slot" ref={setAaiDock}/>}
         <div className="tj-sidebar-footer">
           <div className="tj-nav tj-sidebar-settings">
             <button className="tj-nav-item" aria-label={guardrails.tradeEntryLocked && financialValidation.valid ? "Account Locked" : "Account"} aria-pressed={SHELL_V2 ? (phoneViewport ? modal === "account" : page === "settings" && settingsJump.section === "accounts") : undefined} disabled={(!SHELL_V2 || phoneViewport) && guardrails.tradeEntryLocked && financialValidation.valid} onClick={() => requireWorkspace(() => { setAccountSettingsPane("account"); setModal("account"); })}><CreditCard size={24} strokeWidth={1.8} aria-hidden="true"/> <span>{guardrails.tradeEntryLocked && financialValidation.valid ? "Account Locked" : "Account"}</span></button>
@@ -6951,7 +7046,7 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
             <button type="button" className="tj-sidebar-toggle tj-topbar-sidebar-toggle" aria-label={sidebarOpen ? "Collapse sidebar" : "Expand sidebar"} onClick={() => updateSidebarOpen((open) => !open)}>{sidebarOpen ? <PanelLeftClose size={18}/> : <PanelLeftOpen size={18}/>}</button>
             {phoneViewport && page === "dashboard"
               ? <div className="tj-page-heading is-greeting" key={page}><span className="tj-page-kicker"><b>{account.name}</b> · {new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'})}</span><strong className="tj-page-title">{greetingFor(new Date().getHours(), displayName)}</strong></div>
-              : <div className="tj-page-heading" key={page}><span className="tj-page-group">{PAGE_GROUPS[page]}</span><strong className="tj-page-title">{routinePage ? 'Start Day' : phoneListTitle || (page === 'settings' ? 'Settings' : page === 'new-account' ? 'New account' : page === 'import-trades' ? 'Import trades' : pageMeta?.label) || 'Trade Logs'}</strong><span className="tj-page-date">{new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'})}</span></div>}
+              : <div className="tj-page-heading" key={page}><span className="tj-page-group">{PAGE_GROUPS[page]}</span><strong className="tj-page-title">{routinePage ? 'Start Day' : phoneListTitle || (page === 'settings' ? 'Settings' : page === 'teach-aai' ? 'Teach AAI' : page === 'new-account' ? 'New account' : page === 'import-trades' ? 'Import trades' : pageMeta?.label) || 'Trade Logs'}</strong><span className="tj-page-date">{new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'})}</span></div>}
           </div>
           <div className="tj-topbar-actions">
             {routineToday.unfinished && <button type="button" className="tj-btn-outline tj-continue-routine-action" disabled={routineTriggerBusy || tradeLogsReadOnly} aria-label={`Continue daily routine, ${routineToday.ticked} of ${routineToday.total} tasks completed`} onClick={continueDailyRoutine}><ClipboardCheck size={15}/>Routine {routineToday.ticked}/{routineToday.total}</button>}
@@ -6986,7 +7081,7 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
           <MobilePageStage page={page} account={account.id}>
           <div className="tj-page-transition" key={`${page}-${account.id}`} hidden={routinePage || undefined}>
           <PageScrollMemory page={page}/>
-          {page !== "management" && page !== "journal" && page !== "challenge" && page !== "backtest" && page !== "reviews" && page !== "case-studies" && page !== "settings" && page !== "new-account" && page !== "import-trades" && !(account.isPlaceholder && page === "dashboard" && !phoneViewport && SHELL_V2) && <JournalSignalHeader key={page} page={page} trades={page === "dashboard" ? dashboardAccount.trades : page === "backtest" ? backtestTrades : account.trades} markups={markups.filter(m=>m.accountId===account.id)} reviews={reviews.filter(r=>r.accountId===account.id)} guardrails={guardrails} monthCursor={monthCursor} challenge={challenge} loginQuote={loginQuote}/>} 
+          {page !== "management" && page !== "journal" && page !== "challenge" && page !== "backtest" && page !== "reviews" && page !== "case-studies" && page !== "settings" && page !== "teach-aai" && page !== "new-account" && page !== "import-trades" && !(account.isPlaceholder && page === "dashboard" && !phoneViewport && SHELL_V2) && <JournalSignalHeader key={page} page={page} trades={page === "dashboard" ? dashboardAccount.trades : page === "backtest" ? backtestTrades : account.trades} markups={markups.filter(m=>m.accountId===account.id)} reviews={reviews.filter(r=>r.accountId===account.id)} guardrails={guardrails} monthCursor={monthCursor} challenge={challenge} loginQuote={loginQuote}/>} 
           {page === "new-account" && !phoneViewport && SHELL_V2 && createAccountView}
           {page === "import-trades" && !phoneViewport && !account.isPlaceholder && <ImportTradesPage key={account.id} account={account} accounts={isMultiBalanceWorkspace(account) ? targetableBalances(account) : []} parse={parseBrokerFile} money={fmtMoney} readOnly={tradeLogsReadOnly || guardrails.tradeEntryLocked} onImport={(plan, onProgress, balanceId) => importTradesToAccount(account, plan, onProgress, balanceId)} onBack={() => settingsNavRef.current?.('settings')} onOpenTradeLogs={() => settingsNavRef.current?.('tradelog')}/>}
           {page === "dashboard" && (account.isPlaceholder ? (SHELL_V2 && !phoneViewport) ? createAccountView : <div className="tj-panel tj-empty-start-dashboard"><NoWorkspaceState onAdd={() => setModal('addaccount')} importLink={() => requireWorkspace(() => setModal('addaccount'))}/></div> : financialValidation.valid ? <DashboardSurface routine={routineStore.routine} onStartDay={openNewMarkup} routineBusy={routineTriggerBusy || tradeLogsReadOnly} account={dashboardAccount} workspace={account} stats={dashboardStats} liveBalance={financeTotals(dashboardAccount).tradingBalance} monthCursor={monthCursor} setMonthCursor={setMonthCursor} onDayClick={openDayDetails} guardrails={dashboardGuardrails || guardrails} displayName={displayName} loginQuote={loginQuote} challenge={challenge} userId={user.id} balances={dashboardBalances} selectedBalanceId={dashboardBalanceId} onSelectBalance={setDashboardBalanceId} onViewTrades={() => { window.history.pushState({}, "", JOURNAL_PATHS.tradelog); setPage("tradelog"); }} onViewCalendar={() => navigateMobile('calendar')} onViewChallenge={() => navigateMobile('challenge')} /> : <FinancialDataCorrection issues={financialValidation.issues}/>)}
@@ -7003,6 +7098,7 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
             : <CalendarPage account={account} markups={markups.filter((markup)=>markup.accountId===account.id)} reviews={reviews.filter((review)=>review.accountId===account.id)} monthCursor={monthCursor} setMonthCursor={setMonthCursor} onDayClick={openDayDetails}/>) }
           {page === "psychology" && (account.isPlaceholder ? <div className="tj-panel"><NoWorkspaceState onAdd={() => setModal('addaccount')}/></div> : <PsychologyPage account={account} challenge={challenge} />)}
           {page === "news" && <NewsPage userId={user.id}/>}
+          {page === "teach-aai" && aaiIsOwner && <TeachAAIPage isOwner/>}
           {page === "management" && <ManagementPage onClassificationSave={handleClassificationSave} classificationReadOnly={tradeLogsReadOnly} membershipAdmin={membershipAdmin} revokeMembershipAdmin={revokeMembershipAdmin} onPhoneTitle={setPhoneListTitle} userId={user.id} routine={routineStore.routine} onUpdateRoutine={updateJournalRoutine} onRoutineProfile={() => setModal("profile")} onOpenRiskGuardrails={() => { setAccountSettingsPane("risk"); setModal("account"); }} routineRequest={routineRequest} rulesRequest={managementRulesRequest} account={account} typeTags={typeTags} mistakeTags={mistakeTags} confluenceSessions={confluenceSessions} instruments={customInstruments} riskPresets={riskPresets} onRiskPresets={setRiskPresets} onTypeTags={(x)=>saveList("types",x)} onMistakes={(x)=>saveList("mistakes",x)} onConfluence={(x)=>saveList("confluence",x)} onInstruments={(x)=>saveList("instruments",x)} onAddRule={handleAddRule} onUpdateRule={handleUpdateRule} onRemoveRule={handleRemoveRule} onExportBackup={exportBackup} onExportCloudRecovery={exportCloudRecovery} promotionPanel={membershipPreviewEnabled && cloudSyncEntitled ? <JournalPromotion userId={user.id}/> : null} onImportBackup={importBackup} snapshots={localSnapshots} onRestoreSnapshot={restoreLocalSnapshot} protectedStorage={persistentStorage} localOnly={localJournal.isLocalJournal()} />}
           {page === "markups" && (account.isPlaceholder ? <div className="tj-panel"><NoWorkspaceState onAdd={() => setModal('addaccount')}/></div> : phoneCalendar ? <MobileMarkupsV2 markups={markups.filter((markup)=>markup.accountId===account.id)} trades={account.trades} currency={account.baseCurrency} readOnly={tradeLogsReadOnly} onNew={openNewMarkup} onEdit={(markup)=>beginMarkupEntry({editing:markup})} onDelete={handleDeleteMarkup} onTrade={(markup)=>openNewTrade({ premarketMarkupId: markup.id, asset: markup.instrument || "", entrySession: markup.market || SESSIONS[2], session: markup.market || SESSIONS[2] })} onViewImage={setImageViewerSrc} /> : <MarkupsRedesign markups={markups.filter((markup)=>markup.accountId===account.id)} trades={account.trades} readOnly={tradeLogsReadOnly} onNew={openNewMarkup} onEdit={(markup)=>beginMarkupEntry({editing:markup})} onDelete={handleDeleteMarkup} onTrade={(markup)=>openNewTrade({ premarketMarkupId: markup.id, asset: markup.instrument || "", entrySession: markup.market || SESSIONS[2], session: markup.market || SESSIONS[2] })} onViewImage={setImageViewerSrc} />)}
           {page === "reviews" && (account.isPlaceholder ? <div className="tj-panel"><NoWorkspaceState onAdd={() => setModal('addaccount')}/></div> : <ReviewLibraryPage focus={noticeFocus?.page === 'reviews' ? noticeFocus : null} onFocused={() => setNoticeFocus(null)} readOnly={tradeLogsReadOnly} draftContext={journalSafety.forWorkspace(account.id)} onPhoneTitle={setPhoneListTitle} account={account} reviews={reviews.filter(r=>r.accountId===account.id)} trades={account.trades} markups={markups.filter((markup)=>markup.accountId===account.id)} periodReviews={periodReviews.filter(r=>r.accountId===account.id)} onSavePeriod={handleSavePeriodReview} onSaveTrade={handleSaveReview} />)}
@@ -7043,10 +7139,11 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
       {migration.pending && (
         <MigrationPromptModal count={migration.pending.length} busy={migration.busy} onImport={runMigration} onSkip={skipMigration} />
       )}
+      {aaiVisible && <AAIAssistant key={user.id} userId={user.id} phone={phoneViewport} dockTarget={phoneViewport ? null : aaiDock} rootEl={moneyPrivacyRoot.current} isOwner={aaiIsOwner} getContext={aaiGetContext} handlers={aaiHandlers} onOpenTeach={aaiContextValue.onOpenTeach} cardStyle={aaiCardStyle} coach={aaiCoach} coachSeen={user.user_metadata?.aai_seen}/>}
       {privacyLocked && <div className="tj-privacy-screen" role="presentation" onPointerDown={(event) => event.stopPropagation()} onDoubleClick={() => setPrivacyLocked(false)} />}
     </div>
     <ImageViewer src={imageViewerSrc} onClose={() => setImageViewerSrc(null)} />
-    </PanelPrefsContext.Provider></ImageViewerContext.Provider></NewsAlertsProvider></AccountCapacityContext.Provider>
+    </AAIContext.Provider></PanelPrefsContext.Provider></ImageViewerContext.Provider></NewsAlertsProvider></AccountCapacityContext.Provider>
   );
 }
 

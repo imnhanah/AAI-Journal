@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom';
 import { ThemeSelect } from './JournalControls';
 import ThemePairPicker from './ThemePairPicker.jsx';
 import { pairFor } from './themePairs.js';
+import { AAIProfileCard } from './aai/AAIProfileSection.jsx';
 import './desktopProfile.css';
 
 const TIMEZONES = ['Africa/Accra', 'Europe/London', 'America/New_York', 'America/Chicago', 'America/Los_Angeles', 'Asia/Dubai'];
@@ -78,6 +79,7 @@ export default function DesktopProfilePanel({ page = null, identity, photo, appe
           <div className="pf2-row is-line"><div><b>Panel behavior</b><p>Push makes room beside the page; Overlay dims it. Narrow windows always overlay.</p></div>
             <div className="sp-seg pf2-w190" role="radiogroup" aria-label="Panel behavior">{[['push', 'Push'], ['overlay', 'Overlay']].map(([value, label]) => <button key={value} type="button" role="radio" aria-checked={panels.behavior === value} aria-pressed={panels.behavior === value} onClick={() => panels.onBehavior(value)}>{label}</button>)}</div></div>
         </Card>
+        <AAIProfileCard Card={Card} Switch={Switch}/>
         <Card id="set-privacy" icon={Lock} title="Privacy & security" sub="Session, screen privacy and backup.">
           <div className="pf2-row"><div><b>Sign-in session</b><p>How long you stay signed in on this device.</p></div>
             <div className="sp-seg pf2-w230" role="group" aria-label="Sign-in session">{[[90, '1h 30m'], [0, 'Stay signed in']].map(([value, label]) => <button key={value} type="button" aria-pressed={privacy.session === value} onClick={() => privacy.onSession(value)}>{label}</button>)}</div></div>

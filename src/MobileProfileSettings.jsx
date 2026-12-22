@@ -7,6 +7,7 @@ import BackButton from './BackButton.jsx';
 import {useLeaveGuard} from './useLeaveGuard.js';
 import PhoneNotificationsSection from './PhoneNotificationsSection.jsx';
 import AppUpdateSection from './AppUpdateSection.jsx';
+import { AAIProfilePhone } from './aai/AAIProfileSection.jsx';
 import './mobileProfileSettings.css';
 
 const THEMES = [['light', 'Light', Sun], ['dark', 'Dark', Moon], ['system', 'System', Monitor]];
@@ -84,6 +85,8 @@ export default function MobileProfileSettings({summaryRef, onClose, onDiscard, o
       </Section>
 
       <PhoneNotificationsSection/>
+
+      <AAIProfilePhone/>
 
       <Section title="Privacy & session">
         <div className="tj-ma-group">

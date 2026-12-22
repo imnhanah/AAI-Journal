@@ -6,7 +6,7 @@ const FIELDS={
  admin_lock:[],admin_unlock:['pin','totp_code'],admin_change_pin:['current_pin','new_pin'],
  admin_backup_codes_enable:['pin'],admin_backup_codes_disable:['pin','code'],
  admin_list_members:['search','filter','after','page_size'],
- admin_update_member:['user_id','plan','journal_sync','image_access','features','goals_allowed','multiple_accounts_allowed','account_limit','apply_plan_defaults','expected_revision','pin'],
+ admin_update_member:['user_id','plan','journal_sync','image_access','features','goals_allowed','aai_allowed','multiple_accounts_allowed','account_limit','apply_plan_defaults','expected_revision','pin'],
  admin_set_status:['user_id','action','reason','expected_revision','pin'],
  admin_send_announcement:['title','body','audience','pin'],
  admin_list_announcements:['after','page_size'],admin_list_log:['category','search','before_id','page_size'],
@@ -25,6 +25,7 @@ export function prepare(input){
  const payload=Object.fromEntries(FIELDS[input.operation].filter(k=>Object.hasOwn(input,k)).map(k=>[k,input[k]]));
  if(input.request_id!=null&&!UUID.test(input.request_id))return null;
  if(Object.hasOwn(payload,'goals_allowed')&&typeof payload.goals_allowed!=='boolean')return null;
+ if(Object.hasOwn(payload,'aai_allowed')&&typeof payload.aai_allowed!=='boolean')return null;
  payload.request_id=input.request_id||crypto.randomUUID();
  return {operation:input.operation,payload};
 }
@@ -76,7 +77,7 @@ export async function perform({input,token,userClient,serviceClient,digestCode})
    }
   }
  }else result=await dispatch(request.operation,request.payload);
- if(request.operation==='admin_list_members'&&result.ok)result={...result,goals_permission_supported:Array.isArray(result.rows)&&result.rows.every(row=>typeof row.goals_allowed==='boolean')};
- if(['admin_update_member','admin_set_status'].includes(request.operation)&&result.ok)result={...result,goals_permission_supported:typeof result.member?.goals_allowed==='boolean'};
+ if(request.operation==='admin_list_members'&&result.ok)result={...result,goals_permission_supported:Array.isArray(result.rows)&&result.rows.every(row=>typeof row.goals_allowed==='boolean'),aai_permission_supported:Array.isArray(result.rows)&&result.rows.every(row=>typeof row.aai_allowed==='boolean')};
+ if(['admin_update_member','admin_set_status'].includes(request.operation)&&result.ok)result={...result,goals_permission_supported:typeof result.member?.goals_allowed==='boolean',aai_permission_supported:typeof result.member?.aai_allowed==='boolean'};
  return {status:httpStatus(result),body:result};
 }
