@@ -8,6 +8,7 @@ import { AAI_GUIDE } from './aaiGuide.js';
 import { bestMatch } from './aaiMatcher.js';
 import { parseAction, runAction } from './aaiActions.js';
 import { AAIMomentBubble, useCoachMoments } from './AAICoach.jsx';
+import { playPopSound } from './aaiSounds.js';
 import AAIRoutine from './AAIRoutine.jsx';
 import { WORKSPACE_SKILLS, allWorkspacesAnswer, matchWorkspace, scopeContext } from './aaiWorkspaces.js';
 import { tradesToReview } from '../tradeNotices.js';
@@ -197,6 +198,8 @@ export default function AAIAssistant({ userId, phone, dockTarget, rootEl, isOwne
     return () => { alive = false; clearInterval(timer); };
   }, [isOwner, seenKey]);
   useEffect(() => { if (!notice) return undefined; const timer = setTimeout(() => setNotice(''), 12000); return () => clearTimeout(timer); }, [notice]);
+  // The owner's notice is an AAI pop-up too: soft sound when it appears, never while the chat is open.
+  useEffect(() => { if (notice && !open) playPopSound(); }, [notice]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Docked: AAI stays one element on the page (so it can be picked up and dragged) and simply sits over its spot in the sidebar.
   useLayoutEffect(() => {

@@ -46,7 +46,8 @@ import SidebarShell from './SidebarShell?sidebar-divider=2';
 import {lazyPage} from './lazyPage.jsx';
 import AAIAssistant from './aai/AAIAssistant.jsx';
 import {AAIContext} from './aai/AAIProfileSection.jsx';
-import {cardStyleFrom, onCardStyleChange, onShowAAIChange, setAAICardStyle, setShowAAI, showAAIFrom} from './aai/aaiTeachStore.js';
+import {cardStyleFrom, onAAISoundChange, onCardStyleChange, onShowAAIChange, setAAICardStyle, setAAISound, setShowAAI, showAAIFrom, soundFrom} from './aai/aaiTeachStore.js';
+import {setAAISoundPrefs} from './aai/aaiSounds.js';
 import {coachFrom, onCoachChange, setAAICoach} from './aai/aaiTeachStore.js';
 import {signalMoment} from './aai/aaiMoments.js';
 const TeachAAIPage = lazyPage(() => import('./aai/TeachAAIPage.jsx'), {variant:'list', label:'Loading Teach AAI'});
@@ -4078,6 +4079,9 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
   useEffect(() => onCardStyleChange(setAaiCardStyle), []);
   const [aaiCoach, setAaiCoach] = useState(() => coachFrom(user.user_metadata));
   useEffect(() => onCoachChange(setAaiCoach), []);
+  const [aaiSound, setAaiSound] = useState(() => soundFrom(user.user_metadata));
+  useEffect(() => onAAISoundChange(setAaiSound), []);
+  useEffect(() => { setAAISoundPrefs(aaiSound); }, [aaiSound]);
   const aaiCtxRef = useRef({});
   const [aaiAdminIntent, setAaiAdminIntent] = useState(null);
   const aaiHandlersRef = useRef({});
@@ -7002,7 +7006,7 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
       return false;
     },
   };
-  const aaiContextValue = { show: aaiShow, blocked: aaiBlocked, isOwner: aaiIsOwner, onToggle: next => { setAaiShow(next); setShowAAI(next); }, cardStyle: aaiCardStyle, onCardStyle: next => { setAaiCardStyle(next); setAAICardStyle(next); }, coach: aaiCoach, onCoach: next => { setAaiCoach(next); setAAICoach(next); }, onOpenTeach: () => { setModal(null); navigateMobile('teach-aai'); } };
+  const aaiContextValue = { show: aaiShow, blocked: aaiBlocked, isOwner: aaiIsOwner, onToggle: next => { setAaiShow(next); setShowAAI(next); }, cardStyle: aaiCardStyle, onCardStyle: next => { setAaiCardStyle(next); setAAICardStyle(next); }, coach: aaiCoach, onCoach: next => { setAaiCoach(next); setAAICoach(next); }, soundOn: aaiSound.on, sound: aaiSound.sound, onSound: patch => { const next = { ...aaiSound, ...patch }; setAaiSound(next); setAAISound(next); }, onOpenTeach: () => { setModal(null); navigateMobile('teach-aai'); } };
   const pageMeta = NAV.find((item) => item.id === page);
   const entryPanel = <PersistentEntryPanel
     mode={entryPanelMode || 'trade'}

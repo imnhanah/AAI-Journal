@@ -1,0 +1,30 @@
+/* AAI sounds in Profile: glass sound tiles on desktop, a radio list on the phone. */
+.pf2-row.aais-wrap {flex-direction:column;align-items:stretch;gap:12px;}
+.aais-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.aais-wrap.is-off .aais-grid {opacity:.45;}
+.aais-tile {display:flex;align-items:center;gap:12px;min-width:0;padding:12px 14px;border-radius:16px;text-align:left;color:var(--text);font:inherit;cursor:pointer;
+  border:1px solid color-mix(in srgb,var(--text) 12%,transparent);
+  background:linear-gradient(160deg,color-mix(in srgb,var(--surface) 70%,transparent),color-mix(in srgb,var(--surface) 30%,transparent));
+  backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);
+  transition:border-color .2s,box-shadow .2s,transform .15s;}
+.aais-tile:hover:not(:disabled) {transform:translateY(-1px);border-color:color-mix(in srgb,var(--accent) 35%,transparent);}
+.aais-tile:disabled {cursor:default;}
+.aais-tile.is-on {border-color:color-mix(in srgb,var(--accent) 60%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 35%,transparent),0 10px 26px -14px var(--accent);}
+.aais-tile:focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+.aais-dot {display:grid;place-items:center;flex:none;width:34px;height:34px;aspect-ratio:1;border-radius:50%;color:var(--text);background:color-mix(in srgb,var(--text) 6%,transparent);border:1px solid var(--border);}
+.aais-tile.is-on .aais-dot {color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent);border-color:color-mix(in srgb,var(--accent) 45%,transparent);box-shadow:0 0 14px -4px var(--accent);}
+.aais-copy {display:flex;flex-direction:column;min-width:0;}
+.aais-copy b {font-size:13px;font-weight:650;}
+.aais-copy small {font-size:12px;color:var(--muted);overflow-wrap:anywhere;}
+.aais-def {margin-left:auto;flex:none;padding:3px 9px;border-radius:999px;font-size:12px;font-style:normal;font-weight:600;color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent);}
+@media (max-width:900px) { .aais-grid {grid-template-columns:1fr;} }
+
+/* Phone: its own list, with round radio marks. */
+.aais-plabel {margin:18px 4px 8px;font-size:13px;font-weight:600;color:var(--muted);}
+.aais-plist .aais-prow {display:flex;align-items:center;gap:12px;width:100%;text-align:left;}
+.aais-plist .aais-prow strong {display:flex;align-items:center;gap:8px;}
+.aais-plist .aais-def {margin-left:0;}
+.aais-radio {display:block;flex:none;width:24px;height:24px;aspect-ratio:1;border-radius:50%;border:2px solid var(--border);position:relative;transition:border-color .2s;}
+.aais-radio.is-on {border-color:var(--accent);}
+.aais-radio.is-on::after {content:'';position:absolute;inset:4px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent);}
+@media (prefers-reduced-motion:reduce) { .aais-tile, .aais-radio {transition:none;} }

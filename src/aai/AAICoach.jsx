@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { createSeenStore, loadActiveAnnouncements } from './aaiTeachStore.js';
+import { playPopSound } from './aaiSounds.js';
 import { MOMENT_EVENT, canTradeMoment, challengeMoment, challengeSig, eveningMoment, greetingMoment, reviewMoment, weeklyPattern, weekKey } from './aaiMoments.js';
 
 // AAI coach moments: decides when a moment plays (once per trigger) and shows it in the small
@@ -75,7 +76,8 @@ export function useCoachMoments({ userId, enabled, seenFromAccount, getContext, 
   const current = !paused ? queue[0] || null : null;
   // Shown once: remembered as soon as it starts, so a reload never repeats it.
   const shownKey = useRef(null);
-  useEffect(() => { if (current) { seen.current.add(current.key); shownKey.current = current.key; } }, [current]);
+  // A soft pop-up sound as each new moment appears (AAI pops up by itself; never in the chat).
+  useEffect(() => { if (current) { if (shownKey.current !== current.key) playPopSound(); seen.current.add(current.key); shownKey.current = current.key; } }, [current]);
   // Opening the chat ends a moment that was already showing; it doesn't come back afterwards.
   useEffect(() => { if (paused && shownKey.current) { const key = shownKey.current; shownKey.current = null; setQueue(list => list.filter(item => item.key !== key)); } }, [paused]);
   const done = useCallback(key => { seen.current.add(key); setQueue(list => list.filter(item => item.key !== key)); }, []);

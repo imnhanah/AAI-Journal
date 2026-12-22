@@ -74,7 +74,7 @@
   .tj-ml-hiderow.is-off strong {color:var(--muted);text-decoration:line-through;}
   .tj-root .tj-ml .tj-ml-hide {position:relative;display:block;flex:none;width:52px;min-height:44px;padding:0;border:0;background:none;box-shadow:none;cursor:pointer;}
   .tj-root .tj-ml .tj-ml-hide i {position:absolute;top:6px;left:0;display:block;width:52px;height:32px;border:.5px solid var(--border);border-radius:16px;background:var(--phone-raised, var(--raised));transition:background .2s;}
-  .tj-root .tj-ml .tj-ml-hide i::after {content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--muted);transition:left .2s,background .2s;}
+  .tj-root .tj-ml .tj-ml-hide i::after {content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--muted);transition:transform .2s,background .2s;}
   .tj-root .tj-ml .tj-ml-hide.is-on i {border-color:transparent;background:var(--phone-gain, var(--accent));}
-  .tj-root .tj-ml .tj-ml-hide.is-on i::after {left:23px;background:var(--phone-plus-icon, var(--surface));}
+  .tj-root .tj-ml .tj-ml-hide.is-on i::after {transform:translateX(20px);background:var(--phone-plus-icon, var(--surface));}
 }

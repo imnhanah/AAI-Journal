@@ -114,6 +114,17 @@ export async function setAAICoach(on) {
   try { const { error } = await supabase.auth.updateUser({ data: { aai_coach: !!on } }); return error ? { error: error.message } : { ok: true }; }
   catch (error) { return { error: error?.message || 'Could not save' }; }
 }
+// Pop-up sounds (Profile → AAI sounds): on by default, Soft bell by default, saved on the member's account.
+const SOUND_EVENT = 'tj:aai-sound';
+const SOUND_IDS = ['bell', 'pluck', 'air', 'greet'];
+export const soundFrom = metadata => ({ on: metadata?.aai_sound_on !== false, sound: SOUND_IDS.includes(metadata?.aai_sound) ? metadata.aai_sound : 'bell' });
+export async function setAAISound(next) {
+  const value = { on: next?.on !== false, sound: SOUND_IDS.includes(next?.sound) ? next.sound : 'bell' };
+  window.dispatchEvent(new CustomEvent(SOUND_EVENT, { detail: value }));
+  try { const { error } = await supabase.auth.updateUser({ data: { aai_sound_on: value.on, aai_sound: value.sound } }); return error ? { error: error.message } : { ok: true }; }
+  catch (error) { return { error: error?.message || 'Could not save' }; }
+}
+export const onAAISoundChange = handler => { const listener = event => handler(event.detail); window.addEventListener(SOUND_EVENT, listener); return () => window.removeEventListener(SOUND_EVENT, listener); };
 export const onCoachChange = handler => { const listener = event => handler(!!event.detail); window.addEventListener(COACH_EVENT, listener); return () => window.removeEventListener(COACH_EVENT, listener); };
 
 

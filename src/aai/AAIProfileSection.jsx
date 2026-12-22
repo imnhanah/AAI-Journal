@@ -1,10 +1,15 @@
 import { createContext, useContext } from 'react';
-import { Bot, ChevronRight, GraduationCap } from 'lucide-react';
+import { Bot, ChevronRight, GraduationCap, Volume2 } from 'lucide-react';
 import AAICharacter from './AAICharacter.jsx';
+import { AAI_SOUND_LIST, previewSound } from './aaiSounds.js';
+import './aaiSoundSettings.css';
 
 // Shared AAI settings for Profile (desktop Settings → You, and the phone Profile page).
-// value: { show, onToggle, blocked, isOwner, onOpenTeach, cardStyle, onCardStyle, coach, onCoach }
+// value: { show, onToggle, blocked, isOwner, onOpenTeach, cardStyle, onCardStyle, coach, onCoach, soundOn, sound, onSound }
 export const AAIContext = createContext(null);
+
+// Tapping a sound picks it and plays it, so the member hears what they chose.
+const pickSound = (aai, id) => { previewSound(id); if (aai.sound !== id) aai.onSound?.({ sound: id }); };
 
 const note = aai => aai.blocked ? 'AAI isn’t available on your account right now.' : aai.show ? 'On. Find AAI in the sidebar under Journal Setup, or the bubble on your phone.' : 'Off. AAI is hidden on this account.';
 
@@ -19,6 +24,12 @@ export function AAIProfileCard({ Card, Switch }) {
       <div className="sp-seg pf2-w190" role="radiogroup" aria-label="AAI card style">{[['glow', 'Glow'], ['slim', 'Slim']].map(([value, label]) => <button key={value} type="button" role="radio" aria-checked={aai.cardStyle === value} aria-pressed={aai.cardStyle === value} onClick={() => aai.onCardStyle(value)}>{label}</button>)}</div></div>}
     {aai.show && !aai.blocked && <div className="pf2-row is-line"><div><b>Coach moments</b><p>Short tips beside AAI: your day, your trades, your challenge.</p></div>
       <Switch on={aai.coach !== false} label="Coach moments" onChange={() => aai.onCoach?.(aai.coach === false)}/></div>}
+    {aai.show && !aai.blocked && aai.onSound && <div className="pf2-row is-line"><div><b>AAI sounds</b><p>A soft sound when AAI pops up with something for you. Never in the chat.</p></div>
+      <Switch on={aai.soundOn !== false} label="AAI sounds" onChange={() => aai.onSound({ on: aai.soundOn === false })}/></div>}
+    {aai.show && !aai.blocked && aai.onSound && <div className={`pf2-row is-line aais-wrap${aai.soundOn === false ? ' is-off' : ''}`}><div><b>Pop-up sound</b><p>Tap one to hear it. It follows your device volume.</p></div>
+      <div className="aais-grid" role="radiogroup" aria-label="Pop-up sound">{AAI_SOUND_LIST.map(item => <button key={item.id} type="button" role="radio" aria-checked={aai.sound === item.id} disabled={aai.soundOn === false} className={`aais-tile${aai.sound === item.id ? ' is-on' : ''}`} onClick={() => pickSound(aai, item.id)}>
+        <span className="aais-dot" aria-hidden="true"><Volume2 size={15}/></span><span className="aais-copy"><b>{item.name}</b><small>{item.hint}</small></span>{item.isDefault && <em className="aais-def">Default</em>}
+      </button>)}</div></div>}
     {aai.isOwner && <div className="pf2-row is-line"><div><b>Teach AAI</b><p>Answer questions AAI couldn’t, for every member.</p></div>
       <button type="button" className="pf2-btn" onClick={aai.onOpenTeach}><GraduationCap size={15}/>Open Teach AAI</button></div>}
   </Card>;
@@ -37,7 +48,16 @@ export function AAIProfilePhone() {
       {aai.show && !aai.blocked && <div className="tj-mp-week"><p>AAI card style</p><div className="tj-mp-seg" role="group" aria-label="AAI card style">{[['glow', 'Glow'], ['slim', 'Slim']].map(([value, label]) => <button type="button" key={value} aria-pressed={aai.cardStyle === value} onClick={() => aai.onCardStyle(value)}>{label}</button>)}</div></div>}
       {aai.show && !aai.blocked && <div className="tj-ma-row is-static"><span className="tj-ma-copy"><strong>Coach moments</strong><small>Short tips beside AAI</small></span>
         <button type="button" className="tj-ma-switch" role="switch" aria-label="Coach moments" aria-checked={aai.coach !== false} onClick={() => aai.onCoach?.(aai.coach === false)}><i aria-hidden="true"/></button></div>}
+      {aai.show && !aai.blocked && aai.onSound && <div className="tj-ma-row is-static"><span className="tj-ma-copy"><strong>AAI sounds</strong><small>When AAI pops up by itself</small></span>
+        <button type="button" className="tj-ma-switch" role="switch" aria-label="AAI sounds" aria-checked={aai.soundOn !== false} onClick={() => aai.onSound({ on: aai.soundOn === false })}><i aria-hidden="true"/></button></div>}
       {aai.isOwner && <button type="button" className="tj-ma-row" onClick={aai.onOpenTeach}><span className="tj-ma-icon"><GraduationCap size={19}/></span><span className="tj-ma-copy"><strong>Teach AAI</strong><small>Answer questions AAI couldn’t</small></span><ChevronRight className="tj-ma-chev" size={17} aria-hidden="true"/></button>}
     </div>
+    {aai.show && !aai.blocked && aai.onSound && aai.soundOn !== false && <>
+      <p className="aais-plabel">Pop-up sound</p>
+      <div className="tj-ma-group aais-plist" role="radiogroup" aria-label="Pop-up sound">{AAI_SOUND_LIST.map(item => <button key={item.id} type="button" role="radio" aria-checked={aai.sound === item.id} className="tj-ma-row aais-prow" onClick={() => pickSound(aai, item.id)}>
+        <span className="tj-ma-copy"><strong>{item.name}{item.isDefault && <em className="aais-def">Default</em>}</strong><small>{item.hint}</small></span>
+        <span className={`aais-radio${aai.sound === item.id ? ' is-on' : ''}`} aria-hidden="true"/>
+      </button>)}</div>
+    </>}
   </>;
 }
