@@ -9,7 +9,7 @@ import './importTradesPage.css';
 const fileDay = (value) => { const day = new Date(`${String(value || '').slice(0, 10)}T12:00:00`); return Number.isNaN(day.getTime()) ? '' : day.toLocaleDateString(undefined, { day:'numeric', month:'short', year:'numeric' }); };
 const rowDay = (value) => { const day = new Date(`${String(value || '').slice(0, 10)}T12:00:00`); return Number.isNaN(day.getTime()) ? String(value || '') : day.toLocaleDateString(undefined, { day:'2-digit', month:'short' }); };
 
-export default function ImportTradesPage({ account, accounts = [], parse, onImport, money, onBack, onOpenTradeLogs, readOnly = false, liveSync = null }) {
+export default function ImportTradesPage({ account, accounts = [], parse, onImport, money, onBack, onOpenTradeLogs, readOnly = false, liveSync = null, balanceOf = null }) {
   const [mode, setMode] = useState('file');
   const [accountId, setAccountId] = useState(() => accounts[0]?.id || '');
   const [file, setFile] = useState(null);
@@ -89,8 +89,8 @@ export default function ImportTradesPage({ account, accounts = [], parse, onImpo
         <div className="itp-left">
           <section className="itp-card">
             <h2><span>1</span>Where should they go?</h2>
-            <div className="itp-chips" role="radiogroup" aria-label="Import into">
-              {(accounts.length ? accounts : [{ id:'', name:account.name }]).map((item) => <button type="button" key={item.id || 'one'} role="radio" aria-checked={(item.id || '') === (target?.id || '')} disabled={accounts.length < 2 || state === 'busy'} onClick={() => setAccountId(item.id)}>{item.name}</button>)}
+            <div className="itp-seg" role="radiogroup" aria-label="Import into">
+              {(accounts.length ? accounts : [{ id:'', name:account.name }]).map((item) => { const value = balanceOf ? balanceOf(item.id || null) : null; return <button type="button" key={item.id || 'one'} role="radio" aria-checked={(item.id || '') === (target?.id || '')} disabled={accounts.length < 2 || state === 'busy'} onClick={() => setAccountId(item.id)}><b>{item.name}</b>{Number.isFinite(value) && <small>{String(money(value)).replace(/^\+/, '')}</small>}</button>; })}
             </div>
           </section>
 
