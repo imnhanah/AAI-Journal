@@ -25,6 +25,7 @@
   .tj-more-tiles .is-blue,.tj-more-list .is-blue {--tone:var(--phone-blue);--tone-text:var(--phone-blue);}
   .tj-more-tiles .is-amber,.tj-more-list .is-amber {--tone:var(--phone-amber);--tone-text:var(--phone-amber);}
   .tj-more-tiles .is-purple {--tone:var(--phone-purple);--tone-text:var(--phone-purple);}
+  .tj-more-list .is-green {--tone:var(--phone-gain);--tone-text:var(--phone-profit);}
   .tj-more-list .is-red {--tone:var(--phone-drop);--tone-text:var(--phone-loss);}
   .tj-more-icon {display:grid;flex:none;width:42px;height:42px;place-items:center;border-radius:15px;background:color-mix(in srgb,var(--tone) 16%,transparent);color:var(--tone-text);}
   .tj-more-icon svg {width:21px;height:21px;}

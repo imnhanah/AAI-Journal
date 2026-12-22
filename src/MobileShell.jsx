@@ -1,5 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {LayoutDashboard, Calendar, NotebookText, Briefcase, Pencil, BookOpen, CircleCheck, ClipboardCheck, BarChart3, Smile, Newspaper, Trophy, Target, Landmark, FlaskConical, SlidersHorizontal, WalletCards, Lock, ChevronRight, X} from 'lucide-react';
+import {LayoutDashboard, Calendar, NotebookText, Briefcase, Pencil, BookOpen, CircleCheck, ClipboardCheck, BarChart3, Smile, Newspaper, Trophy, Target, Landmark, FlaskConical, SlidersHorizontal, WalletCards, Lock, ChevronRight, Radio, X} from 'lucide-react';
 import {MOBILE_MEDIA, MOBILE_MORE_PAGES, mobileRoutineStatus} from './mobileNavigation.js';
 import {translate} from './localization';
 import {isRoutineTradingDay} from './dailyRoutine.js';
@@ -90,6 +90,7 @@ export default function MobileShell({page, sheet, onSheet, nav, onNavigate, disp
             <h3>Tools</h3>
             <div className="tj-more-list">
               <button type="button" className="is-blue" aria-current={page==='news'?'page':undefined} onClick={()=>go('news')}><span className="tj-more-icon"><Newspaper/></span><span><strong>{translate(nav.find(n=>n.id==='news').label)}</strong><small>Market events & headlines</small></span><ChevronRight/></button>
+              <button type="button" className="is-green" aria-current={page==='live-sync'?'page':undefined} onClick={()=>go('live-sync')}><span className="tj-more-icon"><Radio/></span><span><strong>Live sync</strong><small>MT5 trades, straight to your journal</small></span><ChevronRight/></button>
               <button type="button" className="is-red" aria-current={page==='management'?'page':undefined} onClick={()=>go('management')}><span className="tj-more-icon"><SlidersHorizontal/></span><span><strong>{translate(nav.find(n=>n.id==='management').label)}</strong><small>Pairs, models & fields</small></span><ChevronRight/></button>
               <button type="button" className="is-amber" disabled={tradeLocked} onClick={action(onAccount)}><span className="tj-more-icon"><WalletCards/></span><span><strong>Account</strong><small>{tradeLocked?'Locked by your loss limit':'Trading accounts & balances'}</small></span><ChevronRight/></button>
             </div>

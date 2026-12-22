@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertCircle, ArrowUp, ChevronUp, GraduationCap, Mic, Pause, Play, Sparkles, X } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ArrowUp, Bell, BookOpen, CalendarDays, ChevronRight, ChevronUp, CircleDot, ClipboardCheck, Clock, GraduationCap, Mic, Newspaper, Pause, PenLine, PiggyBank, Play, ShieldAlert, Sparkles, Sunrise, Target, Trophy, Wallet, X } from 'lucide-react';
 import AAICharacter from './AAICharacter.jsx';
 import AAICard from './AAICards.jsx';
 import './aaiCards.css';
@@ -28,6 +28,7 @@ const SUGGESTIONS = [
   ['Savings', 'How much should I save this period?'], ['Case studies', 'Which case studies need work?'], ['My routine', 'Have I been following my daily routine?'],
   ['My account', 'How is my account doing, and what should I improve?'], ['Notifications', 'What’s in my notifications?'],
 ].map(([label, question]) => ({ label, question }));
+const SUGGESTION_ICONS = { 'My week': CalendarDays, 'Loss left today': ShieldAlert, 'To review': ClipboardCheck, 'My challenge': Trophy, 'Today’s plans': PenLine, 'Top mistake': AlertCircle, 'News today': Newspaper, 'My goals': Target, Savings: PiggyBank, 'Case studies': BookOpen, 'My routine': Clock, 'My account': Wallet, Notifications: Bell };
 // One row only: two chips that fit the time of day, then More.
 // Short names for the topics AAI counts (Owners see these in "What are members asking most?").
 const TOPIC_LABELS = { week: 'My week', 'loss-left': 'Loss left today', 'needs-review': 'To review', challenge: 'My challenge', 'markups-today': 'Today’s plans', mistake: 'Top mistake', news: 'News today', goals: 'My goals', savings: 'Savings', 'case-studies': 'Case studies', routine: 'My routine', account: 'My account', notifications: 'Notifications', 'quick-trade': 'Log a trade by typing', 'quick-markup': 'Markup by typing', 'routine-walk': 'Routine walk-through' };
@@ -75,10 +76,26 @@ function Typed({ text, onDone }) {
   return <>{text.slice(0, shown)}</>;
 }
 
-function Block({ block, onOpen, animate, cardStyle, onAsk, routine }) {
+// Phone: the daily to-do list becomes swipeable cards, one per thing that needs you.
+const TODAY_ICONS = { reviews: ClipboardCheck, markups: PenLine, 'case-studies': BookOpen };
+function TodayCards({ items, onGo }) {
+  return <div className="aai-today" role="list">{items.map((item, index) => {
+    const Icon = TODAY_ICONS[item.open] || (/routine/i.test(item.text) ? Sunrise : CircleDot);
+    const match = /^(\d+)\s+(.+)$/.exec(item.text || '');
+    return <div className={`aai-tc is-${item.tone || 'muted'}`} role="listitem" key={index}>
+      <span className="aai-tc-ic"><Icon size={17} aria-hidden="true"/></span>
+      <div className="aai-tc-tx">{match ? <><b>{match[1]}</b><span>{match[2]}</span></> : <span className="is-solo">{item.text}</span>}{item.sub && <small>{item.sub}</small>}</div>
+      {item.open && <button type="button" className="aai-tc-go" onClick={() => onGo(item.open)}>Open<ChevronRight size={13} aria-hidden="true"/></button>}
+    </div>;
+  })}</div>;
+}
+
+function Block({ block, onOpen, animate, cardStyle, onAsk, routine, phone }) {
   const [ready, setReady] = useState(!animate);
   const go = page => onOpen(page, block.workspaceId);
   const act = action => action.ask ? onAsk?.(action.ask) : action.run ? action.run() : go(action.open);
+  if (phone && block.today && block.items?.length) return <div className="aai-bub is-today"><small className="aai-eyebrow">Today</small><TodayCards items={block.items} onGo={go}/>{block.source && <span className="aai-src">{block.source}</span>}</div>;
+  if (phone && block.owner) return <div className="aai-bub"><div className="aai-own"><Sparkles size={16} aria-hidden="true"/><span>{block.lead}</span>{block.actions?.map(action => <button type="button" key={action.label} onClick={() => act(action)}>{action.label}</button>)}</div>{block.source && <span className="aai-src">{block.source}</span>}</div>;
   if (block.card) return <div className="aai-bub">
     <AAICard card={block.card} cardStyle={cardStyle} workspace={block.workspace} onOpen={onOpen}/>
     {block.actions?.length > 0 && <div className="aai-acts">{block.actions.map(action => <button type="button" key={action.label} className="aai-btn" onClick={() => act(action)}>{action.label}</button>)}</div>}
@@ -237,12 +254,12 @@ export default function AAIAssistant({ userId, phone, dockTarget, rootEl, isOwne
     setMood(brief.urgent ? 'alert' : 'idle');
     push({ role: 'aai', animate: true, block: { mood: 'idle', lead: brief.count ? `${hello} I checked your journal. ${brief.count} ${brief.count === 1 ? 'thing needs' : 'things need'} you today.` : `${hello} I checked your journal. Nothing needs you right now. Ask me anything.`, source: 'From your journal' } });
     if (brief.urgent) push({ role: 'aai', block: { urgent: true, mood: 'alert', lead: brief.urgent.text, source: 'From risk guards', actions: brief.urgent.open ? [{ label: 'Open Challenge', open: brief.urgent.open }] : [] } });
-    if (brief.items.length) push({ role: 'aai', block: { mood: 'idle', lead: 'Also on your list:', items: brief.items, source: 'From Trade Logs, Markups, Routine and Case Studies' } });
+    if (brief.items.length) push({ role: 'aai', block: { mood: 'idle', lead: 'Also on your list:', today: true, items: brief.items, source: 'From Trade Logs, Markups, Routine and Case Studies' } });
     try {
       const status = handlers.routine?.status?.();
       if (status && !status.completed && !status.skipped && status.total && hour < 12 && ![0, 6].includes(new Date().getDay())) push({ role: 'aai', block: { mood: 'idle', lead: 'Your Start Day routine isn’t done yet. Want me to walk you through it?', source: 'From Daily routine', actions: [{ label: 'Walk me through it', ask: 'start my routine' }] } });
     } catch { /* optional */ }
-    if (isOwner && waiting) push({ role: 'aai', block: { mood: 'alert', lead: `Members asked ${waiting} ${waiting === 1 ? 'question' : 'questions'} I couldn’t answer yet.`, source: 'Only you can see this', actions: [{ label: 'Teach AAI', open: 'teach-aai' }] } });
+    if (isOwner && waiting) push({ role: 'aai', block: { mood: 'alert', owner: true, lead: `Members asked ${waiting} ${waiting === 1 ? 'question' : 'questions'} I couldn’t answer yet.`, source: 'Only you can see this', actions: [{ label: 'Teach AAI', open: 'teach-aai' }] } });
   }, [getContext, push, isOwner, waiting, handlers]);
 
   useEffect(() => {
@@ -488,7 +505,7 @@ export default function AAIAssistant({ userId, phone, dockTarget, rootEl, isOwne
     if (event.button !== undefined && event.button !== 0) return;
     const rect = launcherRef.current.getBoundingClientRect();
     const touch = event.pointerType === 'touch';
-    setDrag({ startX: event.clientX, startY: event.clientY, dx: event.clientX - rect.left, dy: event.clientY - rect.top, moved: false, x: rect.left, y: rect.top, armed: !touch, touch });
+    setDrag({ startX: event.clientX, startY: event.clientY, dx: event.clientX - rect.left, dy: event.clientY - rect.top, moved: false, x: rect.left, y: rect.top, armed: !touch, touch, at: Date.now() });
     event.currentTarget.setPointerCapture?.(event.pointerId);
     // On a phone, hold for a moment to pick AAI up, so a quick swipe still scrolls the page.
     clearTimeout(holdTimer.current);
@@ -502,6 +519,12 @@ export default function AAIAssistant({ userId, phone, dockTarget, rootEl, isOwne
     if (!drag.moved) setOpen(false);
     const size = phone ? 58 : 54;
     setDrag(current => ({ ...current, moved: true, x: Math.min(window.innerWidth - size - 4, Math.max(4, event.clientX - current.dx)), y: Math.min(window.innerHeight - size - 4, Math.max(4, event.clientY - current.dy)) }));
+  };
+  // Android can cancel a quick tap when the finger wobbles (it thinks a scroll is starting). A short, unmoved press that gets cancelled still counts as a tap.
+  const onPointerCancel = () => {
+    clearTimeout(holdTimer.current);
+    if (drag && !drag.moved && !drag.held && Date.now() - (drag.at || 0) < 400) setOpen(value => !value);
+    setDrag(null);
   };
   const overDock = x => { const rect = dockTarget?.closest?.('.tj-sidebar')?.getBoundingClientRect?.() || dockTarget?.getBoundingClientRect?.(); return !!rect && x <= rect.right + 16; };
   const onPointerUp = event => {
@@ -553,23 +576,23 @@ export default function AAIAssistant({ userId, phone, dockTarget, rootEl, isOwne
 
   const launcher = <button type="button" ref={launcherRef} className={`aai-launch is-floating${docked ? ' is-docked' : ''}${waking ? ' is-hop' : ''}${settle ? ' is-settle' : ''}${phone ? ' is-phone' : ''}${drag?.moved ? ' is-dragging' : ''}${open ? ' is-open' : ''}${coachRun.current ? ' is-talking' : ''} aai-tone-${mood}`}
     style={launcherStyle} aria-label={open ? 'Close AAI' : `Open AAI${badge ? `, ${badge} things need you` : ''}`} aria-expanded={open}
-    onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={() => setDrag(null)}>
+    onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel}>
     <span className="aai-ring" aria-hidden="true"/>
     <AAICharacter mood={open ? mood : (badge && mood === 'alert' ? 'alert' : 'idle')} size={phone ? 54 : 46}/>
     {badge + waiting > 0 && !open && <span className="aai-badge">{badge + waiting > 9 ? '9+' : badge + waiting}</span>}
     {docked && <span className="aai-launch-label">AAI</span>}
   </button>;
 
-  const panel = <div ref={panelRef} className={`aai-panel${phone ? ' is-sheet' : ''}${open ? ' is-open' : ''} aai-tone-${mood}`} role="dialog" aria-label="AAI, your journal coach" aria-hidden={!open}
+  const panel = <div ref={panelRef} className={`aai-panel${phone ? ' is-sheet is-full' : ''}${open ? ' is-open' : ''} aai-tone-${mood}`} role="dialog" aria-label="AAI, your journal coach" aria-hidden={!open}
     style={!phone && panelAt ? { ...panelAt, transformOrigin: origin } : undefined}>
-    {phone && <button type="button" className="aai-grab" aria-label="Close AAI" onClick={() => setOpen(false)}><i aria-hidden="true"/></button>}
     <header className="aai-head">
+      {phone && <button type="button" className="aai-rb aai-back" aria-label="Close AAI" title="Back" onClick={() => setOpen(false)}><ArrowLeft size={18}/></button>}
       <span className={`aai-head-bot${waking ? ' is-waking' : ''}`}><AAICharacter mood={busy ? 'think' : waking ? 'win' : mood} size={40}/></span>
       <div className="aai-title"><b>AAI</b><small><i/>{busy ? 'Checking your journal…' : 'Knows your journal'}</small></div>
       <div className="aai-tools">
         {isOwner && <button type="button" className="aai-rb" title="Teach AAI" aria-label="Teach AAI" onClick={() => { setOpen(false); onOpenTeach?.(); }}><GraduationCap size={15}/></button>}
         <button type="button" className={`aai-rb${speaking ? ' is-on' : ''}`} title={speaking ? 'Stop reading' : 'Read aloud'} aria-label={speaking ? 'Stop reading' : 'Read aloud'} onClick={speak}>{speaking ? <Pause size={14}/> : <Play size={14}/>}</button>
-        <button type="button" className="aai-rb" title="Close" aria-label="Close" onClick={() => setOpen(false)}><X size={15}/></button>
+        {!phone && <button type="button" className="aai-rb" title="Close" aria-label="Close" onClick={() => setOpen(false)}><X size={15}/></button>}
       </div>
     </header>
     <div className="aai-feed" ref={feedRef}>
@@ -578,7 +601,7 @@ export default function AAIAssistant({ userId, phone, dockTarget, rootEl, isOwne
         : <button type="button" onClick={() => setConfirmNew(true)}>New chat</button>}</div>}
       {feed.map(entry => entry.role === 'me'
         ? <div className="aai-me" key={entry.id}>{entry.text}</div>
-        : <div className="aai-grp" key={entry.id} style={{ '--aai-i': feed.indexOf(entry) < 3 ? feed.indexOf(entry) : 0 }}><AAICharacter mood={entry.block.mood} size={26} still/><Block block={entry.block} onOpen={openPage} animate={entry.animate} cardStyle={cardStyle} onAsk={ask} routine={routineApi}/></div>)}
+        : <div className="aai-grp" key={entry.id} style={{ '--aai-i': feed.indexOf(entry) < 3 ? feed.indexOf(entry) : 0 }}><AAICharacter mood={entry.block.mood} size={26} still/><Block block={entry.block} onOpen={openPage} animate={entry.animate} cardStyle={cardStyle} onAsk={ask} routine={routineApi} phone={phone}/></div>)}
       {busy && <div className="aai-grp"><AAICharacter mood="think" size={26} still/><div className="aai-bub"><span className="aai-thinking">AAI is checking your journal…</span></div></div>}
     </div>
     {(() => {
@@ -586,7 +609,9 @@ export default function AAIAssistant({ userId, phone, dockTarget, rootEl, isOwne
       const rest = SUGGESTIONS.filter(item => !top.includes(item));
       const sent = feed.some(entry => entry.role === 'me');
       return <div className="aai-chipbar">
-        {moreOpen && <div className="aai-more" role="menu" aria-label="More suggestions"><span className="aai-more-ttl">Ask AAI</span>
+        {moreOpen && phone && <div className="aai-more is-grid" role="menu" aria-label="All suggestions"><i className="aai-more-grab" aria-hidden="true"/><div className="aai-more-top"><b>Ask AAI</b><button type="button" className="aai-rb" aria-label="Close suggestions" onClick={() => setMoreOpen(false)}><X size={15}/></button></div>
+          <div className="aai-more-tiles">{SUGGESTIONS.map(item => { const Icon = SUGGESTION_ICONS[item.label] || Sparkles; return <button type="button" role="menuitem" key={item.label} disabled={busy} onClick={() => { setMoreOpen(false); ask(item.question); }}><i><Icon size={15} aria-hidden="true"/></i><b>{item.label}</b><small>{item.question}</small></button>; })}</div></div>}
+        {moreOpen && !phone && <div className="aai-more" role="menu" aria-label="More suggestions"><span className="aai-more-ttl">Ask AAI</span>
           {(sent && !showChips ? SUGGESTIONS : rest).map(item => <button type="button" role="menuitem" key={item.label} disabled={busy} onClick={() => { setMoreOpen(false); ask(item.question); }}><b>{item.label}</b><small>{item.question}</small></button>)}</div>}
         {(!sent || showChips) && <div className="aai-chips" role="list">{top.map(item => <button type="button" role="listitem" key={item.label} className="aai-chip" title={item.question} disabled={busy} onClick={() => ask(item.question)}>{item.label}</button>)}
           <button type="button" className={`aai-chip is-more${moreOpen ? ' is-open' : ''}`} aria-expanded={moreOpen} aria-label="More suggestions" onClick={() => setMoreOpen(value => !value)}>More<ChevronUp size={12} aria-hidden="true"/></button></div>}
@@ -595,7 +620,7 @@ export default function AAIAssistant({ userId, phone, dockTarget, rootEl, isOwne
     {listening && <div className="aai-listening" role="status"><i aria-hidden="true"/>Listening…<small>{MIC_LANG_NAME} · tap the mic to stop</small></div>}
     {!listening && micError && <div className="aai-mic-note" role="status"><AlertCircle size={14} aria-hidden="true"/>{micError}</div>}
     <form className="aai-ask" onSubmit={event => { event.preventDefault(); send(); }}>
-      <button type="button" className={`aai-spark${moreOpen || (showChips && feed.some(entry => entry.role === 'me')) ? ' is-on' : ''}`} aria-label="Suggestions" title="Suggestions" onClick={() => { if (feed.some(entry => entry.role === 'me')) { setShowChips(value => !value); setMoreOpen(false); } else setMoreOpen(value => !value); }}><Sparkles size={15} aria-hidden="true"/></button>
+      <button type="button" className={`aai-spark${moreOpen || (showChips && feed.some(entry => entry.role === 'me')) ? ' is-on' : ''}`} aria-label="Suggestions" title="Suggestions" onClick={() => { if (phone) { setMoreOpen(value => !value); return; } if (feed.some(entry => entry.role === 'me')) { setShowChips(value => !value); setMoreOpen(false); } else setMoreOpen(value => !value); }}><Sparkles size={15} aria-hidden="true"/></button>
       <input ref={inputRef} value={text} onChange={event => setText(event.target.value)} placeholder="Ask AAI about your journal…" aria-label="Ask AAI" maxLength={300} enterKeyHint="send"/>
       {SpeechInput && <button type="button" className={`aai-mic${listening ? ' is-on' : ''}`} aria-label={listening ? 'Stop listening' : 'Talk to AAI'} aria-pressed={listening} title={listening ? 'Stop listening' : 'Talk'} onClick={toggleListening}><Mic size={15}/></button>}
       <button type="submit" className="aai-send" aria-label="Send" disabled={!text.trim() || busy}><ArrowUp size={16}/></button>
@@ -606,7 +631,6 @@ export default function AAIAssistant({ userId, phone, dockTarget, rootEl, isOwne
   return <>
     {(phone || docked || !pos.docked || drag?.moved || !dockTarget) && createPortal(launcher, floatingRoot)}
     {notice && !open && isOwner && createPortal(<button type="button" className={`aai-notice${phone ? ' is-phone' : ''}`} style={launcherRef.current ? (() => { const rect = launcherRef.current.getBoundingClientRect(); return phone ? { right: 16, bottom: window.innerHeight - rect.top + 10 } : { left: rect.right + 12, top: rect.top + 6 }; })() : undefined} onClick={() => { setNotice(''); onOpenTeach?.(); }}><b>{notice}</b><small>Only you can see this · Open Teach AAI</small></button>, floatingRoot)}
-    {phone && open && createPortal(<div className="aai-scrim" onClick={() => setOpen(false)}/>, floatingRoot)}
     {createPortal(panel, floatingRoot)}
     {coachRun.current && <AAIMomentBubble key={coachRun.current.key} moment={coachRun.current} launcherRef={launcherRef} phone={phone} rootEl={floatingRoot} onOpen={openPage} onDone={coachRun.done}/>}
   </>;
