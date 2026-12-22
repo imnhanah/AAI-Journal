@@ -2,7 +2,8 @@
 // A failed or malformed lookup is "unavailable", never a valid empty journal and never permission.
 // ?memberaccess=demo (dev server only) shows the screens with fake data and never calls the server. ?state=deleting|suspended|banned|unavailable|active picks the state.
 const demoParams = (() => { try { return import.meta.env?.DEV && new URLSearchParams(window.location.search).get('memberaccess') === 'demo' ? new URLSearchParams(window.location.search) : null; } catch { return null; } })();
-export const memberAccessUiEnabled = import.meta.env?.VITE_MEMBER_ACCESS_UI === 'true' || !!demoParams;
+// On by default so Office switches reach members. Set VITE_MEMBER_ACCESS_UI=false at build time to switch the member screens off again.
+export const memberAccessUiEnabled = import.meta.env?.VITE_MEMBER_ACCESS_UI !== 'false' || !!demoParams;
 let demoNotes = [
   { id: 'n3', title: 'Scheduled maintenance', body: 'The journal will be read-only for 20 minutes on Friday at 02:00 UTC.', created_at: new Date(Date.now() - 3600000).toISOString(), read_at: null },
   { id: 'n2', title: 'New Challenge screens', body: 'Challenge now shows your phase progress at a glance.', created_at: new Date(Date.now() - 9 * 86400000).toISOString(), read_at: new Date().toISOString() },
