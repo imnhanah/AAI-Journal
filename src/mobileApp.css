@@ -214,6 +214,12 @@
   .tj-picker-portal {z-index:400001;}
 }
 
+/* Phones: the page never moves sideways. Anything wider than the screen is cut off at the edge instead of letting the whole page slide left. Up-and-down scrolling is untouched. */
+@media (max-width:767px) {
+  html {overflow-x:hidden;}
+  @supports (overflow:clip) { html,body {overflow-x:clip;} }
+}
+
 /* Phones scroll and swipe by touch, so no scrollbar is drawn anywhere. Only the bar is hidden; scrolling is untouched. */
 @media (max-width:767px) {
   html,body,body * {scrollbar-width:none!important;-ms-overflow-style:none;}

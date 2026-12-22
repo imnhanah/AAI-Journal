@@ -4187,6 +4187,8 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
     if (pageFromPath) return pageFromPath;
     return resolveStartPage(user.user_metadata, readActivePage(user.id));
   });
+  // A page that was nudged sideways (a stray swipe while something stuck out past the edge) is put back on every page change and when the app returns.
+  useEffect(() => { const reset = () => { if (window.scrollX) window.scrollTo(0, window.scrollY); }; reset(); window.addEventListener('pageshow', reset); document.addEventListener('visibilitychange', reset); return () => { window.removeEventListener('pageshow', reset); document.removeEventListener('visibilitychange', reset); }; }, [page]);
   const [showAccountMenu, setShowAccountMenu] = useState(false);
   const [settingsJump, setSettingsJump] = useState({section:'accounts', n:0});
   const settingsNavRef = useRef(null);
