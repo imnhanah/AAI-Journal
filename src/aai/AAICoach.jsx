@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { createSeenStore } from './aaiTeachStore.js';
+import { createSeenStore, loadActiveAnnouncements } from './aaiTeachStore.js';
 import { MOMENT_EVENT, canTradeMoment, challengeMoment, challengeSig, eveningMoment, greetingMoment, reviewMoment, weeklyPattern, weekKey } from './aaiMoments.js';
 
 // AAI coach moments: decides when a moment plays (once per trigger) and shows it in the small
@@ -38,7 +38,7 @@ export function useCoachMoments({ userId, enabled, seenFromAccount, getContext, 
   }, [enqueue, getContext]);
 
   useEffect(() => {
-    if (!enabled) { setQueue([]); return undefined; }
+    if (!enabled) { setQueue(list => list.filter(item => item.announcement)); return undefined; }
     let alive = true;
     const start = setTimeout(async () => {
       if (!alive) return;
@@ -59,7 +59,20 @@ export function useCoachMoments({ userId, enabled, seenFromAccount, getContext, 
     return () => { alive = false; clearTimeout(start); clearInterval(timer); window.removeEventListener(MOMENT_EVENT, onMoment); };
   }, [enabled, enqueue, checkChallenges, getContext]);
 
-  const current = !paused && enabled ? queue[0] || null : null;
+  // Announcements from an Owner: shown once per member, first, even when coach moments are switched off.
+  useEffect(() => {
+    let alive = true;
+    const timer = setTimeout(() => {
+      loadActiveAnnouncements().then(result => {
+        if (!alive || !result.rows?.length) return;
+        const fresh = [...result.rows].reverse().filter(row => !seen.current.has(`ann:${row.id}`))
+          .map(row => ({ key: `ann:${row.id}`, announcement: true, hold: 9000, label: `From ${row.author_name || 'Admin'}`, steps: [{ text: String(row.body || '').replace(/</g, '‹') }] }));
+        if (fresh.length) setQueue(list => [...fresh.filter(item => !list.some(other => other.key === item.key)), ...list]);
+      });
+    }, 2000);
+    return () => { alive = false; clearTimeout(timer); };
+  }, [userId]);
+  const current = !paused ? queue[0] || null : null;
   // Shown once: remembered as soon as it starts, so a reload never repeats it.
   const shownKey = useRef(null);
   useEffect(() => { if (current) { seen.current.add(current.key); shownKey.current = current.key; } }, [current]);
@@ -107,7 +120,7 @@ export function AAIMomentBubble({ moment, launcherRef, phone, rootEl, onOpen, on
         setPhase('words');
         if (calm) setShown(words); else for (let w = 1; w <= words; w++) { if (!live()) return; setShown(w); await wait(48); }
         setPhase('hold');
-        await hold(moment.tone === 'stop' || moment.steps[i].tone === 'stop' ? 7000 : 4600); if (!live()) return;
+        await hold(moment.hold || (moment.tone === 'stop' || moment.steps[i].tone === 'stop' ? 7000 : 4600)); if (!live()) return;
         setPhase('fade'); await hold(480); if (!live()) return;
         setPhase('hidden'); await wait(320);
       }
@@ -121,7 +134,7 @@ export function AAIMomentBubble({ moment, launcherRef, phone, rootEl, onOpen, on
   const stop = s.tone === 'stop' || (moment.tone === 'stop' && step === moment.steps.length - 1);
   const words = momentWords(s.text || '');
   const style = { left: at.left, right: at.right, bottom: at.bottom };
-  return createPortal(<div role="status" aria-live="polite" className={`aai-moment${phone ? ' is-phone' : ''} is-${at.side}${stop ? ' is-stop' : ''}${phase === 'fade' ? ' is-fading' : ''}`} style={style}
+  return createPortal(<div role="status" aria-live="polite" className={`aai-moment${phone ? ' is-phone' : ''} is-${at.side}${stop ? ' is-stop' : ''}${moment.announcement ? ' is-announce' : ''}${phase === 'fade' ? ' is-fading' : ''}`} style={style}
     onMouseEnter={() => { hover.current = true; }} onMouseLeave={() => { hover.current = false; }}>
     <span className="aai-moment-label"><i aria-hidden="true"/>{s.label || moment.label}</span>
     <p className="aai-moment-text">{phase === 'typing'

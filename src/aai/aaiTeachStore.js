@@ -4,7 +4,7 @@
 import { supabase } from '../supabaseClient.js';
 
 const CACHE_KEY = 'tj:aai-taught:v1';
-const missing = error => /42p01|pgrst205|pgrst202|does not exist|schema cache|could not find the table/.test(`${error?.code || ''} ${error?.message || ''}`.toLowerCase());
+const missing = error => /42p01|42883|pgrst205|pgrst202|does not exist|schema cache|could not find the (table|function)/.test(`${error?.code || ''} ${error?.message || ''}`.toLowerCase());
 const fail = (error, fallback) => ({ error: error?.message || fallback, unavailable: missing(error) });
 export const cleanKeywords = list => [...new Set((Array.isArray(list) ? list : String(list || '').split(',')).map(word => String(word).trim().toLowerCase()).filter(Boolean))].slice(0, 30);
 
@@ -116,3 +116,35 @@ export async function setAAICoach(on) {
 }
 export const onCoachChange = handler => { const listener = event => handler(!!event.detail); window.addEventListener(COACH_EVENT, listener); return () => window.removeEventListener(COACH_EVENT, listener); };
 
+
+// ---- Owner tools (need supabase/aai_owner_migration.sql; until then each call reports `unavailable`) ----
+// Usage counts: the topic AAI answered with (e.g. 'week'), never the words the member typed.
+let usageOff = false;
+export function logAAIUse(topic) {
+  if (usageOff || !/^[a-z0-9-]{1,40}$/.test(String(topic || ''))) return;
+  supabase.rpc('aai_log_use', { p_topic: topic }).then(({ error }) => { if (error && missing(error)) usageOff = true; }, () => {});
+}
+// Owners only (the database refuses anyone else).
+export async function loadMemberActivity() {
+  try { const { data, error } = await supabase.rpc('aai_member_activity'); return error ? { ...fail(error, 'Could not load member activity'), rows: [] } : { rows: data || [] }; }
+  catch (error) { return { ...fail(error, 'Could not load member activity'), rows: [] }; }
+}
+export async function loadTopTopics(days = 30) {
+  try { const { data, error } = await supabase.rpc('aai_top_topics', { p_days: days }); return error ? { ...fail(error, 'Could not load question counts'), rows: [] } : { rows: data || [] }; }
+  catch (error) { return { ...fail(error, 'Could not load question counts'), rows: [] }; }
+}
+// AAI announcements: every member reads the active ones; only Owners write or switch them off.
+export async function loadActiveAnnouncements() {
+  try { const { data, error } = await supabase.from('aai_announcements').select('id,body,author_name,created_at').eq('active', true).order('created_at', { ascending: false }).limit(5); return error ? { ...fail(error, 'Could not load announcements'), rows: [] } : { rows: data || [] }; }
+  catch (error) { return { ...fail(error, 'Could not load announcements'), rows: [] }; }
+}
+export async function createAnnouncement(body, authorName) {
+  const text = String(body || '').trim().slice(0, 240);
+  if (!text) return { error: 'Write the announcement first.' };
+  try { const { data, error } = await supabase.from('aai_announcements').insert({ body: text, author_name: String(authorName || '').trim().slice(0, 60) || null }).select('id,body,created_at').single(); return error ? fail(error, 'Could not send the announcement') : { row: data }; }
+  catch (error) { return fail(error, 'Could not send the announcement'); }
+}
+export async function removeAnnouncement(id) {
+  try { const { error } = await supabase.from('aai_announcements').update({ active: false }).eq('id', id); return error ? fail(error, 'Could not remove the announcement') : { ok: true }; }
+  catch (error) { return fail(error, 'Could not remove the announcement'); }
+}

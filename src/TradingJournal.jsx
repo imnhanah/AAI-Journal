@@ -50,6 +50,8 @@ import {cardStyleFrom, onCardStyleChange, onShowAAIChange, setAAICardStyle, setS
 import {coachFrom, onCoachChange, setAAICoach} from './aai/aaiTeachStore.js';
 import {signalMoment} from './aai/aaiMoments.js';
 const TeachAAIPage = lazyPage(() => import('./aai/TeachAAIPage.jsx'), {variant:'list', label:'Loading Teach AAI'});
+// Opened by AAI for an Owner ("turn AAI off for Kofi"); the office's own door and PIN confirm still apply.
+const AdminOfficeForAAI = lazyPage(() => import('./AdminOffice.jsx'), {variant:'list', label:'Loading admin office'});
 import MobileShell from './MobileShell.jsx';
 import MobileDashboardV6 from './MobileDashboardV6.jsx';
 
@@ -4077,6 +4079,7 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
   const [aaiCoach, setAaiCoach] = useState(() => coachFrom(user.user_metadata));
   useEffect(() => onCoachChange(setAaiCoach), []);
   const aaiCtxRef = useRef({});
+  const [aaiAdminIntent, setAaiAdminIntent] = useState(null);
   const aaiHandlersRef = useRef({});
   useEffect(() => onShowAAIChange(setAaiShow), []);
   useEffect(() => { setAaiShow(showAAIFrom(user.user_metadata)); }, [user.user_metadata?.show_aai]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -4087,6 +4090,8 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
     setTheme: id => aaiHandlersRef.current.setTheme?.(id),
     setHidden: hidden => aaiHandlersRef.current.setHidden?.(hidden),
     openPage: page => aaiHandlersRef.current.openPage?.(page),
+    switchWorkspace: id => aaiHandlersRef.current.switchWorkspace?.(id),
+    adminIntent: intent => aaiHandlersRef.current.adminIntent?.(intent) ?? false,
     openTrade: draft => aaiHandlersRef.current.openTrade?.(draft),
     openMarkup: draft => aaiHandlersRef.current.openMarkup?.(draft),
     instruments: () => aaiHandlersRef.current.instruments?.() || [],
@@ -6928,7 +6933,7 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
   const aaiTrades = (dashboardAccount || account)?.trades || [];
   // Each running challenge: the per-account challenges inside a workspace, or the workspace's own.
   // Worked out only when AAI is asked, the same way the dashboard's challenge rows do it.
-  const aaiChallenges = () => {
+  const aaiChallenges = (target = account) => {
     try {
       const describe = (name, state, scoped, fallback = {}) => {
         if (!state) return { name, state: null };
@@ -6941,15 +6946,16 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
           risk: Number(state.currentRisk ?? plan[level - 1]?.risk) || 0, balance: Number(financeTotals(scoped)?.tradingBalance) || 0,
           start: state.currentBalanceTarget != null && state.currentProfitTarget != null ? Number(state.currentBalanceTarget) - Number(state.currentProfitTarget) : Number(plan[level - 1]?.start) };
       };
-      const perAccount = activeBalances(account).filter(balance => balance.challengeEnabled && Number(balance.startingBalance) > 0);
+      const perAccount = activeBalances(target).filter(balance => balance.challengeEnabled && Number(balance.startingBalance) > 0);
       if (perAccount.length) return perAccount.map(balance => {
         const saved = challengeProgress?.balance?.[balance.id];
         if (!saved) return { name: balance.name, state: null };
         const baseline = { activeLevel: saved.activeLevel ?? saved.active_level, statuses: saved.statuses || {}, notes: saved.notes || {}, automation: saved.automation ? { ...saved.automation, rewardRatio: saved.automation.rewardRatio ?? balance.challengeReward } : null };
-        const scoped = scopeChallengeAccount({ trades: account.trades || [], financeMovements: account.financeMovements || [], balances: account.balances || [balance] }, balance);
+        const scoped = scopeChallengeAccount({ trades: target.trades || [], financeMovements: target.financeMovements || [], balances: target.balances || [balance] }, balance);
         return describe(balance.name, resolveChallengeProgress(baseline, scoped), scoped, { mode: balance.challengeMode, levelCount: balance.challengeLevelCount, reward: balance.challengeReward });
       });
-      return isChallengeEnabled(account) ? [describe(account.name, challenge?.state, account)] : [];
+      // A workspace-wide challenge is only worked out for the workspace that's open.
+      return target === account && isChallengeEnabled(account) ? [describe(account.name, challenge?.state, account)] : [];
     } catch { return []; }
   };
   aaiCtxRef.current = {
@@ -6958,6 +6964,10 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
     trades: aaiTrades, isRunning: isRunningTrade,
     markups: markups.filter(item => item.accountId === account.id), reviews: reviews.filter(item => !item.accountId || item.accountId === account.id), periodReviews,
     guardrails, get challenges() { return aaiChallenges(); },
+    // Every workspace on the member's own profile, for questions that name one (or say "all my workspaces").
+    workspaces: (accounts || []).filter(item => !item.isPlaceholder), currentWorkspaceId: account.id, allMarkups: markups, allReviews: reviews,
+    balanceOf: workspace => { try { return Number(financeTotals(workspace)?.tradingBalance); } catch { return NaN; } },
+    challengesFor: workspace => aaiChallenges(workspace),
     routine: routineStore.routine, caseStudies: profileCaseStudyWorkspace?.studies || [],
     fmtMoney: value => fmtMoney(Number(value) || 0),
   };
@@ -6966,6 +6976,9 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
     setMode: mode => { setProfileTheme(mode); try { window.localStorage.setItem(`tj:profile-theme:${user.id}`, mode); } catch { /* device only */ } },
     setTheme: id => { const pair = THEME_PAIRS.find(item => item.id === id); if (!pair) return false; setProfilePalettes(palettesFor(pair, profilePalettes)); return true; },
     setHidden: hidden => { if (!!amountsHidden !== !!hidden) toggleAmounts(); },
+    // Owners only: open the Administration Center with AAI's request. Nothing changes until the Owner unlocks and confirms there.
+    adminIntent: intent => { if (!aaiIsOwner || !adminOfficeUiEnabled) return false; setAaiAdminIntent({ ...intent, at: Date.now() }); return true; },
+    switchWorkspace: id => { const next = (accounts || []).find(item => item.id === id); if (!next || next.id === activeId) return false; setActiveId(next.id); showInfo(`Switched to ${next.name}`); return true; },
     // Quick tools: AAI only fills in the form; the member checks it and saves.
     openTrade: draft => { if (guardrails?.tradeEntryLocked) return 'locked'; return openNewTrade(draft) === false ? false : true; },
     openMarkup: draft => { if (rejectTradeLogsChange()) return false; if (entryPanelMode) { void beginMarkupEntry({ draft }); return true; } routineGate.current.request('markup', draft); return true; },
@@ -7139,6 +7152,7 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
       {migration.pending && (
         <MigrationPromptModal count={migration.pending.length} busy={migration.busy} onImport={runMigration} onSkip={skipMigration} />
       )}
+      {aaiIsOwner && aaiAdminIntent && createPortal(<div className="ao-layer"><AdminOfficeForAAI intent={aaiAdminIntent} onClose={() => setAaiAdminIntent(null)}/></div>, document.body)}
       {aaiVisible && <AAIAssistant key={user.id} userId={user.id} phone={phoneViewport} dockTarget={phoneViewport ? null : aaiDock} rootEl={moneyPrivacyRoot.current} isOwner={aaiIsOwner} getContext={aaiGetContext} handlers={aaiHandlers} onOpenTeach={aaiContextValue.onOpenTeach} cardStyle={aaiCardStyle} coach={aaiCoach} coachSeen={user.user_metadata?.aai_seen}/>}
       {privacyLocked && <div className="tj-privacy-screen" role="presentation" onPointerDown={(event) => event.stopPropagation()} onDoubleClick={() => setPrivacyLocked(false)} />}
     </div>

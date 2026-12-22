@@ -173,6 +173,22 @@ export const AAI_GUIDE = [
     keywords: ['aai', 'assistant', 'coach', 'robot', 'help', 'what can you do'],
     phrasings: ['what can you do', 'who are you', 'how do i use aai'],
   },
+  {
+    id: 'aai-workspaces', page: null, title: 'Asking about other workspaces',
+    what: 'I can answer about any workspace on your profile, not just the one you’re in. Name it in your question, even part of the name, or say “all my workspaces” for totals.',
+    where: { desktop: 'Ask AAI from any page.', phone: 'Ask AAI from any page.' },
+    steps: ['“How’s Gold Account doing this week?”', '“Trades needing review in Gold Account”', '“Trades this week across all my workspaces”', '“Which workspace has most to review?”', 'Each answer shows which workspace it’s about; Open switches to that workspace first.'],
+    keywords: ['workspace', 'workspaces', 'other workspace', 'another workspace', 'all workspaces', 'across workspaces', 'switch workspace'],
+    phrasings: ['can you look at another workspace', 'how do i ask about other workspaces', 'can aai see my other workspaces'],
+  },
+  {
+    id: 'aai-quick', page: null, title: 'Logging with AAI',
+    what: 'Tell me a trade or a plan in one line and I’ll fill in the form for you. You check it and save; I never save on my own.',
+    where: { desktop: 'Type it in AAI, or tap the mic and say it.', phone: 'Type it in AAI, or tap the mic (or your keyboard’s mic) and say it.' },
+    steps: ['“Bought gold at 2350, stop 2340, target 2380” opens Log trade filled in.', '“Gold buy zone 2340, target 2380, waiting for London” opens a new markup.', '“Start my routine” walks through your Start Day steps.', '“Read the news, checked my account” ticks those steps.'],
+    keywords: ['log a trade with aai', 'quick log', 'voice', 'mic', 'speak', 'talk', 'dictate', 'quick markup'],
+    phrasings: ['can aai log a trade for me', 'can i talk to aai', 'how do i use the mic'],
+  },
 ];
 
 export const AAI_GUIDE_PAGES = AAI_GUIDE.map(entry => entry.page).filter(Boolean);

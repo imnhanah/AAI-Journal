@@ -323,12 +323,14 @@ function MemberPanel({ row, focusFeatures, onClose, onChanged }) {
 
 
 // The Mailroom: write once, address it, review, send. One-way messages from Admin.
-function Mailroom({ phone, onReview, resetKey, sentKey }) {
+function Mailroom({ phone, onReview, resetKey, sentKey, prefill }) {
   const blank = { mode: 'all', groups: [], people: [], title: '', body: '' };
   const [draft, setDraft] = useState(blank);
   const [members, setMembers] = useState([]);
   const [history, setHistory] = useState(null);
   useEffect(() => { setDraft(blank); }, [resetKey]);
+  // From AAI ("Announce: …"): the Owner still reviews it and confirms with the PIN here.
+  useEffect(() => { if (prefill?.body) setDraft({ ...blank, title: String(prefill.title || 'Announcement').slice(0, ANNOUNCE_LIMITS.title), body: String(prefill.body).slice(0, ANNOUNCE_LIMITS.body) }); }, [prefill]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { let live = true; officeApi.listMembers({}).then(result => { if (live) setMembers(result.rows); }).catch(() => {}); return () => { live = false; }; }, []);
   useEffect(() => { let live = true; officeApi.listAnnouncements().then(list => { if (live) setHistory(list); }).catch(() => { if (live) setHistory([]); }); return () => { live = false; }; }, [sentKey]);
   const set = patch => setDraft(current => ({ ...current, ...patch }));
@@ -525,7 +527,7 @@ const NAV = [
 ];
 const TITLES = { members: ['The Register', 'Plans, features, limits and access for every member.'], user: ['Front of House', 'What members see in each situation.'], sec: ['The Vault', 'PIN, authenticator, backup codes and who holds the keys.'], log: ['The Records', 'Every action and every failed PIN, written once and never changed.'], ann: ['The Mailroom', 'Write once, address it, send it. One-way messages from Admin.'] };
 
-export default function AdminOffice({ onClose }) {
+export default function AdminOffice({ onClose, intent = null, onIntentDone }) {
   const phone = usePhone();
   const [session, setSession] = useState(null);
   const [enrollmentReady, setEnrollmentReady] = useState(!officeIsLive);
@@ -542,6 +544,37 @@ export default function AdminOffice({ onClose }) {
   const [sentKey, setSentKey] = useState(0);
   const [vaultModal, setVaultModal] = useState(null);
   const [secKey, setSecKey] = useState(0);
+  // A request from AAI ("turn AAI off for Kofi", "announce …"). Nothing happens until the Owner has unlocked the office,
+  // and every change still goes through this office's own confirm with the PIN.
+  const [mailPrefill, setMailPrefill] = useState(null);
+  const [intentAsk, setIntentAsk] = useState(null);
+  const [intentPick, setIntentPick] = useState(null);
+  const intentHandled = useRef(null);
+  useEffect(() => {
+    if (!session || !intent || intentHandled.current === intent) return;
+    intentHandled.current = intent;
+    if (intent.kind === 'announce') { setTab('ann'); setMailPrefill({ title: 'Announcement', body: intent.body }); onIntentDone?.(); return; }
+    if (intent.kind !== 'member') return;
+    setTab('members');
+    officeApi.listMembers({ search: intent.email || intent.name || '' }).then(result => {
+      const q = String(intent.name || '').toLowerCase();
+      const rows = (result.rows || []).filter(row => intent.userId ? row.user_id === intent.userId : String(row.email || '').toLowerCase().includes(q.replace(/\s+/g, '')));
+      if (rows.length === 1) setIntentAsk({ row: rows[0] });
+      else if (rows.length > 1) setIntentPick(rows);
+      else { setNotice(`No member matches “${intent.name || intent.email}”.`); setTimeout(() => setNotice(''), 3200); onIntentDone?.(); }
+    }).catch(() => { setNotice('Couldn’t load members. Try again.'); setTimeout(() => setNotice(''), 3200); onIntentDone?.(); });
+  }, [session, intent, onIntentDone]);
+  const intentChange = row => {
+    const value = !!intent?.on;
+    const features = { ...(row.features || {}) };
+    if (intent.field.startsWith('features.')) features[intent.field.slice(9)] = value;
+    if (intent.field === 'aai_allowed' && row.aai_permission_supported !== true) throw Object.assign(new Error('aai_permission_unavailable'), { code: 'aai_permission_unavailable' });
+    if (intent.field === 'goals_allowed' && row.goals_permission_supported !== true) throw Object.assign(new Error('goals_permission_unavailable'), { code: 'goals_permission_unavailable' });
+    return { user_id: row.user_id, plan: row.plan, journal_sync: row.journal_sync, image_access: row.image_access,
+      ...(row.goals_permission_supported === true ? { goals_allowed: intent.field === 'goals_allowed' ? value : row.goals_allowed } : {}),
+      ...(row.aai_permission_supported === true ? { aai_allowed: intent.field === 'aai_allowed' ? value : row.aai_allowed } : {}),
+      features, multiple_accounts_allowed: row.multiple_accounts_allowed, account_limit: row.account_limit, apply_plan_defaults: false, expected_revision: row.revision };
+  };
   const openMember = useCallback((row, focusFeatures) => setEditing({ row, focusFeatures: !!focusFeatures }), []);
   const changed = useCallback((saved, message) => { setEditing(current => current && { ...current, row: saved, focusFeatures: false }); setRefreshKey(value => value + 1); setNotice(message); setTimeout(() => setNotice(''), 2800); }, []);
 
@@ -581,7 +614,7 @@ export default function AdminOffice({ onClose }) {
         <div className="ph"><div style={{ flex: 1, minWidth: 0 }}><div className="eyebrow">{{ ann: 'Announcements', log: 'Activity log', sec: 'Security', user: 'Member view' }[tab] || 'Members'}</div><h1>{{ ann: 'Mailroom', log: 'Records', sec: 'Vault', user: 'Front of House' }[tab] || 'Register'}</h1></div>
           <div className="ring" style={{ '--p': `${left / 9}%` }}><i/><span>{clock(left)}</span></div>
           <button type="button" className="pback" aria-label="Close the office" onClick={closeOffice}><X size={16}/></button></div>
-        <div className="pscroll">{tab === 'user' ? <MemberPreview phone refreshKey={sentKey}/> : tab === 'sec' ? <VaultView phone onAction={type => type === 'goto-user' ? setTab('user') : setVaultModal({ type })} refreshKey={secKey}/> : tab === 'log' ? <LogView phone/> : tab === 'ann' ? <Mailroom phone onReview={setSendDraft} resetKey={resetKey} sentKey={sentKey}/> : <MembersView phone onEdit={openMember} refreshKey={refreshKey}/>}</div>
+        <div className="pscroll">{tab === 'user' ? <MemberPreview phone refreshKey={sentKey}/> : tab === 'sec' ? <VaultView phone onAction={type => type === 'goto-user' ? setTab('user') : setVaultModal({ type })} refreshKey={secKey}/> : tab === 'log' ? <LogView phone/> : tab === 'ann' ? <Mailroom phone onReview={setSendDraft} resetKey={resetKey} sentKey={sentKey} prefill={mailPrefill}/> : <MembersView phone onEdit={openMember} refreshKey={refreshKey}/>}</div>
         <div className="dock">
           <button type="button" className={`t ${tab === 'members' ? 'on' : ''}`} aria-current={tab === 'members' ? 'page' : undefined} onClick={() => setTab('members')}><Users/>Members</button>
           <button type="button" className={`t ${tab === 'ann' ? 'on' : ''}`} aria-current={tab === 'ann' ? 'page' : undefined} onClick={() => setTab('ann')}><Megaphone/>Mail</button>
@@ -598,13 +631,20 @@ export default function AdminOffice({ onClose }) {
         </aside>
         <main className="main"><div className="mh"><div><div className="eyebrow">{new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}</div><h1>{title[0]}</h1><p>{title[1]}</p></div>
           <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}><span className="chip gold"><Crown size={13}/>Owner access</span><button type="button" className="ib" aria-label="Close the office" onClick={closeOffice}><X size={16}/></button></div></div>
-          <div className="mc">{tab === 'user' ? <MemberPreview refreshKey={sentKey}/> : tab === 'sec' ? <VaultView onAction={type => setVaultModal({ type })} refreshKey={secKey}/> : tab === 'log' ? <LogView/> : tab === 'ann' ? <Mailroom onReview={setSendDraft} resetKey={resetKey} sentKey={sentKey}/> : <MembersView onEdit={openMember} refreshKey={refreshKey}/>}</div></main></div>;
+          <div className="mc">{tab === 'user' ? <MemberPreview refreshKey={sentKey}/> : tab === 'sec' ? <VaultView onAction={type => setVaultModal({ type })} refreshKey={secKey}/> : tab === 'log' ? <LogView/> : tab === 'ann' ? <Mailroom onReview={setSendDraft} resetKey={resetKey} sentKey={sentKey} prefill={mailPrefill}/> : <MembersView onEdit={openMember} refreshKey={refreshKey}/>}</div></main></div>;
 
   return <div className={`ao ${phone ? 'is-phone' : ''}`} role="dialog" aria-modal="true" aria-label="Administration Office" onPointerDown={touch} onKeyDown={touch}>
     <div className={`ao-frame ${phone ? 'phone' : ''}`} ref={frame}>{content}
       {session && editing && <MemberPanel key={editing.row.user_id} row={editing.row} focusFeatures={editing.focusFeatures} onClose={() => setEditing(null)} onChanged={changed}/>}
       {session && sendDraft && <ConfirmModal icon={Megaphone} title="Send this announcement?" body={`To ${sendDraft.label}. It appears as a “From Admin” message in their bell.`} confirmLabel="Send" onClose={() => setSendDraft(null)}
         onRun={({ pin }) => officeApi.sendAnnouncement({ title: sendDraft.title, body: sendDraft.body, audience: sendDraft.audience, pin }).then(() => { setSendDraft(null); setResetKey(value => value + 1); setSentKey(value => value + 1); setNotice('Sent · members see it in their bell'); setTimeout(() => setNotice(''), 2800); })}/>}
+      {session && intentPick && <><div className="scrim" style={{ zIndex: 55 }} onClick={() => { setIntentPick(null); onIntentDone?.(); }}/><div className="modal" role="dialog" aria-modal="true" aria-label="Which member?" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <b>Which member?</b><p className="hint" style={{ margin: 0 }}>More than one member matches “{intent?.name}”.</p>
+        {intentPick.map(row => <button type="button" key={row.user_id} className="btn ghost" style={{ justifyContent: 'flex-start' }} onClick={() => { setIntentPick(null); setIntentAsk({ row }); }}><UserRound size={15}/>{row.email}</button>)}
+        <button type="button" className="btn ghost" onClick={() => { setIntentPick(null); onIntentDone?.(); }}>Cancel</button></div></>}
+      {session && intentAsk && <ConfirmModal icon={UserRound} tone={intent?.on ? 'pri' : 'bad'} title={`${intent?.on ? (intent.label === 'AAI' ? 'Turn AAI on' : `Give access to ${intent.label}`) : `Turn ${intent?.label} off`} for ${intent?.displayName || intentAsk.row.email}?`} body={`${intentAsk.row.email} · asked through AAI. Confirm with your PIN.`} confirmLabel="Confirm"
+        onClose={() => { setIntentAsk(null); onIntentDone?.(); }}
+        onRun={({ pin }) => officeApi.updateMember({ ...intentChange(intentAsk.row), pin }).then(saved => { setIntentAsk(null); changed(saved, `${intent.label} ${intent.on ? 'on' : 'off'} for ${intentAsk.row.email} · logged in the records`); onIntentDone?.(); })}/>}
       {session && vaultModal?.type === 'pin' && <ChangePinModal onClose={() => setVaultModal(null)} onDone={() => lock('Shared PIN changed. Both Owners must unlock again.')}/>}
       {session && vaultModal?.type === 'codes-on' && <ConfirmModal icon={KeyRound} title="Turn on backup codes?" body="You’ll get eight one-time codes, shown once. Keep them somewhere safe." confirmLabel="Turn on" onClose={() => setVaultModal(null)}
         onRun={({ pin }) => officeApi.backupCodesEnable({ pin }).then(result => { setVaultModal({ type: 'codes', codes: result.codes }); })}/>}

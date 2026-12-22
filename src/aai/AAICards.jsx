@@ -1,4 +1,5 @@
-// AAI's designed answer cards: This week, Risk guards, Challenge, Trading account, Savings.
+// AAI's designed answer cards: This week, Risk guards, Challenge, Trading account, Savings, All workspaces,
+// and (Owners only) Members and Top questions.
 // Two looks the member picks in Profile: Glow (frosted tiles, glowing hero numbers) and Slim (lines and dividers).
 // Wins stay green and losses red in every theme; the accent follows the member's theme. Every round shape is a perfect circle.
 
@@ -107,11 +108,51 @@ function SavingsCard({ data }) {
   </>;
 }
 
-const CARDS = { week: WeekCard, risk: RiskCard, challenge: ChallengeCard, account: AccountCard, savings: SavingsCard };
+// All workspaces: one row per workspace, each opening that workspace.
+function CompareCard({ data, onOpen }) {
+  return <>
+    <div className="aaic-kick"><span>{data.title}</span></div>
+    <div><div className={`aaic-num aaic-big aaic-glow is-${data.bigTone || 'accent'}`}>{data.big}</div>{data.caption && <div className="aaic-say">{data.caption}</div>}</div>
+    <div className="aaic-rows">{data.rows.map(row => <div className="aaic-row" key={row.workspaceId || row.name}>
+      <span className="aaic-row-main"><b>{row.name}</b><small>{row.sub}</small></span>
+      {row.pct != null && <span className="aaic-minibar" aria-hidden="true"><i style={{ width: `${Math.round(clamp01(row.pct) * 100)}%` }}/></span>}
+      {row.value && <b className={`aaic-row-val is-${row.tone || 'text'}`}>{row.value}</b>}
+      {row.open && onOpen && <button type="button" className="aaic-go" onClick={() => onOpen(row.open.page, row.open.workspaceId)}>Open →</button>}
+    </div>)}</div>
+  </>;
+}
 
-export default function AAICard({ card, cardStyle = 'glow' }) {
+// Owners only: who is active and who has gone quiet.
+function MembersCard({ data }) {
+  return <>
+    <div className="aaic-kick"><span>{data.title}</span><Pill tone="accent">Only you see this</Pill></div>
+    {data.ring ? <div className="aaic-two"><div><div className="aaic-num aaic-big aaic-glow is-accent">{data.ring.label}</div><div className="aaic-say">{data.ring.caption}</div></div><Ring pct={data.ring.pct} label={`${Math.round(data.ring.pct * 100)}%`} sub="of members" tone="accent"/></div>
+      : <div className="aaic-split"><div><b className="aaic-num is-profit">{data.active}</b><span>active</span></div><div><b className="aaic-num is-warn">{data.quiet}</b><span>quiet</span></div></div>}
+    {data.listTitle && <div className="aaic-foot">{data.listTitle}</div>}
+    <div className="aaic-rows">{data.rows.length ? data.rows.map(row => <div className="aaic-row" key={row.id}>
+      <span className={`aaic-av${row.quiet ? ' is-quiet' : ''}`} aria-hidden="true">{row.initials}</span>
+      <span className="aaic-row-main"><b>{row.name}</b><small>{row.sub}</small></span>
+      {row.tag && <Pill tone={row.quiet ? 'warn' : 'accent'}>{row.tag}</Pill>}
+    </div>) : <div className="aaic-say">{data.empty}</div>}</div>
+  </>;
+}
+
+// Owners only: what members ask most, and what AAI couldn't answer yet.
+function QuestionsCard({ data, onOpen }) {
+  return <>
+    <div className="aaic-kick"><span>What members ask most</span><Pill tone="accent">{data.window}</Pill></div>
+    <div className="aaic-rows">{data.most.length ? data.most.map(row => <div className="aaic-row" key={row.text}><span className="aaic-row-main"><b>{row.text}</b></span><Pill>{`${row.count}×`}</Pill></div>) : <div className="aaic-say">No questions counted yet.</div>}</div>
+    <div className="aaic-foot is-warn">AAI couldn’t answer</div>
+    <div className="aaic-rows">{data.unanswered.length ? data.unanswered.map(row => <div className="aaic-row" key={row.text}><span className="aaic-row-main"><b>{row.text}</b><small>Asked {row.count} {row.count === 1 ? 'time' : 'times'}</small></span>{onOpen && <button type="button" className="aaic-go" onClick={() => onOpen('teach-aai')}>Answer →</button>}</div>) : <div className="aaic-say">Nothing waiting. AAI answered everything.</div>}</div>
+  </>;
+}
+
+const CARDS = { week: WeekCard, risk: RiskCard, challenge: ChallengeCard, account: AccountCard, savings: SavingsCard, compare: CompareCard, members: MembersCard, questions: QuestionsCard };
+
+export default function AAICard({ card, cardStyle = 'glow', workspace = '', onOpen }) {
   const Body = CARDS[card?.type];
   if (!Body) return null;
-  const glow = { week: card.net >= 0 ? 'profit' : 'loss', risk: card.locked ? 'loss' : card.usedPct >= 0.7 ? 'warn' : 'profit', challenge: 'profit', account: 'accent', savings: 'accent' }[card.type];
-  return <div className={`aaic-card is-${cardStyle === 'slim' ? 'slim' : 'glow'} aaic-glow-${glow}`}><Body data={card}/></div>;
+  const glow = { week: card.net >= 0 ? 'profit' : 'loss', risk: card.locked ? 'loss' : card.usedPct >= 0.7 ? 'warn' : 'profit', challenge: 'profit', account: 'accent', savings: 'accent', compare: card.bigTone === 'loss' ? 'loss' : card.bigTone === 'profit' ? 'profit' : 'accent', members: 'accent', questions: 'accent' }[card.type];
+  const label = workspace || card.label;
+  return <div className={`aaic-card is-${cardStyle === 'slim' ? 'slim' : 'glow'} aaic-glow-${glow}`}>{label && <span className="aaic-ws">{label}</span>}<Body data={card} onOpen={onOpen}/></div>;
 }
