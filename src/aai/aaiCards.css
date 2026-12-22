@@ -108,3 +108,14 @@ html[data-theme^="light"] .aaic-card.is-glow .aaic-glow { text-shadow: 0 0 14px 
 .aaic-num.is-profit { color: var(--aaic-profit); } .aaic-num.is-warn { color: var(--aaic-warn); }
 .aaic-foot.is-warn { color: var(--aaic-warn); font-weight: 600; }
 .aaic-card.is-slim .aaic-split > div { background: none; border: 0; border-left: 2px solid var(--aaic-line); border-radius: 0; }
+
+/* Mistake card */
+.aaic-mtag { font-size: 15px; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+.aaic-vs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.aaic-vs > div { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 14px; background: var(--aaic-track); border: 1px solid var(--aaic-line); }
+.aaic-vs span { color: var(--muted); font-size: 12px; }
+.aaic-vs b { font-size: 18px; }
+.aaic-card.is-slim .aaic-vs > div { background: none; border: 0; border-bottom: 1px solid var(--aaic-line); border-radius: 0; padding: 6px 0; }
+.aaic-minibar.is-loss i { background: var(--aaic-loss); box-shadow: 0 0 8px -1px var(--aaic-loss); }
+.aaic-minibar.is-profit i { background: var(--aaic-profit); box-shadow: 0 0 8px -1px var(--aaic-profit); }
+.aaic-card.is-slim .aaic-minibar i { box-shadow: none; }

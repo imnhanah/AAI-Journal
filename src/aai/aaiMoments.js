@@ -4,6 +4,7 @@
 import { tradesToReview } from '../tradeNotices.js';
 import { routineDayKey } from '../dailyRoutine.js';
 import { getCalendarWeek } from '../forexFactory.js';
+import { costliestMistake, mistakeCosts } from '../mistakeCosts.js';
 
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -167,8 +168,18 @@ export function eveningMoment(ctx) {
 
 // 5. Weekly pattern: one insight, only when the numbers back it up.
 export const PATTERN_MIN_TRADES = 20, PATTERN_MIN_GROUP = 5, PATTERN_MIN_GAP = 15;
+// The mistake tag that cost the most this month. Null when too few trades are tagged.
+export function costliestMistakeThisMonth(ctx) {
+  const now = ctx.now || new Date();
+  const month = ymd(now).slice(0, 7);
+  const top = costliestMistake(mistakeCosts(closedTrades(ctx).filter(trade => dayOf(trade).slice(0, 7) === month)));
+  return top ? { ...top, text: `Fix: ${em(top.tag.toLowerCase())} cost you ${em(money(ctx, Math.abs(top.pnl)).replace(/^\+/, ''))} this month (${plural(top.count, 'time')}).` } : null;
+}
 export function weeklyPattern(ctx) {
   const now = ctx.now || new Date();
+  // A tagged mistake with a real cost comes first: it's the member's own label on their own trades.
+  const mistake = costliestMistakeThisMonth(ctx);
+  if (mistake) return { key: `week:${weekKey(now)}`, label: 'This week’s pattern', steps: [{ text: mistake.text, link: { label: 'Open Review', open: 'reviews' } }] };
   const all = order(closedTrades(ctx)).slice(-200);
   if (all.length < PATTERN_MIN_TRADES) return null;
   const found = [];

@@ -41,7 +41,7 @@ function ItemSheet({kind, row, initial, rows, onClose, onSubmit, onDelete}) {
 }
 
 // Mistakes, Confluences, Entry types and Trading rules. The parent keeps saving as it always has.
-export function MobileSetupList({type, rows, emptyNote, onAdd, onRename, onDelete, orderControls, orderStatus}) {
+export function MobileSetupList({type, rows, emptyNote, onAdd, onRename, onDelete, orderControls, orderStatus, onToggleHide}) {
   const kind = KINDS[type];
   const [search, setSearch] = useState(''), [expanded, setExpanded] = useState(false), [sheet, setSheet] = useState(null);
   const showToast = useMobileAlert();
@@ -71,6 +71,12 @@ export function MobileSetupList({type, rows, emptyNote, onAdd, onRename, onDelet
       ? <div className="tj-ml-list">{shown.map(row => {
           const inner = <><span className="tj-ml-dot">{kind.numbered ? row.number : <kind.Glyph size={16} aria-hidden="true"/>}</span><strong>{row.label}</strong>{row.locked ? <em>{row.tag}</em> : <ChevronRight className="tj-ml-chev" size={16} aria-hidden="true"/>}</>;
           const edit = <button type="button" className="tj-ml-item" key={row.id} aria-haspopup="dialog" onClick={() => setSheet({row})}>{inner}</button>;
+          if (onToggleHide) {
+            // Mistakes: every tag gets a show/hide switch. Hidden tags still count on trades that have them.
+            const hideSwitch = <button type="button" className={`tj-ml-hide ${row.hidden ? '' : 'is-on'}`} role="switch" aria-checked={!row.hidden} aria-label={row.hidden ? `Show ${row.label}` : `Hide ${row.label}`} onClick={() => { onToggleHide(row); showToast(row.hidden ? 'Showing' : 'Hidden'); }}><i/></button>;
+            const body = row.locked ? <div className="tj-ml-item">{inner}</div> : <button type="button" className="tj-ml-item" aria-haspopup="dialog" onClick={() => setSheet({row})}>{inner}</button>;
+            return <div className={`tj-ml-hiderow ${row.hidden ? 'is-off' : ''}`} key={row.id}>{body}{hideSwitch}</div>;
+          }
           return row.locked ? <div className="tj-ml-item" key={row.id}>{inner}</div>
             : orderControls && !query ? <div className="tj-classification-line tj-classification-rule-row" key={row.id}
               data-classification-order>{edit}{orderControls(row)}</div> : edit;

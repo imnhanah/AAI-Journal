@@ -3,11 +3,14 @@ import { DEFAULT_QUESTIONS } from './reviewQuestions.js';
 import {normalizeSaveOutcome,saveSucceeded} from './syncOutcome.js';
 import { useEffect, useMemo, useState } from "react";
 import "./review.css";
+import MistakeCostCard from "./MistakeCostCard.jsx";
 import "./desktopReview.css";
 import {useNavStep} from "./useBackNavigation.js";
 import {useStepMotion} from "./MobilePageStage.jsx";
 import {MOBILE_MEDIA} from "./mobileNavigation.js";
 import MobilePeriodReviews from "./MobilePeriodReviews.jsx";
+import AAIReflectDraft from "./aai/AAIReflectDraft.jsx";
+import { analysePeriod } from "./aai/aaiReflection.js";
 
 /* =====================================================================
    DATA CONTRACT. This component shows what you pass in; it never invents numbers.
@@ -320,8 +323,11 @@ function MonthTile({ review, selected, related, onSelect }) {
 }
 
 /* ---------- field helpers shared by the three layouts ---------- */
-function makeCtx(questions, val, set, readOnly) {
+// A writing box grows with its text so nothing is ever cut off (it never shrinks below its normal size).
+const growBox = (node) => { if (!node) return; node.style.height = ""; if (node.scrollHeight > node.clientHeight + 1) node.style.height = `${node.scrollHeight + 2}px`; };
+function makeCtx(questions, val, set, readOnly, aai = {}) {
   const used = new Set();
+  const aaiNote = (key) => aai.drafted?.has(key) && String(val(key) || "").trim() ? <small className="rv-aai-note">Drafted by AAI, edit as you like</small> : null;
   const sectionKeys = new Set(questions.sections.map((section) => section.key));
   const field = (key, label, prompt, rows = 3) => (
     <div className="rv-field" key={key}>
@@ -333,7 +339,8 @@ function makeCtx(questions, val, set, readOnly) {
     if (sectionKeys.has(key)) used.add(key);
     return <div className="rv-editorial-field" key={key}>
       <label htmlFor={`rv-${key}`}>{label}</label>
-      <textarea readOnly={readOnly} id={`rv-${key}`} rows={rows} placeholder={prompt || "Start writing…"} aria-label={prompt || label} value={val(key)} onChange={(e) => set(key, e.target.value)} />
+      <textarea readOnly={readOnly} id={`rv-${key}`} ref={(node) => growBox(node)} rows={rows} placeholder={prompt || "Start writing…"} aria-label={prompt || label} value={val(key)} onChange={(e) => set(key, e.target.value)} />
+      {aaiNote(key)}
     </div>;
   };
   return {
@@ -342,16 +349,21 @@ function makeCtx(questions, val, set, readOnly) {
     glance: () => questions.glance.map((g) => (
       <div className="rv-field" key={g.key}>
         <label className="rv-label" htmlFor={`rv-${g.key}`}>{g.label}</label>
-        <input readOnly={readOnly} id={`rv-${g.key}`} className="rv-line" placeholder="Add a short read…" value={val(g.key)} onChange={(e) => set(g.key, e.target.value)} />
+        <textarea readOnly={readOnly} id={`rv-${g.key}`} className="rv-line rv-line--grow" ref={(node) => growBox(node)} rows={1} placeholder="Add a short read…" value={val(g.key)} onChange={(e) => set(g.key, e.target.value)} />
+        {aaiNote(g.key)}
       </div>
     )),
     editorialShort: (key, label, prompt = "Add a short read…") => (
       <div className="rv-editorial-field rv-editorial-field--short" key={key}>
         <label htmlFor={`rv-${key}`}>{label}</label>
-        <input readOnly={readOnly} id={`rv-${key}`} placeholder={prompt} value={val(key)} onChange={(e) => set(key, e.target.value)} />
+        <textarea readOnly={readOnly} id={`rv-${key}`} className="rv-short-grow" ref={(node) => growBox(node)} rows={1} placeholder={prompt} value={val(key)} onChange={(e) => set(key, e.target.value)} />
+        {aaiNote(key)}
       </div>
     ),
     editorialLong,
+    // "Draft with AAI" for a reflection section: fields are [{ key, label }] in that section.
+    aai: (props) => aai.draft?.(props) || null,
+    glanceFields: questions.glance.map((g) => ({ key: g.key, label: g.label })),
     technical: (rows = 3, useLabels = false) => questions.technical.map((t) => field(t.key, useLabels ? t.label : t.prompt, t.prompt, rows)),
     sec: (key, label, rows = 3) => {
       const q = questions.sections.find((s) => s.key === key);
@@ -365,6 +377,7 @@ function makeCtx(questions, val, set, readOnly) {
         <div className="rv-editorial rv-editorial--workbench" style={{ marginTop: 14 }}>
           <div className="rv-editorial-head">
             <h3><em>More</em>Questions</h3>
+            {aai.draft?.({ fields: rest.map((q) => ({ key: q.key, label: `${q.label} ${q.prompt || ""}` })) })}
           </div>
           <div className="rv-editorial-columns rv-editorial-columns--two">
             {rest.map((s) => editorialLong(s.key, s.label, s.prompt || "Start writing…", 4))}
@@ -475,6 +488,7 @@ function WeekDetail({ review, week, ctx }) {
           <div className="rv-editorial-head">
             <h3><em>Reflection</em>Weekly improvement<small>{written} of {WEEK_QUESTIONS.length} sections written</small></h3>
             <span className="rv-editorial-steps" aria-label={`${written} of ${WEEK_QUESTIONS.length} weekly sections written`}>{WEEK_QUESTIONS.map((_, index) => <i key={index} className={index < written ? "is-done" : ""} />)}</span>
+            {ctx.aai({ week, fields: WEEK_QUESTIONS.map(([field, label]) => ({ key: weekKey(week.number, field), label })) })}
           </div>
           <div className="rv-editorial-columns rv2-wform-fields">
             {WEEK_QUESTIONS.map(([field, label]) => ctx.editorialLong(weekKey(week.number, field), label, "Start writing…", 4))}
@@ -508,6 +522,7 @@ function MonthDetail({ review, ctx, written, sectionCount }) {
         <span className="rv-editorial-steps" aria-label={`${written} of ${sectionCount} reflection sections written`}>
           {Array.from({ length: 5 }, (_, index) => <i key={index} className={index < written ? "is-done" : ""} />)}
         </span>
+        {ctx.aai({ fields: [...ctx.glanceFields, ...[["technical0", "What commonalities were present in my winning trades?"], ["technical1", "What commonalities were present in my losing trades?"], ["technical2", "Are there any strategy rules I need to tweak, add, or remove?"], ["mistakes", "What mistakes did I make this month and what caused them?"], ["habits", "How consistently did I follow my trading routine this month?"], ["markups", "How accurate was my overall directional bias?"], ["goals", "What are my goals for next month?"], ["overall", "What did I do well this month?"]].map(([key, label]) => ({ key, label }))] })}
       </div>
       <div className="rv-editorial-glance">
         {ctx.glance()}
@@ -588,6 +603,7 @@ function MonthDetail({ review, ctx, written, sectionCount }) {
               <Empty>Entry-model results aren't available for this month yet.</Empty>
             )}
           </div>
+          {m.mistakeCosts && <MistakeCostCard costs={m.mistakeCosts} money={(value) => money(value, true)} />}
         </div>
 
         <div className="rv-panel rv2-weeks">
@@ -678,6 +694,7 @@ function QuarterDetail({ review, ctx, written, sectionCount }) {
           <span className="rv-editorial-steps" aria-label={`${written} of ${sectionCount} reflection sections written`}>
             {Array.from({ length: 5 }, (_, index) => <i key={index} className={index < written ? "is-done" : ""} />)}
           </span>
+          {ctx.aai({ fields: [...ctx.glanceFields, ...[["goals", "What are my goals for next quarter?"], ["habits", "Which habits will I keep or strengthen next quarter?"], ["mistakes", "Which recurring mistakes will I address?"], ["technical0", "What commonalities were present in my winning trades?"], ["technical1", "What commonalities were present in my losing trades?"], ["technical2", "Are there any strategy rules I need to tweak, add, or remove?"], ["markups", "How accurate were my markups and directional bias?"], ["overall", "What did I do well across this quarter?"]].map(([key, label]) => ({ key, label }))] })}
         </div>
         <div className="rv-editorial-group">
           <span className="rv-editorial-kicker">Action plan</span>
@@ -819,6 +836,7 @@ function YearDetail({ review, ctx, questions, written, sectionCount, onJump }) {
             </dl>
           </div>
         </div>
+        {m.mistakeCosts && <div style={{ marginTop: 14 }}><MistakeCostCard title="Mistakes this year" period="this year" costs={m.mistakeCosts} money={(value) => money(value, true)} /></div>}
       </section>
 
       <section className="rv-sec" id="rv-a5" style={{ scrollMarginTop: 110 }}>
@@ -828,6 +846,7 @@ function YearDetail({ review, ctx, questions, written, sectionCount, onJump }) {
             <span className="rv-editorial-steps" aria-label={`${written} of ${sectionCount} reflection sections written`}>
               {Array.from({ length: 5 }, (_, index) => <i key={index} className={index < written ? "is-done" : ""} />)}
             </span>
+            {ctx.aai({ fields: [...questions.glance.map((q) => ({ key: q.key, label: q.label })), ...questions.technical.map((q) => ({ key: q.key, label: q.prompt })), { key: "mistakes", label: "What mistakes did I make this period and what caused them?" }, { key: "habits", label: "How consistently did I follow my trading routine this period?" }, { key: "markups", label: "How accurate was my overall directional bias?" }] })}
           </div>
           <div className="rv-editorial-glance">
             {questions.glance.map((question) => ctx.editorialShort(question.key, question.label))}
@@ -851,7 +870,8 @@ function YearDetail({ review, ctx, questions, written, sectionCount, onJump }) {
 
       <section className="rv-sec" id="rv-a6" style={{ scrollMarginTop: 110 }}>
         <div className="rv-editorial rv-editorial--planning">
-          <h3><em>06</em>Next-year planning</h3>
+          <div className="rv-editorial-head"><h3><em>06</em>Next-year planning</h3>
+            {ctx.aai({ fields: [{ key: "goals", label: "Did I complete the goals I set for this period? Why or why not?" }, { key: "overall", label: "What did I do well this period?" }] })}</div>
           <div className="rv-editorial-columns rv-editorial-columns--two">
             {ctx.editorialLong("goals", "Did I complete the goals I set for this period? Why or why not?", "Start writing…", 4)}
             {ctx.editorialLong("overall", "What did I do well this period?", "Start writing…", 4)}
@@ -863,7 +883,24 @@ function YearDetail({ review, ctx, questions, written, sectionCount, onJump }) {
 }
 
 /* ---------- page ---------- */
-export default function ReviewPage({ readOnly = false, draftContext, reviews, answers = {}, answerRevisions = {}, questions = DEFAULT_QUESTIONS, onSave, defaultSelectedId, phoneControls, onPhoneTitle, onReviewTrades }) {
+// The dates a review (or a week inside a month review) covers, as YYYY-MM-DD.
+function reviewRange(review, week = null) {
+  const [, key = ""] = String(review.id).split(":");
+  const pad2 = (n) => String(n).padStart(2, "0");
+  if (review.kind === "month") {
+    const [y, m] = key.split("-").map(Number);
+    if (week) return { from: `${y}-${pad2(m)}-${pad2(week.start)}`, to: `${y}-${pad2(m)}-${pad2(week.end)}` };
+    return { from: `${key}-01`, to: `${key}-${pad2(new Date(y, m, 0).getDate())}` };
+  }
+  if (review.kind === "quarter") {
+    const [y, q] = key.split("-Q").map(Number);
+    const first = (q - 1) * 3 + 1;
+    return { from: `${y}-${pad2(first)}-01`, to: `${y}-${pad2(first + 2)}-${pad2(new Date(y, first + 2, 0).getDate())}` };
+  }
+  return { from: `${key}-01-01`, to: `${key}-12-31` };
+}
+
+export default function ReviewPage({ readOnly = false, draftContext, reviews, answers = {}, answerRevisions = {}, questions = DEFAULT_QUESTIONS, onSave, defaultSelectedId, phoneControls, onPhoneTitle, onReviewTrades, aaiSource = null }) {
   const [phone, setPhone] = useState(() => window.matchMedia(MOBILE_MEDIA).matches);
   useEffect(() => { const media = window.matchMedia(MOBILE_MEDIA), change = () => setPhone(media.matches); media.addEventListener("change", change); return () => media.removeEventListener("change", change); }, []);
   const years = reviews.filter((r) => r.kind === "year");
@@ -896,7 +933,33 @@ export default function ReviewPage({ readOnly = false, draftContext, reviews, an
 
   const sectionKeys = [questions.technical.map((t) => t.key), ...questions.sections.map((s) => [s.key])];
   const written = sectionKeys.filter((keys) => keys.some((k) => val(k).trim())).length;
-  const ctx = makeCtx(questions, val, set, readOnly);
+  // "Draft with AAI": fills the boxes from this period's own data; the member edits and saves.
+  const [aaiDrafted, setAaiDrafted] = useState(() => new Set());
+  useEffect(() => { setAaiDrafted(new Set()); }, [selId]);
+  const userSet = (key, text) => { set(key, text); if (aaiDrafted.has(key)) setAaiDrafted((prev) => { const next = new Set(prev); next.delete(key); return next; }); };
+  // The focus (goal) the member wrote for the period before this one, so AAI can say whether it was kept.
+  const previousFocus = (rev, week) => {
+    const [, key = ""] = String(rev.id).split(":");
+    const pad2 = (n) => String(n).padStart(2, "0");
+    if (rev.kind === "month") {
+      const [y, m] = key.split("-").map(Number);
+      if (week && week.number > 1) return val(weekKey(week.number - 1, "focus"));
+      const prev = answers[`monthly:${m === 1 ? `${y - 1}-12` : `${y}-${pad2(m - 1)}`}`] || {};
+      if (week) { const last = Object.keys(prev).filter((k) => /^week\d+_focus$/.test(k) && String(prev[k]).trim()).sort().pop(); if (last) return prev[last]; }
+      return prev.goals || "";
+    }
+    if (rev.kind === "quarter") { const [y, q] = key.split("-Q").map(Number); return q > 1 ? answers[`quarterly:${y}-Q${q - 1}`]?.goals || "" : ""; }
+    const goals = reviews.filter((r) => r.kind !== "year").map((r) => answers[r.id]?.goals).filter((g) => String(g || "").trim());
+    return goals[goals.length - 1] || "";
+  };
+  const aaiDraft = ({ week = null, fields }) => {
+    if (!review || !aaiSource || readOnly || !fields?.length) return null;
+    const range = reviewRange(review, week);
+    return <AAIReflectDraft key={`${review.id}:${week?.number || ""}`} kind={week ? "week" : review.kind} fields={fields} val={val} fill={set} readOnly={readOnly} money={aaiSource.money}
+      onDrafted={(keys) => setAaiDrafted((prev) => new Set([...prev, ...keys]))}
+      analyse={() => analysePeriod({ trades: (aaiSource.trades || []).filter((trade) => { const day = String(trade.date || "").slice(0, 10); return day >= range.from && day <= range.to; }), tradeReviews: aaiSource.tradeReviews || [], markups: aaiSource.markups || [], routine: aaiSource.routine || null, isRunning: aaiSource.isRunning, previousFocus: previousFocus(review, week), from: range.from, to: range.to })}/>;
+  };
+  const ctx = makeCtx(questions, val, userSet, readOnly, { drafted: aaiDrafted, draft: aaiDraft });
 
   const goTo = async (id,{discard=false}={}) => {
     try{if(discard)await reviewDraft.dismissCurrent();else await reviewDraft.flushLocal();
@@ -951,7 +1014,7 @@ export default function ReviewPage({ readOnly = false, draftContext, reviews, an
       </span>
     </div>
   );
-  if (phone) return <MobilePeriodReviews readOnly={readOnly} showDetail={showDetail} review={review} years={years} quarterGroups={quarterGroups} questions={questions} val={val} set={set} written={written} sectionCount={sectionKeys.length} onOpen={select} onReviewTrades={onReviewTrades} onCancel={discardReviewDraft} onSave={doSave} dirty={dirty} saving={saving} saveLocked={annualSaveLocked} error={error} pendingNotice={switchNotice} controls={phoneControls} onPhoneTitle={onPhoneTitle} h={{money, pct, has, rate, short, winLoss, statusOf, tone:sign, EquityChart, QuarterTrendChart}}/>;
+  if (phone) return <MobilePeriodReviews aai={{ draft: aaiDraft, drafted: aaiDrafted }} readOnly={readOnly} showDetail={showDetail} review={review} years={years} quarterGroups={quarterGroups} questions={questions} val={val} set={userSet} written={written} sectionCount={sectionKeys.length} onOpen={select} onReviewTrades={onReviewTrades} onCancel={discardReviewDraft} onSave={doSave} dirty={dirty} saving={saving} saveLocked={annualSaveLocked} error={error} pendingNotice={switchNotice} controls={phoneControls} onPhoneTitle={onPhoneTitle} h={{money, pct, has, rate, short, winLoss, statusOf, tone:sign, EquityChart, QuarterTrendChart}}/>;
 
   return (
     <div className="rv">

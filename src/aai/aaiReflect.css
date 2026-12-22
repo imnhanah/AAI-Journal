@@ -1,0 +1,35 @@
+/* "Draft with AAI" on review reflections: a small glass button with the robot. */
+.rv-aai { --rv-aai-accent: var(--accent, #3ecf8e); position: relative; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; margin-left: auto; min-width: 0; }
+.rv-aai-btn { display: inline-flex; align-items: center; gap: 8px; height: 34px; min-height: 34px !important; padding: 0 14px 0 5px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+  font: inherit; font-size: 12px; font-weight: 600; color: var(--text);
+  border: 1px solid color-mix(in srgb, var(--text) 14%, transparent);
+  background: color-mix(in srgb, var(--surface, #161e1b) 55%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 6px 20px -12px var(--rv-aai-accent); transition: border-color .2s, transform .2s; }
+.rv-aai-btn:hover:not(:disabled) { border-color: color-mix(in srgb, var(--rv-aai-accent) 50%, transparent); transform: translateY(-1px); }
+.rv-aai-btn:disabled { cursor: default; opacity: .85; }
+.rv-aai-bot { width: 26px; height: 26px; flex: none; border-radius: 50%; display: grid; place-items: center; overflow: hidden; background: color-mix(in srgb, var(--text) 8%, transparent); }
+.rv-aai-ask { position: absolute; top: calc(100% + 8px); right: 0; z-index: 20; width: min(320px, calc(100vw - 32px)); display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: 16px; font-size: 13px; color: var(--text);
+  border: 1px solid color-mix(in srgb, var(--text) 12%, transparent); background: color-mix(in srgb, var(--surface, #161e1b) 92%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(150%); backdrop-filter: blur(20px) saturate(150%); box-shadow: 0 18px 40px -16px rgba(0, 0, 0, .5); animation: rv-aai-in .2s ease both; }
+.rv-aai-ask b { font-weight: 600; overflow-wrap: anywhere; }
+.rv-aai-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.rv-aai-acts button { min-height: 32px !important; padding: 0 12px; border-radius: 999px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; color: var(--text); background: color-mix(in srgb, var(--text) 5%, transparent); border: 1px solid color-mix(in srgb, var(--text) 12%, transparent); }
+.rv-aai-acts button.is-pri { background: var(--rv-aai-accent); border-color: var(--rv-aai-accent); color: var(--on-accent, #04210f); }
+.rv-aai-nudge { margin: 0; max-width: 320px; text-align: right; font-size: 12px; color: var(--warn, #f0b64f); overflow-wrap: anywhere; }
+/* Under a drafted box until the member edits it */
+.rv-aai-note { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; color: var(--muted); }
+.rv-aai-note::before { content: ""; width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--accent, #3ecf8e); }
+@keyframes rv-aai-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (max-width: 767px) {
+  .rv-aai { align-items: stretch; width: 100%; margin-left: 0; }
+  .rv-aai-btn { height: 40px; min-height: 40px !important; justify-content: center; }
+  .rv-aai-ask { left: 0; right: 0; width: auto; }
+  .rv-aai-nudge { text-align: left; max-width: none; }
+}
+@media (prefers-reduced-motion: reduce) { .rv-aai-ask { animation: none; } .rv-aai-btn { transition: none; } }
+/* Short-read boxes grow onto a second line instead of cutting text off (still plain text on a line) */
+.rv-field textarea.rv-line--grow, .rv-editorial-field textarea.rv-short-grow { display: block; min-height: 0; height: auto; resize: none; overflow: hidden; line-height: 1.5; background-image: none; font: inherit; font-size: 14px; color: var(--text); }
+.rv-editorial-field textarea, .rv-field textarea { overflow: hidden; }
+.rv-editorial-head .rv-aai { align-self: flex-start; }
+.tj-pr-group > .rv-aai, .tj-pr-prog + .rv-aai { margin: 4px 0 12px; }

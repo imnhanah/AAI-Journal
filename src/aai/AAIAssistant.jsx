@@ -431,11 +431,11 @@ export default function AAIAssistant({ userId, phone, dockTarget, rootEl, isOwne
             if (!block) {
               // One answer per workspace, each labelled.
               const answers = [];
-              for (const workspace of base.workspaces || []) { const ctx = scopeContext(base, workspace); try { answers.push({ ...(await hit.skill.run(ctx)), workspace: workspace.name, workspaceId: workspace.id }); } catch { /* skip */ } }
+              for (const workspace of base.workspaces || []) { const ctx = { ...scopeContext(base, workspace), question: scope?.question || q }; try { answers.push({ ...(await hit.skill.run(ctx)), workspace: workspace.name, workspaceId: workspace.id }); } catch { /* skip */ } }
               block = answers.shift() || null; extra = answers;
             }
           } else {
-            const ctx = scope?.workspace ? scopeContext(base, scope.workspace) : base;
+            const ctx = { ...(scope?.workspace ? scopeContext(base, scope.workspace) : base), question: scope?.question || q };
             if (ctx.otherWorkspace && hit.skill.id === 'loss-left') block = { mood: 'calm', lead: `Loss limits are checked in the workspace you’re in. Switch to ${ctx.accountName} to see them.`, source: 'From risk guards', actions: [{ label: `Open ${ctx.accountName}`, open: 'dashboard' }] };
             else block = await hit.skill.run(ctx);
             if (block && scoped) block = { ...block, workspace: ctx.accountName, workspaceId: ctx.account?.id };

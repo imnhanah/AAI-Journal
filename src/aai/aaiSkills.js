@@ -11,6 +11,7 @@ import { getCalendarWeek } from '../forexFactory.js';
 import { fetchMyNotifications } from '../memberAccess.js';
 import { tradesToReview } from '../tradeNotices.js';
 import { routineDayKey } from '../dailyRoutine.js';
+import { mistakeAnswer } from './aaiMistakes.js';
 
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -45,6 +46,8 @@ function challengeCard(list, ctx) {
       targetPct: span ? Math.max(0, Math.min(1, (item.balance - item.start) / span)) : null };
   }) };
 }
+
+
 
 export const AAI_SKILLS = [
   {
@@ -280,25 +283,9 @@ export const AAI_SKILLS = [
     },
   },
   {
-    id: 'mistake', keywords: ['mistake', 'mistakes', 'common mistake', 'bad habit', 'what am i doing wrong'],
-    phrasings: ['whats my most common mistake lately', 'what mistakes do i keep making'],
-    run(ctx) {
-      const since = new Date(ctx.now || Date.now()); since.setDate(since.getDate() - 60);
-      const from = ymd(since);
-      const counts = {};
-      (ctx.trades || []).filter(trade => String(trade.date || '') >= from).forEach(trade => {
-        const list = Array.isArray(trade.mistakes) ? trade.mistakes : String(trade.mistakes || '').split(',');
-        list.map(item => String(item?.label || item?.name || item || '').trim()).filter(Boolean).forEach(name => { (counts[name] ||= { count: 0, cost: 0 }); counts[name].count += 1; counts[name].cost += pnl(trade); });
-      });
-      const ranked = Object.entries(counts).sort((a, b) => b[1].count - a[1].count || a[1].cost - b[1].cost);
-      if (!ranked.length) return { mood: 'win', lead: 'No mistakes tagged in the last 60 days. Either you’re sharp, or remember to tag them in Log trade.', source: 'From Trade Logs · last 60 days' };
-      const [name, info] = ranked[0];
-      return {
-        mood: 'calm', lead: `Your most common mistake lately is “${name}”: ${plural(info.count, 'time')} in the last 60 days, totalling ${ctx.fmtMoney(info.cost)}.`,
-        items: ranked.slice(1, 4).map(([other, data]) => ({ text: other, sub: `${plural(data.count, 'time')} · ${ctx.fmtMoney(data.cost)}`, tone: tone(data.cost) })),
-        source: 'From Trade Logs · last 60 days', actions: [{ label: 'Open Psychology', open: 'psychology' }],
-      };
-    },
+    id: 'mistake', keywords: ['mistake', 'mistakes', 'common mistake', 'bad habit', 'what am i doing wrong', 'costly mistake', 'most costly', 'cost me', 'costing me', 'costs me', 'moving my stop', 'moved my stop', 'moving stop', 'entering early', 'entered early', 'entering late', 'closing too early', 'closed too early', 'oversized', 'revenge', 'fomo', 'no markup', 'session rule'],
+    phrasings: ['whats my most costly mistake', 'how much has moving my stop cost me', 'what mistakes do i keep making', 'which mistake costs me the most', 'how much has entering early cost me'],
+    run(ctx) { return mistakeAnswer(ctx); },
   },
   {
     id: 'savings', keywords: ['save', 'saving', 'savings', 'how much should i save', 'set aside', 'savings due'],

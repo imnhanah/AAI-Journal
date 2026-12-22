@@ -65,3 +65,16 @@
   .tj-ma-layer .tj-ml-chips button[aria-pressed=true] {border-color:var(--accent);background:var(--mp-soft);color:var(--accent);}
   .tj-ml-two {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;}
 }
+
+/* Mistakes: show/hide switch beside each tag. */
+@media (max-width:767px) {
+  .tj-root .tj-ml .tj-ml-hiderow {display:flex;align-items:center;gap:6px;padding-right:12px;}
+  .tj-ml-hiderow+.tj-ml-hiderow {border-top:.5px solid var(--border)!important;}
+  .tj-root .tj-ml .tj-ml-hiderow .tj-ml-item {flex:1;min-width:0;border-top:0!important;}
+  .tj-ml-hiderow.is-off strong {color:var(--muted);text-decoration:line-through;}
+  .tj-root .tj-ml .tj-ml-hide {position:relative;display:block;flex:none;width:52px;min-height:44px;padding:0;border:0;background:none;box-shadow:none;cursor:pointer;}
+  .tj-root .tj-ml .tj-ml-hide i {position:absolute;top:6px;left:0;display:block;width:52px;height:32px;border:.5px solid var(--border);border-radius:16px;background:var(--phone-raised, var(--raised));transition:background .2s;}
+  .tj-root .tj-ml .tj-ml-hide i::after {content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--muted);transition:left .2s,background .2s;}
+  .tj-root .tj-ml .tj-ml-hide.is-on i {border-color:transparent;background:var(--phone-gain, var(--accent));}
+  .tj-root .tj-ml .tj-ml-hide.is-on i::after {left:23px;background:var(--phone-plus-icon, var(--surface));}
+}

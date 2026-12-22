@@ -3,25 +3,37 @@ import {AlertTriangle, Check, ChevronDown, ChevronLeft, ChevronRight} from 'luci
 import PhoneHeaderSlot from './PhoneHeaderSlot.jsx';
 import {useLeaveGuard} from './useLeaveGuard.js';
 import {scrollPhoneTo} from './phoneScroll.js';
+import MistakeCostCard from './MistakeCostCard.jsx';
 import './mobilePeriodReviews.css';
 
 // The phone view of Review. ReviewPage still owns the drafts, questions and saving; this only lays
 // them out. `h` holds the shared number formatting and charts, so both views show the same figures.
 const KV = ({rows}) => <dl className="tj-pr-kv">{rows.map(([label, value, tone]) => <div key={label}><dt>{label}</dt><dd className={tone || ''}>{value ?? '—'}</dd></div>)}</dl>;
 
-function AutoText({label, value, onChange, tone, readOnly}) {
+function AutoText({label, value, onChange, tone, readOnly, drafted, min = 92}) {
   const area = useRef(null);
-  useEffect(() => { const node = area.current; if (!node) return; node.style.height = 'auto'; node.style.height = `${Math.max(92, node.scrollHeight)}px`; }, [value]);
-  return <label className="tj-pr-q"><span className={tone || ''}>{label}</span><textarea readOnly={readOnly} ref={area} placeholder="Start writing…" value={value} onChange={event => onChange(event.target.value)}/></label>;
+  useEffect(() => { const node = area.current; if (!node) return; node.style.height = 'auto'; node.style.height = `${Math.max(min, node.scrollHeight)}px`; }, [value, min]);
+  return <label className="tj-pr-q"><span className={tone || ''}>{label}</span><textarea readOnly={readOnly} ref={area} rows={min < 92 ? 1 : undefined} style={min < 92 ? {minHeight: min} : undefined} placeholder={min < 92 ? 'Add a short read…' : 'Start writing…'} value={value} onChange={event => onChange(event.target.value)}/>
+    {drafted && String(value || '').trim() && <small className="rv-aai-note">Drafted by AAI, edit as you like</small>}</label>;
 }
 
 const Group = ({title, children}) => <div className="tj-pr-group"><h4>{title}</h4>{children}</div>;
 
-function Reflection({kind, questions, val, set, written, sectionCount, readOnly}) {
-  const long = (key, label) => <AutoText readOnly={readOnly} key={key} label={label} value={val(key)} onChange={text => set(key, text)}/>;
-  const glance = <Group title="Short reads">{questions.glance.map(item => <label className="tj-pr-q" key={item.key}><span>{item.label}</span><input readOnly={readOnly} placeholder="Add a short read…" value={val(item.key)} onChange={event => set(item.key, event.target.value)}/></label>)}</Group>;
+// "Draft with AAI" fields for each reflection on the phone (same boxes as desktop).
+const PHONE_FIELDS = {
+  quarter: [['goals', 'What are my goals for next quarter?'], ['habits', 'Which habits will I keep or strengthen next quarter?'], ['mistakes', 'Which recurring mistakes will I address?'], ['technical0', 'What commonalities were present in my winning trades?'], ['technical1', 'What commonalities were present in my losing trades?'], ['technical2', 'Are there any strategy rules I need to tweak, add, or remove?'], ['markups', 'How accurate were my markups and directional bias?'], ['overall', 'What did I do well across this quarter?']],
+};
+function Reflection({kind, questions, val, set, written, sectionCount, readOnly, aai}) {
+  const long = (key, label) => <AutoText readOnly={readOnly} key={key} label={label} value={val(key)} drafted={aai?.drafted?.has(key)} onChange={text => set(key, text)}/>;
+  const glance = <Group title="Short reads">{questions.glance.map(item => <AutoText readOnly={readOnly} key={item.key} label={item.label} min={50} value={val(item.key)} drafted={aai?.drafted?.has(item.key)} onChange={text => set(item.key, text)}/>)}</Group>;
+  const glanceFields = questions.glance.map(item => ({key: item.key, label: item.label}));
+  const period0 = kind === 'year' ? 'this period' : 'this month';
+  const fields = kind === 'quarter' ? [...glanceFields, ...PHONE_FIELDS.quarter.map(([key, label]) => ({key, label}))]
+    : [...glanceFields, ...(kind === 'year' ? questions.technical.map(item => ({key: item.key, label: item.prompt})) : [['technical0', 'What commonalities were present in my winning trades?'], ['technical1', 'What commonalities were present in my losing trades?'], ['technical2', 'Are there any strategy rules I need to tweak, add, or remove?']].map(([key, label]) => ({key, label}))),
+      {key: 'mistakes', label: `What mistakes did I make ${period0} and what caused them?`}, {key: 'habits', label: `How consistently did I follow my trading routine ${period0}?`}, {key: 'markups', label: 'How accurate was my overall directional bias?'}];
+  const draftButton = aai?.draft?.({fields});
   const bars = <div className="tj-pr-prog" aria-label={`${written} of ${sectionCount} reflection sections written`}>{Array.from({length:sectionCount}, (_, index) => <i key={index} className={index < written ? 'is-done' : ''}/>)}</div>;
-  if (kind === 'quarter') return <>{bars}
+  if (kind === 'quarter') return <>{bars}{draftButton}
     <Group title="Action plan">{long('goals', 'What are my goals for next quarter?')}{long('habits', 'Which habits will I keep or strengthen next quarter?')}{long('mistakes', 'Which recurring mistakes will I address?')}</Group>
     <Group title="Technical">{long('technical0', 'What commonalities were present in my winning trades?')}{long('technical1', 'What commonalities were present in my losing trades?')}{long('technical2', 'Are there any strategy rules I need to tweak, add, or remove?')}</Group>
     <Group title="Markups · Overall">{long('markups', 'How accurate were my markups and directional bias?')}{long('overall', 'What did I do well across this quarter?')}</Group>
@@ -30,16 +42,16 @@ function Reflection({kind, questions, val, set, written, sectionCount, readOnly}
   const technical = kind === 'year'
     ? questions.technical.map(item => long(item.key, item.prompt))
     : [long('technical0', 'What commonalities were present in my winning trades?'), long('technical1', 'What commonalities were present in my losing trades?'), long('technical2', 'Are there any strategy rules I need to tweak, add, or remove?')];
-  return <>{bars}{glance}
+  return <>{bars}{draftButton}{glance}
     <Group title="Technical">{technical}</Group>
     <Group title="Mistakes · Habits · Markups">{long('mistakes', `What mistakes did I make ${period} and what caused them?`)}{long('habits', `How consistently did I follow my trading routine ${period}?`)}{long('markups', 'How accurate was my overall directional bias?')}</Group>
   </>;
 }
 
-function NextSteps({kind, val, set, readOnly}) {
-  const long = (key, label) => <AutoText readOnly={readOnly} key={key} label={label} value={val(key)} onChange={text => set(key, text)}/>;
-  if (kind === 'year') return <Group title="Next-year planning">{long('goals', 'Did I complete the goals I set for this period? Why or why not?')}{long('overall', 'What did I do well this period?')}</Group>;
-  return <Group title="Next month">{long('goals', 'What are my goals for next month?')}{long('overall', 'What did I do well this month?')}</Group>;
+function NextSteps({kind, val, set, readOnly, aai}) {
+  const long = (key, label) => <AutoText readOnly={readOnly} key={key} label={label} value={val(key)} drafted={aai?.drafted?.has(key)} onChange={text => set(key, text)}/>;
+  const pairs = kind === 'year' ? [['goals', 'Did I complete the goals I set for this period? Why or why not?'], ['overall', 'What did I do well this period?']] : [['goals', 'What are my goals for next month?'], ['overall', 'What did I do well this month?']];
+  return <Group title={kind === 'year' ? 'Next-year planning' : 'Next month'}>{aai?.draft?.({fields: pairs.map(([key, label]) => ({key, label}))})}{pairs.map(([key, label]) => long(key, label))}</Group>;
 }
 
 function Stats({rows}) {
@@ -63,6 +75,7 @@ function detailSections({review, h, onJump, reflection, nextSteps}) {
       ['Execution', <>
         <div className="tj-pr-card"><h3>Strategy</h3><KV rows={[['Best context', m.bestContext ? `${m.bestContext.label} · ${m.bestContext.note}` : null], ['Best entry models', list(m.bestEntryModels)], ['Worst entry models', list(m.worstEntryModels)]]}/></div>
         <div className="tj-pr-card"><h3>Discipline</h3><KV rows={[['Process score', m.process], ['Active days', m.activeDays], ['Review depth', `${m.reviewed}/${m.trades}`], ['Common mistakes', m.commonMistakes && m.commonMistakes.length ? m.commonMistakes.join(', ') : null], ['Mood shifts', m.moodShifts]]}/></div>
+        {m.mistakeCosts && <MistakeCostCard phone title="Mistakes this year" period="this year" costs={m.mistakeCosts} money={value => money(value, true)}/>}
       </>],
       ['Reflection', reflection, 'written'],
       ['Next-year planning', nextSteps],
@@ -91,18 +104,19 @@ function detailSections({review, h, onJump, reflection, nextSteps}) {
   const [wins, losses] = h.winLoss(m);
   return [
     ['Performance', <div className="tj-pr-card"><h3>Performance breakdown<span>{wins}W · {losses}L</span></h3><span className="tj-pr-wl"><i style={{flex:wins || 0}}/><i style={{flex:losses || 0}}/></span><KV rows={[['Average R', m.avgR], ['Profit factor', m.profitFactor], ['Gross profit', signed(m.grossProfit)], ['Costs', has(m.costs) ? money(m.costs) : null], ['Best trade', m.bestTrade ? `${m.bestTrade.label} · ${money(m.bestTrade.pnl, true)}` : null], ['Worst trade', m.worstTrade ? `${m.worstTrade.label} · ${money(m.worstTrade.pnl, true)}` : null]]}/></div>],
-    ['Execution', <div className="tj-pr-card"><h3>Execution quality</h3><KV rows={[['Process score', m.process], ['Active days', m.activeDays], ['Mistakes logged', has(m.mistakes) ? String(m.mistakes) : null], ['Mood shifts', m.moodShifts]]}/>
-      <h5>Entry-model performance</h5>{m.entryModels && m.entryModels.length ? <div className="tj-pr-models">{m.entryModels.map(entry => <div key={entry.name}><span>{entry.name} · {entry.trades} trade{entry.trades === 1 ? '' : 's'}</span><b className={h.tone(entry.pnl)}>{money(entry.pnl, true)}</b></div>)}</div> : <p className="tj-pr-empty">Entry-model results aren't available for this month yet.</p>}</div>],
+    ['Execution', <><div className="tj-pr-card"><h3>Execution quality</h3><KV rows={[['Process score', m.process], ['Active days', m.activeDays], ['Mistakes logged', has(m.mistakes) ? String(m.mistakes) : null], ['Mood shifts', m.moodShifts]]}/>
+      <h5>Entry-model performance</h5>{m.entryModels && m.entryModels.length ? <div className="tj-pr-models">{m.entryModels.map(entry => <div key={entry.name}><span>{entry.name} · {entry.trades} trade{entry.trades === 1 ? '' : 's'}</span><b className={h.tone(entry.pnl)}>{money(entry.pnl, true)}</b></div>)}</div> : <p className="tj-pr-empty">Entry-model results aren't available for this month yet.</p>}</div>
+      {m.mistakeCosts && <MistakeCostCard phone costs={m.mistakeCosts} money={value => money(value, true)}/>}</>],
     ['Monthly improvement', reflection, 'written'],
     ['Next month', nextSteps],
   ];
 }
 
-function Detail({review, readOnly, h, questions, val, set, written, sectionCount, onJump, onReviewTrades, onCancel, onSave, dirty, saving, saveLocked, error, pendingNotice}) {
+function Detail({review, readOnly, h, questions, val, set, written, sectionCount, onJump, onReviewTrades, onCancel, onSave, dirty, saving, saveLocked, error, pendingNotice, aai}) {
   useLeaveGuard(dirty, 'review-detail');
   const m = review.metrics, {money, pct, has, rate} = h;
-  const reflection = <Reflection readOnly={readOnly} kind={review.kind} questions={questions} val={val} set={set} written={written} sectionCount={sectionCount}/>;
-  const nextSteps = <NextSteps readOnly={readOnly} kind={review.kind} val={val} set={set}/>;
+  const reflection = <Reflection readOnly={readOnly} kind={review.kind} questions={questions} val={val} set={set} written={written} sectionCount={sectionCount} aai={aai}/>;
+  const nextSteps = <NextSteps readOnly={readOnly} kind={review.kind} val={val} set={set} aai={aai}/>;
   const sections = detailSections({review, h, onJump, reflection, nextSteps});
   const root = useRef(null);
   // A review always opens at its top, wherever the list had been scrolled to.
@@ -186,9 +200,9 @@ function PeriodList({year, quarterGroups, h, onOpen, controls}) {
   </div>;
 }
 
-export default function MobilePeriodReviews({readOnly = false, showDetail, review, years, quarterGroups, h, questions, val, set, written, sectionCount, onOpen, onReviewTrades, onCancel, onSave, dirty, saving, saveLocked, error, pendingNotice, controls, onPhoneTitle}) {
+export default function MobilePeriodReviews({readOnly = false, showDetail, review, years, quarterGroups, h, questions, val, set, written, sectionCount, onOpen, onReviewTrades, onCancel, onSave, dirty, saving, saveLocked, error, pendingNotice, controls, onPhoneTitle, aai}) {
   const title = showDetail && review ? review.title : 'Period reviews';
   useEffect(() => { onPhoneTitle?.(title); return () => onPhoneTitle?.(''); }, [title]);
-  if (showDetail && review) return <Detail readOnly={readOnly} review={review} h={h} questions={questions} val={val} set={set} written={written} sectionCount={sectionCount} onJump={onOpen} onReviewTrades={onReviewTrades} onCancel={onCancel} onSave={onSave} dirty={dirty} saving={saving} saveLocked={saveLocked} error={error} pendingNotice={pendingNotice}/>;
+  if (showDetail && review) return <Detail readOnly={readOnly} review={review} h={h} questions={questions} val={val} set={set} written={written} sectionCount={sectionCount} onJump={onOpen} onReviewTrades={onReviewTrades} onCancel={onCancel} onSave={onSave} dirty={dirty} saving={saving} saveLocked={saveLocked} error={error} pendingNotice={pendingNotice} aai={aai}/>;
   return <PeriodList year={years[0]} quarterGroups={quarterGroups} h={h} onOpen={onOpen} controls={controls}/>;
 }
