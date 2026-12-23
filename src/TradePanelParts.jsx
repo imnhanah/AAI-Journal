@@ -95,3 +95,26 @@ export function ResultRow({ id, name, index = 0, challenge = null, gross, commis
     </div>
   </div>;
 }
+
+// Log trade risk card: the money at risk with a ring for how much of the account it is, the level, and the
+// lot size from the stop entered in Prices & risk (no prices here). Several accounts sit side by side.
+const RING_R = 27, RING_C = 2 * Math.PI * RING_R;
+export function RiskRing({ pct }) {
+  const value = Math.max(0, Math.min(100, Number(pct) || 0));
+  return <div className="lt-rk-ring" aria-hidden="true"><svg viewBox="0 0 62 62"><circle className="is-bg" cx="31" cy="31" r={RING_R}/><circle className="is-on" cx="31" cy="31" r={RING_R} strokeDasharray={`${RING_C * Math.min(value, 100) / 100} ${RING_C}`}/></svg><b>{value >= 10 ? value.toFixed(0) : value.toFixed(1)}%</b></div>;
+}
+export function RiskCard({ single = null, tiles = [] }) {
+  if (tiles.length > 1) return <div className={`lt-rk-tiles is-n${Math.min(tiles.length, 4)}`} role="list" aria-label="Risk per account">
+    {tiles.map(tile => <div key={tile.key} className="lt-rk-tile" role="listitem">
+      <div className="lt-rk-th"><i>{tile.tag}</i><span>{tile.level}</span></div>
+      <div className="lt-rk-tr">{tile.risk}<small>{tile.pct}</small></div>
+      {tile.lots != null ? <div className="lt-rk-tl"><span>Lots</span><b>{tile.lots}</b></div> : <div className="lt-rk-bar"><i style={{ width: `${Math.min(100, (parseFloat(tile.pct) || 0) * 5)}%` }}/></div>}
+    </div>)}
+  </div>;
+  if (!single) return null;
+  return <div className={`lt-rk-main${single.lots != null ? '' : ' is-nolots'}`}>
+    <RiskRing pct={single.pct}/>
+    <div className="lt-rk-amt"><small>{single.lots != null ? 'You’re risking' : 'Risk on this trade'}{single.level ? ` · ${single.level}` : ''}</small><b>{single.risk}</b></div>
+    {single.lots != null && <div className="lt-rk-lots"><small>Lot size</small><b>{single.lots}</b></div>}
+  </div>;
+}

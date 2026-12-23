@@ -26,7 +26,7 @@ test('a new markup remembers the last markup’s pair and bias', () => {
 test('only new journal logs use the memory; editing and backtests never do', () => {
   const journal = read('./TradingJournal.jsx');
   assert.match(journal, /useState\(\(\) => !editing && !draft && !backtest \? lastTradeMemory\(account\?\.trades\)/);
-  assert.match(journal, /const pairMemory = !editing && !backtest \?/);
+  assert.match(journal, /const pairMemory = null;/);
   assert.match(journal, /useState\(\(\) => !editing && !draft \? lastMarkupMemory\(markups\)/);
   assert.match(journal, /instruments:knownInstruments, markups, onClose/);
   assert.match(read('./MobileMarkups.jsx'), /\{pairMemory\}<\/Field>/);

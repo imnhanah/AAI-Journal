@@ -33,7 +33,7 @@ function AccountCard({ target, link, fresh, busy, readOnly, locked = false, onMa
   const label = { none: 'No key', waiting: 'Waiting for EA', online: 'Online', offline: 'Offline', locked: 'Locked' }[state];
   return <article className={`mt5-acct${state === 'online' ? ' is-lit' : ''}`}>
     <header className="mt5-ah"><span className="mt5-av" aria-hidden="true">{initial(target.name)}</span>
-      <span className="mt5-an"><b>{target.name}</b><small>MetaTrader 5</small></span>
+      <span className="mt5-an"><b>{target.name}</b><small>{link?.last_ping_at ? 'MetaTrader 5' : link ? 'Key made · not connected yet' : 'Not linked'}</small></span>
       <span className={`mt5-st is-${state}`}>{locked && <Lock size={11} aria-hidden="true"/>}{label}</span></header>
     {locked ? <>
       <p className="mt5-note">Not linked. Ask the admin to switch on Live sync.</p>
@@ -163,7 +163,7 @@ export function MT5LiveSync({ account, accounts = [], money, readOnly = false, a
       <div className="mt5-flow" aria-hidden="true"><span className="mt5-node">MT5</span><span className="mt5-wire"><i/><i/><i/></span><span className="mt5-node is-aai">AAI</span></div>
     </section>
     {error && <p className="mt5-err" role="alert">{error}</p>}
-    <div className="mt5-sec"><h3>MT5 accounts <em>EA</em></h3><small>{locked ? 'Read-only' : 'One key per account, pasted into the EA once'}</small></div>
+    <div className="mt5-sec"><h3>Your accounts</h3><small>{locked ? 'Read-only' : 'One key per account, pasted into the EA once'}</small></div>
     <div className="mt5-accts">{targets.map((target) => {
       const link = linkFor(target);
       const rows = link ? inbox.filter((row) => row.link_id === link.id) : [];

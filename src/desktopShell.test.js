@@ -133,9 +133,9 @@ test('desktop trade review opens in the side panel and saves through the same fo
 
 test('desktop simulated trades use the same side-panel composer as live trades', () => {
   assert.doesNotMatch(journal, /if \(embedded \|\| \(backtest && !phone\)\) return/);
-  assert.match(journal, /if \(embedded\) return desk \? deskContent : content;/);
+  assert.match(journal, /if \(embedded\) return desk \? deskContent : phone && !backtest \? phoneContent : content;/);
   assert.match(journal, /entryPanel=\{!phone\} entryPanelWidth=\{backtest \? 880 : undefined\}/);
-  assert.match(journal, /tj-simulated-trade-panel[\s\S]*?\}>\{desk \? deskContent : content\}<\/Modal>/);
+  assert.match(journal, /tj-simulated-trade-panel[\s\S]*?\}>\{desk \? deskContent : phone && !backtest \? phoneContent : content\}<\/Modal>/);
   assert.match(journal, /tj-simulated-trade-panel/);
   assert.match(journal, /Simulated · Fields marked \* are required/);
 });

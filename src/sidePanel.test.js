@@ -77,8 +77,8 @@ const form = read('sidePanelForm.css');
 
 test('Log trade: the new layout is desktop-only and reuses the same form state and save', () => {
   assert.match(journal, /const desk = \(embedded \|\| backtest\) && !phone;/);
-  assert.match(journal, /if \(embedded\) return desk \? deskContent : content;/);
-  assert.match(journal, /entryPanel=\{!phone\} entryPanelWidth=\{backtest \? 880 : undefined\}[\s\S]*?\{desk \? deskContent : content\}<\/Modal>/);
+  assert.match(journal, /if \(embedded\) return desk \? deskContent : phone && !backtest \? phoneContent : content;/);
+  assert.match(journal, /entryPanel=\{!phone\} entryPanelWidth=\{backtest \? 880 : undefined\}[\s\S]*?\{desk \? deskContent : phone && !backtest \? phoneContent : content\}<\/Modal>/);
   assert.match(journal, /const save = async \(andNew = false\) => \{/);
   assert.match(journal, /await \(andNew && onSaveAndNew \? onSaveAndNew : onSave\)\(/);
   assert.match(journal, /const ltSave = \(next = false\) => \{ if \(!tradeValidation\.valid\) setLtOpen\(/);
@@ -89,9 +89,11 @@ test('Log trade: ticket header, position tool and six chapters with a progress r
   const parts = read('TradePanelParts.jsx');
   assert.match(journal, /<div className="sp-form sp-trade lt">/);
   assert.match(journal, /\{editing \? \(backtest \? `Edit \$\{testTradeLabel\} trade` : "Edit trade"\) : \(backtest \? `Log \$\{testTradeLabel\} trade` : "Log trade"\)\}/);
-  assert.match(journal, /<PositionTool method=\{form\.calculationMethod\} direction=\{form\.direction\}/);
+  // The top card is the risk card now (risk, level and lot size); prices stay in Prices & risk.
+  assert.match(journal, /<RiskCard single=\{ltRiskSingle\} tiles=\{ltRiskTiles\}\/>/);
+  assert.doesNotMatch(journal, /pass with one trade/);
   assert.match(journal, /<ChapterRail items=\{ltChapters\.map/);
-  for (const name of ['export function Chapter(', 'export function ChapterRail(', 'export function PositionTool(', 'export function MoodChips(']) assert.ok(parts.includes(name), name);
+  for (const name of ['export function Chapter(', 'export function ChapterRail(', 'export function PositionTool(', 'export function RiskCard(', 'export function MoodChips(']) assert.ok(parts.includes(name), name);
 });
 
 test('Log trade: the position tool uses the existing sizing and risk numbers', () => {

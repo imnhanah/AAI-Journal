@@ -98,7 +98,10 @@ import SettingsPage from './SettingsPage.jsx';
 import { AccountSheet, AccountTrack, LockedValue, NameField, SheetChip, SheetSection, SingleStrip, duplicateNames } from './AccountSheet.jsx';
 import CreateAccountPage from './CreateAccountPage.jsx';
 import ImportTradesPage from './ImportTradesPage.jsx';
-import { AccountPicks, Chapter, ChapterRail, MoodChips, PositionTool, ResultRow } from './TradePanelParts.jsx';
+import { AccountPicks, Chapter, ChapterRail, MoodChips, PositionTool, ResultRow, RiskCard } from './TradePanelParts.jsx';
+import { PtChips, PtRow, PtSection, PtTabs, PtTicket, PtTrio } from './PhoneTrade.jsx';
+import PhoneSheet from './PhoneSheet.jsx';
+import { Crosshair as PtCrosshair, ArrowUpDown as PtArrowUpDown, Clock3 as PtClock3, Map as PtMap, Percent as PtPercent, ArrowUpRight as PtArrowUpRight, ArrowDownRight as PtArrowDownRight, Wallet as PtWallet, ListChecks as PtListChecks, Image as PtImage } from 'lucide-react';
 import { BiasCompass, Conditions, KeyLevels, PhaseSwitch, PlayedOut } from './MarkupPanelParts.jsx';
 import './desktopShell.css';
 import './desktopAccount.css';
@@ -1218,6 +1221,8 @@ export function NewTradeModal({ onClose, onSave, editing, draft, onDraftChange, 
   const testLabel = testType === "forward" ? "Forward Test" : "Backtest";
   const testTradeLabel = testType === "forward" ? "forward-test" : "simulated";
   const [confluenceOpen,setConfluenceOpen]=useState(false);
+  const [ptTab,setPtTab]=useState("trade");
+  const [ptSheet,setPtSheet]=useState(null);
   const [saveAttempted,setSaveAttempted]=useState(false);
   const [saving,setSaving]=useState(false);
   const [saveError,setSaveError]=useState("");
@@ -1285,22 +1290,6 @@ export function NewTradeModal({ onClose, onSave, editing, draft, onDraftChange, 
     return { ...row, mode };
   }, [account, backtest, balanceTargets, challengeSource, challengeState, challengeStateFor, editing, multiBalance, selectedBalanceIdsForTrade.join('|')]);
   const challengePresetName = challengeRisk ? `Challenge · Level ${challengeRisk.level}` : '';
-  // Challenge alert "Before a trade": the level, its sizing and what passes it, above the trade fields.
-  const challengeStripOn = useMemo(() => readAlertPrefs().before, []);
-  const challengeStrip = challengeRisk && challengeStripOn && !(isMultiBalanceWorkspace(account) && (form.balanceResults || []).length > 1) ? (() => {
-    const row = challengeRisk, onLevel = !multiBalance && challengeState?.activeLevel === row.level;
-    const profit = onLevel ? challengeState?.currentProfitTarget ?? row.profit : row.profit;
-    const end = onLevel ? challengeState?.currentBalanceTarget ?? row.end : row.end;
-    const counts = row.mode === 'streak' || (row.mode === 'adaptive' && challengeState?.automation?.adaptiveStepBack === 'two');
-    const losses = onLevel ? challengeState?.lossStreak || 0 : 0;
-    const cur = challengeSource?.baseCurrency;
-    return <div className={`cx3-strip ${counts && losses >= 1 ? 'is-warned' : ''}`} role="note" aria-label="Challenge sizing for this trade">
-      <span className="cx3-strip-i">{row.level}</span>
-      <div><b>{challengeSource?.name || 'Challenge'} · Level {row.level}</b>
-        <small>Risk {fmtMoney(row.risk, cur).replace(/^\+/, '')}{row.mode === 'adaptive' ? '' : ` · ${row.lots.toFixed(2)} lots · SL ${row.sl.toFixed(2)} · TP ${row.tp}`} · pass with one trade of {fmtMoney(profit, cur).replace(/^\+/, '')}+ that leaves {fmtMoney(end, cur).replace(/^\+/, '')}+</small></div>
-      {counts && onLevel && <em className={losses >= 1 ? 'is-warn' : ''}>{losses} of 2 losses</em>}
-    </div>;
-  })() : null;
   useEffect(() => {
     if (!challengeRisk) return;
     setForm((current) => ({ ...current, riskPreset: challengePresetName, riskPct: String(Number(challengeRisk.riskPct.toFixed(2))) }));
@@ -1441,7 +1430,8 @@ export function NewTradeModal({ onClose, onSave, editing, draft, onDraftChange, 
   };
   const set = (key, value) => setForm((current) => ({ ...current, [key]: value }));
   const rememberedTrade = startedFromMemory && form.asset === tradeMemory.asset && form.direction === (tradeMemory.direction || "BUY");
-  const pairMemory = !editing && !backtest ? <PairMemory recent={tradeMemory.recent} value={form.asset} remembered={rememberedTrade} from="trade" onPick={(value) => set("asset", value)} onBlank={() => { setStartedFromMemory(false); setForm((current) => ({ ...current, asset: "", direction: "BUY" })); }}/> : null;
+  // Log trade: the last instrument is picked silently; nothing is shown under the picker.
+  const pairMemory = null;
   const applyRiskPreset = (name) => {
     const preset = riskPresets.find((item) => item.name === name);
     setForm((current) => ({
@@ -1573,6 +1563,19 @@ export function NewTradeModal({ onClose, onSave, editing, draft, onDraftChange, 
   const ltRiskText = deskRiskAmount > 0 ? `−${fmtMoney(deskRiskAmount, riskCurrencyCode).replace(/^[+-]/, "")}` : null;
   const ltRewardText = riskCalculation.planned != null && riskAmount > 0 && !multiSizing ? `+${fmtMoney(riskAmount * riskCalculation.planned, riskCurrencyCode).replace(/^[+-]/, "")}` : null;
   const ltSave = (next = false) => { if (!tradeValidation.valid) setLtOpen({ plan:true, prices:true, timing:true, result:true, process:true, mind:true }); return save(next); };
+  // Risk card: risk + level, and the lot size when the position calculator is on. Prices stay in "Prices & risk".
+  const ltCalc = !!account?.positionSizeEnabled;
+  const ltMoney = (value, currency) => fmtMoney(value, currency).replace(/^[+-]/, "");
+  const ltTag = (name) => String(name || "").replace(/[^A-Za-z0-9 ]/g, "").split(/\s+/).filter(Boolean).map((word) => word[0]).join("").slice(0, 2).toUpperCase() || "AC";
+  const ltRiskTiles = multiSizing ? multiChallengeSizing.map(({ balance, row, currency, lots, supported, sizing }) => ({
+    key: balance.id, tag: ltTag(balance.name), level: `Level ${row.level}`, risk: ltMoney(row.risk, currency),
+    pct: `${(Number(row.riskPct) || 0).toFixed(2)}%`, lots: ltCalc ? (supported && lots > 0 ? `${lots.toFixed(2)}${sizing?.spec?.volumeUnit && sizing.spec.volumeUnit !== "lots" ? ` ${sizing.spec.volumeUnit}` : ""}` : "—") : null,
+  })) : [];
+  const ltRiskSingle = !multiSizing && (ltCalc || challengeRisk) && deskRiskAmount > 0 ? {
+    risk: ltMoney(deskRiskAmount, riskCurrencyCode), pct: deskRiskPct,
+    level: challengeRisk ? `${challengeSource?.name ? `${challengeSource.name} · ` : ""}Level ${challengeRisk.level}` : "",
+    lots: ltCalc ? (singleSized ? positionSuggestion.lots.toFixed(2) : "—") : null,
+  } : null;
   const deskContent = <div className="sp-form sp-trade lt">
     <header className="lt-top"><div><h2>{editing ? (backtest ? `Edit ${testTradeLabel} trade` : "Edit trade") : (backtest ? `Log ${testTradeLabel} trade` : "Log trade")}</h2><p>{backtest && <><b>Simulated</b> · </>}Fields marked <b>*</b> are required</p></div><button type="button" className="tj-modal-close sp-close" aria-label={editing ? (backtest ? `Close edit ${testTradeLabel} trade` : "Close edit trade") : (backtest ? `Close log ${testTradeLabel} trade` : "Close log trade")} title="Close (Esc)" onClick={requestClose}><X size={16} strokeWidth={2.4}/></button></header>
     <div className="sp-scroll">
@@ -1582,21 +1585,11 @@ export function NewTradeModal({ onClose, onSave, editing, draft, onDraftChange, 
           <div className="lt-dir" role="group" aria-label="Direction">{["BUY", "SELL"].map((value) => <button key={value} type="button" data-value={value} aria-pressed={form.direction === value} onClick={() => set("direction", value)}>{value}</button>)}</div>
           <span className={`lt-status ${isRunning ? "is-running" : "is-closed"}`}>{isRunning ? "Running" : "Closed"}</span>
         </div>
-        <PositionTool method={form.calculationMethod} direction={form.direction} entry={form.entryPrice} stop={form.stopLossPrice} target={form.takeProfitPrice} stopPips={form.stopLossPips} targetPips={form.takeProfitPips} unit={stopDistanceUnitLabel.toLowerCase()} riskText={ltRiskText} rewardText={ltRewardText} rr={riskCalculation.planned}
-          chips={[
-            singleSized && ["Size", `${positionSuggestion.lots.toFixed(3)} ${positionSuggestion.spec.volumeUnit || "lots"}`],
-            (account?.positionSizeEnabled || challengeRisk) && !multiSizing && ["Risk", `${deskRiskPct.toFixed(2)}% · ${fmtMoney(deskRiskAmount, riskCurrencyCode).replace(/^[+-]/, "")}`],
-            multiSizing && ["Risk", `${riskBadge} · ${fmtMoney(deskRiskAmount, riskCurrencyCode).replace(/^[+-]/, "")}`],
-            singleSized && ["Stop", `${positionSuggestion.pips.toFixed(1)} ${positionSuggestion.stopUnit}s`],
-          ]}>
-          {account?.positionSizeEnabled && <div className="sp-risk-results">
-            {sizingNotice && <div className={`sp-risk-note ${sizingNotice.tone === "error" ? "is-error" : ""}`} role={sizingNotice.tone === "error" ? "alert" : undefined}><i aria-hidden="true">{sizingNotice.tone === "error" ? <AlertTriangle size={15}/> : <Info size={15}/>}</i><span>{sizingNotice.text}</span></div>}
-            {!multiSizing && positionSuggestion?.conversionRequired && <div className="sp-risk-note sp-risk-convert"><i aria-hidden="true"><Info size={15}/></i><span><strong>Currency conversion required.</strong> Your account is in {positionSuggestion.accountCurrency}, but {form.asset} settles in {positionSuggestion.profitCurrency}. Enter a current {positionSuggestion.conversionRequired} rate. It is used only for this calculation.</span><input type="number" min="0" step="any" className="tj-input" aria-label={`Manual ${positionSuggestion.conversionRequired} rate`} placeholder={`${positionSuggestion.conversionRequired} rate`} value={form.manualConversionRates?.[positionSuggestion.conversionRequired.replace('/','')] || ''} onChange={(event) => setManualConversionRate(positionSuggestion.conversionRequired.replace('/',''), event.target.value)} /></div>}
-            {singleSized && <p className="sp-risk-foot">Actual risk {fmtMoney(positionSuggestion.actualRisk, positionSuggestion.currency).replace(/^\+/, "")} of {fmtMoney(positionSuggestion.requestedRisk, positionSuggestion.currency).replace(/^\+/, "")} · {positionSuggestion.estimated ? "Journal default, confirm the broker specification." : "Broker specification."}{positionSuggestion.conversion?.source ? ` Conversion: ${positionSuggestion.conversion.source}.` : ""}</p>}
-            {multiSizing && multiChallengeSizing.map(({ balance, row, currency, pips, lots, supported, sizing }) => <div key={balance.id} className={`sp-tile ${supported && lots > 0 ? "is-accent" : ""}`}><small>{balance.name} · Level {row.level}</small><b>{supported && lots > 0 ? <>{lots.toFixed(3)}<em>{sizing.spec.volumeUnit || "lots"}</em></> : "—"}</b><span>{fmtMoney(row.risk, currency).replace(/^\+/, "")} · {row.riskPct.toFixed(2)}%{supported && lots > 0 ? ` · ${pips.toFixed(1)} ${sizing.spec.pipSize ? "pip" : "tick"} stop` : ""}</span>{!(supported && lots > 0) && <span className="sp-tile-error">{!form.asset ? "Choose an instrument." : sizing?.error || "Add a valid stop loss."}</span>}{sizing?.conversionRequired && <input type="number" min="0" step="any" className="tj-input" aria-label={`${sizing.conversionRequired} rate for ${balance.name}`} placeholder={`${sizing.conversionRequired} rate`} value={form.manualConversionRates?.[sizing.conversionRequired.replace('/','')] || ''} onChange={(event) => setManualConversionRate(sizing.conversionRequired.replace('/',''), event.target.value)} />}</div>)}
-          </div>}
-        </PositionTool>
-        {challengeStrip}
+        <RiskCard single={ltRiskSingle} tiles={ltRiskTiles}/>
+        {account?.positionSizeEnabled && (sizingNotice || (!multiSizing && positionSuggestion?.conversionRequired)) && <div className="sp-risk-results">
+          {sizingNotice && <div className={`sp-risk-note ${sizingNotice.tone === "error" ? "is-error" : ""}`} role={sizingNotice.tone === "error" ? "alert" : undefined}><i aria-hidden="true">{sizingNotice.tone === "error" ? <AlertTriangle size={15}/> : <Info size={15}/>}</i><span>{sizingNotice.text}</span></div>}
+          {!multiSizing && positionSuggestion?.conversionRequired && <div className="sp-risk-note sp-risk-convert"><i aria-hidden="true"><Info size={15}/></i><span><strong>Currency conversion required.</strong> Your account is in {positionSuggestion.accountCurrency}, but {form.asset} settles in {positionSuggestion.profitCurrency}. Enter a current {positionSuggestion.conversionRequired} rate. It is used only for this calculation.</span><input type="number" min="0" step="any" className="tj-input" aria-label={`Manual ${positionSuggestion.conversionRequired} rate`} placeholder={`${positionSuggestion.conversionRequired} rate`} value={form.manualConversionRates?.[positionSuggestion.conversionRequired.replace('/','')] || ''} onChange={(event) => setManualConversionRate(positionSuggestion.conversionRequired.replace('/',''), event.target.value)} /></div>}
+        </div>}
       </section>
       <ChapterRail items={ltChapters.map(([id, label, state]) => ({ id, label, state: saveAttempted && deskMissing && state !== "done" && ["plan","prices","timing","result"].includes(id) ? "error" : state }))} onJump={ltJump}/>
       {ltChapter("plan", 1, "Plan", "Setup and where it came from", form.asset ? `${form.asset}${form.entrySession ? ` · ${form.entrySession}` : ""}` : "Instrument needed", <div className="sp-grid sp-c2 sp-keep">
@@ -1605,23 +1598,25 @@ export function NewTradeModal({ onClose, onSave, editing, draft, onDraftChange, 
         {entryTypeField}
         <Field label="Markup"><ThemeSelect className="tj-input" value={form.premarketMarkupId || ""} onChange={(event) => set("premarketMarkupId", event.target.value || null)}><option value="">None</option>{recentMarkups.map((markup) => <option key={markup.id} value={markup.id}>{formatDate(markup.date)} · {markup.instrument || markup.market || "Untitled"} · {markup.bias || "No bias"}</option>)}</ThemeSelect></Field>
       </div>)}
-      {ltChapter("prices", 2, "Prices & risk", "Entry, stop and target · the ticket above updates live", form.calculationMethod === "price" && form.entryPrice ? `${form.entryPrice} → ${form.takeProfitPrice || "—"}` : null, <>
-        <Field label="Calculation method">{deskSegment([["price","Price"],["pips","Pips"]], form.calculationMethod, (value) => set("calculationMethod", value), "sp-seg-method")}</Field>
-        {form.calculationMethod === "price" ? <div className="sp-grid sp-c3">
-          <Field label="Entry Price" required={entryStopRequired}><input type="number" min="0" step="any" className="tj-input" placeholder="0.00000" value={form.entryPrice} onChange={(event) => set("entryPrice", event.target.value)} /></Field>
-          <Field label="Stop Loss Price" required={entryStopRequired}><input type="number" min="0" step="any" className="tj-input" placeholder="0.00000" value={form.stopLossPrice} onChange={(event) => set("stopLossPrice", event.target.value)} /></Field>
-          <Field label="Take Profit Price"><input type="number" min="0" step="any" className="tj-input" placeholder="0.00000" value={form.takeProfitPrice} onChange={(event) => set("takeProfitPrice", event.target.value)} /></Field>
-        </div> : form.calculationMethod === "pips" ? <div className="sp-grid sp-c2">
+      {ltChapter("prices", 2, "Prices & risk", "Method, risk, then entry, stop and target", form.calculationMethod === "price" && form.entryPrice ? `${form.entryPrice} → ${form.takeProfitPrice || "—"}` : null, <>
+        <div className="lt-row lt-row-method">
+          <Field label="Method">{deskSegment([["price","Price"],["pips","Pips"]], form.calculationMethod, (value) => set("calculationMethod", value), "sp-seg-method lt-seg-small")}</Field>
+          {form.calculationMethod !== "legacy" && <>
+          <Field label="Risk preset">{challengeRisk ? <div className="tj-input sp-readonly">{`${challengePresetName} · Mode ${challengeRisk.mode === "streak" ? "2" : "1"}`}</div> : <ThemeSelect className="tj-input" value={form.riskPreset || ""} onChange={(event) => applyRiskPreset(event.target.value)}><option value="">Custom / none</option>{riskPresets.map((preset) => <option key={preset.name} value={preset.name}>{preset.name} · {preset.risk}% · {preset.rr}R</option>)}</ThemeSelect>}</Field>
+          <Field label="Risk %"><input type="number" min="0" step="0.1" className={`tj-input ${challengeRisk ? "sp-readonly" : ""}`} readOnly={!!challengeRisk} value={challengeRisk ? challengeRisk.riskPct.toFixed(2) : form.riskPct} onChange={(event) => set("riskPct", event.target.value)} /></Field>
+          </>}
+        </div>
+        {form.calculationMethod === "price" ? <div className="lt-row lt-row-3">
+          <Field label="Entry" required={entryStopRequired}><input type="number" min="0" step="any" className="tj-input" placeholder="0.00000" value={form.entryPrice} onChange={(event) => set("entryPrice", event.target.value)} /></Field>
+          <Field label="Stop loss" required={entryStopRequired}><input type="number" min="0" step="any" className="tj-input" placeholder="0.00000" value={form.stopLossPrice} onChange={(event) => set("stopLossPrice", event.target.value)} /></Field>
+          <Field label="Take profit"><input type="number" min="0" step="any" className="tj-input" placeholder="0.00000" value={form.takeProfitPrice} onChange={(event) => set("takeProfitPrice", event.target.value)} /></Field>
+        </div> : form.calculationMethod === "pips" ? <div className="lt-row lt-row-2">
           <Field label={`Stop Loss (${stopDistanceUnitLabel})`} required={pipsStopRequired}><input type="number" min="0" step="0.1" className="tj-input" placeholder="10" value={form.stopLossPips} onChange={(event) => set("stopLossPips", event.target.value)} /></Field>
           <Field label={`Take Profit (${stopDistanceUnitLabel})`}><input type="number" min="0" step="0.1" className="tj-input" placeholder="32" value={form.takeProfitPips} onChange={(event) => set("takeProfitPips", event.target.value)} /></Field>
         </div> : <div className="sp-grid sp-c2"><Field label="Recorded R"><ThemeRiskReward value={form.rr} onChange={(value) => set("rr", value)} customValues={account?.rewardPresets || []} /></Field><p className="sp-hint">This legacy trade keeps its recorded R until you choose Price or Pips and add the details.</p></div>}
-        {form.calculationMethod !== "legacy" && <div className="sp-grid sp-c2">
-          <Field label="Risk preset">{challengeRisk ? <div className="tj-input sp-readonly">{`${challengePresetName} · Mode ${challengeRisk.mode === "streak" ? "2" : "1"}`}</div> : <ThemeSelect className="tj-input" value={form.riskPreset || ""} onChange={(event) => applyRiskPreset(event.target.value)}><option value="">Custom / none</option>{riskPresets.map((preset) => <option key={preset.name} value={preset.name}>{preset.name} · {preset.risk}% · {preset.rr}R</option>)}</ThemeSelect>}</Field>
-          <Field label="Risk %"><input type="number" min="0" step="0.1" className={`tj-input ${challengeRisk ? "sp-readonly" : ""}`} readOnly={!!challengeRisk} value={challengeRisk ? challengeRisk.riskPct.toFixed(2) : form.riskPct} onChange={(event) => set("riskPct", event.target.value)} /></Field>
-        </div>}
       </>)}
       {ltChapter("timing", 3, "Timing", "When it opened and closed", form.date ? `Opened ${formatDate(form.date)}${form.time ? ` · ${form.time}` : ""}${!isRunning && form.closeDate ? ` · closed ${formatDate(form.closeDate)}` : ""}` : "Open date needed", <>
-        <div className="sp-grid sp-c2 sp-keep">
+        <div className="lt-row lt-row-4">
           <Field label="Open date" required><input type="date" value={form.date} onChange={event => setForm((current) => ({ ...current, date: event.target.value, entrySession: entrySessionFromOpenTime(current.time, event.target.value) || current.entrySession }))}/></Field>
           <Field label="Open time" required><input type="time" value={form.time} onChange={event=>setOpenTime(event.target.value)}/></Field>
           <Field label="Close date" required={!isRunning}><input type="date" value={form.closeDate || ''} onChange={event=>set('closeDate',event.target.value)}/></Field>
@@ -1685,6 +1680,165 @@ export function NewTradeModal({ onClose, onSave, editing, draft, onDraftChange, 
       <div className="lt-split"><button type="button" className="sp-btn is-primary" disabled={saving || externalSaving} onClick={() => ltSave(false)}>{saving || externalSaving ? "Saving…" : saveError ? "Retry save" : editing ? "Save changes" : "Save trade"}</button>
       {!editing && !backtest && onSaveAndNew && <button type="button" className="sp-btn is-primary lt-more" title="Save and log another trade" aria-label="Save and log another trade" disabled={saving || externalSaving} onClick={() => ltSave(true)}><Plus size={15} strokeWidth={2.6}/></button>}</div>
     </footer>
+  </div>;
+  // Phone Log trade (design B): ticket on top, Trade / Process tabs, rows that open a sheet.
+  const ptClose = () => setPtSheet(null);
+  const ptMoney = (value, currency) => fmtMoney(value, currency || account?.baseCurrency).replace(/^[+-]/, "");
+  const ptLotsTotal = multiSizing ? multiChallengeSizing.reduce((total, item) => total + (item.supported && item.lots > 0 ? item.lots : 0), 0) : 0;
+  const ptCalc = !!account?.positionSizeEnabled;
+  const ptRealized = riskCalculation.realized;
+  const ptClosedMoney = multiBalance
+    ? (form.balanceResults || []).reduce((total, result) => total + (Number(result.grossPnl) || 0) - (Number(result.commission) || 0) - (Number(result.swap) || 0), 0)
+    : liveNetPnl;
+  const ptTicket = isRunning
+    ? { ring: deskRiskPct, amount: ptMoney(deskRiskAmount), sub: multiSizing ? `at risk · ${multiChallengeSizing.length} accounts` : `at risk${challengeRisk ? ` · ${challengeSource?.name ? `${challengeSource.name} ` : ""}Level ${challengeRisk.level}` : ""} · ${Number(deskRiskPct || 0).toFixed(2)}%`, tone: "" }
+    : { ring: null, amount: `${ptClosedMoney >= 0 ? "+" : "−"}${ptMoney(Math.abs(ptClosedMoney))}`, sub: `${ptClosedMoney >= 0 ? "won" : "lost"}${ptRealized != null ? ` · ${ptRealized > 0 ? "+" : ""}${ptRealized}R` : ""} on ${ptMoney(deskRiskAmount)} risk`, tone: ptClosedMoney >= 0 ? "win" : "loss" };
+  const ptLots = !ptCalc ? null : multiSizing ? (ptLotsTotal > 0 ? ptLotsTotal.toFixed(2) : "—") : (singleSized ? positionSuggestion.lots.toFixed(2) : "—");
+  const ptAccounts = multiSizing ? multiChallengeSizing.map(({ balance, row, currency, lots, supported }) => ({ key: balance.id, name: balance.name, text: ` L${row.level} · ${ptMoney(row.risk, currency)}${ptCalc ? ` · ${supported && lots > 0 ? lots.toFixed(2) : "—"}` : ""}` })) : [];
+  const ptPrice = form.calculationMethod === "price";
+  const ptPips = form.calculationMethod === "pips";
+  const ptVal = (value) => value === "" || value == null ? "—" : String(value);
+  const ptWhen = (date, time) => date ? `${formatDate(date)}${time ? ` · ${time}` : ""}` : "";
+  const ptMarkup = recentMarkups.find((markup) => markup.id === form.premarketMarkupId);
+  const ptEntryType = (entryConfluenceLibrary?.entries || []).find((item) => item.id === form.entryType)?.label || "None";
+  const ptTargets = multiBalance ? balanceTargets.filter((balance) => selectedBalanceIds.has(balance.id)) : [];
+  const ptShots = tradeImageSessions(form.screenshots);
+  const ptShotCount = (ptShots.entry || []).length + (ptShots.exit || []).length;
+  const ptResultFields = (value, onField, currency) => <>
+    <div className="pt-two">
+      <label className="pt-f">Gross P&amp;L<input type="number" inputMode="decimal" className="tj-input" placeholder="-50" value={value.grossPnl ?? ""} onChange={(event) => onField("grossPnl", event.target.value)}/></label>
+      <label className="pt-f">Net P&amp;L<input className="tj-input" readOnly value={value.grossPnl === "" || value.grossPnl == null ? "Running" : fmtMoney((Number(value.grossPnl) || 0) - (Number(value.commission) || 0) - (Number(value.swap) || 0), currency)}/></label>
+      <label className="pt-f">Commission<input type="number" inputMode="decimal" className="tj-input" value={value.commission ?? 0} onChange={(event) => onField("commission", event.target.value)}/></label>
+      <label className="pt-f">Swap<input type="number" inputMode="decimal" className="tj-input" value={value.swap ?? 0} onChange={(event) => onField("swap", event.target.value)}/></label>
+    </div>
+  </>;
+  const ptSheetBody = (() => {
+    const key = ptSheet || "";
+    if (key === "instrument") return ["Instrument", <><InstrumentPicker value={form.asset} onChange={(value) => set("asset", value)} options={instruments}/></>];
+    if (key === "entryType") return ["Entry type", entryTypeField];
+    if (key === "markup") return ["Markup", <>{[{ id: "", label: "None" }, ...recentMarkups.map((markup) => ({ id: markup.id, label: `${formatDate(markup.date)} · ${markup.instrument || markup.market || "Untitled"} · ${markup.bias || "No bias"}` }))].map((item) => <button key={item.id || "none"} type="button" role="radio" aria-checked={(form.premarketMarkupId || "") === item.id} className="pt-pick" onClick={() => { set("premarketMarkupId", item.id || null); ptClose(); }}>{item.label}<i/></button>)}</>];
+    if (key === "prices") return ["Prices", <>
+      {ptPrice ? <div className="pt-three">
+        <label className="pt-f">Entry<input type="number" inputMode="decimal" min="0" step="any" className="tj-input" placeholder="0.00000" value={form.entryPrice} onChange={(event) => set("entryPrice", event.target.value)}/></label>
+        <label className="pt-f">Stop loss<input type="number" inputMode="decimal" min="0" step="any" className="tj-input" placeholder="0.00000" value={form.stopLossPrice} onChange={(event) => set("stopLossPrice", event.target.value)}/></label>
+        <label className="pt-f">Take profit<input type="number" inputMode="decimal" min="0" step="any" className="tj-input" placeholder="0.00000" value={form.takeProfitPrice} onChange={(event) => set("takeProfitPrice", event.target.value)}/></label>
+      </div> : ptPips ? <div className="pt-two">
+        <label className="pt-f">{`Stop loss (${stopDistanceUnitLabel})`}<input type="number" inputMode="decimal" min="0" step="0.1" className="tj-input" placeholder="12" value={form.stopLossPips} onChange={(event) => set("stopLossPips", event.target.value)}/></label>
+        <label className="pt-f">{`Take profit (${stopDistanceUnitLabel})`}<input type="number" inputMode="decimal" min="0" step="0.1" className="tj-input" placeholder="32" value={form.takeProfitPips} onChange={(event) => set("takeProfitPips", event.target.value)}/></label>
+      </div> : <label className="pt-f">Recorded R<ThemeRiskReward value={form.rr} onChange={(value) => set("rr", value)} customValues={account?.rewardPresets || []}/></label>}
+      {riskCalculation.planned != null && <p className="pt-hint">Planned {riskCalculation.planned}R</p>}
+      <button type="button" className="pt-done-btn" onClick={ptClose}>Done</button>
+    </>];
+    if (key === "risk") return ["Risk", <>
+      <div className="pt-two">
+        <label className="pt-f">Risk preset{challengeRisk ? <input className="tj-input" readOnly value={`${challengePresetName} · Mode ${challengeRisk.mode === "streak" ? "2" : "1"}`}/> : <ThemeSelect className="tj-input" value={form.riskPreset || ""} onChange={(event) => applyRiskPreset(event.target.value)}><option value="">Custom / none</option>{riskPresets.map((preset) => <option key={preset.name} value={preset.name}>{preset.name} · {preset.risk}% · {preset.rr}R</option>)}</ThemeSelect>}</label>
+        <label className="pt-f">Risk %<input type="number" inputMode="decimal" min="0" step="0.1" className="tj-input" readOnly={!!challengeRisk} value={challengeRisk ? challengeRisk.riskPct.toFixed(2) : form.riskPct} onChange={(event) => set("riskPct", event.target.value)}/></label>
+      </div>
+      {challengeRisk && <p className="pt-hint">Set by your challenge level.</p>}
+      <button type="button" className="pt-done-btn" onClick={ptClose}>Done</button>
+    </>];
+    if (key === "opened") return ["Opened", <>
+      <div className="pt-two">
+        <label className="pt-f">Date<input type="date" value={form.date} onChange={(event) => setForm((current) => ({ ...current, date: event.target.value, entrySession: entrySessionFromOpenTime(current.time, event.target.value) || current.entrySession }))}/></label>
+        <label className="pt-f">Time<input type="time" value={form.time} onChange={(event) => setOpenTime(event.target.value)}/></label>
+      </div>
+      <p className="pt-hint">Session: {form.entrySession || "set an open time"}</p>
+      <button type="button" className="pt-done-btn" onClick={ptClose}>Done</button>
+    </>];
+    if (key === "closed") return ["Closed", <>
+      <div className="pt-two">
+        <label className="pt-f">Date<input type="date" value={form.closeDate || ""} onChange={(event) => set("closeDate", event.target.value)}/></label>
+        <label className="pt-f">Time<input type="time" value={form.closeTime || ""} onChange={(event) => set("closeTime", event.target.value)}/></label>
+      </div>
+      {timingError && <p className="pt-hint" role="alert">{timingError}</p>}
+      <button type="button" className="pt-done-btn" onClick={ptClose}>Done</button>
+    </>];
+    if (key === "accounts") return ["Log to", <>{balanceTargets.map((balance) => { const locked = !!account.lockedBalanceIds?.includes(balance.id); const on = selectedBalanceIds.has(balance.id); return <button key={balance.id} type="button" role="checkbox" aria-checked={on} disabled={locked} className="pt-pick" onClick={() => toggleBalanceTarget(balance, !on)}>{balance.name}{account.lockedBalanceReasons?.[balance.id] ? ` · Locked (${account.lockedBalanceReasons[balance.id]})` : ""}<i/></button>; })}<button type="button" className="pt-done-btn" onClick={ptClose}>Done</button></>];
+    if (key === "exit") return ["Exit", <>
+      {ptPrice ? <label className="pt-f">Exit price<input type="number" inputMode="decimal" min="0" step="any" className="tj-input" placeholder={isRunning ? "Enter when closed" : ""} value={form.exitPrice} onChange={(event) => set("exitPrice", event.target.value)}/></label>
+        : ptPips ? <label className="pt-f">{`Closed ${stopDistanceUnitLabel.toLowerCase()}`}<input type="number" inputMode="decimal" step="0.1" className="tj-input" placeholder="Positive or negative" value={form.exitPips} onChange={(event) => set("exitPips", event.target.value)}/></label>
+        : <p className="pt-hint">This trade uses a recorded R.</p>}
+      <p className="pt-hint">Realized {ptRealized == null ? "—" : `${ptRealized}R`}</p>
+      <button type="button" className="pt-done-btn" onClick={ptClose}>Done</button>
+    </>];
+    if (key.startsWith("result:")) {
+      const id = key.slice(7);
+      if (id === "one") return ["P&L", <>{ptResultFields(form, (field, value) => set(field, value), account?.baseCurrency)}<button type="button" className="pt-done-btn" onClick={ptClose}>Done</button></>];
+      const result = (form.balanceResults || []).find((item) => item.balanceId === id);
+      const balance = balanceTargets.find((item) => item.id === id);
+      if (!result || !balance) return null;
+      return [balance.name, <>{ptResultFields(result, (field, value) => setBalanceResult(id, field, value), balance.baseCurrency)}<button type="button" className="pt-done-btn" onClick={ptClose}>Done</button></>];
+    }
+    if (key === "mood") return ["Mood", <>
+      <p className="pt-hint">Before</p><PtChips options={MOODS} value={form.moodBefore} onPick={(value) => set("moodBefore", value)}/>
+      <p className="pt-hint">After</p><PtChips options={MOODS} value={form.moodAfter} onPick={(value) => set("moodAfter", value)}/>
+      <button type="button" className="pt-done-btn" onClick={ptClose}>Done</button>
+    </>];
+    if (key === "shots") return ["Screenshots", <>
+      <div><p className="pt-hint">Entry</p><ScreenshotUploader screenshots={ptShots.entry} onChange={setScreenshots("entry")} emptyLabel="+ Add image"/></div>
+      <div><p className="pt-hint">Exit</p><ScreenshotUploader screenshots={ptShots.exit} onChange={setScreenshots("exit")} emptyLabel="+ Add image"/></div>
+      <button type="button" className="pt-done-btn" onClick={ptClose}>Done</button>
+    </>];
+    if (key === "confluence") return ["Confluences", <>{confluencePanel || (typeTags.length ? <TagPicker options={typeTags} selected={form.confluence} onToggle={(value) => toggleArr("confluence", value)} color="purple"/> : <p className="pt-hint">Add confluences in Journal Setup to pick them here.</p>)}<button type="button" className="pt-done-btn" onClick={ptClose}>Done</button></>];
+    if (key === "mistakes") return ["Mistakes", <><TagPicker options={mistakeOptions} selected={form.mistakes} onToggle={(value) => toggleArr("mistakes", value)} color="red"/><button type="button" className="pt-done-btn" onClick={ptClose}>Done</button></>];
+    return null;
+  })();
+  const ptSaveDisabled = saving || externalSaving || !form.asset.trim() || !form.time || !!timingError || !!positionSizingError || (multiBalance && !(form.balanceResults || []).length);
+  const phoneContent = <div className="pt">
+    <div className="pt-top">
+      <PtTicket symbol={form.asset} direction={form.direction} running={isRunning} onClose={requestClose} ring={ptTicket.ring} amount={ptTicket.amount} sub={ptTicket.sub} tone={ptTicket.tone} lots={ptLots} accounts={ptAccounts}/>
+      <PtTabs tab={ptTab} onTab={setPtTab} done={ltDone} total={ltChapters.length}/>
+    </div>
+    {ptTab === "trade" ? <div className="pt-list">
+      <PtSection title="Plan">
+        <PtRow icon={PtCrosshair} label="Instrument" required value={form.asset || "Choose"} strong={!!form.asset} onClick={() => setPtSheet("instrument")}/>
+        <PtRow icon={PtArrowUpDown} label="Direction"><span className="pt-switch">{["BUY", "SELL"].map((direction) => <button key={direction} type="button" aria-pressed={form.direction === direction} className={form.direction === direction ? `is-${direction.toLowerCase()}` : ""} onClick={() => set("direction", direction)}>{direction === "BUY" ? "Buy" : "Sell"}</button>)}</span></PtRow>
+        <PtRow icon={PtClock3} label="Session" value={form.entrySession || "From open time"}/>
+        <PtRow icon={Zap} label="Entry type" value={ptEntryType} onClick={() => setPtSheet("entryType")}/>
+        <PtRow icon={PtMap} label="Markup" value={ptMarkup ? `${formatDate(ptMarkup.date)} · ${ptMarkup.bias || ptMarkup.instrument || "Markup"}` : "None"} onClick={() => setPtSheet("markup")}/>
+      </PtSection>
+      <PtSection title="Prices" aside={form.calculationMethod !== "legacy" && <span className="pt-switch">{[["price", "Price"], ["pips", "Pips"]].map(([id, label]) => <button key={id} type="button" aria-pressed={form.calculationMethod === id} className={form.calculationMethod === id ? "is-on" : ""} onClick={() => set("calculationMethod", id)}>{label}</button>)}</span>}>
+        {ptPrice ? <PtTrio onClick={() => setPtSheet("prices")} items={[{ label: "Entry", value: ptVal(form.entryPrice), empty: !form.entryPrice, required: positionSizeRequired }, { label: "Stop", value: ptVal(form.stopLossPrice), empty: !form.stopLossPrice, required: positionSizeRequired }, { label: "Target", value: ptVal(form.takeProfitPrice), empty: !form.takeProfitPrice }]}/>
+          : ptPips ? <PtTrio onClick={() => setPtSheet("prices")} items={[{ label: `Stop (${stopDistanceUnitLabel.toLowerCase()})`, value: ptVal(form.stopLossPips), empty: !form.stopLossPips, required: positionSizeRequired }, { label: `Target (${stopDistanceUnitLabel.toLowerCase()})`, value: ptVal(form.takeProfitPips), empty: !form.takeProfitPips }, { label: "Planned", value: riskCalculation.planned == null ? "—" : `${riskCalculation.planned}R`, empty: riskCalculation.planned == null }]}/>
+          : <PtRow icon={PtPercent} label="Recorded R" value={form.rr ? `${form.rr}R` : "Add"} strong={!!form.rr} onClick={() => setPtSheet("prices")}/>}
+        {form.calculationMethod !== "legacy" && <PtRow icon={PtPercent} label="Risk" strong value={`${Number(deskRiskPct || 0).toFixed(2)}%${challengeRisk ? ` · Level ${challengeRisk.level}` : ""}`} onClick={() => setPtSheet("risk")}/>}
+      </PtSection>
+      <PtSection title="Time">
+        <PtRow icon={PtArrowUpRight} label="Opened" required strong={!!form.date} value={ptWhen(form.date, form.time) || "Add"} onClick={() => setPtSheet("opened")}/>
+        <PtRow icon={PtArrowDownRight} label="Closed" strong={!!form.closeDate} value={ptWhen(form.closeDate, form.closeTime) || "Running"} onClick={() => setPtSheet("closed")}/>
+      </PtSection>
+      {multiBalance && <PtSection title="Accounts"><PtRow icon={Layers} label="Log to" strong={!!ptTargets.length} value={ptTargets.length ? ptTargets.map((balance) => balance.name).join(", ") : "Choose"} onClick={() => setPtSheet("accounts")}/></PtSection>}
+      <PtSection title="Result">
+        <PtTrio onClick={() => setPtSheet("exit")} items={[
+          { label: ptPips ? "Closed" : "Exit", value: ptPrice ? ptVal(form.exitPrice) : ptPips ? ptVal(form.exitPips) : "—", empty: ptPrice ? !form.exitPrice : !form.exitPips },
+          { label: "Realized", value: ptRealized == null ? "—" : `${ptRealized > 0 ? "+" : ""}${ptRealized}R`, tone: ptRealized == null ? "" : ptRealized < 0 ? "loss" : "win", empty: ptRealized == null },
+          { label: "Outcome", value: isRunning ? "Running" : ptClosedMoney >= 0 ? "Win" : "Loss", tone: isRunning ? "" : ptClosedMoney >= 0 ? "win" : "loss", empty: isRunning },
+        ]}/>
+        {multiBalance ? (form.balanceResults || []).map((result) => { const balance = balanceTargets.find((item) => item.id === result.balanceId); if (!balance) return null; const open = result.grossPnl === "" || result.grossPnl == null; const net = (Number(result.grossPnl) || 0) - (Number(result.commission) || 0) - (Number(result.swap) || 0);
+          return <PtRow key={result.balanceId} icon={PtWallet} label={balance.name} value={open ? "P&L when closed" : `${net >= 0 ? "+" : "−"}${fmtMoney(Math.abs(net), balance.baseCurrency)}`} tone={open ? "" : net >= 0 ? "win" : "loss"} onClick={() => setPtSheet(`result:${result.balanceId}`)}/>; })
+          : <PtRow icon={PtWallet} label="P&L" value={isRunning ? "P&L when closed" : `${liveNetPnl >= 0 ? "+" : "−"}${ptMoney(Math.abs(liveNetPnl))}`} tone={isRunning ? "" : liveNetPnl >= 0 ? "win" : "loss"} onClick={() => setPtSheet("result:one")}/>}
+      </PtSection>
+      <PtSection title="Mind">
+        <PtRow icon={Smile} label="Mood" value={`${form.moodBefore || "—"} → ${form.moodAfter || "—"}`} strong={!!(form.moodBefore || form.moodAfter)} onClick={() => setPtSheet("mood")}/>
+        <PtRow icon={PtImage} label="Screenshots" value={ptShotCount ? `${ptShotCount} added` : "Add"} strong={!!ptShotCount} onClick={() => setPtSheet("shots")}/>
+      </PtSection>
+    </div> : <div className="pt-list">
+      <PtSection title={`Rules · ${Number(calculatedRating || 0).toFixed(2)}/5`}>
+        <div className="pt-score"><RatingDisplay value={calculatedRating}/><span className="pt-pills"><span>Rules <b>{ruleRating.toFixed(2)}/2</b></span><span>Result <b>{resultRating > 0 ? "+1" : resultRating < 0 ? "−1" : "0"}</b></span><span>Markup <b>{markupRating ? "+2" : "0"}</b></span><span>Mistakes <b>{mistakePenalty ? `−${mistakePenalty}` : "0"}</b></span></span></div>
+        {activeRules.length ? activeRules.map((rule) => { const checked = !!form.ruleEvaluations.find((entry) => entry.ruleId === rule.id)?.checked;
+          return <button key={rule.id} type="button" role="checkbox" aria-checked={checked} className="pt-row" onClick={() => toggleRule(rule, !checked)}><span className={`pt-ic${checked ? " is-win" : ""}`} aria-hidden="true">{checked ? <Check size={15} strokeWidth={3}/> : null}</span><span className="pt-lb">{rule.text}</span><em className={checked ? "is-v" : ""}>{checked ? "Yes" : "—"}</em></button>; })
+          : <PtRow icon={PtListChecks} label="No rules yet" value="Add them in Journal Setup"/>}
+      </PtSection>
+      <PtSection title="Review">
+        <PtRow icon={Plus} label="Confluences" strong={!!form.confluence.length} value={form.confluence.length ? form.confluence.join(", ") : "Add"} onClick={() => setPtSheet("confluence")}/>
+        <PtRow icon={AlertTriangle} label="Mistakes" strong={!!form.mistakes.length} tone={form.mistakes.length ? "loss" : ""} value={form.mistakes.length ? form.mistakes.join(", ") : "None"} onClick={() => setPtSheet("mistakes")}/>
+      </PtSection>
+      <PtSection title="Notes"><textarea aria-label="Notes" className="pt-note" placeholder="Context…" value={form.context} onChange={(event) => set("context", event.target.value)}/></PtSection>
+    </div>}
+    {positionSizingError && <p role="alert" className="pt-err">{positionSizingError}</p>}
+    {saveError && <p role="alert" className="pt-err">{saveError}</p>}
+    <div className="pt-ft"><button type="button" className="pt-save" disabled={ptSaveDisabled} onClick={save}>{saving || externalSaving ? "Saving…" : saveError ? "Retry save" : editing ? "Save changes" : "Save trade"}</button></div>
+    <PhoneSheet open={!!ptSheetBody} title={ptSheetBody?.[0] || ""} onClose={ptClose}><div className="pt-sheet">{ptSheetBody?.[1]}</div></PhoneSheet>
   </div>;
   const content = <>
     <div className="tj-entry-identity" ref={summary}><div><small>INSTRUMENT</small><strong>{form.asset || "New trade"}</strong></div><div><small>DIRECTION</small><strong className={form.direction === "BUY" ? "tj-green" : "tj-red"}>{form.direction}</strong></div><div><small>STATUS</small><strong className={isRunning ? 'tj-amber' : ''}>{isRunning ? "Running" : "Closed"}</strong></div></div>
@@ -1772,8 +1926,8 @@ export function NewTradeModal({ onClose, onSave, editing, draft, onDraftChange, 
     {saveError && <p className="tj-trade-timing-error" role="alert">{saveError}</p>}
     <div className="tj-modal-actions tj-entry-composer-footer"><button className="tj-btn-outline" disabled={saving || externalSaving} onClick={requestClose}>Cancel</button><button className="tj-btn-primary" disabled={saving || externalSaving || !form.asset.trim() || !form.time || !!timingError || !!positionSizingError || (multiBalance && !(form.balanceResults || []).length)} onClick={save}>{saving || externalSaving ? "Saving…" : saveError ? "Retry Save Trade" : editing ? "Save Changes" : "Save Trade"}</button></div>
   </>;
-  if (embedded) return desk ? deskContent : content;
-  return <Modal title={editing ? (backtest ? `Edit ${testTradeLabel} trade` : "Edit Trade") : (backtest ? `Log ${testTradeLabel} trade` : "Log trade")} onClose={requestClose} centered wide entryPanel={!phone} entryPanelWidth={backtest ? 880 : undefined} entryMode="trade" onEntryModeChange={onModeChange} className={`tj-entry-composer-modal tj-trade-composer-modal${backtest ? " tj-simulated-trade-panel" : ""}`} headerNote={backtest ? "Simulated · Fields marked * are required" : "Fields marked * are required"}>{desk ? deskContent : content}</Modal>;
+  if (embedded) return desk ? deskContent : phone && !backtest ? phoneContent : content;
+  return <Modal title={editing ? (backtest ? `Edit ${testTradeLabel} trade` : "Edit Trade") : (backtest ? `Log ${testTradeLabel} trade` : "Log trade")} onClose={requestClose} centered wide entryPanel={!phone} entryPanelWidth={backtest ? 880 : undefined} entryMode="trade" onEntryModeChange={onModeChange} className={`tj-entry-composer-modal tj-trade-composer-modal${backtest ? " tj-simulated-trade-panel" : ""}${phone && !backtest && !desk ? " tj-pt-modal" : ""}`} headerNote={backtest ? "Simulated · Fields marked * are required" : "Fields marked * are required"}>{desk ? deskContent : phone && !backtest ? phoneContent : content}</Modal>;
 }
 
 /* ============================ ACCOUNT MODALS =========================== */

@@ -55,4 +55,7 @@ revoke all on function public.mt5_sync_attach_link(uuid, uuid, uuid) from public
 grant execute on function public.mt5_sync_create_pending_link() to authenticated;
 grant execute on function public.mt5_sync_attach_link(uuid, uuid, uuid) to authenticated;
 
+-- Members read these nine fields on their own links (row rules unchanged). key_hash stays private.
+grant select (account_login, account_server, account_currency, account_balance, account_equity, account_deposits, account_withdrawals, account_first_deposit_at, account_at) on public.mt5_sync_links to authenticated;
+
 commit;

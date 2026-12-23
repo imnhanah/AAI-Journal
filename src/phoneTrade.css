@@ -1,0 +1,114 @@
+/* Phone Log trade (design B): ticket, tabs, tap-to-fill rows. Tokens only. */
+.tj-root.tj-root :is(.tj-pt-modal, .tj-modal:has(.tj-entry-panel-form:not([hidden]) > .pt)) > .tj-modal-head {display:none !important;}
+.tj-root.tj-root :is(.tj-pt-modal, .tj-modal:has(.tj-entry-panel-form:not([hidden]) > .pt)) > .tj-modal-body {padding:0 !important;}
+.tj-root.tj-root .tj-entry-panel-form:has(> .pt) {padding:0 !important;}
+.pt-switch button, .pt-x, .pt-tabs button, .pt-row, .pt-trio, .pt-save {min-height:0;min-width:0;}
+.pt-switch button {height:28px;line-height:1;}
+.pt {display:flex;flex-direction:column;flex:1 1 auto;width:100%;height:100%;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;color:var(--text);}
+.pt::-webkit-scrollbar {display:none;}
+.pt * {-webkit-tap-highlight-color:transparent;}
+.pt button {font:inherit;color:inherit;}
+.pt button:is(:focus,:focus-visible,:hover,:active) {outline:none;}
+
+/* Ticket */
+.pt-top {position:sticky;top:0;z-index:5;background:var(--bg, var(--surface));}
+.pt-ticket {padding:16px 16px 14px;
+  background:radial-gradient(240px 160px at 100% 0%,color-mix(in srgb,var(--accent) 26%,transparent),transparent 70%),
+    linear-gradient(180deg,color-mix(in srgb,var(--accent) 8%,var(--surface)),var(--bg, var(--surface)));}
+.pt-t1 {display:flex;align-items:center;gap:10px;}
+.pt-x {width:34px;height:34px;flex:none;border:0;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--bg, var(--surface)) 60%,transparent);color:var(--muted);cursor:pointer;}
+.pt-sym {font-size:21px;font-weight:800;letter-spacing:-.02em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.pt-dir {flex:none;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800;}
+.pt-dir.is-buy {background:var(--profit, var(--tj-green));color:var(--bg, var(--surface));}
+.pt-dir.is-sell {background:var(--loss, var(--tj-red));color:var(--bg, var(--surface));}
+.pt-run {margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--profit, var(--tj-green));}
+.pt-run i {width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 0 4px color-mix(in srgb,currentColor 18%,transparent);}
+.pt-run.is-closed {color:var(--muted);}
+.pt-run.is-closed i {box-shadow:none;}
+.pt-t2 {display:flex;align-items:center;gap:12px;margin-top:12px;}
+.pt-ring {position:relative;width:48px;height:48px;flex:none;}
+.pt-ring svg {display:block;transform:rotate(-90deg);}
+.pt-ring circle {fill:none;stroke-width:4;}
+.pt-ring-a {stroke:color-mix(in srgb,var(--text) 12%,transparent);}
+.pt-ring-b {stroke:var(--accent);stroke-linecap:round;filter:drop-shadow(0 0 4px var(--accent));}
+.pt-ring b {position:absolute;inset:0;display:grid;place-items:center;font-size:12px;font-weight:800;letter-spacing:-.03em;}
+.pt-amt {flex:1;min-width:0;}
+.pt-amt b {display:block;font-size:28px;font-weight:800;letter-spacing:-.03em;line-height:1.1;}
+.pt-amt b.is-win {color:var(--profit, var(--tj-green));}
+.pt-amt b.is-loss {color:var(--loss, var(--tj-red));}
+.pt-amt small {display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pt-lots {flex:none;display:inline-flex;align-items:baseline;gap:5px;padding:6px 12px;border-radius:999px;font-size:12px;color:var(--muted);
+  background:color-mix(in srgb,var(--accent) 18%,var(--bg, var(--surface)));box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 40%,transparent),0 0 18px -6px var(--accent);}
+.pt-lots b {font-size:15px;font-weight:800;color:var(--accent);}
+.pt-accs {display:flex;gap:6px;margin-top:10px;overflow-x:auto;scrollbar-width:none;}
+.pt-accs::-webkit-scrollbar {display:none;}
+.pt-accs span {flex:none;padding:4px 10px;border-radius:999px;font-size:12px;color:var(--muted);background:color-mix(in srgb,var(--bg, var(--surface)) 70%,transparent);}
+.pt-accs b {color:var(--text);margin-right:5px;}
+
+/* Tabs */
+.pt-tabs {display:flex;align-items:center;gap:18px;padding:0 18px;border-bottom:1px solid color-mix(in srgb,var(--text) 7%,transparent);background:var(--bg, var(--surface));}
+.pt-tabs button {border:0;background:none;padding:11px 0;font-size:14px;font-weight:700;color:var(--muted);border-bottom:2px solid transparent;border-radius:0;cursor:pointer;}
+.pt-tabs button.is-on {color:var(--text);border-bottom-color:var(--accent);}
+.pt-done {margin-left:auto;font-size:12.5px;font-weight:600;color:var(--muted);}
+
+/* List */
+.pt-list {flex:1;padding:4px 16px 12px;}
+.pt-sec {margin-top:10px;}
+.pt-sec-t {display:flex;align-items:center;justify-content:space-between;margin:4px 2px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--muted);}
+.pt-row {display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 2px;border:0;border-bottom:1px solid color-mix(in srgb,var(--text) 6%,transparent);background:none;text-align:left;cursor:pointer;}
+div.pt-row {cursor:default;}
+.pt-ic {width:30px;height:30px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--surface);color:var(--accent);}
+.pt-ic.is-win {background:var(--profit, var(--tj-green));color:var(--bg, var(--surface));}
+.pt-lb {flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pt-lb small {color:var(--muted);font-size:12px;margin-left:5px;}
+.pt sup {color:var(--loss, var(--tj-red));line-height:0;margin-left:2px;}
+.pt-row em {font-style:normal;font-size:13.5px;color:var(--muted);text-align:right;max-width:55%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pt-row em.is-v {color:var(--text);font-weight:700;}
+.pt-row em.is-win {color:var(--profit, var(--tj-green));font-weight:700;}
+.pt-row em.is-loss {color:var(--loss, var(--tj-red));font-weight:700;}
+.pt-ch {flex:none;color:var(--muted);}
+.pt-trio {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;padding:0;border:0;border-bottom:1px solid color-mix(in srgb,var(--text) 6%,transparent);background:none;text-align:left;cursor:pointer;}
+.pt-trio span {padding:9px 2px;min-width:0;}
+.pt-trio small {display:block;font-size:12px;color:var(--muted);}
+.pt-trio b {display:block;font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pt-trio b.is-empty {color:var(--muted);font-weight:600;}
+.pt-trio b.is-win {color:var(--profit, var(--tj-green));}
+.pt-trio b.is-loss {color:var(--loss, var(--tj-red));}
+.pt-switch {display:inline-flex;padding:3px;border-radius:999px;background:var(--surface);letter-spacing:0;text-transform:none;}
+.pt-switch button {border:0;background:none;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer;}
+.pt-switch button.is-on {background:var(--raised);color:var(--text);}
+.pt-switch button.is-buy {background:var(--profit, var(--tj-green));color:var(--bg, var(--surface));}
+.pt-switch button.is-sell {background:var(--loss, var(--tj-red));color:var(--bg, var(--surface));}
+.pt-score {display:flex;align-items:center;gap:10px;padding:8px 2px;}
+.pt-score .pt-pills {display:flex;flex-wrap:wrap;gap:6px;margin-left:auto;}
+.pt-pills span {padding:3px 9px;border-radius:999px;background:var(--surface);font-size:12px;color:var(--muted);}
+.pt-pills b {color:var(--accent);}
+.pt-note {display:block;width:100%;min-height:44px;padding:10px 2px;border:0;border-bottom:1.5px solid var(--border);border-radius:0;background:none;color:var(--text);font:inherit;font-size:14px;resize:vertical;}
+.pt-note:focus {outline:none;border-bottom-color:var(--accent);}
+.pt-err {margin:8px 16px 0;font-size:13px;color:var(--loss, var(--tj-red));}
+
+/* Footer */
+.pt-ft {position:sticky;bottom:0;z-index:5;padding:10px 16px calc(16px + env(safe-area-inset-bottom,0px));background:var(--bg, var(--surface));}
+.pt-save {width:100%;height:52px;border:0;border-radius:999px;background:var(--accent);color:var(--on-accent);font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 12px 26px -14px var(--accent);}
+.pt-save:disabled {opacity:.5;cursor:not-allowed;}
+
+/* Sheet bodies */
+.pt-sheet {display:grid;gap:12px;padding:4px 18px 22px;max-height:70dvh;overflow-y:auto;scrollbar-width:none;}
+.pt-sheet::-webkit-scrollbar {display:none;}
+.pt-sheet .pt-two {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.pt-sheet .pt-three {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+.pt-sheet label.pt-f {display:grid;gap:5px;min-width:0;font-size:12px;color:var(--muted);}
+.pt-sheet .tj-input, .pt-sheet input[type="date"], .pt-sheet input[type="time"] {width:100%;min-width:0;}
+.pt-sheet .pt-hint {margin:0;font-size:12.5px;color:var(--muted);}
+.pt-sheet .pt-pick {display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:12px 2px;border:0;border-bottom:1px solid color-mix(in srgb,var(--text) 6%,transparent);background:none;font-size:14px;text-align:left;cursor:pointer;}
+.pt-sheet .pt-pick i {width:20px;height:20px;flex:none;border-radius:50%;border:1.5px solid var(--border);}
+.pt-sheet .pt-pick[aria-checked="true"] i {border:6px solid var(--accent);}
+.pt-sheet .pt-pick:disabled {opacity:.5;}
+.pt-sheet .pt-done-btn {height:48px;border:0;border-radius:999px;background:var(--accent);color:var(--on-accent);font-weight:800;cursor:pointer;}
+.pt-chips {display:flex;flex-wrap:wrap;gap:6px;}
+.pt-chips button {padding:7px 12px;border:0;border-radius:999px;background:var(--surface);font-size:13px;color:var(--muted);cursor:pointer;}
+.pt-chips button.is-on {background:color-mix(in srgb,var(--accent) 22%,var(--surface));color:var(--text);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent);}
+/* Beat the phone 44px touch rule where it would stretch circles and pills. */
+.tj-root.tj-root.tj-root.tj-root.tj-root .pt button.pt-x {width:44px !important;height:44px !important;min-height:44px !important;min-width:44px !important;padding:0 !important;}
+.tj-root.tj-root.tj-root.tj-root.tj-root .pt .pt-switch button {min-height:0 !important;height:30px !important;padding:0 13px !important;}
+.tj-root.tj-root.tj-root.tj-root.tj-root .pt .pt-row {min-height:48px !important;}
