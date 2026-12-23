@@ -73,7 +73,8 @@ export const isRoutineStart = text => /\b(start|begin|do|run|walk me through|go 
 const SYN = { news: ['news', 'calendar', 'red folder', 'events'], chart: ['chart', 'charts', 'htf', 'price'], account: ['account', 'accounts', 'balance', 'equity'], rules: ['rules', 'rule'], plan: ['plan', 'plans', 'goals', 'goal', 'markup'], risk: ['risk'], sleep: ['slept', 'sleep'], water: ['ate', 'water', 'eat', 'breakfast'], moved: ['moved', 'stretched', 'stretch', 'exercise', 'walk'], quiet: ['quiet', 'pray', 'prayed', 'meditate', 'meditated', 'breathe'], phone: ['phone', 'desk', 'silenced'] };
 const stem = word => word.replace(/(ing|ed|es|s)$/, '');
 const tokens = text => String(text || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(word => word.length >= 3 && !['the', 'and', 'my', 'for', 'have', 'did', 'done', 'with', 'set', 'before', 'session', 'starting', 'enough', 'had'].includes(word));
-export const isRoutineReport = text => /\b(read|checked|looked|did|done|reviewed|wrote|slept|ate|moved|stretched|prayed|meditated|silenced|accepted|i'?ve|i have|finished)\b/i.test(String(text || '')) && !QUESTION.test(String(text || ''));
+// Asking AAI to read notifications or messages is a question, never a routine report.
+export const isRoutineReport = text => /\b(read|checked|looked|did|done|reviewed|wrote|slept|ate|moved|stretched|prayed|meditated|silenced|accepted|i'?ve|i have|finished)\b/i.test(String(text || '')) && !QUESTION.test(String(text || '')) && !/\b(notifications?|alerts?|bell|inbox|messages?|announcements?)\b/i.test(String(text || ''));
 export function routineTicksFromText(text, items = []) {
   const clauses = String(text || '').toLowerCase().split(/,|;|\band\b|\./).map(part => part.trim()).filter(Boolean);
   const hits = new Set();

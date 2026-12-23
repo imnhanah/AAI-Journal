@@ -119,3 +119,18 @@ html[data-theme^="light"] .aaic-card.is-glow .aaic-glow { text-shadow: 0 0 14px 
 .aaic-minibar.is-loss i { background: var(--aaic-loss); box-shadow: 0 0 8px -1px var(--aaic-loss); }
 .aaic-minibar.is-profit i { background: var(--aaic-profit); box-shadow: 0 0 8px -1px var(--aaic-profit); }
 .aaic-card.is-slim .aaic-minibar i { box-shadow: none; }
+/* Sessions card: one bar for the day, a colour per session, a line for now. */
+.aaic-sess-lead { font-size: 14px; line-height: 1.5; color: var(--text); }
+.aaic-sess-bar { position: relative; height: 22px; margin-top: 10px; border-radius: 999px; overflow: hidden; background: var(--aaic-track, color-mix(in srgb, var(--text) 8%, transparent)); }
+.aaic-sess-bar i { position: absolute; top: 0; bottom: 0; opacity: .55; }
+.aaic-sess-now { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; border-radius: 2px; background: var(--text); box-shadow: 0 0 8px var(--text); }
+.aaic-sess-key { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 10px; font-size: 12px; color: var(--muted); }
+.aaic-sess-key span { display: inline-flex; align-items: center; gap: 5px; }
+.aaic-sess-key i { width: 9px; height: 9px; aspect-ratio: 1; border-radius: 50%; }
+.aaic-sess-key b { color: var(--text); font-weight: 600; }
+.aaic-sess-bar .is-tokyo, .aaic-sess-key .is-tokyo i { background: color-mix(in srgb, var(--aaic-accent) 45%, var(--text)); }
+.aaic-sess-bar .is-london, .aaic-sess-key .is-london i { background: var(--aaic-profit); }
+.aaic-sess-bar .is-nycam, .aaic-sess-key .is-nycam i { background: var(--aaic-warn); }
+.aaic-sess-bar .is-nycpm, .aaic-sess-key .is-nycpm i { background: color-mix(in srgb, var(--aaic-warn) 55%, var(--aaic-loss)); }
+.aaic-sess-bar .is-sydney, .aaic-sess-key .is-sydney i { background: color-mix(in srgb, var(--aaic-accent) 50%, var(--aaic-loss)); }
+

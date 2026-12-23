@@ -1,7 +1,8 @@
 // mt5-sync: receives small messages from the AAI Sync EA in MetaTrader 5.
 // Deploy with JWT verification OFF (the EA has no Supabase login); the sync key is the credential.
 // Messages: ping (every 15 min on weekdays), position (open / stop or target moved / part or full close),
-// history (past closed positions, sent once when the journal asks). Nothing here writes trades:
+// history (past closed positions, sent once when the journal asks), account (the MT5 account's number, server,
+// currency, balance, equity and deposits; also inside ping). Nothing here writes trades:
 // the journal app reads the inbox and saves trades through its normal broker import.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
@@ -43,6 +44,24 @@ function cleanPosition(raw: any) {
   return state;
 }
 
+// The MT5 account itself, for the journal's starting and current balance. Money is kept to 2 decimals.
+function cleanAccount(raw: any) {
+  if (!raw || typeof raw !== 'object') return null;
+  const login = String(raw.login ?? '').trim();
+  const server = String(raw.server ?? '').trim().slice(0, 64);
+  const currency = String(raw.currency ?? '').trim().toUpperCase();
+  const balance = num(raw.balance), equity = num(raw.equity);
+  const deposits = num(raw.deposits) ?? 0, withdrawals = num(raw.withdrawals) ?? 0;
+  if (!/^[0-9]{1,20}$/.test(login) || !/^[A-Z]{3,4}$/.test(currency) || balance === null) return null;
+  const first = TIME.test(String(raw.first_deposit ?? '')) ? String(raw.first_deposit).replace(/\./g, '-').replace(' ', 'T') + 'Z' : null;
+  const money = (n: number | null) => n === null ? null : Math.round(n * 100) / 100;
+  return {
+    account_login: login, account_server: server || null, account_currency: currency,
+    account_balance: money(balance), account_equity: money(equity), account_deposits: money(Math.max(0, deposits)),
+    account_withdrawals: money(Math.max(0, withdrawals)), account_first_deposit_at: first,
+  };
+}
+
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return json(405, { ok: false });
   const length = Number(req.headers.get('content-length') || 0);
@@ -64,11 +83,17 @@ Deno.serve(async (req) => {
   const now = new Date().toISOString();
   const kind = String(body?.kind ?? '');
   const base = { link_id: link.id, user_id: link.user_id, workspace_id: link.workspace_id, balance_id: link.balance_id };
+  // A key made while creating a new account waits here until the account exists (then the journal attaches it).
+  const pending = !link.workspace_id;
 
-  if (kind === 'ping') {
-    await admin.from('mt5_sync_links').update({ last_ping_at: now }).eq('id', link.id);
-    return json(200, { ok: true, history: !link.history_done });
+  if (kind === 'ping' || kind === 'account') {
+    const account = cleanAccount(body?.account);
+    await admin.from('mt5_sync_links').update({ last_ping_at: now, ...(account ? { ...account, account_at: now } : {}) }).eq('id', link.id);
+    if (pending) return json(200, { ok: true, history: false, pending: true });
+    return json(200, { ok: true, history: kind === 'ping' && !link.history_done });
   }
+  // Trades wait (the EA keeps them and retries) until the key is attached to an account.
+  if (pending) return json(409, { ok: false, error: 'pending', pending: true });
 
   if (kind === 'position') {
     const state = cleanPosition(body?.position);

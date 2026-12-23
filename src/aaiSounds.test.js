@@ -50,8 +50,10 @@ test('only AAI pop-ups play a sound; the chat stays silent; the choice saves to 
   const coach = read('./aai/AAICoach.jsx');
   assert.match(coach, /if \(shownKey\.current !== current\.key\) playPopSound\(\)/);
   const assistant = read('./aai/AAIAssistant.jsx');
-  assert.equal((assistant.match(/playPopSound\(/g) || []).length, 1);
+  // Two pop-ups make a sound: the owner's notice and the urgent bubble beside AAI.
+  assert.equal((assistant.match(/playPopSound\(/g) || []).length, 2);
   assert.match(assistant, /if \(notice && !open\) playPopSound\(\)/);
+  assert.match(assistant, /if \(!open\) playPopSound\(\)/);
   const store = read('./aai/aaiTeachStore.js');
   assert.match(store, /updateUser\(\{ data: \{ aai_sound_on: value\.on, aai_sound: value\.sound \} \}\)/);
   const settings = read('./aai/AAIProfileSection.jsx');

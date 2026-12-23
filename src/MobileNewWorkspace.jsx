@@ -1,5 +1,6 @@
 import React, {useRef, useState} from 'react';
-import {AlertTriangle, Check, ChevronDown, ChevronLeft, CreditCard, Layers, ShieldCheck, Upload} from 'lucide-react';
+import {AlertTriangle, Check, ChevronDown, ChevronLeft, CreditCard, Layers, Radio, ShieldCheck, Upload} from 'lucide-react';
+import {LiveSyncPhone} from './NewAccountLiveSync.jsx';
 import {getBackNavigation} from './useBackNavigation.js';
 import {useLeaveGuard} from './useLeaveGuard.js';
 import './mobileNewWorkspace.css';
@@ -27,12 +28,14 @@ const hintFor = ({named, currency}) => {
   return 'Choose a currency.';
 };
 
-export default function MobileNewWorkspace({draft, currencies, allowImport, importState, onImportFile, moneyShort, symbol, onClose, onCreate}) {
+export default function MobileNewWorkspace({draft, currencies, allowImport, importState, onImportFile, moneyShort, symbol, onClose, onCreate, liveSync = null}) {
   const d = draft;
   const file = useRef(null);
   const [step, setStep] = useState(1);
   const [confirming, setConfirming] = useState(false);
   const [openMore, setOpenMore] = useState(null);
+  const live = liveSync?.source === 'live' ? liveSync.live : null;
+  const [liveOpen, setLiveOpen] = useState(false);
   const named = !!d.name.trim(), currency = !!d.baseCurrency;
   const ready = named && currency;
   const multi = d.type === MULTI;
@@ -68,7 +71,11 @@ export default function MobileNewWorkspace({draft, currencies, allowImport, impo
           <div className="tj-nw-chips" role="radiogroup" aria-label="Currency" data-scroll-row="true">{currencies.map(item => <button type="button" key={item.code} role="radio" aria-checked={item.code === d.baseCurrency} onClick={() => d.setBaseCurrency(item.code)}>{item.code}</button>)}</div>
           <div className="tj-nw-gap" aria-hidden="true"/>
           <Field label="Starting balance" prefix={symbol(d.baseCurrency)} inputMode="decimal" placeholder="0" value={d.balance || ''} onChange={e => d.setBalance(e.target.value)}/>
-          {allowImport && <>
+          {allowImport && liveSync && <>
+            <button type="button" className={`tj-nw-live${live ? ' is-on' : ''}`} disabled={d.creating} aria-expanded={liveOpen} onClick={() => { liveSync.setSource('live'); setLiveOpen(open => !open || !live); }}><span><Radio size={20} aria-hidden="true"/></span><span><b>{live?.snapshot ? `MT5 linked · ${moneyShort(live.snapshot.current, live.snapshot.currency)}` : 'Live sync · MetaTrader 5'}</b><small>{live?.snapshot ? 'Starting balance set from MT5' : 'Stays linked, keeps your balance up to date'}</small></span></button>
+            {live && liveOpen && <LiveSyncPhone live={live} money={moneyShort} onDone={() => setLiveOpen(false)}/>}
+          </>}
+          {allowImport && !live && <>
             <button type="button" className="tj-nw-upload" disabled={d.creating} onClick={() => file.current?.click()}><span><Upload size={20} aria-hidden="true"/></span><span><b>{importState.fileName || 'Import trades'}</b><small>{importState.summary || 'Optional · broker file or CSV'}</small></span></button>
             <input ref={file} className="tj-nw-file" type="file" accept=".html,.htm,.csv,.txt,.tsv" tabIndex={-1} aria-hidden="true" onChange={e => { onImportFile(e.target.files?.[0] || null); e.target.value = ''; }}/>
             {importState.error && <p className="tj-nw-error" role="alert">{importState.error}</p>}
@@ -111,6 +118,7 @@ export default function MobileNewWorkspace({draft, currencies, allowImport, impo
           <div><span>Type</span><b>{typeName}</b></div>
           <div><span>Currency</span><b>{d.baseCurrency}</b></div>
           {importState.fileName && <div><span>Import</span><b>{importState.fileName}</b></div>}
+          {live?.snapshot && <div><span>Live sync</span><b>MT5 {live.snapshot.login}</b></div>}
           <div><span>Type can be changed</span><b>Never</b></div>
         </div>
       </>}

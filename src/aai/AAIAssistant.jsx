@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertCircle, ArrowLeft, ArrowUp, Bell, BookOpen, CalendarDays, ChevronRight, ChevronUp, CircleDot, ClipboardCheck, Clock, GraduationCap, Mic, Newspaper, Pause, PenLine, PiggyBank, Play, ShieldAlert, Sparkles, Sunrise, Target, Trophy, Wallet, X } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ArrowUp, Bell, History, MessageSquarePlus, MoreHorizontal, Search, BookOpen, CalendarDays, ChevronRight, ChevronUp, CircleDot, ClipboardCheck, Clock, GraduationCap, Mic, Newspaper, Pause, PenLine, PiggyBank, Play, ShieldAlert, Sparkles, Sunrise, Target, Trophy, Wallet, X } from 'lucide-react';
 import AAICharacter from './AAICharacter.jsx';
 import AAICard from './AAICards.jsx';
 import './aaiCards.css';
@@ -12,6 +12,8 @@ import { playPopSound } from './aaiSounds.js';
 import AAIRoutine from './AAIRoutine.jsx';
 import { WORKSPACE_SKILLS, allWorkspacesAnswer, matchWorkspace, scopeContext } from './aaiWorkspaces.js';
 import { tradesToReview } from '../tradeNotices.js';
+import { parseMoreAction, runMoreAction } from './aaiMoreActions.js';
+import { currentChat, greetedSession, groupChats, markGreeted, readHistory, saveChat, setCurrentChat } from './aaiChatHistory.js';
 import { isMarkupLine, isRoutineReport, isRoutineStart, isTradeLine, parseMarkupLine, parseTradeLine, routineTicksFromText } from './aaiQuick.js';
 import { cachedTaughtAnswers, createAnnouncement, loadActiveAnnouncements, loadMemberActivity, loadTaughtAnswers, loadTopTopics, loadWaitingQuestions, logAAIUse, logUnansweredQuestion, removeAnnouncement } from './aaiTeachStore.js';
 import { activityCard, findMembers, parseOwnerQuestion, questionsCard } from './aaiOwner.js';
@@ -47,7 +49,7 @@ const readPos = userId => { try { const value = JSON.parse(localStorage.getItem(
 const writePos = (userId, value) => { try { localStorage.setItem(posKey(userId), JSON.stringify(value)); } catch { /* optional */ } };
 let skillsModule = null;
 const loadSkills = () => (skillsModule ||= import('./aaiSkills.js'));
-let nextId = 1;
+let nextId = Date.now(); // unique even after a hot reload, so restored and new messages never share a key
 
 function guideAnswer(entry, phone) {
   return {
@@ -124,7 +126,14 @@ function Block({ block, onOpen, animate, cardStyle, onAsk, routine, phone }) {
 export default function AAIAssistant({ userId, phone, dockTarget, rootEl, isOwner, getContext, handlers, onOpenTeach, cardStyle = 'glow', coach = true, coachSeen = null }) {
   const [open, setOpen] = useState(false);
   const [mood, setMood] = useState('idle');
-  const [feed, setFeed] = useState([]);
+  // The chat carries on where you left it (kept on this device); New chat and View history live in the ⋯ menu.
+  const [feed, setFeed] = useState(() => (currentChat(userId)?.feed || []).map(entry => ({ ...entry, id: nextId++ })));
+  const chatRef = useRef({ id: currentChat(userId)?.id || `c${Date.now()}`, at: currentChat(userId)?.at || Date.now() });
+  const [view, setView] = useState('chat');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [histQuery, setHistQuery] = useState('');
+  const [alertNote, setAlertNote] = useState(null);
+  const greetRef = useRef(() => {});
   const [busy, setBusy] = useState(false);
   const [badge, setBadge] = useState(0);
   const [speaking, setSpeaking] = useState(false);
@@ -215,13 +224,15 @@ export default function AAIAssistant({ userId, phone, dockTarget, rootEl, isOwne
     return () => { alive = false; clearInterval(timer); };
   }, [isOwner, seenKey]);
   useEffect(() => { if (!notice) return undefined; const timer = setTimeout(() => setNotice(''), 12000); return () => clearTimeout(timer); }, [notice]);
+  // An urgent pop-up fades by itself after a while, with the soft AAI sound when it appears.
+  useEffect(() => { if (!alertNote) return undefined; if (!open) playPopSound(); const timer = setTimeout(() => setAlertNote(null), 15000); return () => clearTimeout(timer); }, [alertNote]); // eslint-disable-line react-hooks/exhaustive-deps
   // The owner's notice is an AAI pop-up too: soft sound when it appears, never while the chat is open.
   useEffect(() => { if (notice && !open) playPopSound(); }, [notice]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Docked: AAI stays one element on the page (so it can be picked up and dragged) and simply sits over its spot in the sidebar.
   useLayoutEffect(() => {
     if (phone || !dockTarget) { setDockAt(null); return undefined; }
-    const place = () => { const rect = dockTarget.getBoundingClientRect(); setDockAt(rect.width ? { left: Math.round(rect.left + rect.width / 2 - 28), top: Math.round(rect.top + 4) } : null); };
+    const place = () => { const rect = dockTarget.getBoundingClientRect(); setDockAt(rect.width ? { left: Math.round(rect.left + rect.width / 2 - 28), top: Math.round(rect.top + 4), slotLeft: Math.round(rect.left), width: Math.round(rect.width) } : null); };
     place();
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(place) : null;
     observer?.observe(dockTarget); const side = dockTarget.closest('.tj-sidebar'); if (side) observer?.observe(side);
@@ -232,34 +243,45 @@ export default function AAIAssistant({ userId, phone, dockTarget, rootEl, isOwne
   }, [phone, dockTarget, pos.docked]);
 
   useEffect(() => { writePos(userId, pos); }, [userId, pos]);
+  useEffect(() => { const timer = setTimeout(() => saveChat(userId, { ...chatRef.current, feed }), 400); return () => clearTimeout(timer); }, [userId, feed]);
+  useEffect(() => { if (!menuOpen) return undefined; const onDown = event => { if (!event.target.closest?.('.aai-menu, .aai-more-btn')) setMenuOpen(false); }; document.addEventListener('pointerdown', onDown); return () => document.removeEventListener('pointerdown', onDown); }, [menuOpen]);
+  useEffect(() => { if (!open) { setMenuOpen(false); setView('chat'); } }, [open]);
   useEffect(() => { feedRef.current?.scrollTo?.({ top: 1e6, behavior: 'smooth' }); }, [feed, busy]);
   useEffect(() => () => { try { window.speechSynthesis?.cancel(); } catch { /* none */ } }, []);
 
   // A quiet count on the launcher: how many things need attention right now.
   useEffect(() => {
     let alive = true;
-    const refresh = () => loadSkills().then(module => { if (!alive) return; try { const brief = module.aaiBriefing(getContext()); setBadge(brief.count); if (!open) setMood(brief.urgent ? 'alert' : 'idle'); } catch { /* keep last */ } });
+    const refresh = () => loadSkills().then(module => { if (!alive) return; try { const brief = module.aaiBriefing(getContext()); setBadge(brief.count); if (!open) setMood(brief.urgent ? 'alert' : 'idle');
+      // Urgent things pop up beside AAI by themselves, once each per day; tapping opens the chat.
+      if (brief.urgent && !open) { const key = `tj:aai-alerted:${userId}:${new Date().toDateString()}:${brief.urgent.text.replace(/[\d.,$£€]+/g, '#')}`; let seen = false; try { seen = !!localStorage.getItem(key); } catch { seen = false; } if (!seen) { try { localStorage.setItem(key, '1'); } catch { /* optional */ } setAlertNote(brief.urgent.text); } }
+    } catch { /* keep last */ } });
     refresh();
     const timer = setInterval(refresh, 60000);
     return () => { alive = false; clearInterval(timer); };
   }, [getContext, open]);
 
   const push = useCallback(entry => setFeed(list => [...list.slice(-40), { id: nextId++, ...entry }]), []);
-  const greet = useCallback(async () => {
+  // full: the session greeting + to-do + extras. Otherwise just the to-do list, fresh, replacing the last one.
+  const greet = useCallback(async (full = true) => {
     const module = await loadSkills();
     let brief = { urgent: null, items: [], count: 0 };
     try { brief = module.aaiBriefing(getContext()); } catch { /* empty briefing */ }
     const hour = new Date().getHours();
     const hello = `${hour < 12 ? 'Morning' : hour < 18 ? 'Afternoon' : 'Evening'}${getContext().firstName ? `, ${getContext().firstName}` : ''}.`;
+    let soon = ''; try { soon = module.sessionLine?.(getContext()) || ''; } catch { soon = ''; }
     setMood(brief.urgent ? 'alert' : 'idle');
-    push({ role: 'aai', animate: true, block: { mood: 'idle', lead: brief.count ? `${hello} I checked your journal. ${brief.count} ${brief.count === 1 ? 'thing needs' : 'things need'} you today.` : `${hello} I checked your journal. Nothing needs you right now. Ask me anything.`, source: 'From your journal' } });
-    if (brief.urgent) push({ role: 'aai', block: { urgent: true, mood: 'alert', lead: brief.urgent.text, source: 'From risk guards', actions: brief.urgent.open ? [{ label: 'Open Challenge', open: brief.urgent.open }] : [] } });
-    if (brief.items.length) push({ role: 'aai', block: { mood: 'idle', lead: 'Also on your list:', today: true, items: brief.items, source: 'From Trade Logs, Markups, Routine and Case Studies' } });
+    setFeed(list => list.filter(entry => !entry.block?.todo));
+    if (full) push({ role: 'aai', animate: true, block: { mood: 'idle', lead: brief.count ? `${hello}${soon ? ` ${soon}` : ''} I checked your journal. ${brief.count} ${brief.count === 1 ? 'thing needs' : 'things need'} you today.` : `${hello}${soon ? ` ${soon}` : ''} I checked your journal. Nothing needs you right now. Ask me anything.` } });
+    if (brief.urgent) push({ role: 'aai', block: { todo: true, urgent: true, mood: 'alert', lead: brief.urgent.text, actions: brief.urgent.open ? [{ label: 'Open Challenge', open: brief.urgent.open }] : [] } });
+    if (brief.items.length) push({ role: 'aai', block: { todo: true, mood: 'idle', lead: full ? 'Also on your list:' : 'Still on your list:', today: true, items: brief.items } });
+    else if (!full && !brief.urgent) push({ role: 'aai', block: { todo: true, mood: 'win', lead: 'You’re all clear. Nothing needs you right now.' } });
+    if (!full) return;
     try {
       const status = handlers.routine?.status?.();
-      if (status && !status.completed && !status.skipped && status.total && hour < 12 && ![0, 6].includes(new Date().getDay())) push({ role: 'aai', block: { mood: 'idle', lead: 'Your Start Day routine isn’t done yet. Want me to walk you through it?', source: 'From Daily routine', actions: [{ label: 'Walk me through it', ask: 'start my routine' }] } });
+      if (status && !status.completed && !status.skipped && status.total && hour < 12 && ![0, 6].includes(new Date().getDay())) push({ role: 'aai', block: { mood: 'idle', lead: 'Your Start Day routine isn’t done yet. Want me to walk you through it?', actions: [{ label: 'Walk me through it', ask: 'start my routine' }] } });
     } catch { /* optional */ }
-    if (isOwner && waiting) push({ role: 'aai', block: { mood: 'alert', owner: true, lead: `Members asked ${waiting} ${waiting === 1 ? 'question' : 'questions'} I couldn’t answer yet.`, source: 'Only you can see this', actions: [{ label: 'Teach AAI', open: 'teach-aai' }] } });
+    if (isOwner && waiting) push({ role: 'aai', block: { mood: 'alert', owner: true, lead: `Members asked ${waiting} ${waiting === 1 ? 'question' : 'questions'} I couldn’t answer yet.`, actions: [{ label: 'Teach AAI', open: 'teach-aai' }] } });
   }, [getContext, push, isOwner, waiting, handlers]);
 
   useEffect(() => {
@@ -282,9 +304,17 @@ export default function AAIAssistant({ userId, phone, dockTarget, rootEl, isOwne
     if (!open) return;
     setNotice('');
     loadTaughtAnswers().then(result => { if (result.rows) taught.current = result.rows; });
-    if (!greeted.current) { greeted.current = true; greet(); }
+    setAlertNote(null);
+    // The greeting once per trading session; the to-do list every time AAI opens.
+    loadSkills().then(module => {
+      let key = 'closed';
+      try { const now = new Date(); const live = module.currentSession?.(now); key = `${now.toISOString().slice(0, 10)}:${live?.name || 'closed'}`; } catch { key = String(Date.now()); }
+      const full = greetedSession(userId) !== key;
+      if (full) markGreeted(userId, key);
+      greetRef.current(full);
+    });
     if (!phone) setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 220);
-  }, [open, greet, phone]);
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps -- runs only when AAI opens
 
   const openPage = useCallback((page, workspaceId) => {
     if (page === 'teach-aai') { setOpen(false); onOpenTeach?.(); return true; }
@@ -429,6 +459,8 @@ export default function AAIAssistant({ userId, phone, dockTarget, rootEl, isOwne
       block = await ownerTool(q);
       const owned = !!block;
       if (!block) { block = await quickTool(q); if (block) topic = block.routine ? 'routine-walk' : 'quick'; }
+      // Review last trade, switch account, deposit/withdraw, goals. Checked before themes so "switch to 3R" means the account.
+      if (!block) { const ctx = getContext(); const more = parseMoreAction(q, ctx); if (more) { block = runMoreAction(more, ctx, { ...handlers, openPage }); topic = 'action'; } }
       const action = block ? null : parseAction(q);
       if (action) { block = runAction(action, { ...handlers, openPage }); topic = 'action'; }
       if (owned) topic = null;
@@ -483,7 +515,10 @@ export default function AAIAssistant({ userId, phone, dockTarget, rootEl, isOwne
   const send = () => { stopListening(); const value = text; setText(''); ask(value); };
   const routineApi = { tick: id => handlers.routine?.tick?.([id]), finish: ({ ticked, total }) => push({ role: 'aai', animate: true, block: ticked === total ? { mood: 'win', lead: 'Routine done, have a good session.', source: 'Saved to your Start Day routine' } : { mood: 'idle', lead: `Routine saved: ${ticked} of ${total} steps ticked. Have a good session.`, source: 'Saved to your Start Day routine' } }) };
   // New chat clears only the conversation on screen; journal data and taught answers are untouched.
-  const reset = () => { try { window.speechSynthesis?.cancel(); } catch { /* none */ } setSpeaking(false); setConfirmNew(false); setShowChips(true); setMoreOpen(false); setFeed([]); greet(); };
+  greetRef.current = greet;
+  const reset = () => { try { window.speechSynthesis?.cancel(); } catch { /* none */ } setSpeaking(false); setConfirmNew(false); setShowChips(true); setMoreOpen(false); setMenuOpen(false); setView('chat');
+    chatRef.current = { id: `c${Date.now()}`, at: Date.now() }; setCurrentChat(userId, chatRef.current.id); setFeed([]); greet(true); };
+  const openChat = chat => { setMenuOpen(false); setView('chat'); chatRef.current = { id: chat.id, at: chat.at }; setCurrentChat(userId, chat.id); setFeed(chat.feed.map(entry => ({ ...entry, id: nextId++ }))); };
   const speak = () => {
     const synth = window.speechSynthesis;
     if (!synth) return;
@@ -546,7 +581,7 @@ export default function AAIAssistant({ userId, phone, dockTarget, rootEl, isOwne
       if (!rect) return;
       // Docked: open beside the sidebar, never over it.
       const side = docked ? dockTarget?.closest('.tj-sidebar')?.getBoundingClientRect() : null;
-      const width = Math.min(392, window.innerWidth - 24), height = Math.min(620, window.innerHeight - 32);
+      const width = Math.min(392, window.innerWidth - 24), height = Math.min(820, window.innerHeight - 32);
       let left = (side ? side.right : rect.right) + 14; if (left + width > window.innerWidth - 12) left = rect.left - width - 14; left = Math.max(12, left);
       let top = side ? rect.bottom - height + 8 : rect.top + rect.height / 2 - height / 2; top = Math.min(window.innerHeight - height - 16, Math.max(16, top));
       setPanelAt({ left, top, width, height });
@@ -568,41 +603,50 @@ export default function AAIAssistant({ userId, phone, dockTarget, rootEl, isOwne
   }, [open, phone]);
 
   const docked = !phone && pos.docked && !!dockTarget && !!dockAt && !drag?.moved;
+  // Open sidebar: AAI fills the bottom as a wide tile (sonar + live bars, no words). Collapsed: just the robot.
+  const wide = docked && (dockAt?.width || 0) >= 150;
   // Coach moments: short tips in a bubble beside AAI. They wait while the chat is open or AAI is being moved.
   const coachRun = useCoachMoments({ userId, enabled: coach, seenFromAccount: coachSeen, getContext, paused: open || !!notice || !!drag });
   const launcherStyle = drag?.moved ? { left: drag.x, top: drag.y }
     : phone ? { [pos.side === 'left' ? 'left' : 'right']: 16, ...(pos.top != null ? { top: Math.min(pos.top, window.innerHeight - 180) } : {}) }
+    : docked && wide ? { left: dockAt.slotLeft, top: dockAt.top - 2, width: dockAt.width }
     : docked ? { left: dockAt.left, top: dockAt.top } : { left: Math.min(pos.x, window.innerWidth - 58), top: Math.min(pos.y, window.innerHeight - 58) };
 
-  const launcher = <button type="button" ref={launcherRef} className={`aai-launch is-floating${docked ? ' is-docked' : ''}${waking ? ' is-hop' : ''}${settle ? ' is-settle' : ''}${phone ? ' is-phone' : ''}${drag?.moved ? ' is-dragging' : ''}${open ? ' is-open' : ''}${coachRun.current ? ' is-talking' : ''} aai-tone-${mood}`}
+  const launcher = <button type="button" ref={launcherRef} className={`aai-launch is-floating${docked ? ' is-docked' : ''}${wide ? ' is-wide' : ''}${waking ? ' is-hop' : ''}${settle ? ' is-settle' : ''}${phone ? ' is-phone' : ''}${drag?.moved ? ' is-dragging' : ''}${open ? ' is-open' : ''}${coachRun.current ? ' is-talking' : ''} aai-tone-${mood}`}
     style={launcherStyle} aria-label={open ? 'Close AAI' : `Open AAI${badge ? `, ${badge} things need you` : ''}`} aria-expanded={open}
     onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel}>
     <span className="aai-ring" aria-hidden="true"/>
     <AAICharacter mood={open ? mood : (badge && mood === 'alert' ? 'alert' : 'idle')} size={phone ? 54 : 46}/>
     {badge + waiting > 0 && !open && <span className="aai-badge">{badge + waiting > 9 ? '9+' : badge + waiting}</span>}
     {docked && <span className="aai-launch-label">AAI</span>}
+    {wide && <span className="aai-tile" aria-hidden="true"><i className="aai-tile-ring"/><i className="aai-tile-ring"/><span className="aai-tile-eq is-l"><i/><i/><i/><i/><i/></span><span className="aai-tile-gap"/><span className="aai-tile-eq is-r"><i/><i/><i/><i/><i/></span></span>}
   </button>;
 
   const panel = <div ref={panelRef} className={`aai-panel${phone ? ' is-sheet is-full' : ''}${open ? ' is-open' : ''} aai-tone-${mood}`} role="dialog" aria-label="AAI, your journal coach" aria-hidden={!open}
     style={!phone && panelAt ? { ...panelAt, transformOrigin: origin } : undefined}>
     <header className="aai-head">
       {phone && <button type="button" className="aai-rb aai-back" aria-label="Close AAI" title="Back" onClick={() => setOpen(false)}><ArrowLeft size={18}/></button>}
+      {view === 'history' ? <><button type="button" className="aai-rb" aria-label="Back to chat" title="Back" onClick={() => setView('chat')}><ArrowLeft size={17}/></button><div className="aai-title"><b>Chat history</b></div></> : <>
       <span className={`aai-head-bot${waking ? ' is-waking' : ''}`}><AAICharacter mood={busy ? 'think' : waking ? 'win' : mood} size={40}/></span>
-      <div className="aai-title"><b>AAI</b><small><i/>{busy ? 'Checking your journal…' : 'Knows your journal'}</small></div>
+      <div className="aai-title"><b>AAI</b><small><i/>{busy ? 'Checking your journal…' : 'Journal buddy'}</small></div></>}
       <div className="aai-tools">
-        {isOwner && <button type="button" className="aai-rb" title="Teach AAI" aria-label="Teach AAI" onClick={() => { setOpen(false); onOpenTeach?.(); }}><GraduationCap size={15}/></button>}
+        {view === 'chat' && <>{isOwner && <button type="button" className="aai-rb" title="Teach AAI" aria-label="Teach AAI" onClick={() => { setOpen(false); onOpenTeach?.(); }}><GraduationCap size={15}/></button>}
         <button type="button" className={`aai-rb${speaking ? ' is-on' : ''}`} title={speaking ? 'Stop reading' : 'Read aloud'} aria-label={speaking ? 'Stop reading' : 'Read aloud'} onClick={speak}>{speaking ? <Pause size={14}/> : <Play size={14}/>}</button>
+        <button type="button" className={`aai-rb aai-more-btn${menuOpen ? ' is-on' : ''}`} title="More" aria-label="More" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(value => !value)}><MoreHorizontal size={17}/></button></>}
         {!phone && <button type="button" className="aai-rb" title="Close" aria-label="Close" onClick={() => setOpen(false)}><X size={15}/></button>}
       </div>
     </header>
+    {menuOpen && <div className="aai-menu" role="menu"><button type="button" role="menuitem" onClick={reset}><MessageSquarePlus size={16}/>New chat</button><button type="button" role="menuitem" onClick={() => { setMenuOpen(false); setHistQuery(''); setView('history'); }}><History size={16}/>View history</button></div>}
+    {view === 'history' ? <div className="aai-hist">
+      <label className="aai-hist-search"><Search size={15} aria-hidden="true"/><input value={histQuery} onChange={event => setHistQuery(event.target.value)} placeholder="Search your chats" aria-label="Search your chats"/></label>
+      {(() => { const groups = groupChats(readHistory(userId).chats, { query: histQuery }); if (!groups.length) return <p className="aai-hist-empty">{histQuery ? 'No chats match that.' : 'Your chats will show here.'}</p>;
+        return groups.map(([day, list]) => <Fragment key={day}><div className="aai-hist-day">{day}</div>{list.map(chat => <button type="button" key={chat.id} className={`aai-hist-item${chat.id === chatRef.current.id ? ' is-on' : ''}`} onClick={() => openChat(chat)}><b>{chat.title}</b><small>{chat.count} {chat.count === 1 ? 'question' : 'questions'} · {new Date(chat.updated).toLocaleString(undefined, day === 'Earlier' ? { weekday: 'short', day: 'numeric', month: 'short' } : { hour: 'numeric', minute: '2-digit' })}</small></button>)}</Fragment>); })()}
+    </div> : <>
     <div className="aai-feed" ref={feedRef}>
-      {feed.some(entry => entry.role === 'me') && <div className="aai-newchat">{confirmNew
-        ? <>Start a new chat?<button type="button" className="is-yes" onClick={reset}>Start</button><button type="button" onClick={() => setConfirmNew(false)}>Cancel</button></>
-        : <button type="button" onClick={() => setConfirmNew(true)}>New chat</button>}</div>}
-      {feed.map(entry => entry.role === 'me'
+      {feed.map((entry, index) => entry.role === 'me'
         ? <div className="aai-me" key={entry.id}>{entry.text}</div>
-        : <div className="aai-grp" key={entry.id} style={{ '--aai-i': feed.indexOf(entry) < 3 ? feed.indexOf(entry) : 0 }}><AAICharacter mood={entry.block.mood} size={26} still/><Block block={entry.block} onOpen={openPage} animate={entry.animate} cardStyle={cardStyle} onAsk={ask} routine={routineApi} phone={phone}/></div>)}
-      {busy && <div className="aai-grp"><AAICharacter mood="think" size={26} still/><div className="aai-bub"><span className="aai-thinking">AAI is checking your journal…</span></div></div>}
+        : <div className="aai-grp" key={entry.id} data-first={index === 0 || feed[index - 1].role === 'me' ? '' : undefined} style={{ '--aai-i': feed.indexOf(entry) < 3 ? feed.indexOf(entry) : 0 }}><AAICharacter mood={entry.block.mood} size={26} still/><Block block={entry.block} onOpen={openPage} animate={entry.animate} cardStyle={cardStyle} onAsk={ask} routine={routineApi} phone={phone}/></div>)}
+      {busy && <div className="aai-grp" data-first=""><AAICharacter mood="think" size={26} still/><div className="aai-bub"><span className="aai-thinking">AAI is checking your journal…</span></div></div>}
     </div>
     {(() => {
       const top = chipsFor(new Date().getHours());
@@ -625,11 +669,13 @@ export default function AAIAssistant({ userId, phone, dockTarget, rootEl, isOwne
       {SpeechInput && <button type="button" className={`aai-mic${listening ? ' is-on' : ''}`} aria-label={listening ? 'Stop listening' : 'Talk to AAI'} aria-pressed={listening} title={listening ? 'Stop listening' : 'Talk'} onClick={toggleListening}><Mic size={15}/></button>}
       <button type="submit" className="aai-send" aria-label="Send" disabled={!text.trim() || busy}><ArrowUp size={16}/></button>
     </form>
+    </>}
   </div>;
 
   const floatingRoot = rootEl || document.body;
   return <>
     {(phone || docked || !pos.docked || drag?.moved || !dockTarget) && createPortal(launcher, floatingRoot)}
+    {alertNote && !open && createPortal(<button type="button" className={`aai-notice is-alert${phone ? ' is-phone' : ''}`} style={launcherRef.current ? (() => { const rect = launcherRef.current.getBoundingClientRect(); return phone ? { right: 16, bottom: window.innerHeight - rect.top + 10 } : { left: rect.right + 12, top: rect.top + 6 }; })() : undefined} onClick={() => { setAlertNote(null); setOpen(true); }}><b>{alertNote}</b><small>Tap to open AAI</small></button>, floatingRoot)}
     {notice && !open && isOwner && createPortal(<button type="button" className={`aai-notice${phone ? ' is-phone' : ''}`} style={launcherRef.current ? (() => { const rect = launcherRef.current.getBoundingClientRect(); return phone ? { right: 16, bottom: window.innerHeight - rect.top + 10 } : { left: rect.right + 12, top: rect.top + 6 }; })() : undefined} onClick={() => { setNotice(''); onOpenTeach?.(); }}><b>{notice}</b><small>Only you can see this · Open Teach AAI</small></button>, floatingRoot)}
     {createPortal(panel, floatingRoot)}
     {coachRun.current && <AAIMomentBubble key={coachRun.current.key} moment={coachRun.current} launcherRef={launcherRef} phone={phone} rootEl={floatingRoot} onOpen={openPage} onDone={coachRun.done}/>}

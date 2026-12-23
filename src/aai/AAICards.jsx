@@ -163,12 +163,26 @@ function MistakeCard({ data }) {
   </>;
 }
 
-const CARDS = { mistake: MistakeCard, week: WeekCard, risk: RiskCard, challenge: ChallengeCard, account: AccountCard, savings: SavingsCard, compare: CompareCard, members: MembersCard, questions: QuestionsCard };
+// Sessions: the day as one bar (UTC), each session a colour, a white line for "now", and each opening time in the member's clock.
+function SessionsCard({ data }) {
+  const pctOf = minutes => `${(minutes / 1440) * 100}%`;
+  return <>
+    <div className="aaic-say aaic-sess-lead">{data.lead}</div>
+    <div className="aaic-sess-bar" aria-hidden="true">
+      {data.rows.map(row => <i key={row.key} className={`is-${row.key}`} style={{ left: pctOf(row.start), width: pctOf(row.end - row.start) }}/>)}
+      {data.now != null && <b className="aaic-sess-now" style={{ left: pctOf(data.now) }}/>}
+    </div>
+    <div className="aaic-sess-key">{data.rows.map(row => <span key={row.key} className={`is-${row.key}`}><i/>{row.name} <b>{row.opens}</b></span>)}</div>
+    {data.closed && <div className="aaic-foot is-warn">Markets are closed for the weekend.</div>}
+  </>;
+}
+
+const CARDS = { sessions: SessionsCard, mistake: MistakeCard, week: WeekCard, risk: RiskCard, challenge: ChallengeCard, account: AccountCard, savings: SavingsCard, compare: CompareCard, members: MembersCard, questions: QuestionsCard };
 
 export default function AAICard({ card, cardStyle = 'glow', workspace = '', onOpen }) {
   const Body = CARDS[card?.type];
   if (!Body) return null;
-  const glow = { week: card.net >= 0 ? 'profit' : 'loss', risk: card.locked ? 'loss' : card.usedPct >= 0.7 ? 'warn' : 'profit', challenge: 'profit', account: 'accent', savings: 'accent', compare: card.bigTone === 'loss' ? 'loss' : card.bigTone === 'profit' ? 'profit' : 'accent', members: 'accent', questions: 'accent', mistake: card.bigTone === 'loss' ? 'loss' : 'accent' }[card.type];
+  const glow = { sessions: 'accent', week: card.net >= 0 ? 'profit' : 'loss', risk: card.locked ? 'loss' : card.usedPct >= 0.7 ? 'warn' : 'profit', challenge: 'profit', account: 'accent', savings: 'accent', compare: card.bigTone === 'loss' ? 'loss' : card.bigTone === 'profit' ? 'profit' : 'accent', members: 'accent', questions: 'accent', mistake: card.bigTone === 'loss' ? 'loss' : 'accent' }[card.type];
   const label = workspace || card.label;
   return <div className={`aaic-card is-${cardStyle === 'slim' ? 'slim' : 'glow'} aaic-glow-${glow}`}>{label && <span className="aaic-ws">{label}</span>}<Body data={card} onOpen={onOpen}/></div>;
 }

@@ -4,14 +4,16 @@
 //| Light: one small message when a trade opens, when its stop or     |
 //| target moves, when it closes (fully or in part), and a check-in   |
 //| every 15 minutes on weekdays. Past trades are sent once.          |
+//| 1.10: also sends the account balance and deposits, so the journal |
+//| can set the starting and current balance from MT5.                |
 //+------------------------------------------------------------------+
 #property copyright "AAICOREFX"
-#property version   "1.00"
+#property version   "1.10"
 #property description "Sends this account's trades to your AAI journal. Read-only."
 #property strict
 
 input string SyncKey     = "";   // Sync key from the journal (Import trades > Live sync)
-input int    HistoryDays = 90;   // Past trades to check once, when connecting
+input int    HistoryDays = 3650; // Past trades to check once, when connecting (days)
 input string SyncUrl     = "https://vuopjbkkbrcohtjlzlxt.supabase.co/functions/v1/mt5-sync"; // Journal address (leave as is)
 
 ulong    g_pending[];          // positions waiting to be sent (kept until the journal confirms)
@@ -20,6 +22,7 @@ datetime g_lastSent   = 0;
 datetime g_retryAfter = 0;
 string   g_status     = "Starting";
 bool     g_historyBusy = false;
+bool     g_waitingAccount = false; // key made while creating a new journal account: check in every 30 s until it exists
 
 //--- small helpers --------------------------------------------------
 string Esc(string s){ StringReplace(s,"\\","\\\\"); StringReplace(s,"\"","\\\""); return s; }
@@ -59,11 +62,32 @@ string Post(string body){
    }
    string reply=CharArrayToString(result, 0, WHOLE_ARRAY, CP_UTF8);
    if(code==401){ g_status="Sync key not active · make a new key in the journal"; Show(); return ""; }
+   if(code==409){ g_waitingAccount=true; g_status="Connected · finish creating the account in the journal"; g_retryAfter=TimeCurrent()+30; Show(); return ""; }
    if(code==403){ g_status="Live sync is off for this account · contact the journal admin"; g_retryAfter=TimeCurrent()+900; Show(); return ""; }
    if(code!=200){ g_status="Journal busy · will retry"; g_retryAfter=TimeCurrent()+60; Show(); return ""; }
    g_retryAfter=0;
    return reply;
 }
+
+//--- this MT5 account: number, server, currency, balance, equity and deposits ---
+string AccountJson(){
+   double deposits=0, withdrawals=0; datetime first=0;
+   if(HistorySelect(0, TimeCurrent())){
+      int total=HistoryDealsTotal();
+      for(int i=0;i<total;i++){
+         ulong d=HistoryDealGetTicket(i); if(d==0) continue;
+         if(HistoryDealGetInteger(d, DEAL_TYPE)!=DEAL_TYPE_BALANCE) continue;
+         double amount=HistoryDealGetDouble(d, DEAL_PROFIT);
+         if(amount>0){ deposits+=amount; datetime t=(datetime)HistoryDealGetInteger(d, DEAL_TIME); if(first==0 || t<first) first=t; }
+         else withdrawals+=-amount;
+      }
+   }
+   return "{\"login\":\""+IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN))+"\",\"server\":\""+Esc(AccountInfoString(ACCOUNT_SERVER))+"\""
+        + ",\"currency\":\""+Esc(AccountInfoString(ACCOUNT_CURRENCY))+"\",\"balance\":"+D(AccountInfoDouble(ACCOUNT_BALANCE),2)
+        + ",\"equity\":"+D(AccountInfoDouble(ACCOUNT_EQUITY),2)+",\"deposits\":"+D(deposits,2)+",\"withdrawals\":"+D(withdrawals,2)
+        + (first>0 ? ",\"first_deposit\":\""+T(first)+"\"" : "") + "}";
+}
+void SendAccount(){ Post("{\"key\":\""+Esc(SyncKey)+"\",\"kind\":\"account\",\"account\":"+AccountJson()+"}"); }
 
 //--- build one position as JSON from its deals ----------------------
 bool BuildPosition(ulong pos, string &out){
@@ -123,7 +147,7 @@ void Flush(){
       string reply=Post("{\"key\":\""+Esc(SyncKey)+"\",\"kind\":\"position\",\"position\":"+p+"}");
       if(reply=="") return;                      // offline: keep everything, try again later
       Unqueue(pos); g_lastSent=TimeCurrent(); g_status="Connected";
-      if(StringFind(p,"\"closed\":true")>=0){ GlobalVariableDel(Sl0Name(pos)); GlobalVariableDel(Tp0Name(pos)); }
+      if(StringFind(p,"\"closed\":true")>=0){ GlobalVariableDel(Sl0Name(pos)); GlobalVariableDel(Tp0Name(pos)); SendAccount(); }   // balance changed
    }
    Show();
 }
@@ -158,9 +182,11 @@ void SendHistory(){
 }
 
 void Ping(){
-   string reply=Post("{\"key\":\""+Esc(SyncKey)+"\",\"kind\":\"ping\"}");
+   string reply=Post("{\"key\":\""+Esc(SyncKey)+"\",\"kind\":\"ping\",\"account\":"+AccountJson()+"}");
    if(reply=="") return;
-   g_lastPing=TimeCurrent(); g_status="Connected";
+   g_lastPing=TimeCurrent();
+   g_waitingAccount = StringFind(reply,"\"pending\":true")>=0;
+   g_status = g_waitingAccount ? "Connected · finish creating the account in the journal" : "Connected";
    if(StringFind(reply,"\"history\":true")>=0) SendHistory();
    Show();
 }
@@ -185,6 +211,6 @@ void OnTradeTransaction(const MqlTradeTransaction &trans, const MqlTradeRequest 
 
 void OnTimer(){
    if(ArraySize(g_pending)>0) Flush();
-   if(IsWeekday() && TimeCurrent()-g_lastPing>=900) Ping();
+   if(g_waitingAccount ? TimeCurrent()-g_lastPing>=30 : (IsWeekday() && TimeCurrent()-g_lastPing>=900)) Ping();
 }
 //+------------------------------------------------------------------+

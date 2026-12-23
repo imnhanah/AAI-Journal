@@ -77,7 +77,9 @@ test('desktop Profile keeps its panel layout and profile handlers for the Settin
   assert.match(journal, /if \(SHELL_V2 && !phone\) \{\n    const closePassword/);
   assert.match(journal, /<Modal entryPanel entryPanelOpen=\{profilePanelOpen\} entryPanelPosition=\{panelPosition\} entryPanelBehavior=\{panelBehavior\} entryPanelUserId=\{`\$\{user\.id\}:profile`\} entryPanelWidth=\{600\}/);
   assert.match(journal, /if \(deleteOpen\) \{ cancelDelete\(\); return; \}/);
-  assert.match(journal, /aria-label="Profile" aria-pressed=\{SHELL_V2 \? \(phoneViewport \? modal === "profile" : page === "settings" && settingsJump\.section === "you"\) : undefined\}/);
+  // Account and Profile are one "Settings" item in the sidebar's Setup group now.
+  assert.match(journal, /aria-label="Settings" aria-current=\{page === "settings" \? "page" : undefined\}/);
+  assert.doesNotMatch(journal, /className="tj-sidebar-footer"/);
   assert.match(side, /defaultWidth = PANEL_DEFAULT, children\}\) \{/);
   assert.match(panel, /<ThemePairPicker mode=\{appearance\.mode\} palettes=\{appearance\.palettes\} onPick=\{appearance\.onPair\} onPreview=\{appearance\.onPreviewPair\}\/>/);
   assert.match(readFileSync(new URL('./ThemePairPicker.jsx', import.meta.url), 'utf8'), /<Mini theme=\{`light-\$\{pair\.light\}`\}\/><Mini theme=\{`dark-\$\{pair\.dark\}`\}\/>/);

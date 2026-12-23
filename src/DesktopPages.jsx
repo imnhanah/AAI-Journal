@@ -1996,7 +1996,7 @@ function RiskManagementInsightsView({ account, trades, stats }) {
 
 const FINANCE_V2 = true;
 
-function FinancePage({ account, onRecord: onRecordRaw, onDelete: onDeleteRaw, onSaveSavings: onSaveSavingsRaw, onCheckDeposit, readOnly = false }) {
+function FinancePage({ account, onRecord: onRecordRaw, onDelete: onDeleteRaw, onSaveSavings: onSaveSavingsRaw, onCheckDeposit, readOnly = false, draft = null }) {
   // A feature switched off by an administrator leaves records readable; every change path does nothing.
   const onRecord = readOnly ? async () => false : onRecordRaw;
   const onDelete = readOnly ? async () => {} : onDeleteRaw;
@@ -2020,6 +2020,8 @@ function FinancePage({ account, onRecord: onRecordRaw, onDelete: onDeleteRaw, on
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(todayISO());
   const [note, setNote] = useState("");
+  // AAI filled this in ("deposit $200 to Test"): show it in the form; nothing saves until the member does.
+  useEffect(() => { if (!draft?.n) return; if (draft.type === "deposit" || draft.type === "withdrawal") setType(draft.type); if (draft.amount > 0) setAmount(String(draft.amount)); if (draft.balanceId && balances.some(item => item.id === draft.balanceId)) setBalanceId(draft.balanceId); setDate(todayISO()); }, [draft?.n]);
   const totals = financeTotals(account, activeBalanceId);
   const profitCycle = financeProfitCycle(account, activeBalanceId);
   const savingsAccounts = savingsForBalance(account, activeBalanceId);

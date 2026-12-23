@@ -12,6 +12,8 @@ import { fetchMyNotifications } from '../memberAccess.js';
 import { tradesToReview } from '../tradeNotices.js';
 import { routineDayKey } from '../dailyRoutine.js';
 import { mistakeAnswer } from './aaiMistakes.js';
+import { MORE_SKILLS, sessionLine, currentSession } from './aaiMoreSkills.js';
+export { sessionLine, currentSession };
 
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -341,18 +343,25 @@ export const AAI_SKILLS = [
     },
   },
   {
-    id: 'notifications', keywords: ['notification', 'notifications', 'alerts', 'bell', 'inbox', 'messages'],
-    phrasings: ['whats in my notifications', 'do i have any notifications'],
+    id: 'notifications', keywords: ['notification', 'notifications', 'alerts', 'bell', 'inbox', 'messages', 'read my notifications', 'any notifications', 'unread'],
+    phrasings: ['whats in my notifications', 'do i have any notifications', 'read my notifications', 'read my alerts'],
     async run(ctx) {
+      // Two sources: the bell's own notices on this device (reviews, loss limits, goals, news) and messages from the journal admin.
       const result = await fetchMyNotifications().catch(() => null);
-      const local = (ctx.notices || []).filter(Boolean);
-      if (!result?.notes && !local.length) return unavailable('your notifications', 'From Notifications');
-      const notes = (result?.notes || []).filter(note => !note.read);
-      const items = [...local.slice(0, 3).map(note => ({ text: note.title || note.text || 'Journal notice', sub: note.body || note.text || '', tone: 'warn' })), ...notes.slice(0, 4).map(note => ({ text: note.title, sub: note.body.slice(0, 90), tone: 'accent' }))];
+      const local = (ctx.notices || []).filter(note => note && !note.read).sort((a, b) => (b.urgent - a.urgent) || (b.at - a.at));
+      const notes = (result?.notes || []).filter(note => !note.read_at && !note.read);
+      if (!result?.notes && !(ctx.notices || []).length) return unavailable('your notifications', 'From Notifications');
+      const pageOf = to => ({ review: 'reviews', reviews: 'reviews', trade: 'tradelog', tradelog: 'tradelog', finance: 'finance', challenge: 'challenge', analytics: 'analytics', news: 'news', goals: 'goals', markups: 'markups' })[String(to || '').split(':')[0]] || undefined;
+      const items = [
+        ...local.slice(0, 6).map(note => ({ text: note.title, sub: [note.text, note.count > 1 ? `${note.count} items` : ''].filter(Boolean).join(' · '), tone: note.urgent ? 'loss' : note.kind === 'goal' ? 'profit' : 'warn', open: pageOf(note.to) })),
+        ...notes.slice(0, 4).map(note => ({ text: note.title, sub: String(note.body || '').slice(0, 120), tone: 'accent' })),
+      ];
       if (!items.length) return { mood: 'win', lead: 'You’re all caught up. No unread notifications.', source: 'From Notifications' };
-      return { mood: 'idle', lead: `You have ${plural(items.length, 'unread notification')}.`, items, source: 'From Notifications' };
+      const urgent = local.filter(note => note.urgent).length;
+      return { mood: urgent ? 'alert' : 'idle', lead: `You have ${plural(local.length + notes.length, 'unread notification')}${urgent ? `, ${urgent} urgent` : ''}. Here they are, newest and most urgent first.`, items, source: 'From your bell and journal messages' };
     },
   },
+  ...MORE_SKILLS,
 ];
 
 // The opening note when AAI is opened: the most useful things first, worked out from the same data.

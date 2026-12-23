@@ -1,0 +1,64 @@
+/* Create account → Bring your history → Live sync. Token colours only. */
+.tj-ca-src { display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 14px; border-radius: 999px; background: var(--bg); }
+.tj-ca-src button { border: 0; background: none; color: var(--muted); font: inherit; font-size: 13px; padding: 7px 16px; border-radius: 999px; cursor: pointer; }
+.tj-ca-src button.is-on { background: var(--raised); color: var(--text); }
+.tj-ca-src button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.nals { display: grid; gap: 6px; }
+.nals-label { font-size: 12px; color: var(--muted); }
+.nals-key { display: flex; align-items: center; gap: 10px; padding-bottom: 8px; border-bottom: 1.5px solid var(--border); }
+.nals-key .nals-mono { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nals-key button { display: inline-flex; align-items: center; gap: 6px; }
+.nals-mono { font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
+.nals-error { margin: 0; color: var(--loss); font-size: 13px; }
+.nals-list { list-style: none; margin: 14px 0 0; padding: 0; }
+.nals-list li { position: relative; display: flex; gap: 12px; padding-bottom: 16px; }
+.nals-list li::before { content: ""; position: absolute; left: 10px; top: 24px; bottom: 2px; width: 2px; background: var(--border); }
+.nals-list li:last-child::before { display: none; }
+.nals-list li.is-done::before { background: var(--profit); }
+.nals-list i { position: relative; z-index: 1; flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border); background: var(--surface); display: grid; place-items: center; }
+.nals-list li.is-done i { border: 0; background: var(--profit); color: var(--bg); }
+.nals-list li.is-now i { border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 20%, transparent); }
+.nals-list b { display: block; font-size: 13.5px; }
+.nals-list small { color: var(--muted); font-size: 12.5px; }
+.nals-list small b { display: inline; font-size: inherit; color: var(--text); }
+.nals-nums { display: flex; gap: 22px; margin-top: 8px; }
+.nals-nums span { display: block; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.nals-nums b { font-size: 16px; }
+.tj-ca-from { margin-left: 8px; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.tj-ca-livebadge { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--profit); }
+.tj-ca-livebadge i { width: 7px; height: 7px; border-radius: 50%; background: var(--profit); box-shadow: 0 0 8px var(--profit); }
+
+/* Phone: ring, glowing copy card, tiles */
+.tj-nw-live { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 10px; padding: 14px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.tj-nw-live > span:first-child { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.tj-nw-live b { display: block; } .tj-nw-live small { color: var(--muted); font-size: 12.5px; }
+.tj-nw-live.is-on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--surface)); }
+.nalp { display: grid; gap: 12px; margin-top: 12px; }
+.nalp-ring { position: relative; width: 200px; height: 200px; margin: 0 auto; }
+.nalp-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.nalp-ring circle { fill: none; stroke-width: 10; stroke-linecap: round; }
+.nalp-bg { stroke: var(--raised); } .nalp-done { stroke: var(--profit); } .nalp-now { stroke: var(--accent); opacity: .45; }
+.nalp-pulse { position: absolute; inset: 26px; border-radius: 50%; border: 1.5px solid var(--accent); opacity: 0; animation: nalp-pulse 2.4s ease-out infinite; }
+@keyframes nalp-pulse { 0% { transform: scale(.82); opacity: .6; } 100% { transform: scale(1.12); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .nalp-pulse { animation: none; } }
+.nalp-mid { position: absolute; inset: 0; display: grid; place-content: center; gap: 2px; text-align: center; }
+.nalp-mid small { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.nalp-mid b { font-size: 26px; font-weight: 800; }
+.nalp-mid strong { font-size: 16px; } .nalp-mid span { font-size: 12.5px; color: var(--muted); }
+.nalp-live { display: inline-flex; justify-content: center; align-items: center; gap: 6px; font-size: 12px !important; font-weight: 700; letter-spacing: .06em; color: var(--profit) !important; }
+.nalp-live i { width: 7px; height: 7px; border-radius: 50%; background: var(--profit); box-shadow: 0 0 8px var(--profit); }
+.nalp-acct { margin: -4px 0 0; text-align: center; font-size: 12.5px; color: var(--muted); }
+.nalp-copy { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 16px; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border)); background: linear-gradient(150deg, color-mix(in srgb, var(--accent) 16%, var(--surface)), var(--surface)); box-shadow: 0 10px 30px -18px var(--accent); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.nalp-copy i { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); }
+.nalp-copy span { min-width: 0; display: grid; } .nalp-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.nalp-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.nalp-tiles div { padding: 14px; border-radius: 18px; border: 1px solid var(--border); background: var(--surface); box-shadow: 0 10px 26px -20px var(--accent); }
+.nalp-tiles span { display: block; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.nalp-tiles b { font-size: 18px; }
+.nalp-rows { list-style: none; margin: 0; padding: 0; }
+.nalp-rows li { display: flex; align-items: center; padding: 9px 4px; font-size: 14px; }
+.nalp-rows em { margin-left: auto; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border); display: grid; place-items: center; font-style: normal; }
+.nalp-rows em.is-done { border: 0; background: var(--profit); color: var(--bg); }
+.nalp-rows em.is-now { border-color: var(--accent); }
+.nalp-cta { width: 100%; min-height: 48px; border: 0; border-radius: 999px; background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; }

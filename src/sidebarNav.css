@@ -1,0 +1,14 @@
+/* Desktop sidebar: Settings, Dark mode and Log out live in the Setup group; AAI alone at the bottom. */
+.tj-root .tj-sidebar .tj-nav-switch { position: relative; flex: none; width: 30px; height: 18px; margin-left: auto; border-radius: 999px; background: color-mix(in srgb, currentColor 22%, transparent); transition: background .2s; }
+.tj-root .tj-sidebar .tj-nav-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: currentColor; transition: transform .2s; }
+.tj-root .tj-sidebar .tj-nav-switch.is-on { background: var(--accent); }
+.tj-root .tj-sidebar .tj-nav-switch.is-on::after { transform: translateX(12px); background: var(--on-accent); }
+.tj-root .tj-sidebar.tj-sidebar-collapsed .tj-nav-switch { display: none; }
+
+/* Collapsed: a short line between Trading, Insights, Grow and Setup instead of the group names */
+.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-sidebar.tj-sidebar-collapsed .tj-sidebar-nav-group + .tj-sidebar-nav-group > .tj-nav-label {
+  display: block !important; width: 28px !important; max-width: 28px !important; height: 1px !important; min-height: 0 !important; margin: 8px auto !important; padding: 0 !important;
+  overflow: hidden !important; line-height: 0 !important; text-indent: -999px !important; color: transparent !important; opacity: 1 !important; transform: none !important;
+  background: color-mix(in srgb, var(--tj-muted) 45%, transparent) !important; border: 0 !important; }
+.tj-root.tj-root.tj-root .tj-sidebar .tj-sidebar-nav-group .tj-nav-danger:not(:hover) { color: color-mix(in srgb, var(--loss) 55%, var(--tj-muted)) !important; }
+html[data-theme^="light"] .tj-root.tj-root.tj-root .tj-sidebar .tj-sidebar-nav-group .tj-nav-danger:not(:hover) { color: color-mix(in srgb, var(--loss) 55%, var(--tj-muted)) !important; }
