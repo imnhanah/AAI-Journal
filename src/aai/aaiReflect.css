@@ -1,14 +1,21 @@
-/* "Draft with AAI" on review reflections: a small glass button with the robot. */
+/* "Draft with AAI" on review reflections: a glowing pill with AAI's face. */
 .rv-aai { --rv-aai-accent: var(--accent, #3ecf8e); position: relative; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; margin-left: auto; min-width: 0; }
-.rv-aai-btn { display: inline-flex; align-items: center; gap: 8px; height: 34px; min-height: 34px !important; padding: 0 14px 0 5px; border-radius: 999px; cursor: pointer; white-space: nowrap;
-  font: inherit; font-size: 12px; font-weight: 600; color: var(--text);
-  border: 1px solid color-mix(in srgb, var(--text) 14%, transparent);
-  background: color-mix(in srgb, var(--surface, #161e1b) 55%, transparent);
-  -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 6px 20px -12px var(--rv-aai-accent); transition: border-color .2s, transform .2s; }
-.rv-aai-btn:hover:not(:disabled) { transform: translateY(-1px); }
-.rv-aai-btn:disabled { cursor: default; opacity: .85; }
-.rv-aai-bot { width: 26px; height: 26px; flex: none; border-radius: 50%; display: grid; place-items: center; overflow: hidden; background: color-mix(in srgb, var(--text) 8%, transparent); }
+.rv-aai-btn { position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 9px; height: 38px; min-height: 38px !important; padding: 0 16px 0 6px; border: 0; border-radius: 999px; cursor: pointer; white-space: nowrap;
+  font: inherit; font-size: 13px; font-weight: 650; color: var(--text);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--rv-aai-accent) 26%, var(--raised, #1d283d)), color-mix(in srgb, var(--rv-aai-accent) 8%, var(--surface, #141d2e)));
+  box-shadow: 0 8px 22px -12px var(--rv-aai-accent), inset 0 1px 0 color-mix(in srgb, var(--text) 10%, transparent); transition: filter .2s; }
+/* A soft light sweeps across the pill now and then; faster while AAI is drafting. */
+.rv-aai-btn::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(110deg, transparent 30%, color-mix(in srgb, var(--text) 14%, transparent) 50%, transparent 70%); transform: translateX(-100%); animation: rv-aai-sheen 3.2s ease-in-out infinite; }
+.rv-aai-btn.is-busy::after { animation-duration: 1.1s; }
+.rv-aai-btn:is(:hover, :focus-visible):not(:disabled) { filter: brightness(1.12); }
+.rv-aai-btn:disabled { cursor: default; }
+.rv-aai-spark { color: var(--rv-aai-accent); font-size: 12px; line-height: 1; }
+.rv-aai-dots { display: inline-flex; gap: 3px; margin-left: 2px; }
+.rv-aai-dots i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; animation: rv-aai-dot 1s infinite; }
+.rv-aai-dots i:nth-child(2) { animation-delay: .15s; } .rv-aai-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes rv-aai-sheen { 0%, 55% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+@keyframes rv-aai-dot { 0%, 80%, 100% { opacity: .3; } 40% { opacity: 1; } }
+.rv-aai-bot { width: 28px; height: 28px; flex: none; border-radius: 50%; display: grid; place-items: center; overflow: hidden; background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--rv-aai-accent) 45%, var(--raised, #1d283d)), var(--raised, #1d283d)); box-shadow: 0 0 12px -3px var(--rv-aai-accent); }
 .rv-aai-ask { position: absolute; top: calc(100% + 8px); right: 0; z-index: 20; width: min(320px, calc(100vw - 32px)); display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: 16px; font-size: 13px; color: var(--text);
   border: 1px solid color-mix(in srgb, var(--text) 12%, transparent); background: color-mix(in srgb, var(--surface, #161e1b) 92%, transparent);
   -webkit-backdrop-filter: blur(20px) saturate(150%); backdrop-filter: blur(20px) saturate(150%); box-shadow: 0 18px 40px -16px rgba(0, 0, 0, .5); animation: rv-aai-in .2s ease both; }
@@ -22,12 +29,19 @@
 .rv-aai-note::before { content: ""; width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--accent, #3ecf8e); }
 @keyframes rv-aai-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 @media (max-width: 767px) {
-  .rv-aai { align-items: stretch; width: 100%; margin-left: 0; }
-  .rv-aai-btn { height: 40px; min-height: 40px !important; justify-content: center; }
-  .rv-aai-ask { left: 0; right: 0; width: auto; }
+  /* Phone: a small pill, and the replace/add question slides up from the bottom. */
+  .rv-aai { align-items: flex-start; width: auto; margin-left: 0; }
+  .rv-aai-btn { height: 32px; min-height: 32px !important; gap: 7px; padding: 0 12px 0 4px; font-size: 12.5px; }
+  .rv-aai-bot { width: 24px; height: 24px; }
+  .tj-root.tj-root.tj-root.tj-root.tj-root button.rv-aai-btn { min-height: 32px !important; height: 32px; }
+  .rv-aai-ask { position: fixed; top: auto; left: 0; right: 0; bottom: 0; z-index: 90; width: auto; gap: 12px; padding: 22px 18px calc(18px + env(safe-area-inset-bottom, 0px)); border: 0; border-radius: 24px 24px 0 0; font-size: 14px; box-shadow: 0 -20px 50px -10px rgba(0, 0, 0, .6); animation: rv-aai-up .22s ease both; }
+  .rv-aai-ask::before { content: ""; position: absolute; top: 8px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: color-mix(in srgb, var(--text) 20%, transparent); }
+  .rv-aai-acts { flex-direction: column; gap: 8px; }
+  .rv-aai-acts button { width: 100%; min-height: 46px !important; border-radius: 14px; font-size: 14px; border: 0; }
   .rv-aai-nudge { text-align: left; max-width: none; }
 }
-@media (prefers-reduced-motion: reduce) { .rv-aai-ask { animation: none; } .rv-aai-btn { transition: none; } }
+@keyframes rv-aai-up { from { transform: translateY(100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .rv-aai-ask { animation: none; } .rv-aai-btn { transition: none; } .rv-aai-btn::after, .rv-aai-dots i { animation: none; } }
 /* Short-read boxes grow onto a second line instead of cutting text off (still plain text on a line) */
 .rv-field textarea.rv-line--grow, .rv-editorial-field textarea.rv-short-grow { display: block; min-height: 0; height: auto; resize: none; overflow: hidden; line-height: 1.5; background-image: none; font: inherit; font-size: 14px; color: var(--text); }
 .rv-editorial-field textarea, .rv-field textarea { overflow: hidden; }

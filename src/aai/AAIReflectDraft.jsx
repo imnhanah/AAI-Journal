@@ -42,7 +42,7 @@ export default function AAIReflectDraft({ kind, fields, analyse, val, fill, onDr
   return <div className="rv-aai" ref={box}>
     <button type="button" className={`rv-aai-btn${busy ? ' is-busy' : ''}`} onClick={start} aria-haspopup="dialog" aria-expanded={ask} disabled={busy}>
       <span className="rv-aai-bot" aria-hidden="true"><AAICharacter mood={busy ? 'think' : 'idle'} size={22} still/></span>
-      {busy ? 'Drafting…' : 'Draft with AAI'}
+      {busy ? <>Drafting<span className="rv-aai-dots" aria-hidden="true"><i/><i/><i/></span></> : <>Draft with AAI<span className="rv-aai-spark" aria-hidden="true">✦</span></>}
     </button>
     {ask && <div className="rv-aai-ask" role="dialog" aria-label="Replace or add below?">
       <b>Some boxes already have your writing. Replace it, or add AAI’s draft below?</b>
