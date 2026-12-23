@@ -56,7 +56,7 @@
 .mt5-b.is-ghost {border-color:var(--ml);background:transparent;color:var(--text);}
 .mt5-b.is-main {grid-column:1/-1;border:0;border-radius:14px;padding:12px;background:var(--mg);color:var(--surface);box-shadow:0 0 30px -6px var(--mg);}
 .mt5-b[aria-pressed="true"] {background:color-mix(in srgb,var(--mg) 22%,transparent);color:var(--text);}
-.mt5-b:focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+.mt5-b:focus-visible {}
 .mt5-two {display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;align-items:start;}
 .mt5-bar {display:flex;height:8px;border-radius:999px;overflow:hidden;background:var(--ml);}
 .mt5-bar i {display:block;height:100%;}

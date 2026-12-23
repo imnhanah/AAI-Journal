@@ -46,7 +46,7 @@
   display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px; padding: 8px 14px 8px 12px; text-align: left; cursor: pointer; color: var(--text);
   border-radius: 18px; background: var(--card, var(--surface)); border: 1px solid var(--border);
 }
-.tj-apill-opt.is-on { border-color: var(--accent); background: color-mix(in oklab, var(--accent) 9%, var(--card, var(--surface))); }
+.tj-apill-opt.is-on { background:var(--tj-sel-fill); }
 .tj-apill-otile { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 13px; font-weight: 800; background: var(--raised, var(--card)); color: var(--accent); }
 .tj-apill-opt.is-on .tj-apill-otile { color: var(--on-accent); background: linear-gradient(135deg, var(--accent), color-mix(in oklab, var(--accent) 55%, var(--bg))); }
 .tj-apill-otext { flex: 1; min-width: 0; display: grid; }

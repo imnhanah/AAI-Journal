@@ -21,7 +21,7 @@
   .na2-sw i {position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:var(--surface);box-shadow:0 1px 3px color-mix(in srgb,var(--text) 30%,transparent);transition:left .25s;}
   .tj-root .na2 .na2-sw.is-on {background:var(--accent);}
   .na2-sw.is-on i {left:20px;}
-  .na2 :is(button):focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+  .na2 :is(button):focus-visible {}
   .na2-b {display:flex;flex-direction:column;gap:16px;padding:4px 18px 6px;transition:opacity .25s,filter .25s;}
   .na2-b.is-off {opacity:.4;filter:saturate(.4);pointer-events:none;}
   .na2-s {display:flex;flex-direction:column;gap:9px;}
@@ -31,8 +31,8 @@
   .tj-root .na2 .na2-lead button {position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;height:58px;min-height:0;padding:0;border:1px solid var(--border);border-radius:15px;background:var(--surface);color:var(--muted);font:inherit;cursor:pointer;transition:border-color .2s,background .2s;}
   .na2-lead b {font-size:19px;letter-spacing:-.03em;line-height:1;}
   .na2-lead span {margin-top:3px;font-size:12px;}
-  .tj-root .na2 .na2-lead button:hover {border-color:var(--accent);}
-  .tj-root .na2 .na2-lead button.is-on {border-color:var(--accent);background:var(--na2-soft);color:var(--accent);box-shadow:0 8px 18px -12px var(--accent);}
+  .tj-root .na2 .na2-lead button:hover {}
+  .tj-root .na2 .na2-lead button.is-on {background:var(--tj-sel-fill);color:var(--accent);box-shadow:0 8px 18px -12px var(--accent);}
   .na2-lead button.is-on::after {content:"";position:absolute;top:7px;right:7px;width:7px;height:7px;border-radius:50%;background:var(--accent);}
   .na2-fol {display:flex;flex-wrap:wrap;gap:6px;}
   .na2-fol span {display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 11px;border-radius:99px;background:var(--raised);font-size:12px;font-weight:600;}
@@ -47,7 +47,7 @@
   .na2-tone {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;transition:opacity .2s;}
   .na2-tone.is-off {opacity:.4;}
   .tj-root .na2 .na2-tone button {height:34px;min-height:0;padding:0;border:1px solid var(--border);border-radius:11px;background:var(--surface);color:var(--muted);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;transition:border-color .2s,background .2s,color .2s;}
-  .tj-root .na2 .na2-tone button.is-on {border-color:var(--accent);background:var(--na2-soft);color:var(--accent);}
+  .tj-root .na2 .na2-tone button.is-on {background:var(--tj-sel-fill);color:var(--accent);}
   .na2-tone button:disabled {cursor:not-allowed;}
   .na2-warn {color:var(--warn)!important;font-weight:600;}
   .na2-msg {padding:10px 12px;border-radius:12px;background:color-mix(in oklab,var(--warn) 12%,transparent);color:var(--text);font-size:12px;}
@@ -90,7 +90,7 @@
   .na2-toasts .na2-toast .na2-ta button:disabled {cursor:not-allowed;opacity:.5;}
   .na2-toasts .na2-toast .na2-tx {position:absolute;top:12px;right:12px;display:grid;width:28px;height:28px;min-height:0;place-items:center;padding:0;border:0;border-radius:9px;background:var(--raised);color:var(--muted);cursor:pointer;}
   .na2-toasts .na2-toast .na2-tx:hover {background:color-mix(in oklab,var(--text) 12%,transparent);color:var(--text);}
-  .na2-toast :is(button):focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+  .na2-toast :is(button):focus-visible {}
   .na2-tp {position:absolute;right:0;bottom:0;left:0;height:3px;background:var(--na2-tone);opacity:.7;transform-origin:left;animation:na2-life var(--na2-life,17s) linear forwards;}
   @keyframes na2-life {to {transform:scaleX(0);}}
 }

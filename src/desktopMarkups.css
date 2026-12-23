@@ -34,7 +34,7 @@
   .mk2-toolbar {display:flex;flex-wrap:wrap;align-items:center;gap:10px;}
   .tj-root .mk2 .mk2-tool {display:inline-flex;align-items:center;gap:8px;height:38px;min-height:0;padding:0 16px;border:1px solid var(--border);border-radius:11px;background:var(--surface);color:var(--text);font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:background .18s,color .18s,border-color .18s;}
   .mk2-tool:hover {background:var(--raised);}
-  .tj-root .mk2 .mk2-tool.is-on {border-color:color-mix(in oklab,var(--accent) 40%,var(--border));background:var(--mk2-soft);color:var(--accent);}
+  .tj-root .mk2 .mk2-tool.is-on {background:var(--tj-sel-fill);color:var(--accent);}
   .mk2-tool b {display:grid;min-width:18px;height:18px;place-items:center;padding:0 5px;border-radius:9px;background:var(--accent);color:var(--on-accent);font-size:12px;}
   .mk2-count {margin-left:auto;color:var(--muted);font-size:12.5px;font-weight:600;}
   .mk2-panel {display:grid;grid-template-rows:0fr;margin-top:-16px;transition:grid-template-rows .35s cubic-bezier(.32,.72,0,1),margin .35s;}
@@ -51,15 +51,15 @@
   .tj-root .mk2 .mk2-field .tj-picker-trigger:disabled {opacity:.55;}
   .mk2-sort-grid {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-top:16px;}
   .tj-root .mk2 .mk2-sort {height:44px;min-height:0;padding:0 10px;border:1px solid transparent;border-radius:12px;background:var(--raised);color:var(--text);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;transition:border-color .15s,transform .15s;}
-  .mk2-sort:hover {border-color:var(--border);transform:translateY(-1px);}
-  .tj-root .mk2 .mk2-sort.is-on {border-color:color-mix(in oklab,var(--accent) 45%,transparent);background:var(--mk2-soft);color:var(--accent);}
+  .mk2-sort:hover {transform:translateY(-1px);}
+  .tj-root .mk2 .mk2-sort.is-on {background:var(--tj-sel-fill);color:var(--accent);}
   .tj-root .mk2 .mk2-icon {display:grid;width:38px;height:38px;min-height:0;place-items:center;padding:0;border:1px solid var(--border);border-radius:11px;background:var(--surface);color:var(--muted);font-weight:700;cursor:pointer;transition:background .18s,color .18s;}
   .tj-root .mk2 .mk2-icon.is-small {width:32px;height:32px;}
   .mk2-icon:hover {background:var(--raised);color:var(--text);}
   .tj-root .mk2 .mk2-btn {display:inline-flex;align-items:center;gap:8px;height:38px;min-height:0;padding:0 15px;border:1px solid var(--border);border-radius:11px;background:var(--surface);color:var(--text);font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:background .18s,filter .18s;}
   .tj-root .mk2 .mk2-btn.is-primary {border-color:transparent;background:var(--accent);color:var(--on-accent);box-shadow:0 8px 20px -8px var(--accent);}
   .mk2-btn.is-primary:hover {filter:brightness(1.08);}
-  .mk2 :is(.mk2-tool,.mk2-sort,.mk2-small,.mk2-icon,.mk2-btn,.mk2-item):focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+  .mk2 :is(.mk2-tool,.mk2-sort,.mk2-small,.mk2-icon,.mk2-btn,.mk2-item):focus-visible {}
 
   /* List and detail */
   .mk2-layout {display:grid;grid-template-columns:392px minmax(0,1fr);align-items:stretch;gap:16px;}
@@ -69,7 +69,7 @@
   .mk2-month-head:first-child {border-top:0;}
   .tj-root .mk2 .mk2-item {display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-height:0;margin:0;padding:13px 18px;border:0;border-left:3px solid transparent;border-radius:0;background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer;transition:background .15s;}
   .mk2-item:hover {background:var(--raised);}
-  .tj-root .mk2 .mk2-item.is-on {border-left-color:var(--accent);background:var(--mk2-soft);}
+  .tj-root .mk2 .mk2-item.is-on {background:var(--tj-sel-fill);}
   .mk2-bias-icon {display:grid;width:38px;height:38px;place-items:center;border-radius:12px;background:var(--raised);color:var(--muted);}
   .mk2-bias-icon.is-bull {background:color-mix(in oklab,var(--mk2-gain) 14%,transparent);color:var(--mk2-gain);}
   .mk2-bias-icon.is-bear {background:color-mix(in oklab,var(--mk2-loss) 14%,transparent);color:var(--mk2-loss);}
@@ -114,7 +114,7 @@
   .mk2-shots>figure {position:relative;display:grid;place-items:center;margin:0;overflow:hidden;aspect-ratio:16/10;border:1px solid var(--border);border-radius:14px;background:var(--raised);color:var(--muted);font-size:12px;transition:transform .2s;}
   .mk2-shots>figure[role=button] {cursor:zoom-in;}
   .mk2-shots>figure:hover {transform:scale(1.015);}
-  .mk2-shots>figure:focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+  .mk2-shots>figure:focus-visible {}
   .mk2-shots>figure>img {display:block;width:100%;height:100%;object-fit:cover;}
 
   /* The page's insight banner becomes one accent card on Markups. */

@@ -31,7 +31,7 @@ test('Case Study outer and writing surfaces share the application canvas', () =>
 });
 
 test('keyboard focus is visible and legacy global focus suppression is removed', () => {
-  assert.match(css, /:focus-visible \{\n  outline: 2px solid var\(--accent\) !important/);
+  assert.doesNotMatch(css, /:focus-visible \{\n  outline: 2px solid var\(--accent\) !important/); // no focus rings (2026-12-23)
   assert.doesNotMatch(selectedControls, /button:not\(\[class\*="card"\]\)[\s\S]*?outline:0 !important/);
   assert.doesNotMatch(shell, /:is\(input,textarea,select\):is\(:focus,:focus-visible\)[\s\S]*?outline:none !important/);
 });

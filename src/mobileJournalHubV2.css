@@ -35,7 +35,7 @@
   .tj-jh2-challenge-card .tj-jh2-card-copy {margin:0;}.tj-jh2-challenge-card>svg,.tj-jh2-deeper-card>svg {width:21px;height:21px;color:var(--tj-muted);}
   .tj-jh2-deeper-card {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:13px;min-height:88px;padding:18px 17px;border-radius:24px;}
   .tj-jh2-deeper-card .tj-jh2-card-icon {--card-accent:var(--accent);}
-  .tj-jh2 :is(.tj-jh2-routine,.tj-jh2-flow-card,.tj-jh2-deeper-card):focus-visible {outline:2px solid var(--accent);outline-offset:3px;}
+  .tj-jh2 :is(.tj-jh2-routine,.tj-jh2-flow-card,.tj-jh2-deeper-card):focus-visible {}
   @media (hover:hover) {.tj-jh2-routine:hover,.tj-jh2-flow-card:hover:not(:disabled),.tj-jh2-deeper-card:hover {transform:translateY(-2px);box-shadow:0 14px 34px color-mix(in srgb,var(--tj-text) 13%,transparent);}}
 }
 @media (max-width:340px) {

@@ -18,17 +18,17 @@
 .jm-seg {display:flex;flex:none;gap:2px;padding:3px;border:1px solid var(--border);border-radius:14px;background:var(--raised,var(--phone-raised));}
 .tj-membership button {margin:0;font:inherit;cursor:pointer;touch-action:manipulation;}
 .tj-membership button:disabled {cursor:default;opacity:.5;}
-.tj-membership :is(button,input):focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+.tj-membership :is(button,input):focus-visible {}
 .jm-seg button {display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:0 14px;border:0;border-radius:11px;background:none;color:var(--muted);font-size:13px;font-weight:600;white-space:nowrap;}
 .jm-seg button em {min-width:22px;padding:1px 7px;border-radius:99px;background:color-mix(in srgb,var(--text) 8%,transparent);font-size:12px;font-style:normal;text-align:center;}
 .jm-seg button.is-on {background:var(--accent);color:var(--on-accent);box-shadow:0 6px 14px -8px var(--accent);}
 .jm-seg button.is-on em {background:color-mix(in srgb,var(--on-accent) 22%,transparent);}
 .jm-search {display:flex;flex:1;align-items:center;gap:8px;min-width:min(100%,220px);height:44px;padding:0 5px 0 14px;border:1px solid var(--border);border-radius:14px;background:var(--raised,var(--phone-raised));color:var(--muted);}
-.jm-search:focus-within {border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 15%,transparent);}
+.jm-search:focus-within {}
 .tj-root .tj-membership .jm-search input {flex:1;width:auto;min-width:0;height:auto;min-height:0;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;outline:0!important;color:var(--text);font:inherit;font-size:16px;}
 .jm-x {display:grid;flex:none;place-items:center;width:30px;height:30px;border:0;border-radius:9px;background:none;color:var(--muted);}
 .jm-btn {display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:0 15px;border:1px solid var(--border);border-radius:11px;background:var(--surface,var(--card));color:var(--text);font-size:13px;font-weight:600;white-space:nowrap;}
-.jm-btn:hover:not(:disabled) {border-color:color-mix(in srgb,var(--accent) 45%,var(--border));}
+.jm-btn:hover:not(:disabled) {}
 .jm-btn.is-pri {border-color:transparent;background:var(--accent);color:var(--on-accent);}
 .jm-msg {display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:var(--muted);font-size:13px;}
 .jm-msg:not(.is-err) svg {color:var(--tj-green,var(--accent));}
@@ -57,7 +57,7 @@
 .jm-sync.is-on {color:var(--text);}
 .jm-sync.is-on i {background:var(--tj-green,var(--accent));box-shadow:0 0 0 3px color-mix(in srgb,var(--tj-green,var(--accent)) 22%,transparent);}
 .jm-edit {display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--border);border-radius:50%;background:var(--surface,var(--card));color:var(--muted);}
-.jm-edit:hover:not(:disabled) {border-color:var(--accent);color:var(--accent);}
+.jm-edit:hover:not(:disabled) {color:var(--accent);}
 .jm-inline {grid-column:1/-1;padding-top:10px;border-top:1px solid var(--border);}
 .jm-inline .jm-ewho {display:none;}
 .jm-editor {display:flex;flex-direction:column;gap:14px;min-width:0;}
@@ -67,8 +67,8 @@
 .jm-ewho small {color:var(--muted);font-size:12.5px;}
 .jm-choice {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
 .jm-choice button {display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border:1.5px solid var(--border);border-radius:14px;background:var(--surface,var(--card));color:var(--text);font-size:14px;font-weight:650;}
-.jm-choice button.is-on {border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent);}
-.jm-choice button.is-on.is-owner {border-color:var(--mg);background:color-mix(in srgb,var(--mg) 14%,transparent);color:var(--mg);}
+.jm-choice button.is-on {background:var(--tj-sel-fill);color:var(--accent);}
+.jm-choice button.is-on.is-owner {background:var(--tj-sel-fill);color:var(--mg);}
 .jm-check {display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;}
 .jm-check input {width:20px;height:20px;accent-color:var(--accent);}
 .jm-note,.jm-warn {color:var(--muted);font-size:13px;line-height:1.5;}
@@ -108,8 +108,8 @@
 .tj-ma-layer .jm-actions .jm-btn {width:100%;}
 .tj-ma-layer .jm-choice button {min-height:50px;border-radius:25px;}
 .tj-ma-layer .jm-btn.is-pri {border-color:transparent;background:var(--accent);color:var(--on-accent);}
-.tj-ma-layer :is(.jm-btn,.jm-choice button):focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+.tj-ma-layer :is(.jm-btn,.jm-choice button):focus-visible {}
 .tj-ma-layer .jm-choice button {border:1.5px solid var(--border);background:var(--phone-raised,var(--raised));color:var(--text);justify-content:center;text-align:center;}
-.tj-ma-layer .jm-choice button.is-on {border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent);}
-.tj-ma-layer .jm-choice button.is-on.is-owner {border-color:var(--mg);background:color-mix(in srgb,var(--mg) 14%,transparent);color:var(--mg);}
+.tj-ma-layer .jm-choice button.is-on {background:var(--tj-sel-fill);color:var(--accent);}
+.tj-ma-layer .jm-choice button.is-on.is-owner {background:var(--tj-sel-fill);color:var(--mg);}
 @media (prefers-reduced-motion:reduce) {.tj-membership * {transition:none!important;animation:none!important;}}

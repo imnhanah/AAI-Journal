@@ -4,7 +4,7 @@
   .tj-sd {--accent:var(--mp-palette-accent);--on-accent:var(--mp-palette-on-accent);--mp-soft:color-mix(in srgb,var(--accent) 14%,transparent);position:absolute;top:calc(34px + env(safe-area-inset-top,0px));right:0;bottom:0;left:0;display:flex;flex-direction:column;border:.5px solid var(--border);border-radius:32px 32px 0 0;outline:0;background:var(--bg);color:var(--text);font-size:14px;line-height:1.35;}
   .tj-sd,.tj-sd * {box-sizing:border-box;}
   .tj-root .tj-sd button {margin:0;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation;}
-  .tj-root .tj-sd button:focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+  .tj-root .tj-sd button:focus-visible {}
 
   .tj-sd-top {flex:none;padding:0 16px 14px;}
   .tj-root .tj-sd .tj-sd-grab {display:flex;width:100%;height:27px;align-items:center;justify-content:center;}

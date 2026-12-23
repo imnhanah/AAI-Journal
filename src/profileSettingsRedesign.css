@@ -350,8 +350,8 @@
 .tj-root.tj-root.tj-root .tj-profile-redesign .tj-profile-region-display-card .tj-theme-choice-row { width:218px; overflow:hidden; border:1px solid var(--border); border-radius:8px; }
 .tj-root.tj-root.tj-root .tj-profile-redesign .tj-panel-position-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
 .tj-root.tj-root.tj-root .tj-profile-redesign .tj-panel-position-option { display:grid; grid-template-columns:54px minmax(0,1fr) auto; align-items:center; gap:9px; min-width:0; padding:10px; border:1px solid var(--border); border-radius:9px; background:var(--surface); color:var(--text); text-align:left; cursor:pointer; }
-.tj-root.tj-root.tj-root .tj-profile-redesign .tj-panel-position-option:hover { border-color:color-mix(in srgb,var(--accent) 50%,var(--border)); }
-.tj-root.tj-root.tj-root .tj-profile-redesign .tj-panel-position-option.is-selected { border-color:var(--accent); background:color-mix(in srgb,var(--accent) 9%,var(--surface)); }
+.tj-root.tj-root.tj-root .tj-profile-redesign .tj-panel-position-option:hover { }
+.tj-root.tj-root.tj-root .tj-profile-redesign .tj-panel-position-option.is-selected { background:var(--tj-sel-fill); }
 .tj-root.tj-root.tj-root .tj-profile-redesign .tj-panel-position-option>span:not(.tj-panel-position-preview) { display:grid; gap:3px; min-width:0; }
 .tj-root.tj-root.tj-root .tj-profile-redesign .tj-panel-position-option strong { font-size:var(--text-min); }
 .tj-root.tj-root.tj-root .tj-profile-redesign .tj-panel-position-option small { color:var(--muted); font-size:var(--text-min); line-height:1.3; }

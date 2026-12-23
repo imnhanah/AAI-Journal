@@ -11,7 +11,7 @@
   .cv.cv-v2 .cv-board-title span {font-size:12px;}
   .cv.cv-v2 .cv-board-header-actions em {gap:6px;font-size:12px;}
   .cv.cv-v2 .cv-saved-icon {flex:none;margin-right:-4px;color:var(--tj-green);}
-  .cv.cv-v2 .cv-board-header-actions button.active {border-color:var(--accent);background:var(--cvg-soft);color:var(--accent);}
+  .cv.cv-v2 .cv-board-header-actions button.active {background:var(--tj-sel-fill);color:var(--accent);}
   .cv.cv-v2 .cv-board-workspace {grid-template-columns:64px minmax(0,1fr) 320px;}
   .cv.cv-v2 .cv-board-workspace.is-comparing {grid-template-columns:64px minmax(0,1fr) minmax(0,1fr) 320px;}
   .cv.cv-v2 .cv-board-workspace:not(:has(.cv-inspector)) {grid-template-columns:64px minmax(0,1fr);}

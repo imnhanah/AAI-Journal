@@ -7,7 +7,7 @@
   .tj-ma {position:relative;display:flex;flex:1;min-width:0;min-height:0;flex-direction:column;background:var(--bg);color:var(--text);font-size:14px;line-height:1.4;}
   .tj-ma button,.tj-ma-layer button {margin:0;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation;}
   .tj-ma button:disabled,.tj-ma-layer button:disabled {cursor:default;opacity:.5;}
-  .tj-ma button:focus-visible,.tj-ma-layer button:focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+  .tj-ma button:focus-visible,.tj-ma-layer button:focus-visible {}
   .tj-ma-scroll {flex:1;min-height:0;padding:0 16px calc(96px + env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain;}
 
   /* Header */
@@ -100,7 +100,7 @@
   .tj-ma-field>span:first-child {display:block;margin:0 4px 6px;color:var(--muted);font-size:12px;font-weight:600;}
   .tj-ma-input {position:relative;display:block;}
   .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-ma-input input {display:block;width:100%;height:54px;padding:0 34px 0 16px;border:1.5px solid transparent!important;border-radius:18px!important;outline:0;background:var(--phone-raised)!important;color:var(--text);font-size:16px;}
-  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-ma-input input:focus {border-color:var(--phone-gain)!important;}
+  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-ma-input input:focus {}
   .tj-ma-input input:disabled {opacity:.6;}
   .tj-ma-input em {position:absolute;right:16px;top:17px;color:var(--muted);font-style:normal;}
   .tj-ma-two {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
@@ -160,7 +160,7 @@
   .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-ma-sheet .tj-challenge-plan-progress ol {display:grid;grid-template-columns:repeat(var(--challenge-level-count,30),minmax(0,1fr));gap:3px;margin:0;padding:0;list-style:none;}
   .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-ma-sheet .tj-challenge-plan-progress li {height:12px;min-width:0;border-radius:3px;background:var(--phone-raised);}
   .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-ma-sheet .tj-challenge-plan-progress li.is-passed {background:var(--phone-gain);}
-  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-ma-sheet .tj-challenge-plan-progress li.is-current {border:1.5px solid var(--phone-gain);background:color-mix(in srgb,var(--phone-gain) 22%,transparent);}
+  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-ma-sheet .tj-challenge-plan-progress li.is-current {background:var(--tj-sel-fill);}
 
   /* Remove account */
   .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-ma-node .tj-ma-remove {display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;border:0;border-radius:22px;background:var(--phone-drop-bg);color:var(--phone-loss);font-size:13px;font-weight:700;}

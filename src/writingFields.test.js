@@ -26,7 +26,7 @@ test('the late writing layer is borderless for ordinary writing and preserves a 
   assert.match(writing,/border:0 !important;/);
   assert.match(writing,/box-shadow:none !important;/);
   assert.match(writing,/:hover \{ border-color:transparent !important; box-shadow:none !important; \}/);
-  assert.match(writing,/:focus-visible \{[\s\S]*?outline:1px solid color-mix\(in srgb,var\(--text\) 42%,transparent\) !important/);
+  assert.doesNotMatch(writing,/outline:1px solid color-mix\(in srgb,var\(--text\) 42%,transparent\) !important/); // no focus rings (2026-12-23)
 });
 
 test('specialized controls remain outside the minimal underline input system',()=>{
@@ -40,7 +40,7 @@ test('specialized controls remain outside the minimal underline input system',()
 test('ordinary text and numeric inputs share token-based underline states',()=>{
   assert.match(writing,/Minimal underline input system/);
   assert.match(writing,/border-bottom:1px solid var\(--tj-input-underline\) !important/);
-  assert.match(writing,/border-bottom:2px solid var\(--accent\) !important/);
+  assert.doesNotMatch(writing,/:focus[^{]*\{[^}]*border-bottom:2px solid var\(--accent\) !important/); // focus no longer changes the line (2026-12-23)
   assert.match(writing,/\[aria-invalid="true"\].*border-bottom-color:var\(--red\)/);
   assert.match(writing,/input\[type="number"\]::-webkit-inner-spin-button/);
   assert.match(writing,/-moz-appearance:textfield/);

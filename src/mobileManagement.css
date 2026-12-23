@@ -12,7 +12,7 @@
  .tj-root.tj-root.tj-root.tj-root .tj-management-nav>small {font-size:12px;margin:8px 0 2px;}
  .tj-root.tj-root.tj-root.tj-root .tj-management-nav>button {display:grid;grid-template-columns:minmax(0,1fr) auto 16px;gap:10px;min-height:52px;padding:12px;border-radius:12px;background:var(--tj-panel);border:1px solid var(--tj-border);font-size:15px;color:var(--tj-text);}
  .tj-management-nav>button>* {min-width:0;overflow-wrap:anywhere;}
- .tj-root.tj-root.tj-root.tj-root .tj-management-nav>button[aria-pressed="true"] {background:var(--tj-panel);border-color:var(--tj-border);color:var(--tj-text);}
+ .tj-root.tj-root.tj-root.tj-root .tj-management-nav>button[aria-pressed="true"] {background:var(--tj-sel-fill);color:var(--tj-text);}
  .tj-root.tj-root.tj-root.tj-root .tj-management-nav em {font-size:12px;min-width:30px;}
  .tj-management-phone-chevron {display:block;}
  .tj-root.tj-root.tj-root.tj-root .tj-management-phone-list>.tj-management-phone-back-wrap {display:block;margin-bottom:16px;}

@@ -10,7 +10,7 @@
   .tj-phone-log-progress b {display:block;height:100%;background:var(--accent);}
   .tj-phone-log-search {display:flex;align-items:center;gap:8px;min-height:46px;margin-bottom:10px;padding:0 12px;border:1px solid var(--border);border-radius:12px;background:var(--card-alt);color:var(--muted);}
   .tj-phone-log-search input {width:100%;min-width:0;height:44px;padding:0;border:0;outline:0;background:transparent;color:var(--text);font:inherit;font-size:14px;}
-  .tj-phone-log-search:focus-within {border-color:var(--accent);box-shadow:0 0 0 2px var(--tj-accent-muted);}
+  .tj-phone-log-search:focus-within {}
   .tj-phone-log-toolbar {display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:6px;align-items:center;margin-bottom:12px;}
   .tj-phone-log-toolbar button {display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--text);font:inherit;font-size:13px;font-weight:700;}
   .tj-phone-log-toolbar>span {font-size:12px;font-weight:800;color:var(--accent);padding:0 3px;white-space:nowrap;}
@@ -62,7 +62,7 @@
   .tj-phone-log-sheet legend,.tj-phone-log-dates label>span {display:block;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:0;margin-bottom:8px;}
   .tj-phone-log-pills {display:flex;flex-wrap:wrap;gap:7px;}
   .tj-phone-log-pills button,.tj-phone-log-sort button {min-height:44px;padding:10px 13px;border:1px solid var(--border);border-radius:99px;background:var(--card-alt);color:var(--muted);font:inherit;font-size:13px;font-weight:700;}
-  .tj-phone-log-pills button[aria-pressed=true] {background:var(--tj-accent-muted);color:var(--accent);border-color:var(--tj-accent-border);}
+  .tj-phone-log-pills button[aria-pressed=true] {background:var(--tj-accent-muted);color:var(--accent);}
   .tj-phone-log-dates {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
   .tj-phone-log-dates label {min-width:0;}
   .tj-root.tj-root.tj-root .tj-phone-log-dates .tj-picker-trigger {min-height:46px;font-size:15px;width:100%;padding:8px;}
@@ -70,7 +70,7 @@
   .tj-phone-log-sheet footer button {min-height:44px;font:inherit;font-size:14px;font-weight:700;border-radius:12px;padding:10px 8px;}
   .tj-phone-log-sheet footer button:first-child {border:1px solid var(--border);background:var(--card-alt);color:var(--text);}
   .tj-phone-log-sort {display:grid;gap:8px;}
-  .tj-phone-logs button:focus-visible,.tj-phone-log-sheet button:focus-visible {outline:2px solid var(--accent);outline-offset:3px;}
+  .tj-phone-logs button:focus-visible,.tj-phone-log-sheet button:focus-visible {}
   @keyframes tj-phone-log-enter {from {bottom:-20px;opacity:0;}to {bottom:0;opacity:1;}}
   @media(prefers-reduced-motion:reduce){.tj-phone-log-sheet {animation:none;}}
   @media(max-width:360px){.tj-phone-log-summary {gap:6px;}.tj-phone-log-summary>div {padding:11px 8px;}.tj-phone-log-summary strong {font-size:17px;}.tj-phone-log-summary small,.tj-phone-log-summary p {font-size:12px;}.tj-phone-log-toolbar button {font-size:12px;}}

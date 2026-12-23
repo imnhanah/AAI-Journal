@@ -46,7 +46,7 @@
   .ps2-kp {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;}
   .ps2-rk {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;}
   .ps2-kc {position:relative;display:flex;flex-direction:column;gap:3px;min-width:0;padding:18px;border:1px solid var(--border);border-radius:20px;background:var(--surface);box-shadow:var(--ps2-shadow);transition:transform .3s cubic-bezier(.3,.7,.2,1),border-color .3s,box-shadow .3s;}
-  .ps2-kc:hover {transform:translateY(-3px);border-color:color-mix(in oklab,var(--accent) 40%,var(--border));box-shadow:0 18px 34px -22px var(--accent);}
+  .ps2-kc:hover {transform:translateY(-3px);box-shadow:0 18px 34px -22px var(--accent);}
   .ps2-kc small {padding-right:38px;color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;}
   .ps2-kc b {margin-top:6px;overflow:hidden;font-size:27px;line-height:1.15;letter-spacing:-.035em;text-overflow:ellipsis;white-space:nowrap;}
   .ps2-kc > span:last-child {color:var(--muted);font-size:12px;}

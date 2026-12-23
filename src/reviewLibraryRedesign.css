@@ -72,7 +72,7 @@
 .tj-root.tj-root .tj-review-v2 .tj-review-quarter-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
 .tj-root.tj-root .tj-review-v2 .tj-review-month-grid { grid-template-columns:repeat(6,minmax(0,1fr)); gap:8px; }
 .tj-root.tj-root .tj-review-v2 .tj-review-library-card { display:flex; flex-direction:column; align-items:stretch; align-content:normal; height:auto; min-width:0; gap:8px; padding:16px; background:var(--tj-panel); border:1px solid var(--tj-border); border-radius:12px; box-shadow:none; font-size:13px; }
-.tj-root.tj-root .tj-review-v2 .tj-review-library-card:hover { border-color:var(--accent); }
+.tj-root.tj-root .tj-review-v2 .tj-review-library-card:hover { }
 /* Period hierarchy is independent of review status: annual hero, raised quarters, quiet months. */
 .tj-root.tj-root .tj-review-v2 .tj-review-card-top { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; font-size:12px; letter-spacing:.05em; }
 .tj-root.tj-root .tj-review-v2 .tj-review-card-top>b { font-size:12px; white-space:normal; }
@@ -92,7 +92,7 @@
 .tj-root.tj-root .tj-review-v2 .tj-review-table-row>span:first-child { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
 .tj-root.tj-root .tj-review-v2 .tj-review-table-row>span:first-child em { font-size:12px; font-style:normal; border-radius:5px; padding:3px 5px; background:color-mix(in srgb,currentColor 10%,var(--tj-panel)); }
 .tj-root.tj-root .tj-review-v2 .tj-review-table-row .tj-sesspill { font-size:12px; }
-.tj-root.tj-root .tj-review-v2 button:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+.tj-root.tj-root .tj-review-v2 button:focus-visible { }
 
 /* Studio direction: the annual result is a trend readout, with review coverage
    and the month heatmap beside it. Existing period cards remain the drill-down. */

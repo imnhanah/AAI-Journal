@@ -18,7 +18,7 @@
 .tj-root .tj-ca-done .tj-as-node {background:var(--c);color:var(--bg);}
 .tj-root .tj-ca-types {display:grid;grid-template-columns:1fr 1fr;gap:12px;}
 .tj-root .tj-ca-type {display:flex;gap:12px;height:auto;min-height:0;padding:16px;border:1px solid var(--border);border-radius:18px;background:var(--bg);color:var(--muted);font:inherit;text-align:left;cursor:pointer;transition:border-color .25s,box-shadow .25s;}
-.tj-root .tj-ca-type.is-on {border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in oklab,var(--accent) 14%,transparent);}
+.tj-root .tj-ca-type.is-on {background:var(--tj-sel-fill)}
 .tj-root .tj-ca-type b {display:block;color:var(--text);font-size:14px;}
 .tj-root .tj-ca-type small {display:block;font-size:12.5px;}
 .tj-root .tj-ca-type-ic {display:grid;place-items:center;flex:none;width:40px;height:40px;aspect-ratio:1;border-radius:50%;background:var(--raised);color:var(--accent);}
@@ -30,7 +30,8 @@
 .tj-root .tj-ca-drop {position:relative;display:flex;align-items:center;justify-content:center;gap:8px;min-height:64px;padding:14px 16px;border:1px dashed var(--border);border-radius:14px;color:var(--muted);font-size:13px;cursor:pointer;transition:border-color .2s,background .2s;}
 .tj-root .tj-ca-drop input {position:absolute;inset:0;opacity:0;cursor:pointer;}
 .tj-root .tj-ca-drop b {color:var(--text);}
-.tj-root .tj-ca-drop:hover,.tj-root .tj-ca-drop.is-over {border-color:var(--accent);background:color-mix(in oklab,var(--accent) 5%,transparent);}
+.tj-root .tj-ca-drop.is-over {border-color:var(--accent);background:color-mix(in oklab,var(--accent) 5%,transparent);}
+.tj-root .tj-ca-drop:hover {background:color-mix(in oklab,var(--accent) 5%,transparent);}
 .tj-root .tj-ca-foot {display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:16px 26px;border-top:1px solid var(--border);}
 .tj-root .tj-ca-foot > span {flex:1;min-width:200px;color:var(--muted);font-size:12.5px;}
 .tj-root .tj-ca-go {height:42px;padding:0 18px;box-shadow:0 10px 26px color-mix(in oklab,var(--accent) 30%,transparent);}
@@ -46,7 +47,7 @@
 .tj-root .tj-ca-chips {justify-content:flex-start;margin:12px 0 0;}
 .tj-root .tj-ca-slots {display:flex;gap:6px;margin-top:14px;}
 .tj-root .tj-ca-slots i {flex:1;height:34px;border:1px dashed var(--border);border-radius:12px;}
-.tj-root .tj-ca-slots i.is-on {border:1px solid color-mix(in oklab,var(--accent) 50%,transparent);background:var(--raised);}
+.tj-root .tj-ca-slots i.is-on {background:var(--tj-sel-fill);}
 .tj-root .tj-ca-steps {margin:0;padding:14px 16px;border:1px solid var(--border);border-radius:18px;background:var(--surface);color:var(--muted);font-size:13px;list-style:none;}
 .tj-root .tj-ca-steps li {display:flex;align-items:center;gap:10px;padding:5px 0;}
 .tj-root .tj-ca-steps i {display:grid;place-items:center;flex:none;width:22px;height:22px;aspect-ratio:1;border:1.5px solid var(--border);border-radius:50%;font-size:12px;font-style:normal;}

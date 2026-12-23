@@ -42,7 +42,7 @@
   .fn2-bal > b {margin-top:6px;overflow:hidden;font-size:52px;line-height:1.1;letter-spacing:-.045em;text-overflow:ellipsis;white-space:nowrap;}
   .fn2-bal > span {color:var(--muted);font-size:12.5px;}
   .tj-root .fn2 .fn2-acc {display:inline-flex;align-items:center;gap:8px;height:34px;min-height:0;padding:0 12px;border:1px solid var(--border);border-radius:99px;background:var(--surface);color:var(--text);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;transition:border-color .2s;}
-  .tj-root .fn2 .fn2-acc:hover {border-color:var(--accent);}
+  .tj-root .fn2 .fn2-acc:hover {}
   .fn2-acc i,.fn2-sel i,.fn2-pi i {padding:1px 7px;border-radius:6px;background:var(--fn2-soft);color:var(--accent);font-size:12px;font-style:normal;font-weight:800;}
   .fn2-flow {display:flex;height:8px;margin:14px 0 6px;overflow:hidden;border-radius:99px;background:color-mix(in oklab,var(--text) 9%,transparent);}
   .fn2-flow u {background:linear-gradient(90deg,var(--fn2-gain),color-mix(in oklab,var(--fn2-gain) 60%,var(--surface)));}
@@ -82,11 +82,11 @@
   .fn2-chips {display:flex;flex-wrap:wrap;gap:6px;}
   .tj-root .fn2 .fn2-chips button {display:inline-flex;align-items:center;gap:7px;height:34px;min-height:0;padding:0 13px;border:1px solid var(--border);border-radius:99px;background:var(--surface);color:var(--muted);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;transition:border-color .2s,background .2s,color .2s;}
   .fn2-chips button b {display:inline-grid;place-items:center;box-sizing:border-box;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--raised);font-size:12px;}
-  .tj-root .fn2 .fn2-chips button:hover {border-color:var(--accent);}
-  .tj-root .fn2 .fn2-chips button.is-on {border-color:color-mix(in oklab,var(--accent) 50%,transparent);background:var(--fn2-soft);color:var(--accent);}
+  .tj-root .fn2 .fn2-chips button:hover {}
+  .tj-root .fn2 .fn2-chips button.is-on {background:var(--tj-sel-fill);color:var(--accent);}
   .fn2-chips button.is-on b {background:color-mix(in oklab,var(--accent) 18%,transparent);}
   .fn2-sr {display:flex;align-items:center;gap:9px;width:280px;height:40px;padding:0 14px;border:1px solid transparent;border-radius:12px;background:var(--raised);color:var(--muted);transition:border-color .2s,background .2s;}
-  .fn2-sr:focus-within {border-color:var(--accent);background:var(--surface);}
+  .fn2-sr:focus-within {background:var(--surface);}
   .tj-root .fn2 .fn2-sr input {flex:1;min-width:0;height:auto;min-height:0;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;color:var(--text);font:inherit;font-size:13px;outline:0;}
   .fn2-th,.fn2-mv {display:grid;grid-template-columns:70px minmax(0,1fr) 150px 150px 40px;align-items:center;gap:16px;}
   .fn2-th.is-nobal,.fn2-mv.is-nobal {grid-template-columns:70px minmax(0,1fr) 150px 40px;}
@@ -187,11 +187,11 @@
   .fn2-f small i {font-style:normal;font-weight:500;letter-spacing:0;opacity:.8;text-transform:none;}
   .fn2-seg {display:flex;flex-wrap:wrap;gap:6px;}
   .tj-root .fn2 .fn2-seg button {display:inline-flex;align-items:center;gap:7px;height:40px;min-height:0;padding:0 14px;border:1px solid var(--border);border-radius:12px;background:var(--raised);color:var(--text);font:inherit;font-size:13px;font-weight:600;cursor:pointer;}
-  .tj-root .fn2 .fn2-seg button.is-on {border-color:var(--accent);background:var(--fn2-soft);color:var(--accent);}
+  .tj-root .fn2 .fn2-seg button.is-on {background:var(--tj-sel-fill);color:var(--accent);}
   .fn2-sel {display:flex;align-items:center;gap:8px;height:46px;padding:0 14px;border:1px solid var(--border);border-radius:13px;background:var(--raised);font-size:13.5px;font-weight:600;}
   .fn2-sel span {flex:1;}
   .fn2-in {display:flex;align-items:center;gap:8px;height:46px;padding:0 14px;border:1px solid var(--border);border-radius:13px;background:var(--raised);transition:border-color .2s,background .2s,box-shadow .2s;}
-  .fn2-in:focus-within {border-color:var(--accent);background:var(--surface);box-shadow:0 0 0 3px color-mix(in oklab,var(--accent) 15%,transparent);}
+  .fn2-in:focus-within {background:var(--surface);}
   .fn2-in em {color:var(--muted);font-style:normal;font-weight:700;}
   .tj-root .fn2 .fn2-in input {flex:1;min-width:0;height:auto;min-height:0;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;color:var(--text);font:inherit;font-size:14px;outline:0;}
   .tj-root .fn2 :is(.fn2-in,.fn2-sr) input:focus-visible {outline:0!important;box-shadow:none!important;}
@@ -200,7 +200,7 @@
   .fn2-in.is-big em {font-size:22px;}
   .fn2-qk {display:flex;gap:8px;}
   .tj-root .fn2 .fn2-qk button {flex:1;height:34px;min-height:0;padding:0;border:1px solid var(--border);border-radius:10px;background:none;color:var(--muted);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;transition:border-color .2s,color .2s,background .2s;}
-  .tj-root .fn2 .fn2-qk button:hover {border-color:var(--accent);background:var(--fn2-soft);color:var(--accent);}
+  .tj-root .fn2 .fn2-qk button:hover {background:var(--fn2-soft);color:var(--accent);}
   .fn2-toast {position:fixed;bottom:28px;left:50%;z-index:320;padding:10px 16px;border-radius:12px;background:var(--text);color:var(--bg);font-size:13px;font-weight:600;transform:translateX(-50%);animation:fn2-toast .3s both;pointer-events:none;}
   @keyframes fn2-toast {from {opacity:0;transform:translate(-50%,20px);}}
 

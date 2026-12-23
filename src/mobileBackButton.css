@@ -2,7 +2,7 @@
 @media (max-width:767px) {
   .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-back {display:grid;flex:none;width:44px;height:44px;min-width:44px;min-height:44px;margin:0;padding:0;place-items:center;border:0;border-radius:15px;background:color-mix(in srgb,var(--mp-palette-accent) 15%,transparent);color:var(--mp-palette-accent);cursor:pointer;touch-action:manipulation;transition:transform .12s ease;}
   .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-back:active {transform:scale(.92);}
-  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-back:focus-visible {outline:2px solid var(--focus);outline-offset:2px;}
+  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-back:focus-visible {}
   .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-topbar-left:has(.tj-back) {align-items:center;gap:10px;}
 }
 @media (max-width:767px) and (prefers-reduced-motion:reduce) {

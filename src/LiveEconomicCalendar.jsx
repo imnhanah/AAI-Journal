@@ -19,7 +19,7 @@ const CSS = `
 .aai-live-group>small { margin-right:4px; color:var(--muted); font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
 .tj-root .aai-live .aai-live-chip { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:0; height:34px; padding:0 13px; border:1px solid var(--border); border-radius:11px; background:color-mix(in oklab,var(--surface) 70%,transparent); color:var(--muted); font:inherit; font-size:12.5px; font-weight:600; cursor:pointer; transition:border-color .2s,color .2s,background .2s; }
 .tj-root .aai-live .aai-live-chip:hover { color:var(--text); }
-.tj-root .aai-live .aai-live-chip[aria-pressed=true] { border-color:color-mix(in oklab,var(--accent) 60%,var(--border)); background:color-mix(in oklab,var(--accent) 14%,var(--surface)); color:var(--text); }
+.tj-root .aai-live .aai-live-chip[aria-pressed=true] { background:var(--tj-sel-fill); color:var(--text); }
 .aai-live-imp { display:inline-flex; gap:3px; }
 .aai-live-imp i { display:block; width:7px; height:7px; aspect-ratio:1; border-radius:50%; }
 .aai-live-imp .is-high { background:var(--loss); }

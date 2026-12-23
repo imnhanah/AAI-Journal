@@ -70,7 +70,7 @@
   .tl2-toolbar {display:flex;flex-wrap:wrap;align-items:center;gap:10px;}
   .tj-root .tl2 .tl2-tool {display:inline-flex;align-items:center;gap:8px;height:38px;min-height:0;padding:0 16px;border:1px solid var(--border);border-radius:11px;background:var(--surface);color:var(--text);font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:background .18s,color .18s,border-color .18s;}
   .tl2-tool:hover {background:var(--raised);}
-  .tj-root .tl2 .tl2-tool.is-on {border-color:color-mix(in oklab,var(--accent) 40%,var(--border));background:var(--tl2-soft);color:var(--accent);}
+  .tj-root .tl2 .tl2-tool.is-on {background:var(--tj-sel-fill);color:var(--accent);}
   .tl2-tool b {display:grid;min-width:18px;height:18px;place-items:center;padding:0 5px;border-radius:9px;background:var(--accent);color:var(--on-accent);font-size:12px;}
   .tl2-count {margin-left:auto;color:var(--muted);font-size:12.5px;font-weight:600;}
   .tl2-panel {display:grid;grid-template-rows:0fr;margin-top:-16px;transition:grid-template-rows .35s cubic-bezier(.32,.72,0,1),margin .35s;}
@@ -85,7 +85,7 @@
   .tl2-filter-grid.has-account {grid-template-columns:1.4fr repeat(4,minmax(0,1fr));}
   .tl2-field {display:flex;flex-direction:column;gap:6px;min-width:0;color:var(--muted);font-size:12px;font-weight:600;}
   .tl2-search {display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;border:1px solid var(--border);border-radius:11px;background:var(--raised);color:var(--muted);transition:border-color .15s,box-shadow .15s;}
-  .tl2-search:focus-within {border-color:var(--accent);box-shadow:0 0 0 3px var(--tl2-soft);}
+  .tl2-search:focus-within {}
   .tj-root .tl2 .tl2-search input {flex:1;min-width:0;height:auto;min-height:0;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;color:var(--text);font:inherit;font-size:13px;outline:0;}
   .tj-root .tl2 .tl2-field .tj-picker-trigger,.tj-root .tl2 .tl2-year .tj-picker-trigger {display:flex;align-items:center;justify-content:space-between;width:100%;height:40px;min-height:40px;padding:0 12px;border:1px solid var(--border);border-radius:11px;background:var(--raised);color:var(--text);font-size:13px;font-weight:500;}
   .tl2-seg {display:flex;padding:3px;border-radius:10px;background:var(--raised);}
@@ -100,11 +100,11 @@
   .tl2-months {display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:8px;margin-top:16px;}
   .tj-root .tl2 .tl2-month {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:58px;min-height:0;padding:0;border:1px solid transparent;border-radius:12px;background:var(--raised);color:var(--text);font:inherit;font-size:12px;font-weight:600;cursor:pointer;transition:border-color .15s,transform .15s;}
   .tl2-month em {color:var(--muted);font-size:12px;font-style:normal;font-weight:500;}
-  .tl2-month:hover:not(:disabled) {border-color:var(--border);transform:translateY(-1px);}
+  .tl2-month:hover:not(:disabled) {transform:translateY(-1px);}
   .tl2-month:disabled {cursor:default;opacity:.4;}
-  .tj-root .tl2 .tl2-month.is-on {border-color:color-mix(in oklab,var(--accent) 45%,transparent);background:var(--tl2-soft);color:var(--accent);}
+  .tj-root .tl2 .tl2-month.is-on {background:var(--tj-sel-fill);color:var(--accent);}
   .tl2-month.is-on em {color:var(--accent);}
-  .tl2 :is(.tl2-tool,.tl2-seg button,.tl2-month,.tl2-small,.tl2-icon,.tl2-btn,.tl2-item,.tl2-link-btn):focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+  .tl2 :is(.tl2-tool,.tl2-seg button,.tl2-month,.tl2-small,.tl2-icon,.tl2-btn,.tl2-item,.tl2-link-btn):focus-visible {}
 
   /* List and detail */
   .tl2-layout {display:grid;grid-template-columns:392px minmax(0,1fr);align-items:stretch;gap:16px;}
@@ -114,7 +114,7 @@
   .tl2-month-head:first-child {border-top:0;}
   .tj-root .tl2 .tl2-item {display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-height:0;margin:0;padding:13px 18px;border:0;border-left:3px solid transparent;border-radius:0;background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer;transition:background .15s;}
   .tl2-item:hover {background:var(--raised);}
-  .tj-root .tl2 .tl2-item.is-on {border-left-color:var(--accent);background:var(--tl2-soft);}
+  .tj-root .tl2 .tl2-item.is-on {background:var(--tj-sel-fill);}
   .tl2-side-icon {display:grid;width:38px;height:38px;place-items:center;border-radius:12px;}
   .tl2-side-icon.is-buy {background:color-mix(in oklab,var(--tl2-gain) 14%,transparent);color:var(--tl2-gain);}
   .tl2-side-icon.is-sell {background:color-mix(in oklab,var(--tl2-loss) 14%,transparent);color:var(--tl2-loss);}

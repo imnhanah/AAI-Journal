@@ -50,7 +50,7 @@
 .tj-root.tj-root .tj-calendar-day-modal .tj-day-trade-shots .tj-image-preview img { width:100%; height:100%; object-fit:cover; }
 .tj-root.tj-root .tj-calendar-day-modal .tj-day-no-shots { display:grid; place-items:center; width:100%; min-height:88px; padding:16px; border:1px dashed var(--border); border-radius:10px; font-size:13px; color:var(--muted); }
 .tj-root.tj-root .tj-calendar-day-modal .tj-day-open-log { display:inline-flex; align-items:center; gap:6px; margin-top:16px; padding:0; background:none; border:0; font:inherit; font-size:13px; font-weight:700; color:var(--accent); cursor:pointer; }
-.tj-root.tj-root .tj-calendar-day-modal .tj-day-open-log:focus-visible { outline:2px solid var(--accent); outline-offset:5px; border-radius:3px; }
+.tj-root.tj-root .tj-calendar-day-modal .tj-day-open-log:focus-visible { border-radius:3px; }
 @keyframes tj-day-popup-in { from { opacity:0; } to { opacity:1; } }
 @media(max-width:600px) { .tj-root.tj-root .tj-calendar-day-modal .tj-modal-head { padding:22px 20px 0; } .tj-root.tj-root .tj-calendar-day-modal .tj-modal-body { padding:18px 20px 22px; } .tj-root.tj-root .tj-calendar-day-modal .tj-day-cash-item { grid-template-columns:36px minmax(0,1fr); } .tj-root.tj-root .tj-calendar-day-modal .tj-day-cash-item>b { grid-column:2; } }
 @media(prefers-reduced-motion:reduce) { .tj-root.tj-root .tj-modal-overlay .tj-calendar-day-modal { animation:none; } }

@@ -8,7 +8,7 @@
 .tj-nx-sheet-layer button{padding:0;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation}
   .tj-nx button:disabled{opacity:.4}
   .tj-nx button:focus-visible,
-.tj-nx-sheet-layer button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tj-nx-sheet-layer button:focus-visible{}
   .tj-nx p{margin:0}
   .tj-nx u,.tj-nx-sheet-layer u{display:inline-block;flex:none;width:9px;height:9px;border-radius:50%;text-decoration:none}
   .tj-nx u.is-high,.tj-nx-sheet-layer u.is-high{background:var(--phone-drop)}
@@ -51,7 +51,7 @@
   .tj-nx-days b{font-size:19px;font-weight:500;line-height:1}
   .tj-nx-days span{display:flex;gap:2px;height:6px}
   .tj-nx .tj-nx-days u{width:5px;height:5px}
-  .tj-nx .tj-nx-days button[aria-pressed=true]{border-color:var(--phone-pill);background:var(--phone-pill)}
+  .tj-nx .tj-nx-days button[aria-pressed=true]{background:var(--tj-sel-fill)}
   .tj-nx-days button[aria-pressed=true] :is(small,b){color:var(--phone-on-pill)}
   .tj-nx-day{margin-bottom:6px}
   .tj-nx-day-head{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:12px 4px 8px}
@@ -134,7 +134,7 @@
   .tj-nx-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:4px 0 8px;padding-bottom:2px}
   .tj-nx-chips::-webkit-scrollbar{display:none}
   .tj-nx-chip{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:99px;border:.5px solid var(--border);background:var(--card);font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap;flex:none;transition:.15s}
-  .tj-nx-chip.is-on{background:color-mix(in oklab,var(--accent) 11%,var(--card));color:var(--accent);border-color:color-mix(in oklab,var(--accent) 30%,transparent)}
+  .tj-nx-chip.is-on{background:var(--tj-sel-fill);color:var(--accent)}
   .tj-nx-chip-fb{background:var(--phone-pill);color:var(--phone-on-pill);border-color:transparent}
   .tj-nx-chip-fb.is-counted em{display:grid;place-items:center;min-width:18px;height:18px;padding:0 4px;border-radius:99px;background:var(--accent);color:var(--phone-plus-icon);font-size:var(--text-min);font-style:normal;font-weight:600}
 
@@ -142,7 +142,7 @@
   .tj-nx-toolbar{display:flex;align-items:center;gap:8px;margin:8px 0 4px}
   .tj-nx-search{display:flex;flex:1;align-items:center;gap:8px;height:44px;border:.5px solid var(--border);border-radius:14px;padding:0 12px;background:var(--card);color:var(--muted)}
   .tj-nx-search input{flex:1;min-width:0;border:0;background:none;outline:0;font:inherit;font-size:15px;color:var(--text)}
-  .tj-nx-search:focus-within{border-color:var(--accent)}
+  .tj-nx-search:focus-within{}
   .tj-nx-search button{display:grid;width:26px;height:26px;place-items:center;border-radius:50%;background:var(--phone-raised)}
 
   /* Monthly calendar grid */

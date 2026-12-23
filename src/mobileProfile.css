@@ -38,14 +38,14 @@
   .tj-root.tj-root.tj-root.tj-root .tj-profile-redesign .tj-personal-section-title strong {font-size:18px!important;}
   .tj-root.tj-root.tj-root.tj-root .tj-profile-redesign :is(.tj-theme-choice-row,.tj-profile-display-row .tj-theme-choice-row) {width:100%;display:flex;max-width:none;}
   .tj-root.tj-root.tj-root.tj-root .tj-profile-redesign .tj-theme-choice-row button {flex:1;min-width:0;min-height:46px!important;height:auto;font-size:13px!important;padding:8px 4px;}
-  .tj-root.tj-root.tj-root.tj-root .tj-profile-redesign .tj-theme-choice-row button[aria-pressed="true"] {background:var(--tj-accent-muted);border-color:var(--tj-accent-border);color:var(--tj-accent);box-shadow:inset 0 -2px 0 var(--tj-accent);}
+  .tj-root.tj-root.tj-root.tj-root .tj-profile-redesign .tj-theme-choice-row button[aria-pressed="true"] {background:var(--tj-accent-muted);color:var(--tj-accent);}
   .tj-root.tj-root.tj-root.tj-root .tj-profile-redesign .tj-accent-row {grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
   .tj-root.tj-root.tj-root.tj-root .tj-profile-redesign .tj-accent-option {min-width:0;min-height:86px!important;padding:5px;}
   .tj-root.tj-root.tj-root.tj-root .tj-profile-redesign .tj-accent-option>i {height:56px!important;}
   .tj-root.tj-root.tj-root.tj-root .tj-profile-redesign .tj-accent-option>span {font-size:13px!important;}
   .tj-root.tj-root.tj-root.tj-root .tj-profile-redesign .tj-accent-option>span>small {display:none;}
   .tj-root.tj-root.tj-root.tj-root .tj-profile-redesign .tj-accent-option[aria-pressed="true"] {border-color:var(--tj-accent);box-shadow:inset 0 0 0 2px var(--tj-accent);}
-  .tj-root.tj-root.tj-root.tj-root .tj-profile-redesign :is(button,input,.tj-picker-trigger):focus-visible {outline:2px solid var(--tj-accent);outline-offset:2px;}
+  .tj-root.tj-root.tj-root.tj-root .tj-profile-redesign :is(button,input,.tj-picker-trigger):focus-visible {}
   .tj-root.tj-root.tj-root.tj-root .tj-profile-redesign .tj-profile-preview {gap:6px;}
   .tj-root.tj-root.tj-root.tj-root .tj-profile-redesign .tj-profile-preview>button:not(.tj-settings-switch),.tj-root.tj-root.tj-root.tj-root .tj-profile-redesign .tj-profile-more-accents {min-height:44px;font-size:13px;}
   /* Region & display remains a compact three-column row on tablet-sized

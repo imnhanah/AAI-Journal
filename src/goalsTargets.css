@@ -45,7 +45,7 @@
 .tj-gt-leg i.is-past {background:var(--g-raised);}
 .tj-gt-adj {display:grid;grid-template-columns:1fr 1fr;gap:10px;}
 .tj-gt-adj button {display:flex;align-items:center;gap:12px;min-height:0;padding:14px;border:1px solid var(--g-bd);border-radius:18px;background:var(--g-card);color:var(--g-t);font:inherit;text-align:left;cursor:pointer;transition:border-color .2s;}
-.tj-gt-adj button:hover:not(:disabled) {border-color:color-mix(in srgb,var(--g-acc) 45%,var(--g-bd));}
+.tj-gt-adj button:hover:not(:disabled) {}
 .tj-gt-adj button:disabled {opacity:.45;cursor:default;}
 .tj-gt-adj .ic {display:grid;place-items:center;flex:none;width:36px;height:36px;aspect-ratio:1;border-radius:50%;background:var(--g-raised);color:var(--g-acc);font-size:16px;}
 .tj-gt-adj b {display:block;font-size:13.5px;}

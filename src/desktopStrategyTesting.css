@@ -22,12 +22,12 @@
 
   /* Buttons */
   .tj-root :is(.st2,.st2-ov) .st2-btn {display:inline-flex;align-items:center;justify-content:center;gap:7px;height:38px;min-height:0;padding:0 15px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer;transition:background .2s,border-color .2s,filter .2s;}
-  .tj-root :is(.st2,.st2-ov) .st2-btn:hover:not(:disabled) {border-color:color-mix(in oklab,var(--accent) 40%,var(--border));background:var(--raised);}
+  .tj-root :is(.st2,.st2-ov) .st2-btn:hover:not(:disabled) {background:var(--raised);}
   .tj-root :is(.st2,.st2-ov) .st2-btn:disabled {opacity:.5;cursor:default;}
   .tj-root :is(.st2,.st2-ov) .st2-btn.is-pri {border-color:transparent;background:var(--accent);color:var(--on-accent);box-shadow:0 8px 20px -8px var(--accent);}
   .tj-root :is(.st2,.st2-ov) .st2-btn.is-pri:hover:not(:disabled) {background:var(--accent);filter:brightness(1.08);}
   .tj-root .st2 .st2-btn.is-dg {color:var(--st2-loss);}
-  .tj-root .st2 .st2-btn.is-dg:hover:not(:disabled) {border-color:color-mix(in oklab,var(--st2-loss) 40%,var(--border));background:color-mix(in oklab,var(--st2-loss) 10%,transparent);}
+  .tj-root .st2 .st2-btn.is-dg:hover:not(:disabled) {background:color-mix(in oklab,var(--st2-loss) 10%,transparent);}
   .tj-root .st2 .st2-btn.is-dng {border-color:transparent;background:var(--st2-loss);color:var(--on-accent);}
   .tj-root .st2 .st2-ic {display:grid;width:38px;height:38px;min-height:0;padding:0;place-items:center;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--muted);cursor:pointer;transition:background .2s,transform .3s;}
   .tj-root .st2 .st2-ic:hover:not(:disabled) {background:var(--raised);}
@@ -243,7 +243,7 @@
   .st2-calc b {color:var(--accent);}
   .st2-lead {margin:0;color:var(--muted);font-size:13px;line-height:1.5;}
   .tj-root .st2-ov .st2-ch {display:flex;align-items:center;gap:16px;min-height:0;padding:20px;border:1px solid var(--border);border-radius:20px;background:var(--raised);color:var(--text);font:inherit;text-align:left;cursor:pointer;transition:border-color .25s,background .25s,transform .25s;}
-  .tj-root .st2-ov .st2-ch:hover {border-color:var(--accent);background:var(--surface);transform:translateY(-2px);}
+  .tj-root .st2-ov .st2-ch:hover {background:var(--surface);transform:translateY(-2px);}
   .st2-ch > span {display:grid;flex:none;width:52px;height:52px;place-items:center;border-radius:16px;background:var(--st2-soft);color:var(--accent);}
   .st2-ch > div {flex:1;}
   .st2-ch b {display:block;margin-bottom:3px;font-size:16px;}
@@ -253,12 +253,12 @@
   .st2-f > small {color:var(--muted);font-size:12px;font-weight:600;}
   .st2-f2 {display:flex;gap:10px;}
   .st2-in {display:flex;align-items:center;gap:8px;height:44px;padding:0 14px;border:1px solid var(--border);border-radius:13px;background:var(--raised);transition:border-color .2s,background .2s,box-shadow .2s;}
-  .st2-in:focus-within {border-color:var(--accent);background:var(--surface);box-shadow:0 0 0 3px color-mix(in oklab,var(--accent) 15%,transparent);}
+  .st2-in:focus-within {background:var(--surface);}
   .st2-in em {color:var(--muted);font-style:normal;font-weight:700;}
   .st2-in.is-dis {color:var(--muted);font-size:13.5px;}
   .tj-root .st2-ov .st2-in input {flex:1;width:100%;min-width:0;height:auto;min-height:0;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;outline:0!important;color:var(--text);font:inherit;font-size:14px;}
   .tj-root .st2-ov .st2-f textarea {min-height:76px;padding:11px 13px!important;border:1px solid var(--border)!important;border-radius:13px!important;background:var(--raised)!important;color:var(--text);font:inherit;font-size:13px;outline:0;resize:vertical;}
-  .tj-root .st2-ov .st2-f textarea:focus {border-color:var(--accent)!important;background:var(--surface)!important;box-shadow:0 0 0 3px color-mix(in oklab,var(--accent) 15%,transparent)!important;}
+  .tj-root .st2-ov .st2-f textarea:focus {background:var(--surface)!important;}
   .st2-rl {display:grid;grid-template-columns:1fr 1fr;column-gap:14px;padding:2px 12px;border:1px solid var(--border);border-radius:16px;background:var(--raised);}
   .st2-rl label {position:relative;display:flex;align-items:center;gap:11px;padding:7px 0;border-top:1px solid var(--border);color:var(--muted);font-size:12.5px;line-height:1.3;cursor:pointer;}
   .st2-rl label:nth-child(-n+2) {border-top:0;}
@@ -267,7 +267,7 @@
   .st2-rl input {position:absolute;opacity:0;pointer-events:none;}
   .st2-rl i {display:grid;flex:none;width:20px;height:20px;place-items:center;border:1.5px solid var(--border);border-radius:7px;background:var(--surface);color:transparent;}
   .st2-rl label.is-on i {border-color:var(--accent);background:var(--accent);color:var(--on-accent);}
-  .st2-rl label:focus-within i {box-shadow:0 0 0 3px color-mix(in oklab,var(--accent) 22%,transparent);}
+  .st2-rl label:focus-within i {}
   .st2-dr > footer {padding:16px 28px 24px;border-top:1px solid var(--border);}
   .st2-fb {display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:10px;}
   .st2-fe {color:var(--st2-loss);font-size:12px;font-weight:600;}

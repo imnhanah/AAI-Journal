@@ -6,7 +6,7 @@
   .tj-ml.is-rule {--c:var(--purple);}
   .tj-ml,.tj-ml * {box-sizing:border-box;}
   .tj-root .tj-ml button {margin:0;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation;}
-  .tj-root .tj-ml button:focus-visible {outline:2px solid var(--ml-accent);outline-offset:2px;}
+  .tj-root .tj-ml button:focus-visible {}
 
 
   .tj-ml-hero {display:flex;align-items:center;gap:14px;margin-top:0;padding:16px 18px;border:.5px solid color-mix(in srgb,var(--c) 24%,var(--border));border-radius:28px;background:radial-gradient(120% 140% at 100% 0,color-mix(in srgb,var(--c) 26%,transparent),transparent 60%),var(--card);}
@@ -16,7 +16,7 @@
   .tj-root .tj-ml-hero p {margin:3px 0 0;color:var(--muted);font-size:12.5px;line-height:1.35;}
 
   .tj-ml-search {display:flex;align-items:center;gap:10px;height:50px;margin-top:12px;padding:0 6px 0 16px;border:1.5px solid transparent;border-radius:25px;background:var(--card);color:var(--muted);}
-  .tj-ml-search:focus-within {border-color:var(--ml-accent);}
+  .tj-ml-search:focus-within {}
   .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-ml-search input {flex:1;width:auto;min-width:0;height:44px;padding:0;border:0!important;border-radius:0!important;outline:0;background:transparent!important;color:var(--text);font-size:16px;box-shadow:none!important;}
   .tj-ml-search input::placeholder {color:var(--muted);}
   .tj-root .tj-ml .tj-ml-search button {display:grid;flex:none;width:44px;height:44px;place-items:center;}
@@ -58,11 +58,11 @@
   /* Popups on this page open over the whole app, dock included */
   .tj-root>.tj-ma-layer {z-index:400000;--accent:var(--mp-palette-accent);--on-accent:var(--mp-palette-on-accent);--phone-gain:var(--accent);--phone-plus-icon:var(--on-accent);--mp-soft:color-mix(in srgb,var(--accent) 15%,transparent);}
   .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-ma-input textarea {display:block;width:100%;height:110px;padding:14px 16px;border:1.5px solid transparent!important;border-radius:18px!important;outline:0;background:var(--phone-raised)!important;color:var(--text);font-size:16px;line-height:1.4;resize:none;}
-  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-ma-input textarea:focus {border-color:var(--accent)!important;}
+  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-ma-input textarea:focus {}
   .tj-root.tj-root.tj-root.tj-root .tj-ma-layer footer button.tj-mr-delete.tj-inline-delete-confirm {display:flex!important;align-items:center;justify-content:center;width:100%!important;height:46px!important;min-height:46px!important;border-radius:23px!important;background:var(--phone-loss)!important;color:var(--bg)!important;font-size:14px!important;font-weight:700;}
   .tj-ml-chips {display:flex;flex-wrap:wrap;gap:8px;}
   .tj-ma-layer .tj-ml-chips button {min-height:44px;padding:0 16px;border:1.5px solid transparent;border-radius:22px;background:var(--phone-raised);font-size:14px;font-weight:650;}
-  .tj-ma-layer .tj-ml-chips button[aria-pressed=true] {border-color:var(--accent);background:var(--mp-soft);color:var(--accent);}
+  .tj-ma-layer .tj-ml-chips button[aria-pressed=true] {background:var(--tj-sel-fill);color:var(--accent);}
   .tj-ml-two {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;}
 }
 

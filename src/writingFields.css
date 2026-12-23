@@ -52,7 +52,9 @@
   .case-v2-evidence-detail :is(input,textarea):not([aria-invalid="true"])
 ):focus { border-color:transparent !important; box-shadow:none !important; outline:0 !important; }
 
-/* Keyboard users retain a subtle, theme-aware location indicator on ordinary
+/* Keyboard users retain a subtle {
+}
+theme-aware location indicator on ordinary
    fields. Research Notes owns its document-specific focus treatment below. */
 .tj-root :is(
   textarea.tj-input:not(.tj-modal textarea):not(.cv textarea):not([aria-invalid="true"]),
@@ -63,8 +65,6 @@
   .cse-validation textarea:not([aria-invalid="true"]),
   .case-v2-evidence-detail :is(input,textarea):not([aria-invalid="true"])
 ):focus-visible {
-  outline:1px solid color-mix(in srgb,var(--text) 42%,transparent) !important;
-  outline-offset:2px;
 }
 
 /* Minimal underline input system. Pickers and specialised controls keep their own affordances. */
@@ -76,8 +76,7 @@
 }
 .tj-root :is(input:not([type]),input[type="text"],input[type="email"],input[type="password"],input[type="url"],input[type="tel"],input[type="search"],input[type="number"],textarea):not(.cv input):not(.cv textarea):not(.rde input):not(.rde textarea):not(.cse-writing > textarea):not(.cs2-sr input):not(.cs2-wtt):not(.cs2-sht):not(.fn2-in input):not(.fn2-sr input):not(.ch2-in input):not(.ch2-nt textarea):not(.st2-in input):not(.st2-ov textarea):not(.js2 input):not(.tj-mi input):not(.tj-membership input):not(.sp-form input):not(.tj-account-panel-modal input):not(.tr2 textarea):not(.cs2-nw input):not(.cs2-nw textarea):not(.cs2-cm input):not(.cs2-cm textarea):not(.csbt input):not(.csbt textarea):not(.cs2-nws input):not(.cs2-te input):not(.cs2-te textarea):not(.tj-gx-dz input):not(.cx3 input):not(.tj-as-root input):not(.tj-gt input):not(.rv textarea):not(.mk-levels input):not(.mk-conds input):not(.svp input):not(.cx3 textarea)::placeholder { color:var(--muted); opacity:1; }
 /* The accent underline is the visible keyboard focus indicator; there is no boxed glow. */
-.tj-root :is(input:not([type]),input[type="text"],input[type="email"],input[type="password"],input[type="url"],input[type="tel"],input[type="search"],input[type="number"],textarea):not(.cv input):not(.cv textarea):not(.rde input):not(.rde textarea):not(.cse-writing > textarea):not(.cs2-sr input):not(.cs2-wtt):not(.cs2-sht):not(.fn2-in input):not(.fn2-sr input):not(.ch2-in input):not(.ch2-nt textarea):not(.st2-in input):not(.st2-ov textarea):not(.js2 input):not(.tj-mi input):not(.tj-membership input):not(.sp-form input):not(.tj-account-panel-modal input):not(.tr2 textarea):not(.cs2-nw input):not(.cs2-nw textarea):not(.cs2-cm input):not(.cs2-cm textarea):not(.csbt input):not(.csbt textarea):not(.cs2-nws input):not(.cs2-te input):not(.cs2-te textarea):not(.tj-gx-dz input):not(.cx3 input):not(.tj-as-root input):not(.tj-gt input):not(.rv textarea):not(.mk-levels input):not(.mk-conds input):not(.svp input):not(.cx3 textarea):is(:focus,:focus-visible) {
-  border-bottom:2px solid var(--accent) !important; box-shadow:none !important; outline:0 !important; padding-bottom:6px;
+.tj-root :is(input:not([type]),input[type="text"],input[type="email"],input[type="password"],input[type="url"],input[type="tel"],input[type="search"],input[type="number"],textarea):not(.cv input):not(.cv textarea):not(.rde input):not(.rde textarea):not(.cse-writing > textarea):not(.cs2-sr input):not(.cs2-wtt):not(.cs2-sht):not(.fn2-in input):not(.fn2-sr input):not(.ch2-in input):not(.ch2-nt textarea):not(.st2-in input):not(.st2-ov textarea):not(.js2 input):not(.tj-mi input):not(.tj-membership input):not(.sp-form input):not(.tj-account-panel-modal input):not(.tr2 textarea):not(.cs2-nw input):not(.cs2-nw textarea):not(.cs2-cm input):not(.cs2-cm textarea):not(.csbt input):not(.csbt textarea):not(.cs2-nws input):not(.cs2-te input):not(.cs2-te textarea):not(.tj-gx-dz input):not(.cx3 input):not(.tj-as-root input):not(.tj-gt input):not(.rv textarea):not(.mk-levels input):not(.mk-conds input):not(.svp input):not(.cx3 textarea):is(:focus,:focus-visible) { box-shadow:none !important; outline:0 !important; padding-bottom:6px;
 }
 .tj-root :is(input,textarea)[aria-invalid="true"],.tj-root .tj-field-error :is(input,textarea) { border-bottom-color:var(--red) !important; }
 .tj-root :is(input,textarea):disabled { border-bottom-color:var(--tj-input-underline-disabled) !important; color:var(--muted) !important; cursor:not-allowed; opacity:.72; }
@@ -86,7 +85,7 @@
 .tj-root input[type="number"]::-webkit-inner-spin-button,.tj-root input[type="number"]::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
 /* Search shells own the border so their inner input cannot create a double edge. */
 .tj-root :is(.tj-header-search,.tj-toolbar-search,.case-search) input { background:transparent !important; border:0 !important; border-radius:0 !important; box-shadow:none !important; padding:inherit; }
-.tj-root :is(.tj-header-search,.tj-toolbar-search,.case-search):focus-within { border-color:var(--accent) !important; }
+.tj-root :is(.tj-header-search,.tj-toolbar-search,.case-search):focus-within { }
 /* Rich text remains a document surface, not an ordinary input. */
 .tj-root .rde-content[contenteditable="true"] { border:0 !important; box-shadow:none !important; outline:0 !important; }
 /* A document keeps its caret and a subtle heading state, not an input-sized

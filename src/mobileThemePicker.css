@@ -11,7 +11,7 @@
 .mtp-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px 2px}
 .mtp-th{display:grid;justify-items:center;align-content:start;gap:4px;min-height:72px;padding:0;border:0;border-radius:14px;background:transparent;color:var(--muted);font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .mtp-th.is-on{color:var(--text)}
-.mtp-th:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mtp-th:focus-visible{}
 .mtp-ring{position:relative;display:grid;place-items:center;width:54px;height:54px;border-radius:50%;border:2px solid transparent;transition:border-color .2s,transform .12s}
 .mtp-th:active .mtp-ring{transform:scale(.92)}
 .mtp-th.is-on .mtp-ring{border-color:var(--accent)}

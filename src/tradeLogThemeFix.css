@@ -31,7 +31,6 @@
 
 .tj-root .tj-tradelog-compact-toolbar :is(.tj-markup-sort-option-active, .tj-markup-sort-option[aria-pressed="true"], .tj-icon-btn-active) {
   background: var(--accent-soft) !important;
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--border)) !important;
   color: var(--accent) !important;
   box-shadow: none !important;
 }

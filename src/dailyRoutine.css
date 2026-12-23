@@ -10,7 +10,7 @@
 .tj-root .tj-routine-ring small {font-size:var(--text-min);color:var(--tj-muted);}
 .tj-root .tj-routine-sessions {display:flex;gap:3px;font-size:var(--text-min);letter-spacing:.6px;}
 .tj-root .tj-routine-sessions span {padding:5px 7px;border:1px solid var(--tj-border);border-radius:5px;color:var(--tj-muted);}
-.tj-root .tj-routine-sessions .is-current {background:var(--tj-accent-muted);color:var(--tj-accent);border-color:var(--tj-accent-border);}
+.tj-root .tj-routine-sessions .is-current {background:var(--tj-accent-muted);color:var(--tj-accent);}
 .tj-root .tj-routine-history {display:flex;align-items:center;gap:5px;white-space:nowrap;}
 .tj-root .tj-routine-history>span {display:flex;gap:3px;}
 .tj-root .tj-routine-history i {width:5px;height:5px;border-radius:50%;border:1px solid var(--tj-border);}
@@ -28,7 +28,7 @@
 .tj-root .tj-routine-tick svg {visibility:hidden;}
 .tj-root .is-checked .tj-routine-tick {background:var(--tj-accent);color:var(--on-accent);border-color:var(--tj-accent);}
 .tj-root .is-checked .tj-routine-tick svg {visibility:visible;}
-.tj-root .tj-routine-row input:focus-visible+.tj-routine-tick {outline:2px solid var(--tj-accent);outline-offset:3px;}
+.tj-root .tj-routine-row input:focus-visible+.tj-routine-tick {}
 .tj-root .tj-routine-row strong {font-size:var(--text-min);display:block;line-height:1.5;}
 .tj-root .tj-routine-row small {display:block;font-size:var(--text-min);line-height:1.5;color:var(--tj-muted);}
 .tj-root .tj-routine-row em {font-size:var(--text-min);font-style:normal;color:var(--tj-purple);border:1px solid var(--tj-purple);border-radius:4px;padding:1px 4px;margin-left:6px;}
@@ -65,7 +65,7 @@
 .tj-root.tj-root .tj-profile-routine-card .tj-settings-switch {width:39px;min-width:39px;height:22px;flex-shrink:0;cursor:pointer;}
 .tj-root.tj-root .tj-profile-routine-card .tj-settings-switch i {width:16px;height:16px;background:var(--tj-muted);}
 .tj-root.tj-root .tj-profile-routine-card .tj-settings-switch[aria-checked=true] i {transform:translateX(17px);background:var(--on-accent);}
-.tj-root.tj-root .tj-profile-routine-card .tj-settings-switch:focus-visible {outline:2px solid var(--tj-accent);outline-offset:3px;}
+.tj-root.tj-root .tj-profile-routine-card .tj-settings-switch:focus-visible {}
 @media(max-width:480px) {.tj-root.tj-root .tj-profile-routine-items-row {flex-wrap:wrap;}}
 
 /* Daily routine management board. Other management lists keep their layout. */
@@ -92,7 +92,7 @@
 .tj-root.tj-root .tj-management-reference .tj-management-nav>small {font-size:var(--text-min);line-height:12px;letter-spacing:.7px;padding:0 4px;margin:0 0 4px;color:var(--tj-muted);}
 .tj-root.tj-root .tj-management-reference .tj-management-nav>small:not(:first-child) {border-top:1px solid var(--tj-border);padding-top:15px;margin-top:8px;}
 .tj-root.tj-root .tj-management-reference .tj-management-nav>button {height:43px;min-height:43px;padding:10px 12px;background:var(--tj-panel);border-color:var(--tj-border);color:var(--tj-text);font-size:var(--text-min);line-height:16px;font-weight:700;font-family: var(--font-sans);box-shadow:none;}
-.tj-root.tj-root .tj-management-reference .tj-management-nav>button[aria-pressed=true] {background:color-mix(in srgb,var(--tj-accent) 8%,var(--tj-input-bg));border-color:var(--tj-accent-border);color:var(--tj-accent);box-shadow:none;}
+.tj-root.tj-root .tj-management-reference .tj-management-nav>button[aria-pressed=true] {background:var(--tj-sel-fill);color:var(--tj-accent);box-shadow:none;}
 .tj-root.tj-root .tj-management-reference .tj-management-nav em {background:var(--tj-input-bg);color:inherit;min-width:24px;height:22px;font-size:var(--text-min);line-height:1;font-weight:700;}
 .tj-root.tj-root .tj-routine-management {padding:20px 21px;border:1px solid var(--tj-border);border-radius:10px;background:var(--tj-panel);min-height:666px;box-sizing:border-box;container-type:inline-size;}
 .tj-root.tj-root .tj-routine-management>header {display:flex;justify-content:space-between;align-items:flex-start;gap:12px;}
@@ -105,7 +105,7 @@
 
 .tj-root.tj-root .tj-profile-routine-items-row .tj-btn-outline,.tj-root.tj-root .tj-routine-management-status .tj-btn-outline {min-height:38px;padding:8px 14px;border-radius:8px;}
 .tj-root.tj-root .tj-routine-management-status .tj-routine-status-chip {min-height:38px;padding:8px 14px;border-radius:8px;}
-.tj-root.tj-root .tj-routine-status-chip.is-on {background:var(--tj-accent-muted);border-color:var(--tj-accent-border);color:var(--tj-accent);}
+.tj-root.tj-root .tj-routine-status-chip.is-on {background:var(--tj-accent-muted);color:var(--tj-accent);}
 .tj-root.tj-root .tj-routine-management-banner {display:flex;align-items:center;gap:8px;margin:12px 0 16px;padding:10px 12px;min-height:38px;box-sizing:border-box;border:1px solid var(--tj-accent-border);border-radius:9px;background:color-mix(in srgb,var(--tj-accent) 8%,var(--tj-input-bg));}
 .tj-root.tj-root .tj-routine-management-banner svg {flex-shrink:0;color:var(--tj-muted);}
 .tj-root.tj-root .tj-routine-management-banner p {color:var(--tj-text);}
@@ -140,7 +140,7 @@
 .tj-root.tj-root .tj-routine-inline-edit {display:flex;flex:1;min-width:0;gap:6px;flex-wrap:wrap;}
 .tj-root.tj-root .tj-routine-custom-card.is-editing {grid-column:1/-1;height:auto;min-height:48px;}
 .tj-root.tj-root .tj-routine-inline-edit .tj-input {min-width:160px;}
-.tj-root.tj-root .tj-routine-management :is(button,.tj-routine-drag-handle):focus-visible {outline:2px solid var(--tj-accent);outline-offset:3px;}
+.tj-root.tj-root .tj-routine-management :is(button,.tj-routine-drag-handle):focus-visible {}
 @container(max-width:580px) {.tj-root.tj-root .tj-routine-custom {grid-template-columns:1fr;}.tj-root.tj-root .tj-routine-management-status {justify-content:flex-start;}.tj-root.tj-root .tj-routine-management>header {flex-wrap:wrap;}.tj-root.tj-root .tj-routine-add {grid-template-columns:minmax(0,1fr) 140px 64px;}}
 @container(max-width:380px) {.tj-root.tj-root .tj-routine-add {grid-template-columns:1fr;}.tj-root.tj-root .tj-routine-custom>div {height:auto;min-height:48px;flex-wrap:wrap;}}
 @media(max-width:800px) {.tj-root.tj-root .tj-management-reference .tj-management-layout {grid-template-columns:1fr;}.tj-root.tj-root .tj-management-reference .tj-management-nav {min-height:0;}.tj-root.tj-root .tj-routine-management {padding:16px;min-height:0;}}
@@ -157,7 +157,7 @@
 .tj-root.tj-root .tj-management-reference .tj-management-nav>small:not(:first-child) { margin-top:10px; padding-top:15px; }
 .tj-root.tj-root .tj-management-reference .tj-management-nav>button { height:40px; min-height:40px; padding:8px 10px; border:1px solid transparent; border-radius:8px; background:transparent; }
 .tj-root.tj-root .tj-management-reference .tj-management-nav>button:hover { background:var(--tj-panel-alt); }
-.tj-root.tj-root .tj-management-reference .tj-management-nav>button[aria-pressed=true] { border-color:var(--tj-accent-border); background:var(--tj-accent-muted); color:var(--tj-accent); }
+.tj-root.tj-root .tj-management-reference .tj-management-nav>button[aria-pressed=true] { background:var(--tj-accent-muted); color:var(--tj-accent); }
 .tj-root.tj-root .tj-management-reference .tj-management-nav em { min-width:22px; height:20px; border-radius:6px; background:var(--tj-panel-alt); font-size:10px; }
 .tj-root.tj-root .tj-management-reference .tj-management-content { min-width:0; min-height:620px; padding:22px; border:1px solid var(--tj-border); border-radius:16px; background:var(--tj-panel); }
 .tj-root.tj-root .tj-management-reference .tj-management-content>.tj-management-collection,
@@ -460,7 +460,7 @@
 .tj-root.tj-root .tj-routine-popup footer {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:16px;margin-top:20px;padding-top:18px;flex-shrink:0;}
 .tj-root.tj-root .tj-routine-popup footer > small {font-size:12px;line-height:1.5;margin:0;text-align:center;}
 .tj-root.tj-root .tj-routine-popup footer button {min-height:42px;font-size:14px;padding:10px 16px;box-shadow:none;}
-.tj-root.tj-root .tj-routine-popup button:focus-visible {outline:2px solid var(--tj-accent);outline-offset:3px;}
+.tj-root.tj-root .tj-routine-popup button:focus-visible {}
 .tj-root.tj-root.tj-theme-light .tj-routine-popup {background:var(--color-white);}
 .tj-root.tj-root.tj-theme-light .tj-routine-ring b {background:var(--color-white);}
 .tj-root.tj-root.tj-theme-light .tj-routine-row:not(.is-checked) {background:var(--color-white);}
@@ -494,7 +494,7 @@
 .tj-root.tj-root .tj-routine-body .tj-routine-group {padding:0;border:0;background:transparent;}
 .tj-root.tj-root .tj-routine-body .tj-routine-group > header {margin:0 0 8px;}
 .tj-root.tj-root .tj-routine-body .tj-routine-row {min-height:0;padding:10px 12px;border:1px solid transparent;}
-.tj-root.tj-root .tj-routine-body .tj-routine-row:hover {border-color:var(--tj-border);}
+.tj-root.tj-root .tj-routine-body .tj-routine-row:hover {}
 .tj-root.tj-root .tj-routine-body .is-checked .tj-routine-tick {background:linear-gradient(135deg,var(--tj-accent),color-mix(in srgb,var(--tj-accent) 70%,var(--tj-chrome)));box-shadow:0 4px 14px color-mix(in srgb,var(--tj-accent) 35%,transparent);}
 .tj-root.tj-root .tj-routine-body.has-week .tj-wk {padding-left:20px;border-left:1px solid var(--tj-border);}
 .tj-root.tj-root .tj-routine-account-detail .is-up b {color:var(--tj-accent);}
@@ -531,7 +531,7 @@
 }
 /* Checklist cards read as cards at rest, not only on hover. */
 .tj-root.tj-root.tj-root .tj-routine-panel .tj-routine-body .tj-routine-row {border:1px solid color-mix(in srgb,var(--tj-text) 13%,transparent);background:color-mix(in srgb,var(--tj-text) 5%,var(--tj-panel));box-shadow:inset 0 1px 0 color-mix(in srgb,var(--tj-text) 6%,transparent);}
-.tj-root.tj-root.tj-root .tj-routine-panel .tj-routine-body .tj-routine-row:hover {border-color:color-mix(in srgb,var(--tj-accent) 45%,var(--tj-border));}
+.tj-root.tj-root.tj-root .tj-routine-panel .tj-routine-body .tj-routine-row:hover {}
 .tj-root.tj-root.tj-root .tj-routine-panel .tj-routine-body .tj-routine-row.is-checked {background:var(--tj-accent-muted);border-color:var(--tj-accent-border);}
 /* The panel footer rules above must not reach the footer inside each week card: last week on the far left, this week on the far right. */
 .tj-root.tj-root.tj-root .tj-routine-panel .tj-wk-card footer {display:flex;justify-content:space-between;gap:8px;margin:6px 0 0;padding:0;border:0;}

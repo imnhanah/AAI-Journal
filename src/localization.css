@@ -6,7 +6,7 @@
 .public-site .tj-floating-picker::-webkit-scrollbar,.public-site .tj-picker-options::-webkit-scrollbar {display:none;}
 .public-site .tj-picker-options {scrollbar-width:none;}
 .public-site .tj-picker-options button {text-align:center;justify-content:center;padding:7px;background:var(--pub-panel);border:1px solid var(--pub-line);}
-.public-site .tj-picker-options button:is(:hover,[aria-checked="true"]) {background:var(--pub-green);color:var(--color-ink-283);border-color:var(--pub-green);}
+.public-site .tj-picker-options button:is(:hover,[aria-checked="true"]) {background:var(--pub-green);color:var(--color-ink-283);}
 .public-site .tj-picker-panel>strong {display:block;text-align:center;}
 html[dir="rtl"] :is(.tj-root,.public-site) {direction:rtl;}
 html[dir="rtl"] .tj-sidebar {border-right:0;border-left:1px solid var(--tj-border);}

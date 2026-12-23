@@ -9,7 +9,7 @@
   .tj-wm,.tj-wm * {box-sizing:border-box;}
   .tj-root .tj-wm button {margin:0;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation;}
   .tj-root .tj-wm button:disabled {cursor:default;opacity:.45;}
-  .tj-root .tj-wm button:focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+  .tj-root .tj-wm button:focus-visible {}
 
   .tj-wm-head {display:flex;flex:none;align-items:center;justify-content:space-between;gap:10px;padding:0 4px 8px;}
   .tj-root .tj-wm-head h3 {margin:0;font-size:17px;font-weight:700;line-height:1.3;}
@@ -31,7 +31,7 @@
 
   /* Account cards: initial tile, name, balance and P&L on one line, and a pencil to edit. */
   .tj-root .tj-wm .tj-wm-row {position:relative;display:grid;grid-template-columns:48px minmax(0,1fr) 44px;align-items:center;gap:12px;width:100%;min-width:0;min-height:72px;padding:10px 6px 10px 10px;border:1px solid var(--border);border-radius:20px;background:var(--card);overflow:hidden;cursor:pointer;}
-  .tj-root .tj-wm .tj-wm-row.is-current {border-color:var(--accent);background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 12%,var(--card)),var(--card));}
+  .tj-root .tj-wm .tj-wm-row.is-current {background:var(--tj-sel-fill);}
   .tj-wm-avatar {position:relative;display:grid;place-items:center;width:48px;height:48px;border-radius:16px;background:var(--phone-raised);color:var(--accent);font-size:18px;font-weight:800;}
   .tj-wm-row.is-current .tj-wm-avatar {background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 55%,var(--bg)));color:var(--on-accent);box-shadow:0 8px 16px -8px var(--accent);}
   .tj-wm-tick {position:absolute;right:-5px;bottom:-5px;display:grid;place-items:center;width:20px;height:20px;border:2px solid var(--card);border-radius:50%;background:var(--phone-gain,var(--accent));color:var(--on-accent);font-style:normal;}

@@ -15,7 +15,7 @@
 .tj-nb-chips {flex:none;display:flex;gap:6px;flex-wrap:wrap;padding:0 16px 12px;border-bottom:1px solid var(--tj-border);}
 .tj-nb-chips button {display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px;border:1px solid var(--tj-border);border-radius:999px;background:transparent;color:var(--tj-muted);font-size:12px;font-weight:600;cursor:pointer;}
 .tj-nb-chips button span {opacity:.75;font-variant-numeric:tabular-nums;}
-.tj-nb-chips button[aria-pressed="true"] {background:var(--tj-accent);border-color:var(--tj-accent);color:var(--on-accent);}
+.tj-nb-chips button[aria-pressed="true"] {background:var(--tj-accent);color:var(--on-accent);}
 .tj-nb-chips button[aria-pressed="true"] span {opacity:.85;}
 
 /* section headers stay put while the list scrolls */

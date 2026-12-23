@@ -30,7 +30,7 @@
   .tj-root .sp-panel .pf2-btn.is-pri:hover:not(:disabled) {background:var(--accent);filter:brightness(1.08);}
   .tj-root .sp-panel .pf2-btn.is-dng {border-color:color-mix(in oklab,var(--pf2-loss) 40%,var(--border));color:var(--pf2-loss);}
   .tj-root .sp-panel .pf2-btn.is-dng:hover {background:color-mix(in oklab,var(--pf2-loss) 9%,var(--surface));}
-  .tj-root .sp-panel .pf2-btn:focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+  .tj-root .sp-panel .pf2-btn:focus-visible {}
   .tj-root .sp-panel .pf2 .sp-foot-msg.is-dirty {color:var(--sp-warn);font-weight:600;}
   .pf2-scroll {padding-top:16px!important;}
   .pf2-chip {display:inline-flex;align-items:center;height:28px;padding:0 11px;border-radius:99px;background:var(--sp-soft);color:color-mix(in oklab,var(--accent) 72%,var(--text));font-size:12px;font-weight:600;white-space:nowrap;}
@@ -48,8 +48,8 @@
   /* Panels */
   .pf2-sides {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
   .tj-root .sp-panel .pf2-sd {position:relative;display:flex;align-items:center;gap:12px;min-width:0;min-height:0;padding:10px 40px 10px 12px;border:1px solid var(--border);border-radius:16px;background:var(--surface);color:var(--text);text-align:left;cursor:pointer;transition:border-color .18s,background .18s;}
-  .tj-root .sp-panel .pf2-sd:hover {border-color:color-mix(in oklab,var(--accent) 40%,var(--border));}
-  .tj-root .sp-panel .pf2-sd.is-on {border-color:var(--accent);background:var(--sp-soft);}
+  .tj-root .sp-panel .pf2-sd:hover {}
+  .tj-root .sp-panel .pf2-sd.is-on {background:var(--tj-sel-fill);}
   .pf2-sd b {display:block;font-size:13.5px;}
   .pf2-sd small {display:block;margin-top:2px;color:var(--muted);font-size:12px;line-height:1.4;}
   .pf2-sd.is-on small {color:color-mix(in oklab,var(--muted) 60%,var(--text));}
@@ -76,7 +76,7 @@
   .pf2-sw i {position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--surface);box-shadow:0 2px 5px color-mix(in srgb,var(--text) 25%,transparent);transition:transform .2s;}
   .tj-root .sp-panel .pf2-sw.is-on {background:var(--accent);}
   .pf2-sw.is-on i {transform:translateX(18px);}
-  .pf2-sw:focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+  .pf2-sw:focus-visible {}
   .pf2-pw {display:grid;grid-template-columns:1fr 1fr auto;align-items:center;gap:10px;margin-top:14px;}
   .pf2-pws {grid-column:1/-1;font-size:12.5px;font-weight:600;}
   .pf2-pws.is-err {color:var(--pf2-loss);}

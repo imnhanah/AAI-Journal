@@ -8,7 +8,7 @@
   .tj-mc6-card,.tj-mobile-challenges-v6,.tj-mc6-sheet{color:var(--text);font-size:14px;line-height:1.4}
   .tj-mc6-card *,.tj-mobile-challenges-v6 *,.tj-mc6-sheet-layer *{box-sizing:border-box}
   .tj-mc6-card button,.tj-mobile-challenges-v6 button,.tj-mc6-sheet-layer button{padding:0;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation}
-  .tj-mc6-card button:focus-visible,.tj-mobile-challenges-v6 button:focus-visible,.tj-mc6-sheet-layer button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .tj-mc6-card button:focus-visible,.tj-mobile-challenges-v6 button:focus-visible,.tj-mc6-sheet-layer button:focus-visible{}
 
   /* Challenge card */
   .tj-mc6-card{flex:0 0 100%;min-width:0;padding:16px;overflow:hidden;border:.5px solid var(--border);border-radius:34px;background:radial-gradient(110% 90% at 100% -10%,color-mix(in srgb,var(--phone-gain) 24%,transparent),transparent 60%),radial-gradient(80% 80% at 0 120%,color-mix(in srgb,var(--phone-blue) 20%,transparent),transparent 60%),var(--card);scroll-snap-align:center}
@@ -116,8 +116,8 @@
   .tj-mc6-status-edit legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .tj-mc6-status-edit:disabled{opacity:.55}
   .tj-mc6-sheet-layer .tj-mc6-status-edit button{min-height:44px;border:1px solid var(--border);border-radius:15px;background:var(--card);color:var(--muted);font-size:13px;font-weight:500;text-align:center}
-  .tj-mc6-sheet-layer .tj-mc6-status-edit button[aria-pressed=true]{border-color:var(--phone-gain);background:var(--phone-gain-bg);color:var(--phone-profit)}
-  .tj-mc6-sheet-layer .tj-mc6-status-edit button[data-status="Step back"][aria-pressed=true]{border-color:var(--phone-drop);background:var(--phone-drop-bg);color:var(--phone-loss)}
+  .tj-mc6-sheet-layer .tj-mc6-status-edit button[aria-pressed=true]{background:var(--tj-sel-fill);color:var(--phone-profit)}
+  .tj-mc6-sheet-layer .tj-mc6-status-edit button[data-status="Step back"][aria-pressed=true]{background:var(--tj-sel-fill);color:var(--phone-loss)}
   .tj-mc6-sheet-layer .tj-mc6-status-edit button[data-status="Not started"][aria-pressed=true]{border-color:var(--muted);background:var(--phone-raised);color:var(--text)}
   .tj-mc6-sheet-lock,.tj-mc6-sheet-error{margin:0 0 12px;font-size:12px}
   .tj-mc6-sheet-lock{color:var(--muted)}

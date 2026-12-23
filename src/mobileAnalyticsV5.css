@@ -8,14 +8,14 @@
   .tj-ma5-period-panel {display:grid;gap:10px;padding:13px;border:1px solid var(--tj-border);border-radius:16px;background:var(--tj-panel);}
   .tj-ma5-period-panel>div {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;}
   .tj-ma5-period-panel button {min-height:38px;border:1px solid var(--tj-border);border-radius:10px;background:var(--tj-panel-alt);color:var(--tj-muted);font:inherit;font-size:12px;font-weight:750;}
-  .tj-ma5-period-panel button[aria-pressed=true] {color:var(--accent);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--tj-panel));}
+  .tj-ma5-period-panel button[aria-pressed=true] {color:var(--accent);background:var(--tj-sel-fill);}
   .tj-ma5-period-panel button small {display:block;font-size:12px;color:inherit;opacity:.8;}
   .tj-ma5-period-panel footer {display:flex;justify-content:space-between;align-items:center;color:var(--tj-muted);font-size:12px;}
   .tj-ma5-period-panel footer button {min-height:30px;padding:0 9px;}
   .tj-ma5-tabs,.tj-ma5-subtabs {display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;min-width:0;padding-bottom:1px;}
   .tj-ma5-tabs::-webkit-scrollbar,.tj-ma5-subtabs::-webkit-scrollbar {display:none;}
   .tj-ma5-tabs button,.tj-ma5-subtabs button {flex:0 0 auto;min-height:39px;padding:0 13px;border:1px solid var(--tj-border);border-radius:999px;background:var(--tj-panel-alt);color:var(--tj-muted);font:inherit;font-size:12px;font-weight:750;white-space:nowrap;}
-  .tj-ma5-tabs button[aria-selected=true],.tj-ma5-subtabs button[aria-pressed=true] {border-color:var(--accent);background:var(--accent);color:var(--tj-primary-contrast);}
+  .tj-ma5-tabs button[aria-selected=true],.tj-ma5-subtabs button[aria-pressed=true] {background:var(--accent);color:var(--tj-primary-contrast);}
   .tj-ma5-section {display:grid;gap:13px;min-width:0;}
   .tj-ma5-heading {margin:0;}.tj-ma5-heading small,.tj-ma5-hero small,.tj-ma5-feature small,.tj-ma5-score small,.tj-ma5-insight small {display:block;color:var(--tj-muted);font-size:12px;font-weight:850;letter-spacing:.12em;}.tj-ma5-heading h2 {margin:7px 0 0;font-size:31px;line-height:1.05;letter-spacing:-1.35px;}.tj-ma5-heading h2 em {color:var(--accent);font-style:normal;}.tj-ma5-heading p {margin:8px 0 0;color:var(--tj-muted);font-size:12px;line-height:1.5;}
   .tj-ma5-hero,.tj-ma5-feature,.tj-ma5-score,.tj-ma5-insight,.tj-ma5-chart-card,.tj-ma5-metric,.tj-ma5-risk-list article {border:1px solid var(--tj-border);background:var(--tj-panel);box-shadow:none;}

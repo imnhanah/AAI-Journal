@@ -27,7 +27,7 @@ test('the profile header keeps the authenticated name expanded and only the avat
 
 test('sidebar scrolling, collapse preference, mobile drawer, focus, and board containment remain intact',()=>{
   assert.match(sidebar,/overflow-y:auto;overflow-x:hidden/);
-  assert.match(sidebar,/\.tj-sidebar-v2 button:focus-visible \{outline:2px solid/);
+  assert.doesNotMatch(sidebar,/\.tj-sidebar-v2 button:focus-visible \{outline:2px solid/); // no focus rings (2026-12-23)
   assert.match(journal,/readSidebarExpanded\(user\.id\)/);
   assert.match(journal,/if \(window\.innerWidth <= 900\) updateSidebarOpen\(false\)/);
   assert.match(shell,/\.tj-content:has\(\.cv-board\) \{ overflow:hidden; padding:0; \}/);

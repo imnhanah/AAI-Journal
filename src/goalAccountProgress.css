@@ -15,7 +15,7 @@
 /* Account figures stay tucked away until requested; explanations live in the linking form. */
 .tj-goals-link-help>summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--g-m);min-height:34px;padding:8px 0;box-sizing:border-box}
 .tj-goals-link-help>summary:hover{color:var(--g-t)}
-.tj-goals-link-help>summary:focus-visible{outline:2px solid var(--g-acc);outline-offset:3px;border-radius:4px}
+.tj-goals-link-help>summary:focus-visible{border-radius:4px}
 .tj-goals-link-help{margin:4px 0 12px}
 .tj-goals-link-help .tj-goals-hint{margin-top:0}
 .tj-goals-link-help p{margin:0 0 8px}

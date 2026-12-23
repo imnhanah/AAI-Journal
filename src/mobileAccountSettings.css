@@ -100,4 +100,4 @@
 .tj-phone-workspace-danger-sheet button {display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:12px;border:1px solid var(--tj-border);border-radius:12px;color:var(--tj-text);background:var(--tj-panel-alt);font-family:inherit;font-size:15px;}
 .tj-phone-workspace-danger-sheet article button {border-color:var(--tj-red);color:var(--tj-red);}
 .tj-phone-workspace-danger-sheet article.is-delete button {background:var(--tj-red);color:var(--color-white);}
-.tj-phone-workspace-danger-sheet button:focus-visible {outline:2px solid var(--tj-accent);outline-offset:2px;}
+.tj-phone-workspace-danger-sheet button:focus-visible {}

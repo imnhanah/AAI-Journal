@@ -20,10 +20,10 @@
   .rv2-qg {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
   .rv2-mg {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;}
   .tj-root .rv :is(.rv2-qt,.rv2-mt) {position:relative;min-width:0;border:1px solid var(--border);background:var(--raised);color:var(--text);font:inherit;text-align:left;cursor:pointer;transition:transform .18s,box-shadow .18s,border-color .18s,background .18s;}
-  .tj-root .rv :is(.rv2-qt,.rv2-mt):hover:not(:disabled) {border-color:color-mix(in oklab,var(--accent) 30%,var(--border));transform:translateY(-1px);}
+  .tj-root .rv :is(.rv2-qt,.rv2-mt):hover:not(:disabled) {transform:translateY(-1px);}
   .tj-root .rv :is(.rv2-qt,.rv2-mt).is-related {border-color:color-mix(in oklab,var(--accent) 28%,var(--border));}
-  .tj-root .rv :is(.rv2-qt,.rv2-mt)[aria-pressed=true] {border-color:color-mix(in oklab,var(--accent) 60%,transparent);background:var(--surface);box-shadow:0 0 0 3px color-mix(in oklab,var(--accent) 12%,transparent);}
-  .tj-root .rv :is(.rv2-qt,.rv2-mt):focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+  .tj-root .rv :is(.rv2-qt,.rv2-mt)[aria-pressed=true] {background:var(--tj-sel-fill);}
+  .tj-root .rv :is(.rv2-qt,.rv2-mt):focus-visible {}
   .tj-root .rv .rv2-qt {display:flex;flex-direction:column;gap:2px;min-height:108px;padding:11px 13px 10px;border-radius:16px;}
   .rv2-qt-head {display:flex;align-items:center;justify-content:space-between;gap:6px;}
   .rv2-qt-head b {font-size:14px;}
@@ -65,14 +65,14 @@
   .tj-root .rv .rv2-tabs button {display:inline-flex;align-items:center;height:30px;padding:0 12px;border:0;border-radius:9px;color:var(--muted);background:transparent;font:600 12.5px var(--font-body,inherit);white-space:nowrap;cursor:pointer;transition:color .15s,background .15s;}
   .tj-root .rv .rv2-tabs button:hover {color:var(--text);}
   .tj-root .rv .rv2-tabs button.is-on {color:var(--accent);background:var(--accent-soft);}
-  .tj-root .rv .rv2-tabs button:focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+  .tj-root .rv .rv2-tabs button:focus-visible {}
   .rv2-wdot {display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:var(--border);}
   .rv2-wdot.is-pos {background:var(--tj-green);}
   .rv2-wdot.is-neg {background:var(--loss);}
   .rv2-wdot.is-none {background:var(--border);}
   .tj-root .rv .rv2-wrow {display:grid;grid-template-columns:78px minmax(0,1fr) auto;align-items:center;width:100%;gap:12px;margin-top:8px;padding:12px 14px;border:1px solid transparent;border-radius:14px;color:var(--text);background:var(--raised);font:inherit;text-align:left;cursor:pointer;transition:transform .15s,border-color .15s;}
-  .tj-root .rv .rv2-wrow:hover {border-color:color-mix(in oklab,var(--accent) 35%,var(--border));transform:translateY(-1px);}
-  .tj-root .rv .rv2-wrow:focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+  .tj-root .rv .rv2-wrow:hover {transform:translateY(-1px);}
+  .tj-root .rv .rv2-wrow:focus-visible {}
   .rv2-wrow b {font-size:13.5px;}
   .rv2-wrow small {display:block;color:var(--muted);font-size:12px;}
   .rv2-wrow-mid {display:flex;align-items:center;min-width:0;color:var(--muted);font-size:13px;}

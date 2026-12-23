@@ -32,7 +32,7 @@
 }
 .tj-root .tj-account-center-head .tj-icon-btn:hover,
 .tj-root .tj-account-center-head .tj-icon-btn:focus-visible,
-.tj-root .tj-account-center-head .tj-icon-btn[aria-pressed="true"] { border-color:var(--tj-accent) !important; color:var(--tj-accent); outline:none; }
+.tj-root .tj-account-center-head .tj-icon-btn[aria-pressed="true"] { color:var(--tj-accent); outline:none; }
 
 .tj-root .tj-account-center-active {
   padding:14px !important;

@@ -25,7 +25,8 @@
 .tj-root .itp-chips button:disabled {cursor:default;}
 .tj-root .itp-file-in {display:none;}
 .tj-root .itp-drop {display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;padding:30px 20px;border:1.5px dashed var(--border);border-radius:18px;background:var(--bg);color:var(--text);font:inherit;text-align:center;cursor:pointer;transition:border-color .2s,background .2s;}
-.tj-root .itp-drop:hover, .tj-root .itp-drop.is-over {border-color:var(--accent);background:color-mix(in srgb,var(--accent) 5%,var(--bg));}
+.tj-root .itp-drop.is-over {border-color:var(--accent);background:color-mix(in srgb,var(--accent) 5%,var(--bg));}
+.tj-root .itp-drop:hover {background:color-mix(in srgb,var(--accent) 5%,var(--bg));}
 .tj-root .itp-dic {width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent);}
 .tj-root .itp-drop b {font-size:15px;}
 .tj-root .itp-drop small {font-size:var(--text-min);color:var(--muted);}
@@ -45,7 +46,7 @@
 .tj-root .itp-tabs {display:flex;flex-wrap:wrap;align-items:center;gap:6px;}
 .tj-root .itp-sp {flex:1;}
 .tj-root .itp-tabs button {padding:5px 11px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--muted);font:inherit;font-size:var(--text-min);cursor:pointer;}
-.tj-root .itp-tabs button[aria-pressed="true"] {background:var(--text);border-color:var(--text);color:var(--bg);font-weight:700;}
+.tj-root .itp-tabs button[aria-pressed="true"] {background:var(--tj-sel-fill);color:var(--accent);font-weight:700;}
 .tj-root .itp-tbl {overflow:hidden;border:1px solid var(--border);border-radius:16px;}
 .tj-root .itp-tr {display:grid;grid-template-columns:28px 92px minmax(0,1fr) 64px 110px;gap:10px;align-items:center;padding:10px 14px;font-size:13px;}
 .tj-root .itp-tr + .itp-tr {border-top:1px solid var(--border);}
@@ -64,7 +65,7 @@
 .tj-root .itp-pnl.is-up, .tj-root .itp-sum dd.is-up {color:var(--tj-green);}
 .tj-root .itp-pnl.is-down, .tj-root .itp-sum dd.is-down {color:var(--loss);}
 .tj-root .itp-ck {width:22px;height:22px;padding:0;border:1.5px solid var(--border);border-radius:6px;background:transparent;color:var(--on-accent);display:grid;place-items:center;cursor:pointer;}
-.tj-root .itp-ck.is-on {background:var(--accent);border-color:var(--accent);}
+.tj-root .itp-ck.is-on {background:var(--accent);}
 .tj-root .itp-more {padding:8px;border-top:1px solid var(--border);text-align:center;}
 .tj-root .itp-empty {margin:0;padding:16px;text-align:center;color:var(--muted);font-size:13px;}
 
@@ -87,14 +88,14 @@
 .tj-root .itp-btn.is-pri {background:var(--accent);border-color:var(--accent);color:var(--on-accent);}
 .tj-root .itp-btn:disabled, .tj-root .itp-drop:disabled {opacity:.45;cursor:default;}
 .tj-root .tj-as-import-open {display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:14px 16px;border:1.5px dashed var(--border);border-radius:14px;background:transparent;color:var(--text);font:inherit;text-align:left;cursor:pointer;}
-.tj-root .tj-as-import-open:hover {border-color:var(--accent);}
+.tj-root .tj-as-import-open:hover {}
 .tj-root .tj-as-import-open small {display:block;color:var(--muted);font-size:var(--text-min);}
 .tj-root .tj-as-import-open em {font-style:normal;font-weight:700;color:var(--accent);white-space:nowrap;}
 
 /* File import / Live sync switch: green text with an underline for the chosen one. */
 .tj-root .itp-mode {display:flex;gap:22px;margin-top:14px;border-bottom:1px solid var(--border);}
 .tj-root .itp-mode button {padding:8px 0;border:0;background:none;color:var(--muted);font:inherit;font-size:13px;font-weight:550;cursor:pointer;}
-.tj-root .itp-mode button[aria-selected="true"] {color:var(--profit, var(--tj-green));box-shadow:inset 0 -2px 0 var(--profit, var(--tj-green));}
+.tj-root .itp-mode button[aria-selected="true"] {color:var(--profit, var(--tj-green));background:var(--tj-sel-fill)}
 /* No boxed highlight on these tabs: hover and focus only change the text colour; the underline marks the open tab. */
 .tj-root .itp-mode button:hover, .tj-root .itp-mode button:focus, .tj-root .itp-mode button:focus-visible, .tj-root .itp-mode button:active {background:none!important;border:0!important;outline:none!important;border-radius:0;}
 .tj-root .itp-mode button:not([aria-selected="true"]):hover, .tj-root .itp-mode button:not([aria-selected="true"]):focus-visible {color:var(--text);box-shadow:none!important;}

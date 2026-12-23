@@ -97,7 +97,7 @@ html[data-theme^="light"] .aaic-card.is-glow .aaic-glow { text-shadow: 0 0 14px 
 .aaic-row-val { font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .aaic-row-val.is-profit { color: var(--aaic-profit); } .aaic-row-val.is-loss { color: var(--aaic-loss); } .aaic-row-val.is-muted { color: var(--muted); }
 .aaic-go { flex: none; padding: 0; min-height: 0 !important; border: 0; background: none; color: var(--aaic-accent); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
-.aaic-go:hover { text-decoration: underline; text-underline-offset: 3px; }
+.aaic-go:is(:hover,:focus,:focus-visible,:active) { text-decoration: none; background: none; border: 0; box-shadow: none; filter: brightness(1.18); }
 .aaic-minibar { width: 64px; height: 8px; flex: none; border-radius: 4px; background: var(--aaic-track); overflow: hidden; }
 .aaic-minibar i { display: block; height: 100%; border-radius: 4px; background: var(--aaic-warn); }
 .aaic-av { width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--aaic-accent); background: color-mix(in srgb, var(--aaic-accent) 14%, transparent); }

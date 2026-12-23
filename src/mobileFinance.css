@@ -132,7 +132,7 @@
   .tj-phone-finance-choice>div {display:flex;flex-wrap:wrap;gap:8px;}
   .tj-phone-finance-choice p {margin:0;color:var(--muted);font-size:13px;}
   .tj-phone-finance-layer .tj-phone-finance-choice button {min-height:44px;max-width:100%;padding:0 14px;border:1px solid transparent;border-radius:14px;background:var(--phone-raised);font-size:13px;font-weight:500;overflow-wrap:anywhere;}
-  .tj-phone-finance-layer .tj-phone-finance-choice button[aria-pressed=true] {border-color:var(--tone);background:color-mix(in srgb,var(--tone) 14%,var(--card));color:var(--text);}
+  .tj-phone-finance-layer .tj-phone-finance-choice button[aria-pressed=true] {background:var(--tj-sel-fill);color:var(--text);}
   .tj-phone-finance-sheet label {display:block;min-width:0;}
   .tj-root.tj-root.tj-root.tj-root .tj-phone-finance-sheet .tj-themed-control {width:100%;min-width:0;}
   .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-phone-finance-sheet label :is(input,.tj-picker-trigger) {width:100%;min-width:0;height:48px;min-height:48px!important;padding:0 14px;border:.5px solid var(--border);border-radius:16px;background:var(--phone-raised);color:var(--text);font-size:14px;}
@@ -149,7 +149,7 @@
   .tj-phone-finance-menu-summary p {margin:6px 0 0;color:var(--muted);font-size:13px;overflow-wrap:anywhere;}
   .tj-phone-finance-layer .tj-phone-finance-delete {display:flex;width:100%;min-height:54px;align-items:center;gap:12px;margin-bottom:8px;padding:0 14px;border-radius:16px;background:var(--phone-raised);color:var(--phone-loss);font-size:14px;font-weight:500;}
   .tj-phone-finance-layer .tj-phone-finance-delete.tj-inline-delete-confirm {justify-content:center;background:var(--phone-drop-bg);}
-  .tj-phone-finance button:focus-visible,.tj-phone-finance-layer :is(button,input):focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+  .tj-phone-finance button:focus-visible,.tj-phone-finance-layer :is(button,input):focus-visible {}
   @keyframes tj-phone-finance-enter {from {opacity:0;} to {opacity:1;}}
   @media(prefers-reduced-motion:reduce){.tj-phone-finance-sheet{animation:none;}.tj-phone-finance-tabs>i{transition:none;}}
 }

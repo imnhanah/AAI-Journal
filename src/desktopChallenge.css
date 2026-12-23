@@ -22,7 +22,7 @@
 
   /* Buttons */
   .tj-root .ch2-page .ch2-btn {display:inline-flex;align-items:center;gap:7px;height:38px;min-height:0;padding:0 15px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer;transition:background .2s,border-color .2s,filter .2s;}
-  .tj-root .ch2-page .ch2-btn:hover:not(:disabled) {border-color:color-mix(in oklab,var(--accent) 40%,var(--border));background:var(--raised);}
+  .tj-root .ch2-page .ch2-btn:hover:not(:disabled) {background:var(--raised);}
   .tj-root .ch2-page .ch2-btn:disabled {opacity:.5;cursor:default;}
   .tj-root .ch2-page .ch2-btn.is-pri {border-color:transparent;background:var(--accent);color:var(--on-accent);}
   .tj-root .ch2-page .ch2-btn.is-pri:hover:not(:disabled) {background:var(--accent);filter:brightness(1.08);}
@@ -135,7 +135,7 @@
   .ch2-level-dialog p {margin:4px 0 0;color:var(--muted);font-size:13px;}
   .tj-root .ch2-level-scroll {min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none!important;}
   .tj-root .ch2-level-scroll::-webkit-scrollbar {display:none!important;width:0!important;height:0!important;}
-  .ch2-level-scroll:focus-visible {outline:2px solid var(--accent);outline-offset:-2px;}
+  .ch2-level-scroll:focus-visible {}
   .ch2-level-scroll table {width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:13px;font-variant-numeric:tabular-nums;}
   .ch2-level-scroll th,.ch2-level-scroll td {padding:9px clamp(6px,1vw,14px);text-align:right;white-space:normal;overflow-wrap:anywhere;border-bottom:1px solid var(--border);}
   .ch2-level-scroll th:first-child {text-align:left;}
@@ -161,7 +161,7 @@
   .ch2-ln {position:absolute;top:50%;right:24px;left:24px;height:3px;border-radius:3px;background:var(--border);transform:translateY(-50%);}
   .ch2-ln u {position:absolute;top:0;bottom:0;left:0;border-radius:3px;background:var(--ch2-warn);transition:width .5s;}
   .tj-root .ch2-page .ch2-node {position:relative;z-index:1;display:grid;width:42px;height:42px;min-height:0;padding:0;place-items:center;border:2px solid var(--border);border-radius:50%;background:var(--surface);color:var(--muted);font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:border-color .2s,color .2s,box-shadow .2s;}
-  .tj-root .ch2-page .ch2-node:hover {border-color:var(--accent);color:var(--text);}
+  .tj-root .ch2-page .ch2-node:hover {color:var(--text);}
   .ch2-node em {position:absolute;top:-6px;right:-6px;display:grid;width:19px;height:19px;place-items:center;border:2px solid var(--surface);border-radius:50%;background:var(--ch2-gain);color:var(--on-accent);}
   .tj-root .ch2-page .ch2-node.is-funded {border-color:var(--ch2-blue);background:var(--ch2-blue);color:var(--on-accent);}
   .ch2-node.is-funded em {background:color-mix(in oklab,var(--ch2-blue) 70%,var(--text));}
@@ -209,7 +209,7 @@
   .ch2-sz > div b {font-weight:700;}
   .ch2-nt {flex:1;}
   .tj-root .ch2-page .ch2-nt textarea {flex:1;min-height:110px;padding:12px 14px!important;border:1px solid var(--border)!important;border-radius:13px!important;background:var(--raised)!important;color:var(--text);font:inherit;font-size:13px;outline:0;resize:vertical;}
-  .tj-root .ch2-page .ch2-nt textarea:focus {border-color:var(--accent)!important;box-shadow:0 0 0 3px color-mix(in oklab,var(--accent) 15%,transparent)!important;}
+  .tj-root .ch2-page .ch2-nt textarea:focus {}
 
   /* Settings drawer */
   .ch2-ov {position:fixed;inset:0;z-index:300;}
@@ -230,7 +230,7 @@
   .ch2-f > small {color:var(--muted);font-size:12px;font-weight:600;}
   .ch2-f2 {display:flex;gap:10px;}
   .ch2-in {display:flex;align-items:center;gap:8px;height:44px;padding:0 14px;border:1px solid var(--border);border-radius:13px;background:var(--raised);transition:border-color .2s,background .2s,box-shadow .2s;}
-  .ch2-in:focus-within {border-color:var(--accent);background:var(--surface);box-shadow:0 0 0 3px color-mix(in oklab,var(--accent) 15%,transparent);}
+  .ch2-in:focus-within {background:var(--surface);}
   .ch2-in em {color:var(--muted);font-style:normal;font-weight:700;}
   .tj-root .ch2-page .ch2-in input {flex:1;width:100%;min-width:0;height:auto;min-height:0;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;outline:0!important;color:var(--text);font:inherit;font-size:14px;}
   .ch2-in.is-dis {background:color-mix(in oklab,var(--raised) 60%,transparent);color:var(--muted);font-size:13px;white-space:nowrap;}

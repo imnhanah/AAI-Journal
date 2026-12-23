@@ -1,6 +1,6 @@
 .tj-root .tj-settings-danger-menu {position:relative;margin-left:auto;align-self:center;flex-shrink:0;}
 .tj-root .tj-settings-danger-menu > button {min-height:auto!important;padding:0!important;margin:0!important;font-size:var(--text-min);font-weight:700;border:0!important;border-radius:0!important;background:transparent!important;color:var(--tj-red);}
-.tj-root .tj-settings-danger-menu > button:hover {text-decoration:underline;}
+.tj-root .tj-settings-danger-menu > button:hover {filter:brightness(1.18);}
 .tj-root .tj-settings-danger-popover {position:absolute;right:0;top:calc(100% + 10px);z-index:20;width:min(330px,calc(100vw - 48px));box-sizing:border-box;padding:12px;border:1px solid color-mix(in srgb,var(--tj-red) 35%,var(--tj-border));border-radius:14px;background:var(--tj-panel);box-shadow:0 14px 38px var(--redesign-color-36);}
 .tj-root .tj-settings-danger-popover header {display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;}
 .tj-root .tj-settings-danger-popover header strong {display:flex;align-items:center;gap:6px;color:var(--tj-red);font-size:var(--text-min);}

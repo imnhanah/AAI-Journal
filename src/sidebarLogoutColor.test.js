@@ -10,7 +10,7 @@ test('expanded sidebar logout uses semantic theme tokens', () => {
   assert.match(css, /\.tj-nav-danger :is\(svg,span\) \{ color:currentColor !important; \}/);
   assert.match(css, /\.tj-nav-danger:hover:not\(:disabled\) \{[\s\S]*background:color-mix\(in srgb,var\(--tj-red\) 85%,var\(--text\)\) !important;/);
   assert.match(css, /\.tj-nav-danger:active:not\(:disabled\) \{[\s\S]*background:color-mix\(in srgb,var\(--tj-red\) 70%,var\(--text\)\) !important;/);
-  assert.match(css, /\.tj-nav-danger:focus-visible \{[\s\S]*outline:2px solid var\(--tj-red\) !important;/);
+  assert.doesNotMatch(css, /\.tj-nav-danger:focus-visible \{[^}]*outline:2px solid/); // no focus rings (2026-12-23)
   assert.match(css, /\.tj-nav-danger:disabled \{[\s\S]*opacity:\.55;/);
 });
 

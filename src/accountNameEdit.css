@@ -1,6 +1,6 @@
 /* Desktop account menu: rename in place. Colours come from theme tokens only. */
 .tj-root.tj-root.tj-root .tj-ane-pen {display:grid;flex:none;width:30px;height:30px;min-height:30px;margin:0;padding:0;place-items:center;border:1px solid transparent;border-radius:9px;background:none;color:var(--muted);cursor:pointer;transition:color .15s,background .15s,border-color .15s,opacity .15s;}
-.tj-root.tj-root.tj-root .tj-ane-pen:hover,.tj-root.tj-root.tj-root .tj-ane-pen:focus-visible {border-color:var(--border);background:var(--raised,var(--surface));color:color-mix(in srgb,var(--accent) 72%,var(--text));outline:0;}
+.tj-root.tj-root.tj-root .tj-ane-pen:hover,.tj-root.tj-root.tj-root .tj-ane-pen:focus-visible {background:var(--raised,var(--surface));color:color-mix(in srgb,var(--accent) 72%,var(--text));outline:0;}
 .tj-root.tj-root.tj-root .tj-account-row-wrap .tj-ane-pen {opacity:.6;}
 .tj-root.tj-root.tj-root .tj-account-row-wrap:hover .tj-ane-pen,.tj-root.tj-root.tj-root .tj-account-row-wrap .tj-ane-pen:focus-visible {opacity:1;}
 

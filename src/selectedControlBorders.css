@@ -2,9 +2,13 @@
    on hover or open; the account mark itself can still use the theme accent. */
 .tj-root.tj-root.tj-root .tj-sidebar .tj-sidebar-profile-avatar,
 .tj-root.tj-root.tj-root .tj-sidebar .tj-sidebar-profile:is(:hover,:focus-visible) .tj-sidebar-profile-avatar,
-.tj-root.tj-root.tj-root :is(.tj-control-account-card,.tj-control-analytics-account,.tj-control-calendar-account) .tj-picker-trigger:hover,
 .tj-root.tj-root.tj-root :is(.tj-control-account-card,.tj-control-analytics-account,.tj-control-calendar-account) .tj-picker-trigger[aria-expanded="true"] {
   border-color:var(--border) !important;
+  background:var(--raised) !important;
+  color:var(--text) !important;
+  box-shadow:none !important;
+}
+.tj-root.tj-root.tj-root :is(.tj-control-account-card,.tj-control-analytics-account,.tj-control-calendar-account) .tj-picker-trigger:hover {
   background:var(--raised) !important;
   color:var(--text) !important;
   box-shadow:none !important;
@@ -94,14 +98,12 @@
 .tj-root.tj-root .tj-attached-calendar .tj-attached-month-controls > .tj-attached-this-month:focus-visible,
 .tj-root.tj-root .tj-calendar-page .tj-calendar-insights-head nav button:hover,
 .tj-root.tj-root .tj-calendar-page .tj-calendar-insights-head nav button:focus-visible {
-  border-color:var(--border) !important;
   background:var(--raised) !important;
   color:var(--text) !important;
   box-shadow:none !important;
 }
 .tj-root.tj-root .tj-attached-month-controls > button:not(.tj-attached-this-month):hover,
 .tj-root.tj-root .tj-attached-month-controls > button:not(.tj-attached-this-month):focus-visible {
-  border-color:var(--border) !important;
   background:var(--raised) !important;
   color:var(--text) !important;
   box-shadow:none !important;

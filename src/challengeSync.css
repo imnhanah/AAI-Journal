@@ -13,7 +13,7 @@
 .tj-root button.tj-ch-units {display:inline-flex;align-items:stretch;flex:none;gap:2px;padding:3px;min-height:38px;border:1px solid var(--border);border-radius:12px;background:var(--raised);color:var(--muted);font:inherit;font-size:14px;font-weight:650;cursor:pointer;}
 .tj-root .tj-ch-units span {display:grid;place-items:center;padding:0 7px;min-width:32px;border-radius:9px;}
 .tj-root .tj-ch-units[aria-pressed=false] span:first-child,.tj-root .tj-ch-units[aria-pressed=true] span:last-child {background:var(--accent);color:var(--on-accent);}
-.tj-root .tj-ch-units:focus-visible {outline:2px solid var(--accent);outline-offset:3px;}
+.tj-root .tj-ch-units:focus-visible {}
 .tj-root .tj-ch-basis {color:var(--muted);font-size:12px;}
 .tj-root .tj-mc6-level .tj-ch-units {margin-left:auto;min-height:44px;align-self:center;}
 .tj-root .tj-mc6-level {flex-wrap:wrap;}

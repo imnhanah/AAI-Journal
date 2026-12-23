@@ -32,17 +32,17 @@
   /* Search, filter chips and sort */
   .tl3-bar {display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
   .tl3-search {display:flex;align-items:center;gap:8px;width:260px;height:38px;padding:0 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--muted);}
-  .tl3-search:focus-within {border-color:color-mix(in oklab,var(--accent) 55%,var(--border));}
+  .tl3-search:focus-within {}
   .tj-root .tl3 .tl3-search input {flex:1;min-width:0;height:auto;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;color:var(--text);font:inherit;font-size:13px;outline:none;}
   .tl3-search button,.tl3-chip button {display:grid;flex:none;place-items:center;width:20px;height:20px;padding:0;border:0;border-radius:50%;background:var(--raised);color:var(--muted);cursor:pointer;}
   .tl3-chip {display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 6px 0 12px;border:1px solid color-mix(in oklab,var(--accent) 45%,var(--border));border-radius:999px;background:color-mix(in oklab,var(--accent) 10%,transparent);font-size:13px;font-weight:550;}
   .tl3-addf,.tl3-reset,.tl3-sort {display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:1px dashed var(--border);border-radius:999px;background:transparent;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;}
-  .tl3-addf:hover,.tl3-addf.is-on {border-style:solid;border-color:color-mix(in oklab,var(--accent) 45%,var(--border));color:var(--accent);}
+  .tl3-addf:hover,.tl3-addf.is-on {border-style:solid;color:var(--accent);}
   .tl3-reset {border:0;padding:0 6px;color:var(--accent);font-weight:650;}
   .tl3-count {margin-left:auto;color:var(--muted);font-size:13px;}
   .tl3-sort {height:36px;border-style:solid;border-radius:12px;background:var(--surface);}
   .tl3-sort b {color:var(--text);font-weight:600;}
-  .tl3-sort.is-on {border-color:color-mix(in oklab,var(--accent) 45%,var(--border));}
+  .tl3-sort.is-on {background:var(--tj-sel-fill)}
 
   /* Trade list */
   .tj-root .tl2.tl3 .tl3-layout.tl2-layout {grid-template-columns:380px minmax(0,1fr);gap:16px;align-items:start;}
@@ -52,7 +52,7 @@
   .tl3-grp.is-att {color:var(--tl3-w);}
   .tl3-rowwrap {position:relative;border-radius:12px;}
   .tl3-rowwrap:hover {background:var(--raised);}
-  .tl3-rowwrap.is-on {background:color-mix(in oklab,var(--accent) 13%,var(--raised));box-shadow:inset 3px 0 0 var(--accent);}
+  .tl3-rowwrap.is-on {background:var(--tj-sel-fill);}
   .tl3-row {display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;padding:10px;border:0;border-radius:12px;background:transparent;color:var(--text);font:inherit;text-align:left;cursor:pointer;}
   .tl3-dir {position:relative;display:grid;width:34px;height:34px;place-items:center;border-radius:50%;}
   .tl3-dir.is-buy {background:color-mix(in oklab,var(--tl3-g) 15%,transparent);color:var(--tl3-g);}
@@ -190,12 +190,12 @@
   .tl3-miss {color:var(--muted);font-size:13px;}
   .tl3-clean {color:var(--tl3-g);font-size:13px;}
   .tj-root .tl3 .tl3-act {height:auto;min-height:0;padding:0;border:0;background:none;color:var(--accent);font:inherit;font-weight:700;cursor:pointer;}
-  .tl3-act:hover {text-decoration:underline;}
+  .tl3-act:hover {filter:brightness(1.18);}
   .tl3-act:disabled {opacity:.5;cursor:default;text-decoration:none;}
   .tl3-note {padding:2px 0 10px;border-bottom:1.5px solid var(--border);font-size:15px;line-height:1.6;white-space:pre-wrap;}
   .tl3-note+.tl3-act {align-self:flex-start;margin-top:6px;}
   .tj-root .tl3 .tl3-note-in {width:100%;height:auto;min-height:0;padding:6px 0 10px;border:0;border-bottom:1.5px solid var(--border);border-radius:0;background:transparent;box-shadow:none;color:var(--text);font:inherit;font-size:15px;outline:none;}
-  .tj-root .tl3 .tl3-note-in:focus {border-bottom-color:var(--accent);}
+  .tj-root .tl3 .tl3-note-in:focus {}
   .tl3-mood {display:flex;flex-wrap:wrap;align-items:center;gap:10px;}
   .tl3-mood i {color:var(--muted);font-style:normal;}
   .tl3-mp {display:inline-flex;align-items:baseline;gap:8px;padding:6px 14px;border:1px solid color-mix(in oklab,var(--accent) 30%,transparent);border-radius:999px;background:color-mix(in oklab,var(--accent) 10%,transparent);font-weight:600;}
@@ -210,12 +210,12 @@
   .tl3-thumb .tj-image-preview {display:block;width:100%;height:100%;padding:0;border:0;border-radius:0;background:none;pointer-events:none;}
   .tl3-thumb :is(img,.tj-image-preview img) {display:block;width:100%;height:100%;object-fit:cover;}
   .tl3-thumb span {position:absolute;bottom:5px;left:6px;padding:1px 7px;border-radius:999px;background:color-mix(in oklab,var(--bg) 80%,transparent);color:var(--muted);font-size:12px;}
-  .tj-root .tl3 .tl3-thumb.is-on {border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in oklab,var(--accent) 30%,transparent);}
+  .tj-root .tl3 .tl3-thumb.is-on {background:var(--tj-sel-fill)}
   .tj-root .tl3 .tl3-thumb.is-add {display:grid;place-items:center;border-style:dashed;font-size:20px;}
   .tl3-thumb.is-add span {background:none;}
   .tj-root .tl3 .tl3-drop {display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;height:auto;min-height:0;padding:20px;border:1.5px dashed var(--border);border-radius:16px;background:transparent;color:var(--accent);font:inherit;font-weight:700;cursor:pointer;}
   .tl3-drop small {color:var(--muted);font-size:12px;font-weight:400;}
-  .tl3-drop:hover {border-color:var(--accent);}
+  .tl3-drop:hover {}
 }
 /* Narrower page (small window or a side panel open): keep list and ticket side by side as long as
    the ticket has room, then stack with a short scrolling list so the ticket stays near the top. */

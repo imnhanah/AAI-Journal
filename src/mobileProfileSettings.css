@@ -45,7 +45,7 @@
   .tj-mp .tj-theme-gallery {margin:14px -14px 0;}
   .tj-root.tj-root.tj-root.tj-root .tj-mp .tg {display:flex;gap:10px;padding:2px 14px 4px;overflow-x:auto;overscroll-behavior-x:contain;scroll-padding:14px;scroll-snap-type:x proximity;}
   .tj-root.tj-root.tj-root.tj-root .tj-mp .tg-card {flex:none;width:128px;min-width:128px;padding:8px;border:1.5px solid transparent;border-radius:22px;background:var(--phone-raised);scroll-snap-align:start;}
-  .tj-root.tj-root.tj-root.tj-root .tj-mp .tg-card[aria-pressed=true] {border-color:var(--accent);}
+  .tj-root.tj-root.tj-root.tj-root .tj-mp .tg-card[aria-pressed=true] {background:var(--tj-sel-fill)}
   .tj-root.tj-root.tj-root.tj-root .tj-mp .tg-mini {display:flex;height:62px;aspect-ratio:auto;border:0;border-radius:15px;}
   .tj-mp .tg-side,.tj-mp .tg-lines {display:none;}
   .tj-mp .tg-page {flex:1;align-items:flex-end;padding:9px;}

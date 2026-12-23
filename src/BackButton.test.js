@@ -12,7 +12,7 @@ test('the button matches Option C', () => {
   assert.match(css, /width:44px;height:44px;min-width:44px;min-height:44px/);
   assert.match(css, /border:0;border-radius:15px/);
   assert.match(css, /\.tj-back:active \{transform:scale\(\.92\);\}/);
-  assert.match(css, /\.tj-back:focus-visible \{outline:2px solid var\(--focus\)/);
+  assert.doesNotMatch(css, /\.tj-back:focus-visible \{outline:2px solid/); // no focus rings (2026-12-23)
 });
 
 test('it only renders on phones', () => {

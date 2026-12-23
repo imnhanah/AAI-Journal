@@ -12,9 +12,9 @@
   border-radius:12px;cursor:pointer;
 }
 .tj-root .tj-topbar-actions .tj-amount-toggle:is(:hover,[aria-pressed="true"]) {
-  color:var(--tj-accent);background:var(--tj-accent-muted);border-color:var(--tj-accent-border);
+  color:var(--tj-accent);background:var(--tj-accent-muted);
 }
-.tj-root .tj-amount-toggle:focus-visible {outline:2px solid var(--tj-accent);outline-offset:2px}
+.tj-root .tj-amount-toggle:focus-visible {}
 .tj-money-private .tj-blurred-amount {filter:blur(5px)!important;user-select:none;-webkit-user-select:none}
 @media(max-width:767px){
   .tj-root .tj-topbar-actions .tj-amount-toggle {width:44px;height:44px;border-radius:50%}

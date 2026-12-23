@@ -2,9 +2,9 @@
 .tg { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
 @media (max-width:560px) { .tg { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 .tg-card { position:relative; display:flex; flex-direction:column; gap:2px; min-width:0; padding:8px; text-align:left; cursor:pointer; font:inherit; color:var(--text); background:var(--surface); border:2px solid var(--border); border-radius:16px; }
-.tg-card:hover { border-color:var(--muted); }
-.tg-card[aria-pressed="true"] { border-color:var(--accent); background:var(--accent-soft); }
-.tg-card:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+.tg-card:hover { }
+.tg-card[aria-pressed="true"] { background:var(--accent-soft); }
+.tg-card:focus-visible { }
 .tg-mini { display:grid; grid-template-columns:22% 1fr; aspect-ratio:16 / 10; overflow:hidden; border-radius:10px; border:1px solid var(--border); background:var(--bg); }
 .tg-side { display:flex; flex-direction:column; align-items:center; gap:7%; padding-top:14%; background:var(--raised); }
 .tg-side i { width:36%; aspect-ratio:1; border-radius:25%; background:var(--border); }

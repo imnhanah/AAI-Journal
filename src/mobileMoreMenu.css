@@ -6,7 +6,7 @@
   .tj-more-body {flex:1;min-height:0;padding:4px 16px calc(18px + env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain;color:var(--text);font-size:14px;line-height:1.4;}
   .tj-more-body button {margin:0;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation;}
   .tj-more-body button:disabled {opacity:.55;cursor:default;}
-  .tj-more-body button:focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+  .tj-more-body button:focus-visible {}
   .tj-root .tj-more-body h3 {margin:16px 4px 8px;color:var(--muted);font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;}
 
   /* Account card */
@@ -33,7 +33,7 @@
   /* Workspace tiles */
   .tj-more-tiles {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
   .tj-more-body .tj-more-tiles button {display:grid;align-content:start;gap:8px;min-width:0;padding:12px;border:.5px solid var(--border);border-radius:24px;background:radial-gradient(86px 86px at 100% 0,color-mix(in srgb,var(--tone) 14%,transparent),transparent 100%),var(--card);}
-  .tj-more-body .tj-more-tiles button[aria-current=page] {border-color:var(--tone);}
+  .tj-more-body .tj-more-tiles button[aria-current=page] {background:var(--tj-sel-fill)}
   .tj-more-tiles strong {display:block;font-size:15px;font-weight:500;letter-spacing:-.01em;}
   .tj-more-tiles small {display:block;margin-top:2px;color:var(--muted);font-size:12px;}
 

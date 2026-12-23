@@ -62,8 +62,8 @@
   .cx2-wd span {padding-left:10px;color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;}
   .tj-root .cx2 .cx2-d {position:relative;display:flex;flex-direction:column;align-items:stretch;min-width:0;min-height:100px;padding:10px 11px 11px;overflow:hidden;border:1px solid var(--border);border-radius:16px;background:color-mix(in oklab,var(--raised) 60%,var(--surface));color:var(--text);font:inherit;text-align:left;cursor:pointer;transition:transform .25s cubic-bezier(.3,.7,.2,1),box-shadow .25s,border-color .25s;}
   .cx2-d>b {color:var(--muted);font-size:12px;font-weight:600;}
-  .tj-root .cx2 .cx2-d:hover {border-color:color-mix(in oklab,var(--accent) 40%,var(--border));box-shadow:0 10px 24px -12px color-mix(in oklab,var(--accent) 40%,transparent);transform:translateY(-3px);}
-  .cx2-d:focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+  .tj-root .cx2 .cx2-d:hover {box-shadow:0 10px 24px -12px color-mix(in oklab,var(--accent) 40%,transparent);transform:translateY(-3px);}
+  .cx2-d:focus-visible {}
   .tj-root .cx2 .cx2-d.is-out {border-style:dashed;background:transparent;opacity:.35;pointer-events:none;}
   .tj-root .cx2 .cx2-d.is-gain {border-color:color-mix(in oklab,var(--cx2-gain) 38%,var(--border));background:linear-gradient(155deg,color-mix(in oklab,var(--cx2-gain) calc(var(--cx2-h) * 1.25),var(--surface)),color-mix(in oklab,var(--cx2-gain) calc(var(--cx2-h) * .4),var(--surface)));}
   .tj-root .cx2 .cx2-d.is-loss {border-color:color-mix(in oklab,var(--cx2-loss) 38%,var(--border));background:linear-gradient(155deg,color-mix(in oklab,var(--cx2-loss) calc(var(--cx2-h) * 1.25),var(--surface)),color-mix(in oklab,var(--cx2-loss) calc(var(--cx2-h) * .4),var(--surface)));}
@@ -98,7 +98,7 @@
   .cx2-fs span {display:flex;flex-direction:column;}
   .cx2-fs b {font-size:15px;}
   .tj-root .cx2 .cx2-link {display:inline-flex;align-items:center;gap:7px;height:36px;min-height:0;padding:0 14px;border:1px solid var(--border);border-radius:11px;background:var(--surface);color:var(--text);font:inherit;font-size:12.5px;font-weight:600;white-space:nowrap;cursor:pointer;transition:background .2s,color .2s,border-color .2s;}
-  .tj-root .cx2 .cx2-link:hover {border-color:var(--accent);background:var(--accent);color:var(--on-accent);}
+  .tj-root .cx2 .cx2-link:hover {background:var(--accent);color:var(--on-accent);}
 
   /* Insights */
   .cx2-in {display:flex;flex-direction:column;gap:16px;min-width:0;padding:20px;background:radial-gradient(120% 60% at 100% 0%,color-mix(in oklab,var(--accent) 8%,transparent),transparent 60%),var(--surface);}

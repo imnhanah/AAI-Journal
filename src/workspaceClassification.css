@@ -15,7 +15,7 @@
 .tj-classification-label>small:not(.tj-classification-mode){display:inline-block;margin-inline-start:8px;font-size:12px;color:var(--muted)}
 .tj-classification-entry-list{display:grid;gap:8px}
 .tj-classification-row{min-width:0;padding:14px 16px;border:1px solid transparent;border-radius:13px;background:var(--raised,var(--surface))}
-.tj-classification-row:focus-within{border-color:color-mix(in srgb,var(--accent) 55%,var(--border))}
+.tj-classification-row:focus-within{}
 .tj-classification-row.is-archived .tj-classification-label{color:var(--muted)}
 .tj-classification-category{min-width:0;border:1px solid var(--border);border-radius:16px;overflow:hidden;background:var(--surface)}
 .tj-classification-category-heading{padding:16px 18px;background:color-mix(in srgb,var(--raised,var(--surface)) 70%,var(--surface));border-bottom:1px solid var(--border)}
@@ -27,10 +27,10 @@
 .tj-classification-tag-list>.tj-classification-row+.tj-classification-row{border-top:1px solid var(--border)}
 .tj-classification-item-actions{flex:none;gap:4px;flex-wrap:nowrap}
 .tj-root .tj-classification-icon,.tj-root .tj-classification-grip{display:inline-flex;align-items:center;justify-content:center;flex:none;width:32px;height:34px;min-height:34px;padding:0;border:1px solid transparent;border-radius:8px;background:none;color:var(--muted);cursor:pointer;box-shadow:none}
-.tj-root .tj-classification-icon:hover:not(:disabled),.tj-root .tj-classification-grip:hover:not(:disabled){color:var(--accent);border-color:var(--border);background:var(--raised,var(--surface))}
+.tj-root .tj-classification-icon:hover:not(:disabled),.tj-root .tj-classification-grip:hover:not(:disabled){color:var(--accent);background:var(--raised,var(--surface))}
 .tj-classification-order{flex:none;gap:0;flex-wrap:nowrap}
 .tj-root .tj-classification-order select{width:40px;height:32px;min-height:32px;padding:0 3px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--muted);font:inherit;font-size:12px;cursor:pointer}
-.tj-root .tj-classification-order select:hover{border-color:var(--border)}
+.tj-root .tj-classification-order select:hover{}
 .tj-root .tj-classification-order>.tj-btn-outline{min-height:32px;padding:0 8px;font-size:12px;border-radius:8px}
 .tj-root .tj-classification-grip{touch-action:none;cursor:grab;width:25px}
 .tj-root .tj-classification-grip:active{cursor:grabbing}
@@ -45,7 +45,7 @@
 .tj-classification-editor .tj-input{font:inherit;font-size:13px;border-radius:9px}
 .tj-classification-editor>.tj-classification-actions{justify-content:flex-end;padding-top:2px}
 .tj-root .tj-classification-editor .tj-btn-primary,.tj-root .tj-classification-editor .tj-btn-outline{min-height:36px;padding:0 15px;border-radius:9px;font-size:12px;box-shadow:none}
-.tj-classification-setup button:focus-visible,.tj-classification-order select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.tj-classification-setup button:focus-visible,.tj-classification-order select:focus-visible{}
 .tj-classification-setup button:disabled,.tj-classification-order select:disabled,.tj-classification-grip:disabled{opacity:.4;cursor:default}
 .tj-classification-info-trigger{border:0;background:transparent;color:var(--muted);border-radius:6px;min-height:30px;padding:4px}
 @media(max-width:600px){
@@ -75,7 +75,7 @@
 .tj-classification-tabs{display:flex;gap:.4rem;overflow:auto;padding-bottom:.25rem}
 .tj-classification-tabs button,.tj-classification-chips button,.tj-classification-summary{font:inherit;padding:.4rem .65rem;border:1px solid var(--border);border-radius:.55rem;background:transparent;color:inherit;cursor:pointer}
 .tj-classification-tabs button{flex:0 0 auto;max-width:100%;white-space:normal}
-.tj-classification-tabs [aria-selected=true],.tj-classification-chips [aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 15%,transparent)}
+.tj-classification-tabs [aria-selected=true],.tj-classification-chips [aria-pressed=true]{background:var(--tj-sel-fill)}
 .tj-classification-chips button{display:inline-flex;gap:.3rem;align-items:center;max-width:100%;overflow-wrap:anywhere}
 .tj-classification-summary{justify-self:start}
 .tj-ml .tj-classification-rule-row{flex-wrap:nowrap}

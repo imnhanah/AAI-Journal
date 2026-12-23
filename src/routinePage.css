@@ -58,7 +58,7 @@
 .tj-root .rp-tick {width:30px;height:30px;border-radius:50%;flex-shrink:0;display:grid;place-items:center;border:1.5px solid var(--border);color:var(--muted);transition:background .2s,border-color .2s,box-shadow .2s;}
 .tj-root .rp-item.is-next .rp-tick {border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 16%,transparent);}
 .tj-root .rp-item.is-on .rp-tick {background:var(--accent);border-color:var(--accent);color:var(--on-accent);}
-.tj-root .rp-item input:focus-visible + .rp-tick {outline:2px solid var(--accent);outline-offset:3px;}
+.tj-root .rp-item input:focus-visible + .rp-tick {}
 .tj-root .rp-item-copy {flex:1;min-width:0;display:flex;flex-direction:column;}
 .tj-root .rp-item-copy > b {display:flex;gap:8px;align-items:center;font-weight:600;}
 .tj-root .rp-item.is-on .rp-item-copy > b {color:var(--muted);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--muted) 50%,transparent);}
@@ -130,7 +130,7 @@
 .tj-root .rp-ch.is-up .rp-ch-tag.is-now {color:var(--tj-green);}
 .tj-root .rp-ch.is-down .rp-ch-tag.is-now {color:var(--loss);}
 .tj-root .rp-week-more {align-self:center;display:flex;gap:8px;align-items:center;padding:7px 14px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--muted);font:inherit;font-size:var(--text-min);font-weight:700;cursor:pointer;}
-.tj-root .rp-week-more:hover {color:var(--text);border-color:var(--accent);}
+.tj-root .rp-week-more:hover {color:var(--text);}
 .tj-root .rp-week-more[aria-expanded="true"] svg {transform:rotate(180deg);}
 .tj-root .rp-error {margin:0;color:var(--loss);}
 
@@ -139,7 +139,7 @@
 .tj-root .rp-foot-in {max-width:760px;margin:0 auto;padding:14px 0;display:flex;align-items:center;gap:12px;}
 .tj-root .rp-foot small {flex:1;min-width:0;text-align:center;color:var(--muted);font-size:var(--text-min);}
 .tj-root .rp-btn {flex-shrink:0;white-space:nowrap;padding:10px 18px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--text);font:inherit;font-weight:600;cursor:pointer;}
-.tj-root .rp-btn:hover:not(:disabled) {border-color:color-mix(in srgb,var(--accent) 60%,var(--border));}
+.tj-root .rp-btn:hover:not(:disabled) {}
 .tj-root .rp-btn.is-quiet {border-color:transparent;color:var(--muted);}
 .tj-root .rp-btn.is-primary {background:var(--accent);border-color:var(--accent);color:var(--on-accent);}
 .tj-root .rp-btn:disabled {opacity:.5;cursor:default;}

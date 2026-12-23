@@ -6,7 +6,7 @@
 .tj-root :is(.la-pick,.la-row).a1 {--c:var(--tj-blue);}
 .tj-root :is(.la-pick,.la-row).a2 {--c:var(--warn);}
 .tj-root .tj-trade-composer-modal .la-pick,.tj-root .la-pick {display:flex;align-items:center;gap:12px;min-width:0;height:auto;min-height:60px;padding:12px 14px;border:1.5px solid var(--border);border-radius:16px;background:transparent;box-shadow:none;color:var(--text);font:inherit;text-align:left;cursor:pointer;transition:border-color .2s,background .2s,box-shadow .2s;}
-.tj-root .la-pick.is-on {border-color:var(--c);background:color-mix(in oklab,var(--c) 7%,transparent);box-shadow:0 8px 22px -14px var(--c);}
+.tj-root .la-pick.is-on {background:var(--tj-sel-fill);box-shadow:0 8px 22px -14px var(--c);}
 .tj-root .la-pick.is-locked {opacity:.5;cursor:not-allowed;}
 .tj-root .la-av {display:grid;flex:none;width:36px;height:36px;place-items:center;border-radius:50%;background:color-mix(in oklab,var(--c) 16%,transparent);color:var(--c);font-size:12px;font-weight:800;}
 .tj-root .la-pick-tx {display:flex;flex:1;flex-direction:column;min-width:0;}
@@ -34,7 +34,7 @@
 .tj-root .la-f {display:flex;flex-direction:column;gap:2px;min-width:0;}
 .tj-root .la-f small {color:var(--muted);font-size:12px;}
 .tj-root .la-amt {display:flex;align-items:center;gap:4px;padding:2px 0 6px;border-bottom:1.5px solid var(--border);}
-.tj-root .la-amt:focus-within {border-bottom-color:var(--accent);}
+.tj-root .la-amt:focus-within {}
 .tj-root .la-amt>span {color:var(--muted);font-size:20px;font-weight:700;}
 .tj-root .tj-trade-composer-modal .la-amt input,.tj-root .la-amt input {flex:1;width:100%;min-width:0;height:auto;min-height:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--text);font:inherit;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;outline:none;}
 .tj-root .la-net {text-align:right;}
@@ -50,7 +50,7 @@
 .tj-root .la-costs {display:flex;flex-wrap:wrap;align-items:center;gap:14px;color:var(--muted);font-size:13px;}
 .tj-root .la-costs label {display:flex;align-items:center;gap:6px;}
 .tj-root .tj-trade-composer-modal .la-costs input,.tj-root .la-costs input {width:76px;height:auto;min-height:0;padding:2px 0;border:0;border-bottom:1.5px solid var(--border);border-radius:0;background:none;box-shadow:none;color:var(--text);font:inherit;font-variant-numeric:tabular-nums;outline:none;}
-.tj-root .la-costs input:focus {border-bottom-color:var(--accent);}
+.tj-root .la-costs input:focus {}
 .tj-root .tj-trade-composer-modal .la-tog,.tj-root .la-tog {height:auto;min-height:0;padding:0;border:0;background:none;box-shadow:none;color:var(--accent);font:inherit;font-weight:650;cursor:pointer;}
 .tj-root .la-total {display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:12px;border-top:1px solid var(--border);font-weight:650;}
 .tj-root .la-total b {font-size:18px;font-variant-numeric:tabular-nums;}

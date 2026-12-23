@@ -58,7 +58,7 @@ const RESET_CSS = `
 .auth-field { margin-bottom: 14px; }
 .auth-field label { display: block; font-size: var(--text-min); letter-spacing: 0.5px; color: var(--color-ink-9); font-weight: 700; margin-bottom: 6px; text-transform: uppercase; }
 .auth-input { width: 100%; background: var(--color-surface-10); border: 1px solid var(--color-border-7); color: var(--color-ink-8); border-radius: 8px; padding: 10px 12px; font-size: 0.96875rem; font-family: var(--font-sans); box-sizing: border-box; }
-.auth-input:focus { outline: none; border-color: var(--color-border-11); }
+.auth-input:focus { outline: none; }
 .auth-error { background: var(--color-surface-12); border: 1px solid var(--color-border-13); color: var(--color-ink-14); font-size: 0.90625rem; padding: 8px 10px; border-radius: 8px; margin-bottom: 12px; }
 .auth-info { background: var(--color-surface-15); border: 1px solid var(--color-border-16); color: var(--color-ink-17); font-size: 0.90625rem; padding: 8px 10px; border-radius: 8px; margin-bottom: 14px; }
 .auth-submit { width: 100%; background: var(--color-surface-18); color: var(--color-ink-19); border: none; border-radius: 8px; padding: 11px; font-weight: 700; font-size: 1rem; cursor: pointer; font-family: var(--font-sans); }

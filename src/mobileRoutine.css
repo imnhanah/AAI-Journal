@@ -84,7 +84,7 @@
   .tj-root.tj-root.tj-root .tj-routine-v1-sessions {display:flex;gap:8px;overflow-x:auto;margin:0 -16px 21px;padding:0 16px;scrollbar-width:none;}
   .tj-root.tj-root.tj-root .tj-routine-v1-sessions::-webkit-scrollbar {display:none;}
   .tj-root.tj-root.tj-root .tj-routine-v1-sessions button {min-width:79px;min-height:45px;flex:1;padding:10px 8px;border:1px solid var(--tj-border);border-radius:14px;background:var(--tj-panel);color:var(--tj-muted);font-size:12px;font-weight:850;letter-spacing:.05em;white-space:nowrap;}
-  .tj-root.tj-root.tj-root .tj-routine-v1-sessions button[aria-selected=true] {background:var(--accent);border-color:var(--accent);color:var(--on-accent);}
+  .tj-root.tj-root.tj-root .tj-routine-v1-sessions button[aria-selected=true] {background:var(--accent);color:var(--on-accent);}
   .tj-root.tj-root.tj-root .tj-routine-columns {grid-auto-rows:max-content;align-content:start;gap:14px;padding-bottom:18px;}
   .tj-root.tj-root.tj-root .tj-routine-group {overflow:hidden;border:1px solid var(--tj-border);border-radius:23px;background:var(--tj-panel);}
   .tj-root.tj-root.tj-root .tj-routine-v1-group-head {display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;width:100%;gap:10px;padding:17px;text-align:left;border:0;background:transparent;color:var(--tj-text);}

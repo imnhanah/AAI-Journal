@@ -27,8 +27,8 @@
 .tj-certificate-archive-meta span {display:block;margin-top:2px;color:var(--muted);font-size:12px;}
 .tj-certificate-archive-meta small {display:flex;align-items:center;gap:5px;margin-top:6px;color:var(--muted);font-size:12px;}
 .tj-certificate-archive-list article>.tj-certificate-foot>button {flex:none;min-width:72px;min-height:44px;padding:0 18px;border:1px solid var(--border);border-radius:14px;background:var(--surface,var(--card));color:var(--text);font:inherit;font-size:14px;font-weight:650;cursor:pointer;}
-.tj-certificate-archive-list article>.tj-certificate-foot>button:hover {border-color:color-mix(in srgb,var(--cg) 55%,var(--border));}
-.tj-certificate-archive-list article>.tj-certificate-foot>button:focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+.tj-certificate-archive-list article>.tj-certificate-foot>button:hover {}
+.tj-certificate-archive-list article>.tj-certificate-foot>button:focus-visible {}
 .tj-certificate-next {display:grid;align-content:center;justify-items:center;gap:6px;min-height:150px;padding:20px;border:1.5px dashed var(--border);border-radius:22px;color:var(--muted);text-align:center;}
 .tj-certificate-next span {display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:color-mix(in srgb,var(--text) 6%,transparent);}
 .tj-certificate-next strong {color:var(--text);font-size:14px;}

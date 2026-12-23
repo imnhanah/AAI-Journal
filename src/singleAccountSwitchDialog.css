@@ -22,7 +22,7 @@
 .tj-root .tj-single-switch-dialog footer button {padding:10px 13px;border-radius:99px;font-size:var(--text-min);font-weight:700;line-height:1.4;}
 .tj-root .tj-single-switch-confirm {flex:1;border:1px solid var(--tj-danger);background:var(--tj-danger);color:var(--color-white);cursor:pointer;}
 .tj-root .tj-single-switch-confirm:disabled {opacity:.45;cursor:not-allowed;}
-.tj-root .tj-single-switch-dialog button:focus-visible,.tj-root .tj-single-switch-ack input:focus-visible {outline:2px solid var(--tj-danger);outline-offset:3px;}
+.tj-root .tj-single-switch-dialog button:focus-visible,.tj-root .tj-single-switch-ack input:focus-visible {}
 @media(max-width:420px) {.tj-root .tj-single-switch-dialog {padding:16px;}.tj-root .tj-single-switch-dialog footer {flex-wrap:wrap;}.tj-root .tj-single-switch-dialog footer button {flex:1;min-width:120px;}}
 .tj-root .tj-single-switch-overlay {--tj-danger:var(--tj-red);--tj-panel:var(--card);--tj-border:var(--border);--tj-text:var(--text);--tj-muted:var(--muted);--tj-accent:var(--green);}
 .tj-root.tj-theme-light .tj-single-switch-overlay {--tj-panel:var(--color-white);}

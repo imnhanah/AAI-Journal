@@ -74,7 +74,7 @@
 .tj-root.tj-root.tj-root .tj-sidebar-v2.tj-sidebar-collapsed .tj-sidebar-user {width:54px;height:54px;min-height:54px;box-sizing:border-box;align-self:center;margin:0 auto;padding:0;justify-content:center;}
 .tj-root.tj-root.tj-root .tj-sidebar-v2.tj-sidebar-collapsed .tj-sidebar-user>div:nth-child(2),
 .tj-root.tj-root.tj-root .tj-sidebar-v2.tj-sidebar-collapsed .tj-sidebar-user-chevron {display:none;}
-.tj-root .tj-sidebar-v2 button:focus-visible {outline:2px solid var(--tj-accent);outline-offset:2px;}
+.tj-root .tj-sidebar-v2 button:focus-visible {}
 .tj-root.tj-root.tj-root.tj-root .tj-sidebar-v2 .tj-nav-item:not(.tj-nav-active):not(.tj-nav-danger) {color:var(--tj-muted);}
 .tj-root.tj-root.tj-root.tj-root .tj-sidebar-v2 .tj-nav-item>svg {filter:none;}
 .tj-root.tj-root.tj-root.tj-root .tj-sidebar-v2.tj-sidebar-collapsed .tj-sidebar-settings .tj-nav-item {background:transparent !important;border-color:transparent !important;border-radius:10px;}
@@ -128,16 +128,12 @@
 .tj-root.tj-root.tj-root.tj-root .tj-sidebar-v2 .tj-nav-danger:hover:not(:disabled) {
   color:var(--color-white) !important;
   background:color-mix(in srgb,var(--tj-red) 85%,var(--text)) !important;
-  border-color:color-mix(in srgb,var(--tj-red) 85%,var(--text)) !important;
 }
 .tj-root.tj-root.tj-root.tj-root .tj-sidebar-v2 .tj-nav-danger:active:not(:disabled) {
   color:var(--color-white) !important;
   background:color-mix(in srgb,var(--tj-red) 70%,var(--text)) !important;
-  border-color:color-mix(in srgb,var(--tj-red) 70%,var(--text)) !important;
 }
 .tj-root.tj-root.tj-root.tj-root .tj-sidebar-v2 .tj-nav-danger:focus-visible {
-  outline:2px solid var(--tj-red) !important;
-  outline-offset:2px;
 }
 .tj-root.tj-root.tj-root.tj-root .tj-sidebar-v2 .tj-nav-danger:disabled {
   color:var(--color-white) !important;
@@ -153,12 +149,10 @@
 .tj-root.tj-root.tj-root.tj-root .tj-sidebar-v2.tj-sidebar-collapsed .tj-sidebar-settings .tj-nav-danger:hover:not(:disabled) {
   color:var(--color-white) !important;
   background:var(--tj-red) !important;
-  border-color:var(--tj-red) !important;
 }
 .tj-root.tj-root.tj-root.tj-root .tj-sidebar-v2.tj-sidebar-collapsed .tj-sidebar-settings .tj-nav-danger:active:not(:disabled) {
   color:var(--color-white) !important;
   background:color-mix(in srgb,var(--tj-red) 85%,var(--text)) !important;
-  border-color:color-mix(in srgb,var(--tj-red) 85%,var(--text)) !important;
 }
 .tj-root.tj-root.tj-root.tj-root .tj-sidebar-v2.tj-sidebar-collapsed .tj-sidebar-settings .tj-nav-danger:disabled {
   color:var(--tj-muted) !important;

@@ -117,13 +117,10 @@
 }
 
 .tl-row[aria-current='true'] {
-  background: color-mix(in srgb, var(--sel) 78%, var(--pane));
-  box-shadow: inset 3px 0 0 var(--gr), inset 0 1px 0 var(--bd), inset 0 -1px 0 var(--bd);
+  background:var(--tj-sel-fill);
 }
 
 .tl-row:focus-visible {
-  outline: 2px solid var(--gr);
-  outline-offset: -2px;
 }
 
 .tl-icon {

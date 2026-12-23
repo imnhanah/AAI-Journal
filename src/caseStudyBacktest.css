@@ -19,7 +19,7 @@
 .csbt-sh h3 {flex:1;margin:0;font-size:19px;letter-spacing:-.02em;}
 .csbt-num {display:grid;flex:none;place-items:center;width:32px;height:32px;border-radius:10px;background:color-mix(in oklab,var(--accent) 16%,transparent);color:var(--accent);}
 .tj-root .csbt .csbt-btn {display:inline-flex;align-items:center;gap:7px;height:34px;min-height:0;padding:0 13px;border:1px solid var(--border);border-radius:11px;background:var(--csbt-alt);color:var(--text);font-size:12.5px;font-weight:650;white-space:nowrap;cursor:pointer;transition:border-color .2s,background .2s;}
-.tj-root .csbt .csbt-btn:hover:not(:disabled) {border-color:color-mix(in oklab,var(--accent) 50%,var(--border));}
+.tj-root .csbt .csbt-btn:hover:not(:disabled) {}
 .tj-root .csbt .csbt-btn:disabled {opacity:.45;cursor:default;}
 .tj-root .csbt .csbt-btn.is-pri {border-color:var(--accent);background:var(--accent);color:var(--on-accent);}
 .tj-root .csbt .csbt-btn.is-danger {border-color:color-mix(in oklab,var(--csbt-loss) 55%,var(--border));background:color-mix(in oklab,var(--csbt-loss) 14%,transparent);color:var(--csbt-loss);}
@@ -97,7 +97,7 @@
 
 .csbt-tabs {display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;}
 .tj-root .csbt .csbt-tabs button {height:32px;min-height:0;padding:0 12px;border:1px solid var(--border);border-radius:10px;background:none;color:var(--muted);font-size:12.5px;font-weight:650;cursor:pointer;}
-.tj-root .csbt .csbt-tabs button.is-on {border-color:color-mix(in oklab,var(--accent) 50%,var(--border));background:color-mix(in oklab,var(--accent) 15%,transparent);color:var(--text);}
+.tj-root .csbt .csbt-tabs button.is-on {background:var(--tj-sel-fill);color:var(--text);}
 .csbt-groups {display:flex;flex-direction:column;gap:8px;}
 .csbt-grp {display:grid;grid-template-columns:minmax(0,150px) 64px minmax(0,1fr) 72px 70px;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:var(--csbt-alt);}
 .csbt-grp b {overflow:hidden;font-size:13px;white-space:nowrap;text-overflow:ellipsis;}
@@ -136,7 +136,7 @@
 .csbt-note svg {flex:none;margin-top:2px;color:var(--accent);}
 
 .csbt-notes textarea,.csbt-edit textarea,.csbt-edit input:not([type="checkbox"]),.csbt-edit select {box-sizing:border-box;width:100%;min-height:0;padding:9px 11px;border:1px solid var(--border);border-radius:11px;background:var(--surface);color:var(--text);font:inherit;font-size:13px;line-height:1.5;outline:none;box-shadow:none;}
-.csbt-notes textarea:focus,.csbt-edit textarea:focus,.csbt-edit input:focus,.csbt-edit select:focus {border-color:color-mix(in oklab,var(--accent) 55%,var(--border));}
+.csbt-notes textarea:focus,.csbt-edit textarea:focus,.csbt-edit input:focus,.csbt-edit select:focus {}
 .csbt-notes textarea,.csbt-edit textarea {resize:vertical;}
 .csbt-ntext {margin:0;color:color-mix(in oklab,var(--text) 85%,transparent);font-size:13px;line-height:1.55;white-space:pre-wrap;}
 .csbt-keep {display:flex;gap:12px;padding:14px 16px;border:1px dashed color-mix(in oklab,var(--csbt-warn) 45%,var(--border));border-radius:14px;color:color-mix(in oklab,var(--text) 85%,transparent);font-size:13px;line-height:1.5;}
@@ -168,8 +168,8 @@
 .csbt-table th {position:sticky;top:0;z-index:1;padding:8px;background:var(--csbt-alt);color:var(--muted);font-size:12px;font-weight:700;text-align:left;white-space:nowrap;}
 .csbt-table td {padding:4px;border-top:1px solid var(--border);}
 .tj-root .csbt .csbt-table input,.tj-root .csbt .csbt-table select {width:auto;min-width:72px;padding:5px 7px;border-color:transparent;border-radius:8px;background:none;font-size:12.5px;}
-.tj-root .csbt .csbt-table input:hover,.tj-root .csbt .csbt-table select:hover {border-color:var(--border);}
-.tj-root .csbt .csbt-table input:focus {border-color:var(--accent);background:var(--surface);}
+.tj-root .csbt .csbt-table input:hover,.tj-root .csbt .csbt-table select:hover {}
+.tj-root .csbt .csbt-table input:focus {background:var(--surface);}
 .tj-root .csbt .csbt-table input.is-num {width:76px;min-width:0;}
 .tj-root .csbt .csbt-table input.is-note {min-width:200px;}
 .csbt-colh {display:inline-flex;align-items:center;gap:6px;}
@@ -183,7 +183,7 @@
 
 /* Connected backtests card on a research study */
 .tj-root .csbt-sum {display:grid;grid-template-columns:34px minmax(0,1fr) auto auto auto 16px;align-items:center;gap:14px;width:100%;min-height:0;height:auto;padding:12px 14px;border:1px solid var(--border);border-radius:14px;background:color-mix(in oklab,var(--raised) 70%,var(--surface));color:var(--text);font:inherit;text-align:left;cursor:pointer;--csbt-gain:var(--tj-green);--csbt-loss:var(--loss);--csbt-blue:var(--tj-blue);}
-.tj-root .csbt-sum:hover {border-color:color-mix(in oklab,var(--accent) 45%,var(--border));}
+.tj-root .csbt-sum:hover {}
 .csbt-sumt {min-width:0;}
 .csbt-sumt b {display:block;overflow:hidden;font-size:13px;white-space:nowrap;text-overflow:ellipsis;}
 .csbt-sumt small,.csbt-sumk small {display:block;color:var(--muted);font-size:12px;font-weight:500;}
@@ -234,10 +234,10 @@
 .mcs-bt {margin-top:22px;padding-top:18px;border-top:1px solid var(--border);}
 /* Opt out of the app-wide underline inputs and thin scroll bars (both use !important). */
 .tj-root .csbt :is(.csbt-edit input:not([type="checkbox"]),.csbt-edit textarea,.csbt-edit select,.csbt-notes textarea) {border:1px solid var(--border)!important;border-radius:11px!important;background:var(--surface)!important;padding:9px 11px!important;}
-.tj-root .csbt :is(.csbt-edit input:not([type="checkbox"]),.csbt-edit textarea,.csbt-notes textarea):focus {border-color:color-mix(in oklab,var(--accent) 55%,var(--border))!important;}
+.tj-root .csbt :is(.csbt-edit input:not([type="checkbox"]),.csbt-edit textarea,.csbt-notes textarea):focus {}
 .tj-root .csbt .csbt-table :is(input,select) {border-color:transparent!important;border-radius:8px!important;background:none!important;padding:5px 7px!important;}
-.tj-root .csbt .csbt-table :is(input,select):hover {border-color:var(--border)!important;}
-.tj-root .csbt .csbt-table input:focus {border-color:var(--accent)!important;background:var(--surface)!important;}
+.tj-root .csbt .csbt-table :is(input,select):hover {}
+.tj-root .csbt .csbt-table input:focus {background:var(--surface)!important;}
 .tj-root .csbt :is(.csbt-list,.csbt-tablewrap,.csbt-tabs) {scrollbar-width:none!important;}
 .tj-root .csbt :is(.csbt-list,.csbt-tablewrap,.csbt-tabs)::-webkit-scrollbar {display:none!important;width:0!important;height:0!important;}
 /* Your columns card: rename, reorder, Compare switch. */
@@ -246,7 +246,7 @@
 .csbt-colr.is-drag {opacity:.45;}
 .csbt-grip {color:var(--muted);cursor:grab;}
 .tj-root .csbt .csbt-cols .csbt-colr input.csbt-colname {border-color:transparent!important;background:none!important;padding:5px 6px!important;font-weight:650;}
-.tj-root .csbt .csbt-cols .csbt-colr input.csbt-colname:focus {border-color:var(--accent)!important;}
+.tj-root .csbt .csbt-cols .csbt-colr input.csbt-colname:focus {}
 .csbt-colvals {max-width:240px;overflow:hidden;color:var(--muted);font-size:12px;white-space:nowrap;text-overflow:ellipsis;}
 .tj-root .csbt .csbt-sw {display:inline-flex;align-items:center;gap:8px;height:28px;min-height:0;padding:0 4px;border:0;background:none;color:var(--muted);font-size:12px;font-weight:600;cursor:pointer;}
 .csbt-sw i {position:relative;width:38px;height:22px;border:1px solid var(--border);border-radius:99px;background:var(--csbt-alt);transition:background .2s,border-color .2s;}

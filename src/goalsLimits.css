@@ -25,7 +25,7 @@
 .tj-gl-row b {display:block;font-size:14px;}
 .tj-gl-row small {color:var(--g-m);font-size:12px;}
 .tj-gl-in {display:flex;align-items:center;gap:6px;height:42px;padding:0 10px;border:1px solid var(--g-bd);border-radius:12px;background:var(--g-raised);}
-.tj-gl-in:focus-within {border-color:var(--g-acc);}
+.tj-gl-in:focus-within {}
 .tj-root .tj-gl-in input {flex:1;min-width:0;height:100%;padding:0;border:0;background:none;color:var(--g-t);font:inherit;outline:none;box-shadow:none;}
 .tj-gl-in em {color:var(--g-m);font-size:12.5px;font-style:normal;}
 .tj-gl-x {color:var(--g-m);text-align:center;}

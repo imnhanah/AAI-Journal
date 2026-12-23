@@ -190,8 +190,6 @@
 
 /* Keyboard focus stays explicit after removing earlier blanket suppression. */
 .tj-root :is(button, a, input, textarea, select, [role="button"], [role="tab"]):focus-visible {
-  outline: 2px solid var(--accent) !important;
-  outline-offset: 2px !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

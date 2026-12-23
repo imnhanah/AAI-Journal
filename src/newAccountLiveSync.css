@@ -2,7 +2,7 @@
 .tj-ca-src { display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 14px; border-radius: 999px; background: var(--bg); }
 .tj-ca-src button { border: 0; background: none; color: var(--muted); font: inherit; font-size: 13px; padding: 7px 16px; border-radius: 999px; cursor: pointer; }
 .tj-ca-src button.is-on { background: var(--raised); color: var(--text); }
-.tj-ca-src button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tj-ca-src button:focus-visible { }
 
 .nals { display: grid; gap: 6px; }
 .nals-label { font-size: 12px; color: var(--muted); }
@@ -33,7 +33,7 @@
 .tj-nw-live { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 10px; padding: 14px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .tj-nw-live > span:first-child { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .tj-nw-live b { display: block; } .tj-nw-live small { color: var(--muted); font-size: 12.5px; }
-.tj-nw-live.is-on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--surface)); }
+.tj-nw-live.is-on { background:var(--tj-sel-fill); }
 .nalp { display: grid; gap: 12px; margin-top: 12px; }
 .nalp-ring { position: relative; width: 200px; height: 200px; margin: 0 auto; }
 .nalp-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }

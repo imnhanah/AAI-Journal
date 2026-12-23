@@ -42,7 +42,7 @@
 .tj-root .rv-dots button.is-on {background:var(--accent);}
 .tj-root .rv-dots button:hover {background:color-mix(in oklab,var(--accent) 45%,var(--raised));}
 .tj-root .sp-form.rv textarea.rv-t {display:block;width:100%;min-height:44px;margin:0;padding:6px 2px;border:0;border-bottom:1px solid var(--border);border-radius:0;background:none;box-shadow:none;color:var(--text);font:inherit;font-size:13.5px;resize:vertical;outline:none;}
-.tj-root .sp-form.rv textarea.rv-t:focus {border-bottom-color:var(--accent);}
+.tj-root .sp-form.rv textarea.rv-t:focus {}
 .tj-root .rv-sc textarea.rv-t {min-height:34px;font-size:13px;}
 .tj-root .rv-two {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:18px;}
 .tj-root .rv-pane {--c:var(--tj-green);padding-top:10px;border-top:3px solid var(--c);}
@@ -69,10 +69,10 @@
 /* Mistake tags in Trade review: tap to label the trade. */
 .tj-root .rv-mtags {display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 6px;}
 .tj-root .rv-mtag {display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 12px;border:1px solid var(--border);border-radius:999px;background:color-mix(in srgb,var(--text) 4%,transparent);color:var(--text);font-size:12px;font-weight:550;line-height:1;cursor:pointer;transition:background .18s,border-color .18s,box-shadow .18s;}
-.tj-root .rv-mtag:hover {border-color:color-mix(in srgb,var(--loss) 45%,transparent);}
-.tj-root .rv-mtag.is-on {background:color-mix(in srgb,var(--loss) 15%,transparent);border-color:color-mix(in srgb,var(--loss) 55%,transparent);box-shadow:0 0 14px -5px color-mix(in srgb,var(--loss) 70%,transparent);}
+.tj-root .rv-mtag:hover {}
+.tj-root .rv-mtag.is-on {background:var(--tj-sel-fill);box-shadow:0 0 14px -5px color-mix(in srgb,var(--loss) 70%,transparent);}
 .tj-root .rv-mtag.is-on::before {content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--loss);}
-.tj-root .rv-mtag:focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+.tj-root .rv-mtag:focus-visible {}
 .tj-root .rv-w > span label {color:inherit;font:inherit;}
 @media (max-width:767px) {
   .tj-root .rv-mtags {gap:8px;}
