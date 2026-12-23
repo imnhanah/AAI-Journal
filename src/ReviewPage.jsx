@@ -1033,7 +1033,7 @@ export default function ReviewPage({ readOnly = false, draftContext, reviews, an
             </div>
             <div className="rv-bar-group">
               <span className={`rv-save-state${dirty ? " rv-save-state--dirty" : ""}`}>{error || (readOnly ? "Read-only" : annualSaveLocked ? "Annual review unlocks in Q4" : dirty ? "Unsaved changes" : "All changes saved")}</span>
-              <button type="button" className="rv-btn" disabled={readOnly || !dirty || saving} onClick={() => setDrafts({})}>Cancel</button>
+              <button type="button" className="rv-btn" disabled={readOnly || !dirty || saving} onClick={discardReviewDraft}>Cancel</button>
               <button type="button" className="rv-btn rv-btn--primary" disabled={readOnly || !dirty || saving || annualSaveLocked} onClick={doSave}>{saving ? "Saving…" : "Save review"}</button>
             </div>
           </div>

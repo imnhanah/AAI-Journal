@@ -1,5 +1,5 @@
 import {journalWriteSafetyEnabled} from './journalWriteSafety.js';
-import {editReviewIntent,readReviewIntent,reviewIntentAnswers} from './reviewWriteIntent.js';
+import {editReviewIntent,readReviewIntent,rebaseReviewIntent,reviewIntentAnswers} from './reviewWriteIntent.js';
 import {useEffect,useMemo,useRef,useSyncExternalStore} from 'react';
 import {supabase} from './supabaseClient';
 import {isLocalJournal} from './localJournalDb';
@@ -57,7 +57,7 @@ export function useReviewDraftController({context,periodId,confirmedAnswers,conf
   return useMemo(()=>({
     edit(key,text){const next=controller.edit(current=>{if(journalWriteSafetyEnabled)return editReviewIntent(current,key,text,confirmedAnswers,confirmedRevision);if(text===(confirmedAnswers[key]??''))delete current[key];else current[key]=text;return current;});onDrafts(journalWriteSafetyEnabled?reviewIntentAnswers(next):next);},
     async captureAndPersist(){const captured=await controller.capture();return {...captured,...(journalWriteSafetyEnabled?readReviewIntent(captured.value):{changed:captured.value})};},
-    async acknowledge(attempt){if(active.current===controller){await controller.acknowledge(attempt);if(journalWriteSafetyEnabled&&!controller.getSnapshot().dirty)controller.setConfirmed({});}},
+    async acknowledge(attempt,response){if(active.current===controller){await controller.acknowledge(attempt);if(!journalWriteSafetyEnabled)return;if(!controller.getSnapshot().dirty)controller.setConfirmed({});else{const revision=response?.record?.updatedAt;if(typeof revision==='string')controller.edit(current=>rebaseReviewIntent(current,revision));}}},
     hasUnacknowledgedChanges:()=>controller.getSnapshot().dirty,
     flushLocal:()=>controller.flush(),isCurrent:()=>active.current===controller,
     async dismissCurrent(){await controller.dismiss();if(active.current===controller){controller.setConfirmed({});onDrafts({});}},

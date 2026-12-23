@@ -11,3 +11,9 @@ export function readReviewIntent(value) {
  return {changed,baseRevision:base.revision};
 }
 export const reviewIntentAnswers = value => Object.fromEntries(Object.entries(value).filter(([key])=>key!==baseKey));
+// After a save, edits typed while it was saving start from the review that was just saved,
+// not from the older starting point (which would make every later save look like a conflict).
+export function rebaseReviewIntent(value,revision){
+ if(typeof revision!=='string'||!value||!Object.hasOwn(value,baseKey))return value;
+ return {...value,[baseKey]:{verified:true,revision}};
+}

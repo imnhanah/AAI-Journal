@@ -566,7 +566,7 @@ function reviewYearDrawdown(points) {
 function TradeReviewEditorModal({ trade, trades = [], existing, reviews = [], markups = [], account, onClose, onSave, readOnly = false, onEdit }) {
   const [savingReview, setSavingReview] = useState(false);
   const allTrades = trades.length ? trades : [trade];
-  const createForm = (selectedTrade, saved) => ({ id: saved?.id, tradeId: selectedTrade.id, date: saved?.date || todayISO(), time: saved?.time || nowTime(), doneWell: saved?.doneWell || "", wentWrong: saved?.wentWrong || "", mistakes: tradeTags(selectedTrade), execution: saved?.execution || "", adherence: saved?.adherence || "", psychology: saved?.psychology || "", executionScore: saved?.executionScore || 0, adherenceScore: saved?.adherenceScore || 0, psychologyScore: saved?.psychologyScore || 0, lessons: saved?.lessons || "", actions: saved?.actions || "", notes: saved?.notes || "", screenshots: saved?.screenshots || [] });
+  const createForm = (selectedTrade, saved) => ({ id: saved?.id, updatedAt: saved?.updatedAt, tradeId: selectedTrade.id, date: saved?.date || todayISO(), time: saved?.time || nowTime(), doneWell: saved?.doneWell || "", wentWrong: saved?.wentWrong || "", mistakes: tradeTags(selectedTrade), execution: saved?.execution || "", adherence: saved?.adherence || "", psychology: saved?.psychology || "", executionScore: saved?.executionScore || 0, adherenceScore: saved?.adherenceScore || 0, psychologyScore: saved?.psychologyScore || 0, lessons: saved?.lessons || "", actions: saved?.actions || "", notes: saved?.notes || "", screenshots: saved?.screenshots || [] });
   const [selectedTradeId, setSelectedTradeId] = useState(trade.id);
   const [doneIds, setDoneIds] = useState([]);
   const [form, setForm] = useState(() => createForm(trade, existing));
@@ -887,17 +887,33 @@ function ReviewLibraryPage({ focus = null, onFocused, readOnly = false, account:
   }, [workspace, workspaceTrades, balances, reviewBalanceId]);
   const trades = reviewBalanceId ? account.trades : workspaceTrades;
 
-  const rawPersisted = useMemo(() => new Map(periodReviews.map((review) => [`${review.type}:${review.key}`, review])), [periodReviews]);
+  // Synced reviews arrive without their text (content_loaded false). Load the text so saved
+  // weekly answers and reflections show instead of empty fields.
+  const [loadedReviewContent, setLoadedReviewContent] = useState({});
+  const requestedReviewContent = useRef(new Set());
+  useEffect(() => {
+    const pending = periodReviews.filter((review) => review.contentLoaded === false && !requestedReviewContent.current.has(`${review.id}:${review.updatedAt}`));
+    if (!pending.length) return undefined;
+    pending.forEach((review) => requestedReviewContent.current.add(`${review.id}:${review.updatedAt}`));
+    Promise.all(pending.map((review) => loadPeriodReviewContent(review).then((content) => [`${review.id}:${review.updatedAt}`, content || {}]).catch(() => null)))
+      .then((rows) => { const found = rows.filter(Boolean); if (found.length) setLoadedReviewContent((current) => ({ ...current, ...Object.fromEntries(found) })); });
+    return undefined;
+  }, [periodReviews]);
+  const hydratedReviews = useMemo(() => periodReviews.map((review) => {
+    const content = review.contentLoaded === false ? loadedReviewContent[`${review.id}:${review.updatedAt}`] : null;
+    return content ? { ...review, content, contentLoaded: true } : review;
+  }), [periodReviews, loadedReviewContent]);
+  const rawPersisted = useMemo(() => new Map(hydratedReviews.map((review) => [`${review.type}:${review.key}`, review])), [hydratedReviews]);
   const persisted = useMemo(() => {
     const saved = new Map();
-    periodReviews.forEach((review) => {
+    hydratedReviews.forEach((review) => {
       const content = reviewBalanceId
         ? review.content?.accountScopes?.[reviewBalanceId]?.content
         : review.content;
       saved.set(`${review.type}:${review.key}`, { ...review, content: content || {} });
     });
     return saved;
-  }, [periodReviews, reviewBalanceId]);
+  }, [hydratedReviews, reviewBalanceId]);
 
   const metricFor = useCallback((stat) => {
     const rows = stat.trades || [];
