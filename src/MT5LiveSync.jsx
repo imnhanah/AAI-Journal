@@ -1,10 +1,10 @@
-// MT5 live sync: the Live sync tab on Import trades, and the "Running in MT5" strip on Trade Logs.
-// Keys come from the database (shown once), the EA fills a small inbox, and the journal saves closed
-// trades through the normal broker import. Running trades are shown here until they close.
+// MT5 live sync: the Live sync tab on Import trades.
+// Keys come from the database (shown once) and the EA fills a small inbox. Open positions become running
+// trades in Trade Logs; closed ones are filled in on the same trade (or saved through the broker import).
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Check, Copy, Download, KeyRound, Lock } from 'lucide-react';
+import { Check, Copy, Download, KeyRound, Link2, Lock, Radio, RefreshCw } from 'lucide-react';
 import { matchBrokerTrades } from './brokerImportPlan.js';
-import { MT5_LIVE_TAG, findHandLogged, positionToTrade } from './mt5Sync.js';
+import { MT5_LIVE_TAG, findHandLogged, mt5AccountFigures, mt5Money, positionToTrade } from './mt5Sync.js';
 import './mt5LiveSync.css';
 
 export const MT5_SYNC_HOST = 'https://vuopjbkkbrcohtjlzlxt.supabase.co';
@@ -21,7 +21,6 @@ const ago = (iso) => {
 };
 const linkState = (link) => !link ? 'none' : !link.last_ping_at ? 'waiting' : minutesSince(link.last_ping_at) <= ONLINE_MINUTES ? 'online' : 'offline';
 const initial = (name) => String(name || '?').trim().charAt(0).toUpperCase() || '?';
-
 function copyText(text, done) {
   const fallback = () => { done?.(false); };
   try { navigator.clipboard.writeText(text).then(() => done?.(true), fallback); } catch { fallback(); }
@@ -31,16 +30,24 @@ function AccountCard({ target, link, fresh, busy, readOnly, locked = false, onMa
   const state = locked ? 'locked' : linkState(link);
   const [copied, setCopied] = useState(false);
   const label = { none: 'No key', waiting: 'Waiting for EA', online: 'Online', offline: 'Offline', locked: 'Locked' }[state];
+  const fig = mt5AccountFigures(link);
+  const money = (value) => mt5Money(value, fig.currency);
   return <article className={`mt5-acct${state === 'online' ? ' is-lit' : ''}`}>
     <header className="mt5-ah"><span className="mt5-av" aria-hidden="true">{initial(target.name)}</span>
-      <span className="mt5-an"><b>{target.name}</b><small>{link?.last_ping_at ? 'MetaTrader 5' : link ? 'Key made · not connected yet' : 'Not linked'}</small></span>
-      <span className={`mt5-st is-${state}`}>{locked && <Lock size={11} aria-hidden="true"/>}{label}</span></header>
+      <span className="mt5-an"><b>{target.name}</b><small>{link?.last_ping_at ? `MetaTrader 5${fig.server ? ` · ${fig.server}` : ''}` : link ? 'Key made · not connected yet' : 'Not linked'}</small></span>
+      <span className="mt5-tags">{!locked && link && fig.tag && <span className={`mt5-tag is-${fig.tag.toLowerCase()}`}>{fig.tag}</span>}
+        <span className={`mt5-st is-${state}`}>{locked && <Lock size={11} aria-hidden="true"/>}{label}</span></span></header>
     {locked ? <>
       <p className="mt5-note">Not linked. Ask the admin to switch on Live sync.</p>
       <button type="button" className="mt5-b is-locked" disabled><Lock size={13} aria-hidden="true"/>Make key</button>
     </> : link ? <>
+      {link.last_ping_at && <div className="mt5-bal">
+        <span className="mt5-bal-main"><small>Balance</small><b>{money(fig.balance)}{fig.balance !== null && fig.currency && <em>{fig.currency}</em>}</b></span>
+        <span className="mt5-bal-side"><small>Equity</small><b className="is-eq">{money(fig.equity)}</b></span>
+        <span className="mt5-bal-side"><small>Floating</small><b className={fig.tone}>{money(fig.floating)}</b></span>
+      </div>}
       <div className="mt5-meta">
-        <span>{state === 'online' ? <>Checked in <b>{ago(link.last_ping_at)}</b></> : state === 'waiting' ? <>Add the EA in MT5 and paste the key</> : <>Last check-in <b>{ago(link.last_ping_at)}</b></>}</span>
+        <span>{state === 'online' ? <>Checked in <b>{ago(link.last_ping_at)}</b>{fig.readAt && <> · balance read <b>{ago(fig.readAt)}</b></>}</> : state === 'waiting' ? <>Add the EA in MT5 and paste the key</> : <>Last check-in <b>{ago(link.last_ping_at)}</b>{fig.readAt && <> · balance read <b>{ago(fig.readAt)}</b></>}</>}</span>
         <span>Last trade received <b>{ago(link.last_trade_at)}</b></span>
         <span><b>{todayCount}</b> today · <b>{runningCount}</b> running</span>
       </div>
@@ -159,7 +166,11 @@ export function MT5LiveSync({ account, accounts = [], money, readOnly = false, a
     <section className="mt5-hero">
       <div><span className="mt5-kick"><i aria-hidden="true"/>Live sync · MT5</span>
         <h2>Your trades land in the journal on their own, straight from MT5.</h2>
-        <div className="mt5-stats"><span><small>Linked</small><b>{links.length}<em>/{targets.length}</em></b></span><span className="is-g"><small>Online now</small><b>{onlineCount}</b></span><span><small>Synced this week</small><b>{synced.filter((trade) => String(trade.closeDate || trade.date) >= weekAgo).length}</b></span></div></div>
+        <div className="mt5-stats">
+          <span><i aria-hidden="true"><Link2 size={17}/></i><span><small>Linked</small><b>{links.length}<em>/ {targets.length}</em></b></span></span>
+          <span className={onlineCount ? 'is-g' : ''}><i aria-hidden="true"><Radio size={17}/></i><span><small>Online now</small><b>{onlineCount}</b></span></span>
+          <span><i aria-hidden="true"><RefreshCw size={17}/></i><span><small>This week</small><b>{synced.filter((trade) => String(trade.closeDate || trade.date) >= weekAgo).length}<em>synced</em></b></span></span>
+        </div></div>
       <div className="mt5-flow" aria-hidden="true"><span className="mt5-node">MT5</span><span className="mt5-wire"><i/><i/><i/></span><span className="mt5-node is-aai">AAI</span></div>
     </section>
     {error && <p className="mt5-err" role="alert">{error}</p>}
@@ -204,19 +215,4 @@ export function MT5LiveSync({ account, accounts = [], money, readOnly = false, a
     <div className="mt5-sec"><h3>cTrader accounts <em className="is-ct">Sign-in</em></h3><small>Comes after MT5</small></div>
     <section className="mt5-card is-ct"><span className="mt5-av" aria-hidden="true">cT</span><span className="mt5-ctx"><b>cTrader live sync is next</b><small>Waiting for Spotware to approve the journal's cTrader app. Then you sign in once with your cTrader ID.</small></span><span className="mt5-soon">Next</span></section>
   </div>;
-}
-
-// Trade Logs: trades still open in MT5. They save to the journal when they close.
-export function MT5RunningStrip({ rows = [], money }) {
-  if (!rows.length) return null;
-  const price = (value) => (value == null ? '—' : String(value));
-  return <section className="mt5-run" aria-label="Running in MT5">
-    <header><span className="mt5-dot" aria-hidden="true"/><b>Running in MT5</b><small>Saved to your journal when {rows.length === 1 ? 'it closes' : 'they close'}</small></header>
-    <div className="mt5-run-list">{rows.map((row) => <div key={row.key} className="mt5-run-row">
-      <span className="mt5-run-tag">MT5</span>
-      <span className="mt5-run-main"><b>{row.asset} <em className={row.direction === 'BUY' ? 'is-buy' : 'is-sell'}>{row.direction === 'BUY' ? 'Buy' : 'Sell'}</em><i className="mt5-run-pill">Running</i></b>
-        <small>{row.time} · {row.volume} lots · entry {price(row.entry)}{row.sl ? ` · SL ${row.sl}` : ''}{row.tp ? ` · TP ${row.tp}` : ''}</small></span>
-      <span className="mt5-run-end">{row.partsClosed ? <><b className={row.bankedSoFar < 0 ? 'is-loss' : 'is-gain'}>{money(row.bankedSoFar)}</b><small>{row.partsClosed} part{row.partsClosed === 1 ? '' : 's'} closed</small></> : <small>Open</small>}</span>
-    </div>)}</div>
-  </section>;
 }

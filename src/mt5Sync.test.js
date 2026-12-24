@@ -96,3 +96,51 @@ test('Live sync is Owners-only by default; members get it only when switched on'
   assert.match(ui, /if \(!available \|\| locked\) return;/);
   assert.match(read('./AdminOffice.jsx'), /label="Live sync"/);
 });
+
+// ── Open positions as running trades, and the Live sync card figures ──
+import {MT5_RUNNING_MARKER, mt5TradeId, mt5TicketOf, runningPositionToTrade, closingFields, withoutRunningMarker, mt5AccountFigures, mt5Money} from './mt5Sync.js';
+
+const openSell = {ticket: '454812407', symbol: 'GBPUSD', side: 'SELL', open_time: '2026.12.24 01:27:27', open_price: 1.27506, volume: 0.01, sl0: 0, tp0: 0, sl: 0, tp: 0, commission_in: -0.04, closes: [], closed: false};
+
+test('an open MT5 position is saved like a hand-logged running trade', () => {
+  const trade = runningPositionToTrade(openSell, {sessionOf: () => 'Asia'});
+  assert.equal(trade.date, '2026-12-24'); assert.equal(trade.time, '01:27');
+  assert.equal(trade.asset, 'GBPUSD'); assert.equal(trade.direction, 'SELL'); assert.equal(trade.entryPrice, 1.27506);
+  assert.equal(trade.exitPrice, ''); assert.equal(trade.closeDate, ''); assert.equal(trade.pnl, 0);
+  assert.ok(trade.context.includes(MT5_RUNNING_MARKER));
+  assert.equal(mt5TicketOf(trade), '454812407');
+  assert.equal(trade.stopLossPrice, undefined, 'no stop sent when MT5 has none');
+  const withStops = runningPositionToTrade({...openSell, sl: 1.278, tp: 1.27}, {});
+  assert.equal(withStops.stopLossPrice, 1.278); assert.equal(withStops.takeProfitPrice, 1.27);
+  assert.equal(runningPositionToTrade({...openSell, closed: true}), null);
+});
+
+test('one fixed trade id per account and ticket', async () => {
+  const a = await mt5TradeId('ws-1', '454812407'), b = await mt5TradeId('ws-1', '454812407'), c = await mt5TradeId('ws-2', '454812407');
+  assert.equal(a, b); assert.notEqual(a, c);
+  assert.match(a, /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+});
+
+test('closing fills only what MT5 knows and the marker comes off the note', () => {
+  const fields = closingFields({...openSell, closed: true, closes: [{t: '2026.12.24 03:10:00', v: 0.01, p: 1.27306, profit: 2, commission: -0.04, swap: 0}]});
+  assert.deepEqual(Object.keys(fields).sort(), ['closeDate', 'closeTime', 'commission', 'exitPrice', 'grossPnl', 'pnl', 'realizedRr', 'rr', 'swap'].sort());
+  assert.equal(fields.closeDate, '2026-12-24'); assert.equal(fields.closeTime, '03:10'); assert.equal(fields.pnl, 1.92);
+  assert.equal(withoutRunningMarker(`Imported MetaTrader position #1\nMT5 live sync · 0.01 lots ${MT5_RUNNING_MARKER}\nMy note`), 'Imported MetaTrader position #1\nMT5 live sync · 0.01 lots\nMy note');
+});
+
+test('Live sync card: balance, equity, floating and the Demo / Live tag', () => {
+  const demo = mt5AccountFigures({account_balance: '200.00', account_equity: '198.40', account_currency: 'USD', account_server: 'Pepperstone-Demo', account_at: '2026-12-23T23:23:33Z'});
+  assert.equal(demo.tag, 'Demo'); assert.equal(demo.floating, -1.6); assert.equal(demo.tone, 'is-down');
+  assert.equal(mt5Money(demo.balance, demo.currency), '$200.00');
+  assert.equal(mt5AccountFigures({account_balance: 50, account_equity: 50, account_server: 'ICMarkets-Live07'}).tag, 'Live');
+  assert.equal(mt5AccountFigures({account_balance: 50, account_equity: 50.004}).floating, 0);
+  const empty = mt5AccountFigures({});
+  assert.equal(empty.tag, null); assert.equal(mt5Money(empty.balance), '—'); assert.equal(mt5Money(empty.floating), '—');
+});
+
+test('the running strip is gone from Trade Logs; the trade itself is the running item', () => {
+  const app = read('./TradingJournal.jsx');
+  assert.doesNotMatch(app, /MT5RunningStrip/);
+  assert.match(app, /createMt5RunningTrade\(user\.id, account\.id, id, draft\)/);
+  assert.match(app, /closeMt5Trade\(known\.id, fields, MT5_RUNNING_MARKER\)/);
+});

@@ -3,7 +3,7 @@
 // Installing the EA happens on the computer that runs MT5, so the phone only makes or turns off keys.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Check, ChevronRight, Copy, KeyRound, Lock, Mail, Monitor, Radio, TrendingDown, TrendingUp } from 'lucide-react';
-import { MT5_LIVE_TAG, sortInbox } from './mt5Sync.js';
+import { MT5_LIVE_TAG, mt5AccountFigures, mt5Money, sortInbox } from './mt5Sync.js';
 import './mt5LiveSyncPhone.css';
 
 const ONLINE_MINUTES = 20;
@@ -45,6 +45,40 @@ function KeyCard({ target, link, fresh, busy, readOnly, onMake, onRevoke }) {
       {link && <button type="button" className={`ls-btn is-ghost${sure ? ' is-danger' : ''}`} disabled={busy || readOnly} onClick={() => { if (sure) { setSure(false); onRevoke(); } else setSure(true); }}>{sure ? 'Tap again to turn off' : 'Turn off'}</button>}
     </div>
     {link && <small>Making a new key turns the old one off.</small>}
+  </section>;
+}
+
+// A linked MT5 account on the phone: its own layout (centred balance, two tiles, label / value rows,
+// the key on a line and round buttons). Same data and actions as the desktop card.
+function PhoneAccountCard({ target, link, fresh, busy, readOnly, onMake, onRevoke, runningCount, todayCount }) {
+  const [copied, setCopied] = useState(false);
+  const [sure, setSure] = useState(false);
+  useEffect(() => { if (!sure) return undefined; const t = setTimeout(() => setSure(false), 4000); return () => clearTimeout(t); }, [sure]);
+  const state = linkState(link);
+  const fig = mt5AccountFigures(link);
+  const money = (value) => mt5Money(value, fig.currency);
+  return <section className={`ls-acct${state === 'online' ? ' is-lit' : ''}`}>
+    <div className="ls-acct-h"><span className="ls-acct-av" aria-hidden="true">{String(target.name || '?').trim().charAt(0).toUpperCase() || '?'}</span>
+      <span className="ls-acct-n"><b>{target.name}</b><small className={`is-${state}`}><i aria-hidden="true"/>{STATE_LABEL[state]}{link?.last_ping_at ? ' · MetaTrader 5' : ''}</small></span>
+      {fig.tag && <span className={`ls-tag is-${fig.tag.toLowerCase()}`}>{fig.tag}</span>}</div>
+    {link?.last_ping_at && <>
+      <div className="ls-bal"><small>Balance</small><b>{money(fig.balance)}</b>{(fig.currency || fig.server) && <span>{[fig.currency, fig.server].filter(Boolean).join(' · ')}</span>}</div>
+      <div className="ls-tiles"><div><small>Equity</small><b className="is-eq">{money(fig.equity)}</b></div><div><small>Floating</small><b className={fig.tone}>{money(fig.floating)}</b></div></div>
+    </>}
+    <dl className="ls-facts">
+      <div><dt>Checked in</dt><dd>{ago(link?.last_ping_at)}</dd></div>
+      {link?.last_ping_at && <div><dt>Balance read</dt><dd>{ago(fig.readAt)}</dd></div>}
+      <div><dt>Last trade received</dt><dd>{ago(link?.last_trade_at)}</dd></div>
+      <div><dt>Trades</dt><dd>{todayCount} today · {runningCount} running</dd></div>
+    </dl>
+    {fresh ? <div className="ls-newkey" role="status"><small>Shown in full only now. Copy it, then paste it into the EA’s Inputs on your computer.</small>
+      <p className="ls-keyline is-full"><KeyRound size={16} aria-hidden="true"/><code>{fresh}</code></p>
+      <button type="button" className="ls-pillbtn is-go" onClick={() => copyText(fresh, setCopied)}>{copied ? <><Check size={15}/>Copied</> : <><Copy size={15}/>Copy key</>}</button></div>
+      : <p className="ls-keyline"><KeyRound size={16} aria-hidden="true"/><code>aai_live_••••••••{link?.key_hint}</code></p>}
+    <div className="ls-acct-btns">
+      <button type="button" className="ls-pillbtn is-go" disabled={busy || readOnly} onClick={onMake}>New key</button>
+      <button type="button" className="ls-pillbtn is-off" disabled={busy || readOnly} onClick={() => { if (sure) { setSure(false); onRevoke(); } else setSure(true); }}>{sure ? 'Tap again' : 'Turn off'}</button>
+    </div>
   </section>;
 }
 
@@ -110,6 +144,9 @@ export default function MT5LiveSyncPhone({ account, accounts = [], money, readOn
       </section>
       {error && <p className="ls-error" role="alert">{error}</p>}
       {waiting > 0 && <p className="ls-note"><Monitor size={15} aria-hidden="true"/>{waiting} past {waiting === 1 ? 'trade is' : 'trades are'} waiting to be checked. Open Import trades → Live sync on your computer to add {waiting === 1 ? 'it' : 'them'}.</p>}
+      {!locked && links.length > 0 && <div className="ls-accts"><p className="ls-kick">Your accounts</p>
+        {targets.map((target) => { const link = linkFor(target); return link ? <PhoneAccountCard key={target.id || 'one'} target={targets.length > 1 ? target : { name: target.name || account.name }} link={link} fresh={fresh[target.id || 'one']} busy={busy} readOnly={readOnly} onMake={() => make(target)} onRevoke={() => revoke(link)}
+          runningCount={running.filter((row) => String(row.key || '').startsWith(`${link.id}:`)).length} todayCount={todayTrades.length}/> : null; })}</div>}
       <div className="ls-tabs" role="tablist">{[['running', 'Running'], ['synced', 'Synced'], ['setup', 'Setup']].map(([id, label]) => <button type="button" role="tab" key={id} aria-selected={tab === id} className={tab === id ? 'is-on' : ''} onClick={() => setTab(id)}>{label}</button>)}</div>
       {tab === 'running' && (running.length ? <>
         {running.map((row) => <div className="ls-tr" key={row.key}>
@@ -128,7 +165,7 @@ export default function MT5LiveSyncPhone({ account, accounts = [], money, readOn
         {onOpenTradeLogs && <button type="button" className="ls-btn is-ghost" onClick={onOpenTradeLogs}>Open Trade Logs<ChevronRight size={15} aria-hidden="true"/></button>}
       </> : <p className="ls-cap">No synced trades yet. Closed MT5 trades appear here and in Trade Logs.</p>)}
       {tab === 'setup' && <>
-        {targets.map((target) => { const link = linkFor(target); return <KeyCard key={target.id || 'one'} target={targets.length > 1 ? target : { name: '' }} link={link} fresh={fresh[target.id || 'one']} busy={busy} readOnly={readOnly || locked} onMake={() => make(target)} onRevoke={() => link && revoke(link)}/>; })}
+        {targets.map((target) => { const link = linkFor(target); return link && !locked ? null : <KeyCard key={target.id || 'one'} target={targets.length > 1 ? target : { name: '' }} link={link} fresh={fresh[target.id || 'one']} busy={busy} readOnly={readOnly || locked} onMake={() => make(target)} onRevoke={() => link && revoke(link)}/>; })}
         <ol className="ls-steps">
           <li className={links.length ? 'is-done' : ''}><i>{links.length ? <Check size={14}/> : 1}</i><div><b>Make your key</b><small>Here on your phone, or on your computer.</small></div></li>
           <li><i><Monitor size={14}/></i><div><b>Install AAI Sync on your computer</b><small>MT5 runs on your computer, so download the EA from Import trades → Live sync there.</small></div></li>
