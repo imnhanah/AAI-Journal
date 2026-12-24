@@ -324,8 +324,9 @@ export default function AAIAssistant({ userId, phone, dockTarget, rootEl, isOwne
       try { const now = new Date(); const live = module.currentSession?.(now); key = `${now.toISOString().slice(0, 10)}:${live?.name || 'closed'}`; } catch { key = String(Date.now()); }
       const full = greetedSession(userId) !== key;
       if (full) markGreeted(userId, key);
-      // When AAI shows a count, opening it lists what needs you (the old list is replaced, so done things clear).
-      Promise.resolve(greetRef.current(full || feed.length === 0)).then(() => { if (countRef.current > 0) listRef.current(); });
+      // Opening AAI only greets you. What needs you today comes when you ask (or tap "My day").
+      // Old to-do lists are cleared on open, so things already done don't linger in the chat.
+      greetRef.current(full || feed.length === 0);
     });
     if (!phone) setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 220);
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps -- runs only when AAI opens
