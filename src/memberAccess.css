@@ -133,3 +133,5 @@ html.tj-bell-open .tj-mobile-bottom .tj-mobile-add, html.tj-sheet-open .tj-mobil
 .tj-nb-phone {display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px;padding:8px 14px;border-top:1px solid var(--border);text-align:left;color:inherit;}
 .tj-nb-phone span {display:grid;gap:2px;}
 .tj-nb-phone small {color:var(--muted);font-size:12px;}
+/* Notification switch: the 46×44 tap area never shows a box — only the track and knob are visible, in every state */
+.tj-root.tj-root .tj-nb-switch,.tj-root.tj-root .tj-nb-switch:is(:hover,:focus,:focus-visible,:active),.tj-nb-switch:is(:hover,:focus,:focus-visible,:active){background:transparent!important;border:0!important;box-shadow:none!important;outline:none!important}

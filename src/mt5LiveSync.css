@@ -138,3 +138,15 @@
 .mt5.is-locked .mt5-wire i {animation:none;opacity:.35;transform:translateX(66px);}
 .mt5-st.is-locked {gap:5px;}
 .mt5-b.is-locked, .mt5-b.is-locked:disabled {grid-column:1/-1;border:0;background:var(--ml);color:var(--muted);opacity:1;cursor:not-allowed;box-shadow:none;}
+/* The download button is a link: keep its text readable on the green fill in every theme and state. */
+.tj-root.tj-root a.mt5-b.is-main, .tj-root.tj-root a.mt5-b.is-main:is(:hover, :focus, :focus-visible, :active, :visited) {color:var(--on-accent, var(--surface))!important;text-decoration:none!important;}
+.tj-root.tj-root a.mt5-b.is-main svg {color:currentColor;}
+/* Fourth tile: Trades, opens the synced-trades list in place of the account cards. */
+.tj-root .mt5 .mt5-stats {grid-template-columns:repeat(4,minmax(0,1fr));max-width:780px;}
+.tj-root.tj-root .mt5 .mt5-stat-go {display:flex;align-items:center;gap:12px;min-width:0;padding:12px 14px;border:0;border-radius:18px;background:color-mix(in srgb,var(--mg) 6%,transparent);color:inherit;font:inherit;text-align:left;cursor:pointer;box-shadow:none;}
+.tj-root.tj-root .mt5 .mt5-stat-go:is(:hover,:focus,:focus-visible,:active) {background:color-mix(in srgb,var(--mg) 6%,transparent);box-shadow:none;outline:none;}
+.tj-root.tj-root .mt5 .mt5-stat-go.is-on, .tj-root.tj-root .mt5 .mt5-stat-go.is-on:is(:hover,:focus,:focus-visible,:active) {background:var(--tj-sel-fill);}
+.tj-root .mt5 .mt5-stat-go > span {display:flex;flex-direction:column;min-width:0;}
+.tj-root .mt5 .mt5-stat-view {display:inline-flex;align-items:center;gap:2px;margin-left:auto;font-style:normal;font-size:12px;font-weight:600;color:var(--mg);white-space:nowrap;}
+.tj-root .mt5 .mt5-stat-go:hover .mt5-stat-view {filter:brightness(1.2);}
+@media (max-width:1100px) { .tj-root .mt5 .mt5-stats {grid-template-columns:repeat(2,minmax(0,1fr));} }

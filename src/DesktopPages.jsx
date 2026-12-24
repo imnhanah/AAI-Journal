@@ -1333,7 +1333,16 @@ function TradeLogPage({ focus = null, onFocused, readOnly = false, account: work
     const results = (t.balanceResults || []).length ? t.balanceResults : [{ balanceId:"", accountName:account.name, netPnl:t.pnl, positionSize:t.positionSize, riskPct:t.riskPct }];
     return <div className="tl3-accrows">{results.map((result, index) => {
       const net = resultNet(result), base = balanceBeforeTrade.get(`${t.id}:${result.balanceId || ""}`);
-      const lots = Number(result.positionSize) > 0 ? Number(result.positionSize) : null, risk = Number(result.riskPct) > 0 ? Number(result.riskPct) : null;
+      const lots = Number(result.positionSize) > 0 ? Number(result.positionSize) : null;
+      // Risk as saved; otherwise (e.g. MT5 live sync) worked out from the prices once the trade is closed:
+      // the money lost at the stop = the result × (entry→stop distance ÷ entry→exit distance), as % of the balance before the trade.
+      let risk = Number(result.riskPct) > 0 ? Number(result.riskPct) : null;
+      if (risk == null && !running && base > 0) {
+        const num = (value) => value === "" || value == null || !Number.isFinite(Number(value)) ? null : Number(value);
+        const entry = num(result.entryPrice) ?? num(t.entryPrice), stop = num(t.stopLossPrice), exit = num(result.exitPrice) ?? num(t.exitPrice);
+        const moved = num(result.grossPnl) ?? num(t.grossPnl) ?? num(net);
+        if (entry != null && stop != null && exit != null && moved && exit !== entry && stop !== entry) risk = Math.abs(moved) * Math.abs(entry - stop) / Math.abs(exit - entry) / base * 100;
+      }
       const ret = !running && base > 0 ? net / base * 100 : null;
       const name = result.accountName || "Account";
       return <div key={result.balanceId || index} className={`tl3-accrow a${index % 3}`}>

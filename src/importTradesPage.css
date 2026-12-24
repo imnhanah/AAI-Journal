@@ -113,3 +113,40 @@
 .tj-root .itp-mode {gap:6px;padding-bottom:10px;border-bottom:1px solid var(--border);}
 .tj-root.tj-root .itp-mode button {height:32px;min-height:32px;padding:0 14px;border-radius:999px!important;}
 .tj-root.tj-root .itp-mode button[aria-selected="true"], .tj-root.tj-root .itp-mode button[aria-selected="true"]:is(:hover,:focus,:focus-visible,:active) {background:var(--tj-sel-fill)!important;color:var(--profit, var(--tj-green));font-weight:600;}
+
+/* Synced trades: every trade MT5 live sync sent, by day. No borders on hover; the row's name brightens. */
+.tj-root .itp-mode-n {margin-left:6px;font-style:normal;font-size:12px;color:var(--muted);}
+.tj-root .itp-synced {display:flex;flex-direction:column;}
+.tj-root .itp-synced-tools {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px;}
+.tj-root .itp-synced-chips {display:flex;gap:6px;flex-wrap:wrap;}
+.tj-root.tj-root .itp-synced-chips button {height:30px;min-height:30px;padding:0 13px;border:0;border-radius:999px;background:color-mix(in oklab,var(--text) 6%,transparent);color:var(--muted);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;box-shadow:none;}
+.tj-root.tj-root .itp-synced-chips button.is-on, .tj-root.tj-root .itp-synced-chips button.is-on:is(:hover,:focus,:focus-visible,:active) {background:var(--tj-sel-fill);color:var(--text);}
+.tj-root .itp-synced-acct {color:var(--muted);font-size:12.5px;}
+.tj-root .itp-synced-day {margin:14px 0 4px;color:var(--muted);font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;}
+.tj-root.tj-root .itp-synced-row {display:grid;grid-template-columns:64px minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,1fr) 96px 18px;align-items:center;gap:12px;width:100%;padding:12px 4px;border:0;border-top:1px solid var(--border);border-radius:0;background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer;box-shadow:none;}
+.tj-root.tj-root .itp-synced-row:is(:hover,:focus,:focus-visible,:active) {background:none;box-shadow:none;outline:none;}
+.tj-root .itp-synced-row:hover .itp-synced-sym b {color:var(--accent);}
+.tj-root .itp-synced-time {font-size:12.5px;color:var(--muted);}
+.tj-root .itp-synced-time b {display:block;color:var(--text);font-size:13px;font-weight:600;}
+.tj-root .itp-synced-sym b {display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;transition:color .15s;}
+.tj-root .itp-synced-sym i {padding:1px 7px;border-radius:6px;font-style:normal;font-size:12px;font-weight:700;}
+.tj-root .itp-synced-sym i.is-buy {background:color-mix(in oklab,var(--profit,var(--tj-green)) 14%,transparent);color:var(--profit,var(--tj-green));}
+.tj-root .itp-synced-sym i.is-sell {background:color-mix(in oklab,var(--loss) 12%,transparent);color:var(--loss);}
+.tj-root .itp-synced-sym small {display:block;color:var(--muted);font-size:12px;}
+.tj-root .itp-synced-lv {font-size:12.5px;color:var(--muted);line-height:1.5;}
+.tj-root .itp-synced-lv b {color:var(--text);font-weight:600;}
+.tj-root .itp-synced-st em {display:inline-flex;align-items:center;gap:6px;font-style:normal;font-size:12px;font-weight:600;color:var(--muted);}
+.tj-root .itp-synced-st em.is-run {color:var(--amber,var(--accent));}
+.tj-root .itp-synced-st em.is-run i {width:7px;height:7px;aspect-ratio:1;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor;}
+.tj-root .itp-synced-res {text-align:right;}
+.tj-root .itp-synced-res b {display:block;font-size:14px;font-weight:700;}
+.tj-root .itp-synced-res small {display:block;font-size:12px;}
+.tj-root .itp-synced-res .is-gain {color:var(--profit,var(--tj-green));}
+.tj-root .itp-synced-res .is-loss {color:var(--loss);}
+.tj-root .itp-synced-res .is-muted {color:var(--muted);}
+.tj-root .itp-synced-chev {color:var(--muted);}
+.tj-root .itp-synced-empty {margin:6px 0;color:var(--muted);font-size:13px;}
+.tj-root .itp-synced-head {display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;}
+.tj-root .itp-synced-head h3 {margin:0;font-size:15px;font-weight:600;}
+.tj-root.tj-root .itp-synced-back, .tj-root.tj-root .itp-synced-back:is(:hover,:focus,:focus-visible,:active) {height:28px;min-height:28px;padding:0;border:0;background:none;box-shadow:none;color:var(--accent);font:inherit;font-size:13px;font-weight:600;cursor:pointer;}
+.tj-root .itp-synced-back:hover {filter:brightness(1.2);}

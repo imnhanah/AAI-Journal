@@ -9,7 +9,7 @@ import './importTradesPage.css';
 const fileDay = (value) => { const day = new Date(`${String(value || '').slice(0, 10)}T12:00:00`); return Number.isNaN(day.getTime()) ? '' : day.toLocaleDateString(undefined, { day:'numeric', month:'short', year:'numeric' }); };
 const rowDay = (value) => { const day = new Date(`${String(value || '').slice(0, 10)}T12:00:00`); return Number.isNaN(day.getTime()) ? String(value || '') : day.toLocaleDateString(undefined, { day:'2-digit', month:'short' }); };
 
-export default function ImportTradesPage({ account, accounts = [], parse, onImport, money, onBack, onOpenTradeLogs, readOnly = false, liveSync = null, balanceOf = null, initialMode = 'file' }) {
+export default function ImportTradesPage({ account, accounts = [], parse, onImport, money, onBack, onOpenTradeLogs, readOnly = false, liveSync = null, balanceOf = null, initialMode = 'file', isRunning = () => false, onOpenTrade = null }) {
   const [mode, setMode] = useState(() => initialMode === 'live' && liveSync ? 'live' : 'file');
   const [accountId, setAccountId] = useState(() => accounts[0]?.id || '');
   const [file, setFile] = useState(null);
@@ -82,7 +82,7 @@ export default function ImportTradesPage({ account, accounts = [], parse, onImpo
           <button type="button" role="tab" aria-selected={mode === 'live'} onClick={() => setMode('live')} disabled={state === 'busy'}>Live sync</button>
         </div>}
       </header>
-      {mode === 'live' && liveSync ? <MT5LiveSync account={account} accounts={accounts} money={money} readOnly={readOnly} {...liveSync}/> : <>
+      {mode === 'live' && liveSync ? <MT5LiveSync account={account} accounts={accounts} money={money} readOnly={readOnly} isRunning={isRunning} onOpenTrade={onOpenTrade} {...liveSync}/> : <>
       <div className="itp-steps">{step(1, 'Choose file', s1)}<span className="itp-ln"/>{step(2, 'Check trades', s2)}<span className="itp-ln"/>{step(3, 'Import', s3)}</div>
 
       <div className="itp-cols">

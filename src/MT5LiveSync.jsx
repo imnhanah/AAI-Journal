@@ -2,7 +2,8 @@
 // Keys come from the database (shown once) and the EA fills a small inbox. Open positions become running
 // trades in Trade Logs; closed ones are filled in on the same trade (or saved through the broker import).
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Check, Copy, Download, KeyRound, Link2, Lock, Radio, RefreshCw } from 'lucide-react';
+import { Check, ChevronRight, Copy, Download, KeyRound, Link2, List, Lock, Radio, RefreshCw } from 'lucide-react';
+import SyncedTrades from './SyncedTrades.jsx';
 import { matchBrokerTrades } from './brokerImportPlan.js';
 import { MT5_LIVE_TAG, findHandLogged, mt5AccountFigures, mt5Money, positionToTrade } from './mt5Sync.js';
 import './mt5LiveSync.css';
@@ -103,7 +104,9 @@ function PastTrades({ link, target, rows, existing, money, busy, onAdd, onSkip, 
 }
 
 // The Live sync tab. api: { list, create, revoke, readInbox, clear }, onAddTrades(trades, balanceId) → Promise<bool>.
-export function MT5LiveSync({ account, accounts = [], money, readOnly = false, available = true, locked = false, contact = LIVE_SYNC_CONTACT, api, onAddTrades, sessionOf }) {
+export function MT5LiveSync({ account, accounts = [], money, readOnly = false, available = true, locked = false, contact = LIVE_SYNC_CONTACT, api, onAddTrades, sessionOf, isRunning = () => false, onOpenTrade = null }) {
+  // The Trades tile: every synced trade, in place of the account cards while it's open.
+  const [showTrades, setShowTrades] = useState(false);
   const targets = useMemo(() => (accounts.length ? accounts : [{ id: null, name: account.name }]), [accounts, account.name]);
   const [links, setLinks] = useState([]);
   const [inbox, setInbox] = useState([]);
@@ -170,10 +173,12 @@ export function MT5LiveSync({ account, accounts = [], money, readOnly = false, a
           <span><i aria-hidden="true"><Link2 size={17}/></i><span><small>Linked</small><b>{links.length}<em>/ {targets.length}</em></b></span></span>
           <span className={onlineCount ? 'is-g' : ''}><i aria-hidden="true"><Radio size={17}/></i><span><small>Online now</small><b>{onlineCount}</b></span></span>
           <span><i aria-hidden="true"><RefreshCw size={17}/></i><span><small>This week</small><b>{synced.filter((trade) => String(trade.closeDate || trade.date) >= weekAgo).length}<em>synced</em></b></span></span>
+          <button type="button" className={`mt5-stat-go${showTrades ? ' is-on' : ''}`} aria-expanded={showTrades} onClick={() => setShowTrades((value) => !value)}><i aria-hidden="true"><List size={17}/></i><span><small>Trades</small><b>{synced.length}<em>all synced</em></b></span><em className="mt5-stat-view">{showTrades ? 'Hide' : 'View'}<ChevronRight size={13} aria-hidden="true"/></em></button>
         </div></div>
       <div className="mt5-flow" aria-hidden="true"><span className="mt5-node">MT5</span><span className="mt5-wire"><i/><i/><i/></span><span className="mt5-node is-aai">AAI</span></div>
     </section>
     {error && <p className="mt5-err" role="alert">{error}</p>}
+    {showTrades ? <SyncedTrades trades={account.trades || []} accounts={accounts} isRunning={isRunning} money={money} onOpenTrade={onOpenTrade} onBack={() => setShowTrades(false)}/> : <>
     <div className="mt5-sec"><h3>Your accounts</h3><small>{locked ? 'Read-only' : 'One key per account, pasted into the EA once'}</small></div>
     <div className="mt5-accts">{targets.map((target) => {
       const link = linkFor(target);
@@ -183,6 +188,7 @@ export function MT5LiveSync({ account, accounts = [], money, readOnly = false, a
         todayCount={synced.filter((trade) => trade.closeDate === today || trade.date === today).length}
         onMake={() => make(target)} onRevoke={() => link && revoke(link)}/>;
     })}</div>
+    </>}
     <div className="mt5-two">
       {targets.map((target) => { const link = linkFor(target); const rows = link ? inbox.filter((row) => row.link_id === link.id && row.history) : [];
         return link && rows.length ? <PastTrades key={`h-${link.id}`} link={link} target={target} rows={rows} existing={account.trades || []} money={money} busy={busy} sessionOf={sessionOf}
