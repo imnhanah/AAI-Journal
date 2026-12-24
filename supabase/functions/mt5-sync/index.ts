@@ -131,22 +131,28 @@ Deno.serve(async (req) => {
     const list = (Array.isArray(body?.positions) ? body.positions.slice(0, MAX_HISTORY) : [])
       .map(cleanPosition).filter((state: any) => state && state.closed);
     if (list.length) {
-      // Past trades never overwrite a live message for the same ticket.
+      // Keep any existing inbox row until the conditional update below.
       const { error } = await admin.from('mt5_sync_inbox').upsert(list.map((state: any) => ({
         ...base, ticket: state.ticket, state, closed: true, history: true, updated_at: now,
       })), { onConflict: 'link_id,ticket', ignoreDuplicates: true });
       if (error) return json(500, { ok: false });
       // A live message still saying "open" for a trade that history shows closed (it closed while MT5
       // or the EA was off) is updated with the close, so the journal closes the running trade.
-      const { data: stale } = await admin.from('mt5_sync_inbox').select('ticket')
+      const { data: stale, error: staleError } = await admin.from('mt5_sync_inbox').select('ticket')
         .eq('link_id', link.id).eq('history', false).eq('closed', false).in('ticket', list.map((state: any) => state.ticket));
+      if (staleError) return json(500, { ok: false });
       for (const row of stale ?? []) {
         const state = list.find((item: any) => item.ticket === row.ticket);
-        if (state) await admin.from('mt5_sync_inbox').update({ state, closed: true, updated_at: now })
-          .eq('link_id', link.id).eq('ticket', row.ticket).eq('closed', false);
+        if (!state) continue;
+        const { error: updateError } = await admin.from('mt5_sync_inbox').update({ state, closed: true, updated_at: now })
+          .eq('link_id', link.id).eq('ticket', row.ticket).eq('history', false).eq('closed', false);
+        if (updateError) return json(500, { ok: false });
       }
     }
-    if (body?.done === true) await admin.from('mt5_sync_links').update({ history_done: true, last_ping_at: now }).eq('id', link.id);
+    if (body?.done === true) {
+      const { error } = await admin.from('mt5_sync_links').update({ history_done: true, last_ping_at: now }).eq('id', link.id);
+      if (error) return json(500, { ok: false });
+    }
     return json(200, { ok: true, received: list.length });
   }
 
