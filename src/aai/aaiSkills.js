@@ -362,6 +362,19 @@ export const AAI_SKILLS = [
     },
   },
   ...MORE_SKILLS,
+  {
+    // Only when asked: what needs you today, as one short list. Start Day shows only while it isn't done.
+    id: 'today', keywords: ['to do today', 'todo', 'to-do', 'to do list', 'my list', 'needs me today', 'need to do today', 'need today', 'should i do today'],
+    phrasings: ['what do i need to do today', 'whats on my to do list'],
+    run(ctx) {
+      const brief = aaiBriefing(ctx);
+      const items = brief.items.map(item => /routine/i.test(item.text) ? { ...item, text: 'Start Day routine', sub: 'Not done yet', ask: 'start my routine', go: 'Start' } : item);
+      if (brief.urgent) items.unshift({ text: brief.urgent.text, tone: 'warn', open: brief.urgent.open });
+      if (!items.length) return { mood: 'win', lead: 'Nothing needs you today. You’re all clear.' };
+      const words = ['', 'One thing', 'Two things', 'Three things', 'Four things', 'Five things'];
+      return { mood: brief.urgent ? 'alert' : 'idle', lead: `${words[items.length] || `${items.length} things`} today:`, today: true, items };
+    },
+  },
 ];
 
 // The opening note when AAI is opened: the most useful things first, worked out from the same data.

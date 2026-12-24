@@ -15,7 +15,7 @@ export const accountInitials = (name, index) => {
   return (words[0][0] + (words[1].match(/\d+/)?.[0] || words[1][0])).slice(0, 2).toUpperCase();
 };
 
-export function AccountTrack({ items, activeId, onPick, add }) {
+export function AccountTrack({ items, activeId, onPick, add, count = null }) {
   const track = useRef(null);
   const [pill, setPill] = useState(null);
   useLayoutEffect(() => {
@@ -26,14 +26,18 @@ export function AccountTrack({ items, activeId, onPick, add }) {
     return () => watch?.disconnect();
   }, [activeId, items.length]);
   const activeIndex = Math.max(0, items.findIndex((item) => item.id === activeId));
-  return <div ref={track} className="tj-as-track" role="tablist" aria-label="Trading accounts" style={{ '--c': accountTone(activeIndex) }}>
+  const bar = <div ref={track} className="tj-as-track" role="tablist" aria-label="Trading accounts" style={{ '--c': accountTone(activeIndex) }}>
     {pill && <span className="tj-as-pill" style={{ left: pill.left, width: pill.width }}/>}
     {items.map((item, index) => <button key={item.id} type="button" role="tab" aria-selected={item.id === activeId} className={`tj-as-acc${item.id === activeId ? ' is-on' : ''}`} style={{ '--c': accountTone(index) }} onClick={() => onPick(item.id)}>
       <span className="tj-as-dot">{accountInitials(item.name, index)}</span>
       <span className="tj-as-acc-copy"><b>{item.name?.trim() || 'New account'}</b><small className={item.negative ? 'is-loss' : 'is-gain'}>{item.balance}</small></span>
     </button>)}
-    {add && <button type="button" className="tj-as-add" onClick={add.onAdd}><i><Plus size={14}/></i><span>Add<small>{add.note}</small></span></button>}
+    {add && <button type="button" className="tj-as-add" aria-label="Add account" title="Add account" onClick={add.onAdd}><i><Plus size={16}/></i><span>Add<small>{add.note}</small></span></button>}
   </div>;
+  if (!count) return bar;
+  // How many accounts this group holds out of what the member may have (dots plus "X of Y accounts").
+  const limit = Math.max(count.used, count.limit);
+  return <div className="tj-as-trackrow">{bar}<span className="tj-as-cap" aria-label={`${count.used} of ${limit} accounts`}><span aria-hidden="true">{Array.from({ length: limit }, (_, index) => <i key={index} className={index < count.used ? 'is-on' : ''}/>)}</span>{count.used} of {limit} accounts</span></div>;
 }
 
 export function AccountSheet({ index, name, line, chips, children, footer }) {
@@ -74,7 +78,7 @@ export const NAME_PICKS = ['Main', 'Swing', 'Scalp', 'Funded', 'Challenge', 'Dem
 export const nameKey = (name) => String(name || '').trim().replace(/\s+/g, ' ').toLowerCase();
 export const duplicateNames = (names) => { const seen = new Set(); return names.some((name) => { const key = nameKey(name); if (!key) return false; if (seen.has(key)) return true; seen.add(key); return false; }); };
 
-export function NameField({ label = 'Account name', value, onChange, taken = [], placeholder = 'Name this account', autoFocus = false, picks = true }) {
+export function NameField({ label = 'Account name', value, onChange, taken = [], placeholder = 'Name this account', autoFocus = false, picks = true, beside = null }) {
   const input = useRef(null);
   const takenKeys = new Set(taken.map(nameKey).filter(Boolean));
   const clash = !!nameKey(value) && takenKeys.has(nameKey(value));
@@ -85,9 +89,11 @@ export function NameField({ label = 'Account name', value, onChange, taken = [],
     onChange(next);
     requestAnimationFrame(() => { const node = input.current; if (node) { node.focus(); node.setSelectionRange(next.length, next.length); } });
   };
-  return <div className="tj-as-field tj-as-name">
-    <span className="tj-as-label">{label}</span>
-    <span className={`tj-as-in${clash ? ' is-clash' : ''}`}><input ref={input} aria-label={label} aria-invalid={clash || !String(value || '').trim()} value={value ?? ''} placeholder={placeholder} onChange={(event) => onChange(event.target.value)}/></span>
+  const box = <><span className="tj-as-label">{label}</span>
+    <span className={`tj-as-in${clash ? ' is-clash' : ''}`}><input ref={input} aria-label={label} aria-invalid={clash || !String(value || '').trim()} value={value ?? ''} placeholder={placeholder} onChange={(event) => onChange(event.target.value)}/></span></>;
+  // beside: a second field shown next to the name (the Settings page puts Currency there).
+  return <div className={`tj-as-field tj-as-name${beside ? ' has-beside' : ''}`}>
+    {beside ? <div className="tj-as-pair"><div className="tj-as-field">{box}</div>{beside}</div> : box}
     {picks && <div className="tj-as-picks" role="group" aria-label="Name ideas">{NAME_PICKS.map((name) => <button key={name} type="button" className={nameKey(word) === nameKey(name) ? 'is-on' : ''} onClick={() => pick(name)}>{name}</button>)}</div>}
     {clash ? <small className="tj-as-hint is-warn">You already have {String(value).trim()}. Add the firm or size, e.g. {word} FTMO 25K.</small>
       : !String(value || '').trim() ? <small className="tj-as-hint">Pick one above or type your own.</small> : null}

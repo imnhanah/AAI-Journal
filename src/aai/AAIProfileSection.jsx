@@ -35,6 +35,32 @@ export function AAIProfileCard({ Card, Switch }) {
   </Card>;
 }
 
+// Desktop Settings page: a 2x2 grid of controls and the pop-up sounds as one row of tiles.
+// Same values and handlers as the card above. Controls that only apply while AAI is shown sit dimmed when it's off.
+const PageSwitch = ({ on, label, disabled, onChange }) => <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled} className={`pf2-sw ${on ? 'is-on' : ''}`} onClick={onChange}><i/></button>;
+export function AAISettingsCard({ Card }) {
+  const aai = useContext(AAIContext);
+  if (!aai) return null;
+  const live = aai.show && !aai.blocked;
+  const sounds = live && !!aai.onSound;
+  return <Card id="set-aai" icon={Bot} title="AAI" sub="Your journal coach. Changes here save right away." className="tj-sy-aai"
+    aside={aai.isOwner ? <button type="button" className="tj-sy-btn" onClick={aai.onOpenTeach}><GraduationCap size={14}/>Open Teach AAI</button> : null}>
+    <div className="tj-sy-two">
+      <div className="tj-sy-opt"><span className="tj-sy-opt-av"><AAICharacter mood={live ? 'idle' : 'calm'} size={34}/></span><div><b>Show AAI</b><small>{note(aai)}</small></div><PageSwitch on={live} disabled={aai.blocked} label="Show AAI" onChange={() => aai.onToggle(!aai.show)}/></div>
+      <div className={`tj-sy-opt${live ? '' : ' is-dim'}`}><div><b>Coach moments</b><small>Short tips beside AAI: your day, your trades, your challenge.</small></div><PageSwitch on={live && aai.coach !== false} disabled={!live} label="Coach moments" onChange={() => aai.onCoach?.(aai.coach === false)}/></div>
+      <div className={`tj-sy-opt${live ? '' : ' is-dim'}`}><div><b>AAI card style</b><small>Glowing tiles or clean lines.</small></div>
+        <div className="sp-seg tj-sy-seg" role="radiogroup" aria-label="AAI card style">{[['glow', 'Glow'], ['slim', 'Slim']].map(([value, label]) => <button key={value} type="button" role="radio" disabled={!live} aria-checked={aai.cardStyle === value} aria-pressed={aai.cardStyle === value} onClick={() => aai.onCardStyle(value)}>{label}</button>)}</div></div>
+      {aai.onSound && <div className={`tj-sy-opt${live ? '' : ' is-dim'}`}><div><b>AAI sounds</b><small>When AAI pops up for you. Never in the chat.</small></div><PageSwitch on={sounds && aai.soundOn !== false} disabled={!live} label="AAI sounds" onChange={() => aai.onSound({ on: aai.soundOn === false })}/></div>}
+    </div>
+    {aai.onSound && <div className={`tj-sy-sounds${sounds && aai.soundOn !== false ? '' : ' is-dim'}`}>
+      <p><b>Pop-up sound</b><small>Tap one to hear it. It follows your device volume.</small></p>
+      <div className="tj-sy-soundrow" role="radiogroup" aria-label="Pop-up sound">{AAI_SOUND_LIST.map(item => <button key={item.id} type="button" role="radio" aria-checked={aai.sound === item.id} disabled={!sounds || aai.soundOn === false} className={`tj-sy-snd${aai.sound === item.id ? ' is-on' : ''}`} onClick={() => pickSound(aai, item.id)}>
+        <span className="tj-sy-snd-i" aria-hidden="true"><Volume2 size={13}/></span><span className="tj-sy-snd-c"><b>{item.name}{item.isDefault && <em>Default</em>}</b><small>{item.hint}</small></span>
+      </button>)}</div>
+    </div>}
+  </Card>;
+}
+
 // Phone: a section in the Profile page, using the page's own row styles.
 export function AAIProfilePhone() {
   const aai = useContext(AAIContext);

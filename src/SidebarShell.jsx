@@ -1,6 +1,7 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {scrollEdges, SIDEBAR_SCROLL_OPTIONS} from './sidebarScroll';
 import './sidebarV2.css?sidebar-divider=1';
+import './sidebarRedesign.css';
 
 // v2 (desktop shell, after aaicorefx-desktop-shell.html) adds a highlight that slides to the
 // current page, names beside the icons while the rail is collapsed, and a light sweep on toggle.

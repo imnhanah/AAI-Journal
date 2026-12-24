@@ -56,19 +56,19 @@ test('saved theme palettes load before React and app-root tokens update before p
   assert.match(journal,/<div ref=\{mountJournalRoot\} className=\{`tj-root/);
   assert.match(journal,/mountThemeRoot\(node\); moneyPrivacyRoot.current = node/);
 });
-test('profile supplies fifteen distinct palettes for each resolved mode and retains defaults outside the gallery',()=>{
+test('profile supplies twenty distinct palettes for each resolved mode and retains defaults outside the gallery',()=>{
   const source=readFileSync(new URL('./siteTheme.js',import.meta.url),'utf8');
   const picker=readFileSync(new URL('./ThemePairPicker.jsx',import.meta.url),'utf8');
   for(const mode of ['light','dark']){
     const segment=source.slice(source.indexOf('export const PROFILE_THEME_OPTIONS')).match(new RegExp(`${mode}: \\[([\\s\\S]*?)\\n  \\],`))[1];
-    assert.equal((segment.match(/themeChoice\('/g)||[]).length,15,`${mode} palette count`);
+    assert.equal((segment.match(/themeChoice\('/g)||[]).length,20,`${mode} palette count`);
   }
   assert.match(source,/export function applyProfilePalettes/);
   assert.match(source,/target\.dataset\.profileTheme = selected/);
   assert.match(picker,/const selected = pairFor\(palettes, mode\)/);
   const grid=readFileSync(new URL('./ThemeGrid.jsx',import.meta.url),'utf8');
-  assert.equal((grid.match(/id: 'light-/g)||[]).length,15);
-  assert.equal((grid.match(/id: 'dark-/g)||[]).length,15);
+  assert.equal((grid.match(/id: 'light-/g)||[]).length,20);
+  assert.equal((grid.match(/id: 'dark-/g)||[]).length,20);
 });
 test('accent chips and borders use the shared 14 and 45 percent treatments',()=>{
   const source=readFileSync(new URL('./siteTheme.js',import.meta.url),'utf8');

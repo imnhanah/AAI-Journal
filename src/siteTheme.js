@@ -73,6 +73,11 @@ export const PROFILE_THEME_OPTIONS = {
     themeChoice('harbor', 'Harbor', 'Navy and sky', '#1e3a8a', '#f8faff', '#ced9ee', '#0f1a33'),
     themeChoice('orchid', 'Orchid', 'Vivid orchid', '#a21caf', '#fefaff', '#f1def3', '#2a1230'),
     themeChoice('wine', 'Wine', 'Burgundy and rosé', '#8f1d3f', '#fffafb', '#f1d9e1', '#2b1119'),
+    themeChoice('sage', 'Sage', 'Grey-green sage', '#55704f', '#fafbf9', '#e0e6dd', '#1c231b'),
+    themeChoice('copper', 'Copper', 'Toned-down copper', '#8c522b', '#fffcf9', '#ecdfd3', '#2a1d14'),
+    themeChoice('slate', 'Slate', 'Cool blue-grey', '#4a5d72', '#fbfcfd', '#dfe5eb', '#1a222b'),
+    themeChoice('mocha', 'Mocha', 'Warm coffee brown', '#6b4f40', '#fdfbf9', '#e6ddd6', '#261c17'),
+    themeChoice('dusk', 'Dusk', 'Muted mauve-grey', '#67577a', '#fcfbfd', '#e4dfe8', '#221c28'),
   ],
   dark: [
     themeChoice('default', 'Default', 'Brand green', '#3ecf8e', '#161e1b', '#1f2a26', '#e8f1ed'),
@@ -90,6 +95,11 @@ export const PROFILE_THEME_OPTIONS = {
     themeChoice('harbor', 'Harbor', 'Navy and sky', '#38bdf8', '#0a2438', '#113149', '#e0f1fb'),
     themeChoice('orchid', 'Orchid', 'Vivid orchid', '#bd7ccb', '#1d1121', '#281a2d', '#efe5f2'),
     themeChoice('wine', 'Wine', 'Burgundy and rosé', '#d98ba6', '#27111a', '#321a24', '#f1e4e9'),
+    themeChoice('sage', 'Sage', 'Grey-green sage', '#8ea489', '#171c17', '#20261f', '#e4eae2'),
+    themeChoice('copper', 'Copper', 'Toned-down copper', '#b5784f', '#1d1713', '#27201a', '#f0e6de'),
+    themeChoice('slate', 'Slate', 'Cool blue-grey', '#71849a', '#161b21', '#1f262d', '#e3e9ef'),
+    themeChoice('mocha', 'Mocha', 'Warm coffee brown', '#8f705f', '#1b1714', '#251f1b', '#efe7e1'),
+    themeChoice('dusk', 'Dusk', 'Muted mauve-grey', '#9a8aa5', '#1a171e', '#231f28', '#ece7f0'),
   ],
 };
 const paletteTokenNames = [...new Set(Object.values(PROFILE_THEME_OPTIONS).flat().flatMap(option => Object.keys(option.tokens)))];

@@ -9,11 +9,11 @@ const shell = readFileSync(new URL('./shellAlignment.css', import.meta.url), 'ut
 const block = id => tokens.match(new RegExp(`\\[data-theme="${id}"\\]\\s*\\{([^}]*)\\}`))?.[1] || '';
 const PLAIN = ['light-default', 'light-neutral'];
 
-test('fifteen theme pairs, nine in view, six of them new', () => {
-  assert.equal(THEME_PAIRS.length, 15);
+test('twenty theme pairs, nine in view, six of them marked new', () => {
+  assert.equal(THEME_PAIRS.length, 20);
   assert.equal(VISIBLE_THEMES, 9);
   assert.equal(THEME_PAIRS.filter(pair => pair.isNew).length, 6);
-  assert.equal(new Set(THEME_PAIRS.map(pair => pair.id)).size, 15);
+  assert.equal(new Set(THEME_PAIRS.map(pair => pair.id)).size, 20);
 });
 
 test('every pair points at a registered palette with a full token block in both modes', () => {

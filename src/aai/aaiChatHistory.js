@@ -15,10 +15,11 @@ function writeHistory(userId, history, storage = globalThis.localStorage) {
 // A feed entry that can be saved: no code, no typing animation.
 export function savable(entry) {
   if (!entry || (entry.role !== 'me' && !entry.block)) return null;
-  if (entry.role === 'me') return { id: entry.id, role: 'me', text: String(entry.text || '') };
+  const at = Number.isFinite(entry.at) ? { at: entry.at } : {};
+  if (entry.role === 'me') return { id: entry.id, role: 'me', text: String(entry.text || ''), ...at };
   const block = JSON.parse(JSON.stringify(entry.block));
   if (Array.isArray(entry.block.actions)) block.actions = entry.block.actions.filter(action => action.open || action.ask).map(({ label, open, ask }) => ({ label, open, ask }));
-  return { id: entry.id, role: entry.role, block };
+  return { id: entry.id, role: entry.role, block, ...at };
 }
 export function saveChat(userId, chat, storage = globalThis.localStorage) {
   if (!userId || !chat?.id) return;

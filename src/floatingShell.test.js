@@ -18,7 +18,7 @@ test('the floating shell is inactive and the established edge-aligned desktop sh
 });
 
 test('the profile header keeps the authenticated name expanded and only the avatar collapsed',()=>{
-  assert.match(journal,/<span className="tj-sidebar-profile-avatar">\{personalProfileImage[\s\S]*?<\/span>\s*<span className="tj-sidebar-profile-identity"><strong>\{displayName\}<\/strong><\/span>/);
+  assert.match(journal,/<span className="tj-sidebar-profile-avatar">\{personalProfileImage[\s\S]*?<\/span>\s*<span className="tj-sidebar-profile-identity"><strong>\{displayName\}<\/strong><small className="tj-sidebar-profile-status">Online<\/small><\/span>/);
   assert.match(shell,/\.tj-sidebar-profile \{[\s\S]*?display:flex;align-items:center;justify-content:flex-start;gap:12px/);
   assert.match(shell,/\.tj-sidebar-v2\.tj-sidebar-collapsed \.tj-sidebar-profile-identity \{display:none!important;visibility:hidden;width:0;/);
   assert.match(journal,/personalProfileImage \? <img src=\{personalProfileImage\}/);

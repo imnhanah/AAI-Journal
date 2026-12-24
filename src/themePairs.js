@@ -17,6 +17,11 @@ export const THEME_PAIRS = [
   { id: 'harbor', name: 'Harbor', sub: 'Navy and sky', light: 'harbor', dark: 'harbor', isNew: true },
   { id: 'orchid', name: 'Orchid', sub: 'Vivid orchid', light: 'orchid', dark: 'orchid', isNew: true },
   { id: 'wine', name: 'Wine', sub: 'Burgundy and rosé', light: 'wine', dark: 'wine', isNew: true },
+  { id: 'sage', name: 'Sage', sub: 'Grey-green sage', light: 'sage', dark: 'sage' },
+  { id: 'copper', name: 'Copper', sub: 'Toned-down copper', light: 'copper', dark: 'copper' },
+  { id: 'slate', name: 'Slate', sub: 'Cool blue-grey', light: 'slate', dark: 'slate' },
+  { id: 'mocha', name: 'Mocha', sub: 'Warm coffee brown', light: 'mocha', dark: 'mocha' },
+  { id: 'dusk', name: 'Dusk', sub: 'Muted mauve-grey', light: 'dusk', dark: 'dusk' },
 ];
 export const VISIBLE_THEMES = 9;
 

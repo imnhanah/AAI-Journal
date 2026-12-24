@@ -55,7 +55,10 @@ export async function loadWaitingQuestions() {
 }
 
 export async function dismissQuestion(id) {
-  try { const { error } = await supabase.from('aai_questions').delete().eq('id', id); return error ? fail(error, 'Could not remove the question') : { ok: true }; }
+  try { const { error } = await supabase.from('aai_questions').delete().eq('id', id); if (error) return fail(error, 'Could not remove the question');
+    // AAI's count drops straight away once a question is answered or dismissed.
+    try { window.dispatchEvent(new Event('tj:aai-questions-changed')); } catch { /* no window */ }
+    return { ok: true }; }
   catch (error) { return fail(error, 'Could not remove the question'); }
 }
 

@@ -47,12 +47,12 @@ test('floating-button clearance preserves the shared right edge on every page',(
 });
 test('Option B inherits canonical shell tokens for every registered theme',()=>{
   const themeIds=[...themeGrid.matchAll(/id: '([^']+)'/g)].map(([, id])=>id);
-  assert.equal(themeIds.length,30);
+  assert.equal(themeIds.length,40);
   assert.deepEqual(themeIds,[
     'light-default','light-calm','light-focus','light-warm','light-soft','light-bold','light-fresh','light-neutral','light-dreamy',
-    'light-prestige','light-volt','light-ink','light-harbor','light-orchid','light-wine',
+    'light-prestige','light-volt','light-ink','light-harbor','light-orchid','light-wine','light-sage','light-copper','light-slate','light-mocha','light-dusk',
     'dark-default','dark-calm','dark-focus','dark-warm','dark-soft','dark-bold','dark-fresh','dark-neutral','dark-signal',
-    'dark-prestige','dark-volt','dark-ink','dark-harbor','dark-orchid','dark-wine',
+    'dark-prestige','dark-volt','dark-ink','dark-harbor','dark-orchid','dark-wine','dark-sage','dark-copper','dark-slate','dark-mocha','dark-dusk',
   ]);
   const desktop=css.match(/@media \(min-width:901px\) \{([\s\S]*)$/)?.[1] || '';
   assert.match(desktop,/background:var\(--shell-sidebar-surface\) !important/);

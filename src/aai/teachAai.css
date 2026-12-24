@@ -1,58 +1,161 @@
-/* Settings → Teach AAI (full page). Glass cards in the app's theme; writing fields are plain lines. */
-.tai { max-width: 980px; margin: 0 auto; padding: 8px 0 80px; display: flex; flex-direction: column; gap: 16px; color: var(--text); }
-.tai, .tai * { scrollbar-width: none; } .tai *::-webkit-scrollbar { display: none; }
-.tai-head { display: flex; align-items: center; gap: 16px; }
-.tai-head h1 { margin: 0; font-size: 26px; letter-spacing: -.01em; }
-.tai-head p { margin: 4px 0 0; color: var(--muted); max-width: 580px; line-height: 1.5; }
-.tai-flash { align-self: flex-start; padding: 9px 14px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--text); font-size: 13px; }
-.tai-note { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, var(--accent) 10%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); font-size: 13px; line-height: 1.45; }
-.tai-note svg { flex: none; color: var(--accent); }
-.tai-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
-.tai-kpi, .tai-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 22px; box-shadow: 0 0 40px -26px var(--accent); }
-.tai-kpi { padding: 16px; }
-.tai-kpi span { color: var(--muted); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
-.tai-kpi strong { display: block; margin-top: 4px; font-size: 26px; }
-.tai-kpi.is-warn strong { color: var(--warn); }
-.tai-panel { padding: 18px; min-width: 0; }
-.tai-panel h3 { margin: 0 0 4px; font-size: 16px; display: flex; align-items: center; gap: 8px; }
-.tai-panel h3 em { font-style: normal; width: 22px; height: 22px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 12px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
-.tai-panel > p { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
-.tai-ph { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
-.tai-empty { color: var(--muted); font-size: 13px; }
-.tai-q { border-top: 1px solid var(--border); padding: 14px 2px; }
-.tai-q:first-of-type { border-top: 0; }
-.tai-qtop { display: flex; align-items: flex-start; gap: 12px; }
-.tai-qtop > div:first-child { flex: 1; min-width: 0; }
-.tai-qtop b { font-weight: 600; overflow-wrap: anywhere; }
-.tai-qtop small { display: block; color: var(--muted); font-size: 12px; margin-top: 3px; }
-.tai-qacts { display: flex; gap: 6px; flex: none; }
-.tai-ans { margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
-.tai-form { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
-.tai-field { display: flex; flex-direction: column; gap: 4px; }
-.tai-field > span { color: var(--muted); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
-.tai-field input, .tai-field textarea, .tai-line, .tai-search input { width: 100%; padding: 8px 2px; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; color: var(--text); font: inherit; font-size: 14px; outline: none; resize: none; box-sizing: border-box; }
-.tai-field input:focus, .tai-field textarea:focus, .tai-line:focus, .tai-search input:focus { }
-.tai-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--border); margin-top: 8px; }
-.tai-field .tai-tags { margin-top: 0; }
-.tai-tags input { flex: 1; min-width: 140px; border: 0 !important; padding: 4px 2px; }
-.tai-tag { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); font-size: 12px; font-weight: 600; }
-.tai-tag button { width: 16px; height: 16px; flex: none; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; opacity: .75; }
-.tai-q > .tai-tags { border-bottom: 0; padding-bottom: 0; }
-.tai-acts { display: flex; gap: 8px; flex-wrap: wrap; }
-.tai-btn { padding: 8px 13px; border: 0; border-radius: 10px; background: var(--accent); color: var(--on-accent); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
-.tai-btn:disabled { opacity: .45; cursor: default; }
-.tai-btn.is-ghost { background: transparent; border: 1px solid var(--border); color: var(--text); }
-.tai-rb { width: 30px; height: 30px; flex: none; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; }
-.tai-rb:hover { color: var(--accent); }
-.tai-error { margin: 0; color: var(--loss); font-size: 13px; }
-.tai-search { display: flex; align-items: center; gap: 6px; color: var(--muted); width: min(240px, 100%); }
-.tai-search input { font-size: 13px; padding: 6px 2px; }
-.tai-match { margin: 10px 0 0; color: var(--muted); font-size: 13px; }
-.tai-match b { color: var(--text); }
-@media (max-width: 640px) {
-  .tai { padding: 4px 0 120px; }
-  .tai-head { align-items: flex-start; }
-  .tai-head h1 { font-size: 22px; }
-  .tai-qtop { flex-direction: column; }
-  .tai-field input, .tai-field textarea, .tai-line { font-size: 16px; }
-}
+/* Settings → Teach AAI: threads. A member's question on the left, AAI's reply on the right.
+   Theme tokens only; writing fields are plain text on a line; selected tabs use the shared soft fill. */
+.tai {--tai-line:color-mix(in srgb,var(--text) 7%,transparent);--tai-wash:color-mix(in srgb,var(--text) 4%,transparent);--tai-ink:color-mix(in srgb,var(--text) 16%,transparent);--tai-ease:cubic-bezier(.22,1,.36,1);
+  max-width:800px;margin:0 auto;padding:8px 0 80px;display:flex;flex-direction:column;gap:16px;color:var(--text);}
+.tai,.tai * {scrollbar-width:none;} .tai *::-webkit-scrollbar {display:none;}
+.tai :is(button,input,textarea):is(:focus,:focus-visible) {outline:none;}
+.tai > * {animation:tai-in .45s var(--tai-ease) both;}
+@keyframes tai-in {from {opacity:0;transform:translateY(8px);}}
+
+/* Header: AAI, the title and the Waiting / Taught / Test tabs. */
+.tai-hero {display:flex;align-items:center;flex-wrap:wrap;gap:16px;padding:20px 22px;border:1px solid color-mix(in srgb,var(--accent) 9%,transparent);border-radius:22px;
+  background:radial-gradient(60% 160% at 0 0,color-mix(in srgb,var(--accent) 15%,transparent),transparent 60%),linear-gradient(180deg,color-mix(in srgb,var(--accent) 3%,var(--surface)),var(--surface));box-shadow:0 0 44px -24px color-mix(in srgb,var(--accent) 40%,transparent);}
+.tai .tai-back {display:grid;place-items:center;flex:none;width:40px;height:40px;min-height:0;aspect-ratio:1;padding:0;border:0;border-radius:50%;background:color-mix(in srgb,var(--bg) 50%,transparent);color:var(--text);cursor:pointer;transition:background .2s;}
+.tai .tai-back:hover {background:color-mix(in srgb,var(--text) 8%,transparent);}
+.tai-hero-bot {display:grid;place-items:center;flex:none;width:64px;height:64px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--accent) 22%,var(--raised)),var(--raised));box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 10%,transparent),0 0 30px -6px var(--accent);}
+.tai-hero-copy {flex:1 1 260px;min-width:0;}
+.tai-hero-copy h1 {margin:0;font-size:21px;font-weight:650;letter-spacing:-.01em;}
+.tai-hero-copy p {margin:2px 0 0;color:var(--muted);font-size:13px;}
+.tai-hero-copy small {display:block;margin-top:4px;color:var(--muted);font-size:12px;}
+.tai-tabs {display:flex;gap:4px;margin-left:auto;padding:4px;border-radius:999px;background:color-mix(in srgb,var(--bg) 50%,transparent);}
+.tai .tai-tabs button {display:inline-flex;align-items:center;gap:7px;height:34px;min-height:0;padding:0 14px;border:0;border-radius:999px;background:none;color:var(--muted);font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:background .2s,color .2s;}
+.tai .tai-tabs button:hover {color:var(--text);}
+.tai .tai-tabs button.is-on {background:var(--tj-sel-fill,color-mix(in srgb,var(--accent) 16%,transparent));color:var(--text);}
+.tai-tabs em {min-width:20px;padding:1px 7px;border-radius:999px;background:var(--tai-wash);color:var(--muted);font-size:12px;font-style:normal;text-align:center;}
+.tai-tabs em.is-warn {background:color-mix(in srgb,var(--warn) 14%,transparent);color:var(--warn);}
+
+.tai-flash {align-self:center;display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:color-mix(in srgb,var(--profit) 12%,transparent);color:var(--profit);font-size:13px;font-weight:600;}
+.tai-note {display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:14px;background:color-mix(in srgb,var(--warn) 9%,transparent);color:var(--muted);font-size:13px;}
+.tai-note svg {flex:none;color:var(--warn);}
+
+/* One centred column of threads. */
+.tai-col {width:100%;max-width:800px;margin:0 auto;display:flex;flex-direction:column;gap:14px;}
+.tai-th {display:flex;flex-direction:column;gap:14px;padding:18px 20px;border:1px solid color-mix(in srgb,var(--accent) 9%,transparent);border-radius:22px;background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 3%,var(--surface)),var(--surface));box-shadow:0 0 40px -26px color-mix(in srgb,var(--accent) 40%,transparent);}
+.tai-row {display:flex;align-items:flex-start;gap:10px;min-width:0;}
+.tai-row.is-a,.tai-row.is-me {justify-content:flex-end;}
+.tai-row > div:not(.tai-ed):not(.tai-ab) {min-width:0;max-width:82%;}
+.tai-av {display:grid;place-items:center;flex:none;width:34px;height:34px;aspect-ratio:1;border-radius:50%;background:var(--raised);color:var(--muted);font-size:12px;font-weight:700;}
+.tai-bot {display:grid;place-items:center;flex:none;width:34px;height:34px;aspect-ratio:1;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--accent) 22%,var(--raised)),var(--raised));box-shadow:0 0 18px -4px var(--accent);}
+.tai-qb {padding:11px 15px;border-radius:20px;border-top-left-radius:6px;background:var(--raised);font-size:14px;line-height:1.5;overflow-wrap:anywhere;}
+.tai-qb b {font-weight:650;}
+.tai-qb.is-edit {flex:1;padding:6px 15px;}
+.tai-qb.is-edit input {width:100%;height:32px;padding:0;border:0;background:none;color:var(--text);font:inherit;font-size:14px;}
+.tai-ab {max-width:82%;display:flex;flex-direction:column;gap:10px;padding:11px 15px;border-radius:20px;border-top-right-radius:6px;background:var(--tj-sel-fill,color-mix(in srgb,var(--accent) 16%,transparent));font-size:14px;line-height:1.55;}
+.tai-ab p {margin:0;white-space:pre-wrap;overflow-wrap:anywhere;}
+.tai-ab.is-me {display:block;}
+.tai-meta {display:block;margin:4px 0 0 4px;color:var(--muted);font-size:12px;}
+.tai-center {margin:0;text-align:center;}
+
+/* AAI's reply as an editor: a bubble with the answer on a line and its trigger words. */
+.tai-ed {flex:0 1 82%;min-width:0;display:flex;flex-direction:column;gap:10px;padding:12px 16px;border-radius:20px;border-top-right-radius:6px;background:var(--tj-sel-fill,color-mix(in srgb,var(--accent) 16%,transparent));}
+.tai-ed textarea {width:100%;min-height:44px;padding:6px 0;border:0;border-bottom:1px solid color-mix(in srgb,var(--accent) 30%,transparent);border-radius:0;background:none;color:var(--text);font:inherit;font-size:14px;line-height:1.55;resize:none;}
+.tai-ed textarea:focus {border-bottom-color:var(--accent);}
+.tai :is(input,textarea)::placeholder {color:color-mix(in srgb,var(--muted) 75%,transparent);}
+.tai-tags {display:flex;flex-wrap:wrap;align-items:center;gap:6px;}
+.tai-tag {display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);font-size:12px;font-weight:600;}
+.tai-tag:has(button) {padding-right:5px;}
+.tai .tai-tag button {display:grid;place-items:center;width:16px;height:16px;min-height:0;aspect-ratio:1;padding:0;border:0;border-radius:50%;background:color-mix(in srgb,var(--accent) 18%,transparent);color:inherit;cursor:pointer;}
+.tai-tags input {flex:1;min-width:150px;height:26px;padding:0;border:0;background:none;color:var(--text);font:inherit;font-size:12.5px;}
+.tai-error {margin:0;color:var(--loss);font-size:12.5px;}
+.tai-acts {display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;}
+.tai .tai-btn {display:inline-flex;align-items:center;gap:7px;height:34px;min-height:0;padding:0 15px;border:0;border-radius:999px;background:var(--tai-wash);color:var(--text);font:inherit;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer;transition:background .2s,filter .2s,color .2s;}
+.tai .tai-btn:hover:not(:disabled) {background:color-mix(in srgb,var(--text) 8%,transparent);}
+.tai .tai-btn.is-pri {background:var(--accent);color:var(--on-accent);box-shadow:0 0 20px -6px var(--accent);}
+.tai .tai-btn.is-pri:hover:not(:disabled) {background:var(--accent);filter:brightness(1.06);}
+.tai .tai-btn.is-ghost {background:none;color:var(--muted);}
+.tai .tai-btn.is-ghost:hover {background:none;color:var(--text);}
+.tai .tai-btn:disabled {opacity:.45;cursor:default;}
+.tai .tai-rb {display:grid;place-items:center;width:32px;height:32px;min-height:0;aspect-ratio:1;padding:0;border:0;border-radius:50%;background:var(--tai-wash);color:var(--muted);cursor:pointer;transition:color .2s,background .2s;}
+.tai .tai-rb:hover {color:var(--text);}
+.tai .tai-rb.is-red:hover {color:var(--loss);background:color-mix(in srgb,var(--loss) 10%,transparent);}
+
+/* Empty states, the hint line, search and the round "ask" bar. */
+.tai-empty {display:flex;align-items:center;gap:12px;padding:18px 20px;border-radius:22px;background:var(--tai-wash);color:var(--muted);font-size:13px;}
+.tai-tiny {display:flex;align-items:center;justify-content:center;gap:8px;margin:0;color:var(--muted);font-size:12px;}
+.tai-tiny span {display:grid;place-items:center;width:18px;height:18px;aspect-ratio:1;border-radius:50%;background:color-mix(in srgb,var(--profit) 14%,transparent);color:var(--profit);}
+.tai-search {display:flex;align-items:center;gap:8px;padding:6px 2px;border-bottom:1px solid var(--tai-ink);color:var(--muted);}
+.tai-search input {flex:1;height:30px;padding:0;border:0;background:none;color:var(--text);font:inherit;font-size:14px;}
+.tai .tai-ask {display:flex;align-items:center;gap:12px;width:100%;height:auto;min-height:0;padding:8px 8px 8px 10px;border:1px solid color-mix(in srgb,var(--accent) 9%,transparent);border-radius:999px;background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 3%,var(--surface)),var(--surface));color:var(--muted);font:inherit;font-size:14px;text-align:left;cursor:pointer;box-shadow:0 0 36px -24px color-mix(in srgb,var(--accent) 40%,transparent);}
+.tai .tai-ask:not(.is-input) > span:nth-child(2) {flex:1;}
+.tai-ask-i {display:grid;place-items:center;flex:none;width:30px;height:30px;aspect-ratio:1;border-radius:50%;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);}
+.tai-send {display:grid;place-items:center;flex:none;width:38px;height:38px;aspect-ratio:1;border-radius:50%;background:var(--accent);color:var(--on-accent);box-shadow:0 0 18px -4px var(--accent);}
+.tai .tai-ask.is-input {cursor:text;padding-left:18px;}
+.tai-ask.is-input input {flex:1;height:30px;padding:0;border:0;background:none;color:var(--text);font:inherit;font-size:14px;}
+.tai-th.is-test {gap:12px;}
+
+@media (prefers-reduced-motion:reduce) {.tai > * {animation:none;}}
+
+/* ── Phone: a texting app. Chats list, then a chat with a message box at the bottom. ── */
+.taip {--tp-line:color-mix(in srgb,var(--text) 7%,transparent);--tp-wash:color-mix(in srgb,var(--text) 5%,transparent);--tp-sel:var(--tj-sel-fill,color-mix(in srgb,var(--accent) 16%,transparent));
+  position:relative;display:flex;flex-direction:column;gap:10px;min-height:calc(100dvh - 180px);padding:2px 0 110px;color:var(--text);}
+.taip,.taip * {scrollbar-width:none;} .taip *::-webkit-scrollbar {display:none;}
+.taip :is(button,input,textarea):is(:focus,:focus-visible) {outline:none;}
+.tj-root.tj-root.tj-root.tj-root.tj-root .taip button {min-height:0 !important;}
+.taip-search {display:flex;align-items:center;gap:8px;padding:0 14px;height:42px;border-radius:999px;background:var(--tp-wash);color:var(--muted);}
+.taip-search input {flex:1;height:100%;padding:0;border:0!important;box-shadow:none!important;border-radius:0;background:none;color:var(--text);font:inherit;font-size:15px;}
+.taip-search input::placeholder,.taip textarea::placeholder,.taip input::placeholder {color:color-mix(in srgb,var(--muted) 80%,transparent);}
+/* Tabs fill the width. */
+.taip-tabs {display:flex;gap:4px;width:100%;padding:4px;border-radius:999px;background:var(--tp-wash);}
+.taip .taip-tabs button {flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;padding:0 8px;border:0;border-radius:999px;background:none;color:var(--muted);font:inherit;font-size:14px;font-weight:600;cursor:pointer;}
+.taip .taip-tabs button.is-on {background:var(--tp-sel);color:var(--text);}
+.taip-tabs em {min-width:20px;padding:0 6px;border-radius:999px;background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn);font-size:12px;font-style:normal;}
+.taip-list {display:flex;flex-direction:column;}
+.taip .taip-cv {display:flex;align-items:center;gap:12px;width:100%;padding:11px 6px;border:0;border-radius:18px;background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer;}
+.taip .taip-cv + .taip-cv {box-shadow:0 -1px 0 var(--tp-line);}
+.taip .taip-cv:active {background:var(--tp-wash);}
+.taip-t {flex:1;min-width:0;}
+.taip-t b {display:block;overflow:hidden;font-size:15px;font-weight:600;text-overflow:ellipsis;white-space:nowrap;}
+.taip-t small {display:block;overflow:hidden;color:var(--muted);font-size:13px;text-overflow:ellipsis;white-space:nowrap;}
+.taip-m {display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none;color:var(--muted);font-size:12px;}
+.taip-pin {color:var(--accent);font-size:12px;font-style:normal;font-weight:600;}
+.taip-dot {display:grid;place-items:center;width:20px;height:20px;aspect-ratio:1;border-radius:50%;background:var(--accent);color:var(--on-accent);font-size:12px;font-style:normal;font-weight:800;box-shadow:0 0 10px -2px var(--accent);}
+.taip-av,.taip-bot {display:grid;place-items:center;flex:none;width:38px;height:38px;aspect-ratio:1;border-radius:50%;overflow:hidden;background:var(--raised);color:var(--muted);font-size:13px;font-weight:700;}
+.taip-av.is-lg,.taip-bot.is-lg {width:50px;height:50px;font-size:15px;}
+.taip-av.is-q {background:color-mix(in srgb,var(--warn) 14%,var(--raised));color:var(--warn);}
+.taip-av.is-ok {background:color-mix(in srgb,var(--profit) 14%,var(--raised));color:var(--profit);}
+.taip-av.is-new {background:var(--tp-sel);color:var(--accent);}
+.taip-bot {background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--accent) 26%,var(--raised)),var(--raised));box-shadow:0 0 20px -5px var(--accent);}
+.taip-empty {margin:18px 0;text-align:center;color:var(--muted);font-size:13px;}
+.taip .taip-fab {position:fixed;right:20px;bottom:calc(176px + env(safe-area-inset-bottom,0px));z-index:5;display:grid;place-items:center;width:58px;height:58px;aspect-ratio:1;padding:0;border:0;border-radius:50%;background:var(--accent);color:var(--on-accent);box-shadow:0 10px 30px -8px var(--accent);cursor:pointer;}
+/* Chat screen. */
+.taip.is-chat {gap:0;padding-bottom:120px;min-height:calc(100dvh - 120px);}
+.taip-ch {position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:10px;padding:8px 2px 12px;background:var(--bg);box-shadow:0 1px 0 var(--tp-line);}
+.taip-ch > div {flex:1;min-width:0;}
+.taip-ch b {display:block;overflow:hidden;font-size:15.5px;text-overflow:ellipsis;white-space:nowrap;}
+.taip-ch small {display:block;color:var(--muted);font-size:12px;}
+.taip-ch small.is-warn {color:var(--warn);} .taip-ch small.is-ok {color:var(--profit);}
+.taip .taip-back,.taip .taip-hicon {display:grid;place-items:center;flex:none;width:40px;height:40px;aspect-ratio:1;padding:0;border:0;border-radius:50%;background:var(--tp-wash);color:var(--text);cursor:pointer;}
+.taip .taip-hicon {color:var(--muted);}
+.taip-tools {display:flex;gap:6px;flex:none;}
+.taip .taip-hbtn {height:34px;padding:0 13px;border:0;border-radius:999px;background:var(--tp-wash);color:var(--muted);font:inherit;font-size:13px;font-weight:600;cursor:pointer;}
+.taip-feed {flex:1;display:flex;flex-direction:column;gap:6px;padding:14px 2px 18px;}
+.taip-day {align-self:center;margin:4px 0;padding:3px 12px;border-radius:999px;background:var(--tp-wash);color:var(--muted);font-size:12px;}
+.taip-b {max-width:80%;padding:9px 13px;border-radius:20px;font-size:15px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere;}
+.taip-b.is-in {align-self:flex-start;background:var(--raised);border-bottom-left-radius:6px;}
+.taip-b.is-out {align-self:flex-end;background:var(--accent);color:var(--on-accent);border-bottom-right-radius:6px;}
+.taip-b.is-edit {width:80%;padding:4px 13px;}
+.taip-b.is-edit input {width:100%;height:36px;padding:0;border:0;background:none;color:var(--text);font:inherit;font-size:15px;}
+.taip-kw {align-self:flex-end;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;max-width:80%;}
+.taip-kw span {padding:2px 8px;border-radius:999px;background:var(--tp-sel);color:var(--accent);font-size:12px;font-weight:600;}
+.taip-tm {align-self:flex-end;margin:2px 6px;color:var(--muted);font-size:12px;}
+.taip-sys {align-self:center;display:inline-flex;align-items:center;gap:6px;margin:6px 0;padding:5px 12px;border-radius:999px;background:color-mix(in srgb,var(--warn) 10%,transparent);color:var(--warn);font-size:12px;font-weight:600;}
+.taip-sys.is-ok {background:color-mix(in srgb,var(--profit) 12%,transparent);color:var(--profit);}
+/* The message box. */
+.taip-comp {position:sticky;bottom:calc(128px + env(safe-area-inset-bottom,0px));z-index:3;display:flex;flex-direction:column;gap:8px;margin:0 -4px;padding:10px;border-radius:26px;background:color-mix(in srgb,var(--surface) 96%,transparent);box-shadow:0 -10px 40px -18px color-mix(in srgb,var(--bg) 80%,transparent);}
+.taip-words {display:flex;align-items:center;gap:8px;padding:0 4px;}
+.taip-words > span {flex:none;color:var(--muted);font-size:12px;}
+.taip-words .tai-tags {flex-wrap:nowrap;overflow-x:auto;}
+.taip-words .tai-tag {flex:none;}
+.taip-words .tai-tags input {min-width:110px;}
+.taip .tai-tag {display:inline-flex;align-items:center;gap:6px;padding:4px 5px 4px 11px;border-radius:999px;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);font-size:12.5px;font-weight:600;}
+.taip .tai-tags {display:flex;align-items:center;gap:6px;}
+.taip .tai-tags input {height:28px;padding:0;border:0!important;box-shadow:none!important;border-radius:0;background:none;color:var(--text);font:inherit;font-size:13px;}
+.tj-root.tj-root.tj-root.tj-root.tj-root .taip .tai-tag button {display:grid;place-items:center;width:18px;height:18px;min-height:18px !important;aspect-ratio:1;padding:0;border:0;border-radius:50%;background:color-mix(in srgb,var(--accent) 18%,transparent);color:inherit;}
+/* AAI's own floating bubble steps aside while you're in a chat, so the message box is clear. */
+.tj-root:has(.taip.is-chat) .aai-launch.is-floating {display:none;}
+.taip-inrow {display:flex;align-items:flex-end;gap:8px;}
+.taip-inrow textarea {flex:1;min-height:42px;max-height:140px;padding:10px 16px;border:0!important;box-shadow:none!important;border-radius:22px!important;background:var(--tp-wash)!important;color:var(--text);font:inherit;font-size:15px;line-height:1.4;resize:none;field-sizing:content;}
+.taip .taip-send {display:grid;place-items:center;flex:none;width:42px;height:42px;aspect-ratio:1;padding:0;border:0;border-radius:50%;background:var(--accent);color:var(--on-accent);box-shadow:0 0 16px -4px var(--accent);cursor:pointer;}
+.taip .taip-send:disabled {opacity:.45;cursor:default;}
+/* The message box is a pill, not a writing line: beat the app-wide writing-field underline. */
+.tj-root.tj-root .taip .taip-inrow textarea:not(#_):not(#__) {border:0!important;border-bottom:0!important;box-shadow:none!important;border-radius:22px!important;background:var(--tp-wash)!important;padding:10px 16px!important;}
