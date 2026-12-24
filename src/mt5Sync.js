@@ -45,12 +45,15 @@ export function positionToTrade(state, { sessionOf = () => '' } = {}) {
     fmt(state.tp0) ? `target ${fmt(state.tp0)}` : null,
     n(state.volume) ? `${n(state.volume)} lots` : null,
   ].filter(Boolean).join(' · ');
+  // The stop and target the trade was placed with (first stop first, as R uses it), as prices.
+  const sl = n(state.sl0) || n(state.sl) || null, tp = n(state.tp0) || n(state.tp) || null;
   const session = sessionOf(time, date);
   return {
     id: `mt5-${state.ticket}`, importKey: `mt5-position:${state.ticket}`,
     date, time, closeDate: day(t.lastClose), closeTime: clock(t.lastClose),
     asset: String(state.symbol || '').toUpperCase(), direction: state.side === 'SELL' ? 'SELL' : 'BUY',
     entryPrice: n(state.open_price), exitPrice: t.exit === null ? '' : round(t.exit, Math.min(digits, 5)),
+    ...(sl || tp ? { calculationMethod: 'price', stopLossPrice: sl ?? '', takeProfitPrice: tp ?? '' } : {}),
     grossPnl: t.gross, commission: Math.abs(t.rawCommission), swap: Math.abs(t.rawSwap), pnl: t.net,
     rr: r ?? (t.net < 0 ? -1 : 0), realizedRr: r,
     session, entrySession: session, rating: 0, types: [], confluence: [], mistakes: [], screenshots: [],
@@ -138,8 +141,8 @@ export function runningPositionToTrade(state, { sessionOf = () => '' } = {}) {
 export function closingFields(state) {
   const closed = positionToTrade(state);
   if (!closed) return null;
-  const { exitPrice, closeDate, closeTime, grossPnl, commission, swap, pnl, rr, realizedRr } = closed;
-  return { exitPrice, closeDate, closeTime, grossPnl, commission, swap, pnl, rr, realizedRr };
+  const { entryPrice, exitPrice, closeDate, closeTime, grossPnl, commission, swap, pnl, rr, realizedRr, stopLossPrice, takeProfitPrice } = closed;
+  return { entryPrice, exitPrice, closeDate, closeTime, grossPnl, commission, swap, pnl, rr, realizedRr, stopLossPrice, takeProfitPrice };
 }
 
 // ── Live sync card: what the EA last read from the MT5 account ─────────────────────

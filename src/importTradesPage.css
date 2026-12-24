@@ -109,3 +109,7 @@
 .tj-root .itp-seg button:focus {outline:none;}
 .tj-root .itp-seg button[aria-checked="true"] {background:linear-gradient(180deg, color-mix(in srgb, var(--accent) 82%, var(--text)), var(--accent));color:var(--on-accent);box-shadow:0 8px 22px -10px var(--accent);}
 .tj-root .itp-seg button:disabled {cursor:default;}
+/* File import / Live sync: the selected tab is a soft pill (the shared selected fill), never a square box. */
+.tj-root .itp-mode {gap:6px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+.tj-root.tj-root .itp-mode button {height:32px;min-height:32px;padding:0 14px;border-radius:999px!important;}
+.tj-root.tj-root .itp-mode button[aria-selected="true"], .tj-root.tj-root .itp-mode button[aria-selected="true"]:is(:hover,:focus,:focus-visible,:active) {background:var(--tj-sel-fill)!important;color:var(--profit, var(--tj-green));font-weight:600;}

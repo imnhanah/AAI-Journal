@@ -31,7 +31,7 @@ import {followAnalyticsPointer} from './analyticsTooltip.js';
 import {reconcileImportedBases} from './importedAccountBase.js';
 import {brokerProfitValues} from './brokerProfitColumns.js';
 import {brokerImportHasRows, matchBrokerTrades} from './brokerImportPlan.js';
-import { readBrokerImportSnapshot, saveBrokerImport, listMt5Links, createMt5Link, revokeMt5Link, readMt5Inbox, clearMt5Inbox, attachMt5Link, readMt5LinkAccounts, createMt5RunningTrade, findMt5Trade, closeMt5Trade } from './db.js';
+import { readBrokerImportSnapshot, saveBrokerImport, listMt5Links, createMt5Link, revokeMt5Link, readMt5Inbox, clearMt5Inbox, attachMt5Link, readMt5LinkAccounts, createMt5RunningTrade, findMt5Trade, fillMt5Levels, closeMt5Trade } from './db.js';
 import { useNewAccountLiveSync } from './NewAccountLiveSync.jsx';
 import { startingAfterLink, mt5Snapshot } from './newAccountLiveSync.js';
 import MT5LiveSyncPhone from './MT5LiveSyncPhone.jsx';
@@ -208,6 +208,7 @@ import {
   Sparkles, Target, LineChart as LineChartIcon, Check, Info,
   BarChart3, Clock as ClockIcon, ArrowRight, Flag,
   Layers, Link2, Zap, Briefcase,
+  ArrowLeftRight, MinusCircle,
 } from "lucide-react";
 const PublicSite = React.lazy(() => import('./PublicSite'));
 import ChallengePage from './ChallengePage';
@@ -1963,7 +1964,7 @@ function AccountSettingsSection({ id, title, children, status, statusClass, icon
   </section>;
 }
 
-function AccountSettingsModal({ page = null, onOpenImport = null, onBind, journalReadOnly = false, account, onClose, onSave, onDelete, onReset, onImport: importIntoAccount, challenge, userId, canUseMultiBalance = true, initialPane = "account", navVia = 'page', tradePanelPosition = 'right', tradePanelBehavior = 'push' }) {
+function AccountSettingsModal({ page = null, onOpenImport = null, onOpenLiveSync = null, onBind, journalReadOnly = false, account, onClose, onSave, onDelete, onReset, onImport: importIntoAccount, challenge, userId, canUseMultiBalance = true, initialPane = "account", navVia = 'page', tradePanelPosition = 'right', tradePanelBehavior = 'push' }) {
   const accountRoom = useContext(AccountCapacityContext);
   const savedBalanceCount = useRef(activeBalances(account).length).current;
   const {phone,summary}=usePhoneTradeDialog(onClose, true, {keepBottomBar:true});
@@ -2016,6 +2017,10 @@ function AccountSettingsModal({ page = null, onOpenImport = null, onBind, journa
   const guardrailsEnabled = Number(dailyLossLimitPct) > 0 || Number(monthlyLossLimitPct) > 0;
   const multiBalanceTotal = balanceDrafts.reduce((total, item) => total + (Number(item.startingBalance) || 0), 0);
   const selectedBalance = multiBalanceWorkspace ? balanceDrafts.find((item) => item.id === selectedBalanceId) || null : null;
+  // Settings → "Bring in trades": this account's live MT5 link, if it has one (read only).
+  const [mt5Links, setMt5Links] = useState([]);
+  useEffect(() => { if (!page || !onOpenImport || account.isPlaceholder) return undefined; let alive = true; listMt5Links(account.id).then((result) => { if (alive) setMt5Links(Array.isArray(result?.data) ? result.data : []); }).catch(() => {}); return () => { alive = false; }; }, [page, account.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const mt5Link = (multiBalanceWorkspace ? mt5Links.find((link) => link.balance_id === selectedBalance?.id) : mt5Links.find((link) => !link.balance_id) || mt5Links[0]) || null;
   const savedSelectedBalance = selectedBalance ? (account.balances || []).find((item) => item.id === selectedBalance.id) : null;
   // The first challenge setup stays editable until it is saved. Saving creates
   // its checkpoint and keeps every previously logged trade out of the plan.
@@ -2299,11 +2304,13 @@ function AccountSettingsModal({ page = null, onOpenImport = null, onBind, journa
       <AccountSheet index={sheetIndex} name={sheetName}
         line={`Live balance ${fmtBalance(sheetLive, baseCurrency)} · started with ${fmtBalance(sheetStart, baseCurrency)}`}
         chips={<><SheetChip><b>{baseCurrency || "No currency"}</b></SheetChip><SheetChip>B/E <b>{fmtMoneyShort(Number(beCap) || 0, baseCurrency)}</b> · Fee <b>{fmtMoneyShort(Number(defaultCommission) || 0, baseCurrency)}</b></SheetChip><SheetChip dot={positionSizeEnabled}>Sizing {positionSizeEnabled ? "on" : "off"}</SheetChip></>}
-        footer={<>
-          {multiBalanceWorkspace && !journalReadOnly && <button type="button" className="tj-as-tosingle" onClick={() => selectWorkspaceType(WORKSPACE_TYPES.STANDARD)}>Switch to Single</button>}
-          {multiBalanceWorkspace && selectedBalance && balanceDrafts.length > 2 && <ConfirmDeleteButton className="tj-as-remove" title={`Remove ${sheetName}`} onClick={() => { const fallback = balanceDrafts.find((item) => item.id !== selectedBalance.id); removeBalanceDraft(selectedBalance.id); setSelectedBalanceId(fallback?.id || null); }}>Remove {sheetName}</ConfirmDeleteButton>}
+        footer={<div className={`tj-aa${multiBalanceWorkspace ? "" : " is-solo"}`}>
+          {multiBalanceWorkspace && <div className="tj-aa-box">
+            <div className="tj-aa-kv"><span><small>Account type</small><b>Multi-account · {balanceDrafts.length}</b></span>{!journalReadOnly && <button type="button" className="tj-aa-btn tj-as-tosingle" onClick={() => selectWorkspaceType(WORKSPACE_TYPES.STANDARD)}><ArrowLeftRight size={14} aria-hidden="true"/>Switch to Single</button>}</div>
+            {selectedBalance && balanceDrafts.length > 2 && <div className="tj-aa-kv"><span><small>Selected account</small><b>{sheetName}</b></span><ConfirmDeleteButton className="tj-aa-link tj-as-remove" title={`Remove ${sheetName}`} onClick={() => { const fallback = balanceDrafts.find((item) => item.id !== selectedBalance.id); removeBalanceDraft(selectedBalance.id); setSelectedBalanceId(fallback?.id || null); }}><MinusCircle size={14} aria-hidden="true"/>Remove {sheetName}</ConfirmDeleteButton></div>}
+          </div>}
           <SettingsDangerZone panelCard={deskPanel} account={account} accountNames={multiBalanceWorkspace ? activeBalances(account).map(item => item.name) : [account.name]} onReset={onReset} onDelete={onDelete}/>
-        </>}>
+        </div>}>
         <SheetSection id="set-account" icon="basics" title="Basics" text="The name you see everywhere, and the money it started with." scope={sheetScope("account")}>
           <div className="tj-as-full">{multiBalanceWorkspace
             ? <NameField key={selectedBalance?.id} value={selectedBalance?.name ?? ""} onChange={(value) => updateSelectedBalance({ name:value })} taken={balanceDrafts.filter((item) => item.id !== selectedBalance?.id).map((item) => item.name)} autoFocus={!String(selectedBalance?.name || "").trim()} beside={sheetCurrency}/>
@@ -2326,8 +2333,18 @@ function AccountSettingsModal({ page = null, onOpenImport = null, onBind, journa
             <div className="tj-as-full tj-as-specs">{brokerSpecs}</div>
           </div>
         </SheetSection>
-        <SheetSection id="set-currency" icon="import" title="Import trades" text="Bring a broker export (CSV or HTML statement) into your journal." scope={null}>
-          <div className="tj-as-full tj-as-import">{onOpenImport ? <button type="button" className="tj-as-import-open" disabled={journalReadOnly} onClick={onOpenImport}><span><b>Import a broker file</b><small>MetaTrader or cTrader HTML, CSV or tab-separated. You check every trade first.</small></span><em>Open import →</em></button> : importTradeField}</div>
+        <SheetSection id="set-currency" icon="import" title="Bring in trades" text="Sync live from MetaTrader 5, or import a broker file." scope={null}>
+          {onOpenImport ? <div className="tj-as-full tj-bit">
+            {(() => {
+              const link = mt5Link;
+              const ping = link?.last_ping_at ? Date.parse(link.last_ping_at) : NaN;
+              const live = Number.isFinite(ping) && Date.now() - ping < 15 * 60000;
+              const ago = Number.isFinite(ping) ? (() => { const mins = Math.max(0, Math.round((Date.now() - ping) / 60000)); return mins < 1 ? "just now" : mins < 60 ? `${mins} min ago` : mins < 1440 ? `${Math.round(mins / 60)} h ago` : `${Math.round(mins / 1440)} d ago`; })() : "";
+              const detail = link ? [link.account_server, ago ? `synced ${ago}` : "waiting for MT5", link.key_hint ? `key …${link.key_hint}` : ""].filter(Boolean).join(" · ") : "Not connected. Trades arrive by themselves once the AAI EA is linked.";
+              return <div className="tj-bit-row"><span className={`tj-bit-ic${link ? " is-live" : ""}`}><RefreshCw size={17} aria-hidden="true"/></span><span className="tj-bit-tx"><b>Live sync · MetaTrader 5 <i className={`tj-bit-pill${link ? (live ? " is-live" : "") : " is-off"}`}><em aria-hidden="true"/>{link ? (live ? "Live" : "Linked") : "Off"}</i></b><small>{detail}</small></span><button type="button" className="tj-bit-go" disabled={journalReadOnly || !onOpenLiveSync} onClick={() => onOpenLiveSync?.()}>{link ? "Manage" : "Set up"}<ChevronRight size={14} aria-hidden="true"/></button></div>;
+            })()}
+            <div className="tj-bit-row"><span className="tj-bit-ic"><FileUp size={17} aria-hidden="true"/></span><span className="tj-bit-tx"><b>Import a file</b><small>MT4/MT5 or cTrader HTML, CSV or tab-separated. You check every trade first.</small></span><button type="button" className="tj-bit-go tj-as-import-open" disabled={journalReadOnly} onClick={onOpenImport}>Open import<ChevronRight size={14} aria-hidden="true"/></button></div>
+          </div> : <div className="tj-as-full tj-as-import">{importTradeField}</div>}
         </SheetSection>
       </AccountSheet>
     </div>
@@ -4349,6 +4366,9 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
   const [showAccountMenu, setShowAccountMenu] = useState(false);
   const [settingsJump, setSettingsJump] = useState({section:'accounts', n:0});
   const settingsNavRef = useRef(null);
+  // Settings → "Bring in trades": Live sync opens the import page on its Live sync tab; anything else opens File import.
+  const [importStartMode, setImportStartMode] = useState('file');
+  useEffect(() => { if (page !== 'import-trades') setImportStartMode('file'); }, [page]);
   const [manageJournals, setManageJournals] = useState(false);
   useEffect(() => { if (!showAccountMenu) setManageJournals(false); }, [showAccountMenu]);
   const [phoneViewport, setPhoneViewport] = useState(() => window.matchMedia(MOBILE_MEDIA).matches);
@@ -5947,7 +5967,13 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
         const target = mt5Target(row.balance_id);
         if (!mt5Writable(target)) continue;
         const { id, trade: known } = await mt5Known(row.ticket);
-        if (known) continue;
+        if (known) {
+          // A stop or target set after the trade opened: copy it in, only where the journal has none.
+          const missing = known.stopLossPrice === "" || known.stopLossPrice == null || known.takeProfitPrice === "" || known.takeProfitPrice == null;
+          const sl = Number(row.state?.sl) || Number(row.state?.sl0) || null, tp = Number(row.state?.tp) || Number(row.state?.tp0) || null;
+          if (missing && (sl || tp) && isRunningTrade(known)) { const filled = await fillMt5Levels(known.id, { stopLossPrice: sl, takeProfitPrice: tp }); if (filled.data) putTrade({ ...filled.data, balanceResults: known.balanceResults || [] }); }
+          continue;
+        }
         const draft = runningPositionToTrade(row.state, { sessionOf: entrySessionFromOpenTime });
         if (!draft) continue;
         const created = await createMt5RunningTrade(user.id, account.id, id, draft);
@@ -5959,24 +5985,46 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
         }
         putTrade(saved);
       }
+      // Close a running trade from MT5's closed position: the real exit, money, fees and swap, and its account result.
+      const closeRunning = async (row, known) => {
+          const target = mt5Target(row.balance_id);
+          const fields = closingFields(row.state);
+          if (!fields || !mt5Writable(target)) return false;
+          const closed = await closeMt5Trade(known.id, fields, MT5_RUNNING_MARKER);
+          if (closed.error || !closed.data) return false;
+          let saved = { ...closed.data, balanceResults: known.balanceResults || [] };
+          if (target) {
+            const prior = (known.balanceResults || []).find((result) => result.balanceId === target.id) || {};
+            const result = await saveTradeBalanceResults(user.id, known.id, [{ ...prior, balanceId: target.id, status: 'closed', entryPrice: prior.entryPrice ?? known.entryPrice, exitPrice: fields.exitPrice, closeDate: fields.closeDate, closeTime: fields.closeTime, grossPnl: fields.grossPnl, commission: fields.commission, swap: fields.swap, netPnl: fields.pnl }]);
+            if (result.error) return false;
+            saved = { ...saved, balanceResults: [...(known.balanceResults || []).filter((item) => item.balanceId !== target.id), ...(result.data || [])] };
+          }
+          putTrade(saved);
+          await clearMt5Inbox(row.link_id, [row.ticket]);
+          return true;
+      };
       const toImport = [];
       for (const row of live) {
         const { trade: known } = await mt5Known(row.ticket);
         if (!known || !isRunningTrade(known)) { toImport.push(row); continue; }
-        const target = mt5Target(row.balance_id);
-        const fields = closingFields(row.state);
-        if (!fields || !mt5Writable(target)) continue;
-        const closed = await closeMt5Trade(known.id, fields, MT5_RUNNING_MARKER);
-        if (closed.error || !closed.data) continue;
-        let saved = { ...closed.data, balanceResults: known.balanceResults || [] };
-        if (target) {
-          const prior = (known.balanceResults || []).find((result) => result.balanceId === target.id) || {};
-          const result = await saveTradeBalanceResults(user.id, known.id, [{ ...prior, balanceId: target.id, status: 'closed', entryPrice: prior.entryPrice ?? known.entryPrice, exitPrice: fields.exitPrice, closeDate: fields.closeDate, closeTime: fields.closeTime, grossPnl: fields.grossPnl, commission: fields.commission, swap: fields.swap, netPnl: fields.pnl }]);
-          if (result.error) continue;
-          saved = { ...saved, balanceResults: [...(known.balanceResults || []).filter((item) => item.balanceId !== target.id), ...(result.data || [])] };
+        await closeRunning(row, known);
+      }
+      // Past closed positions the EA sends (or sends again): any that are still running here are closed the same way.
+      // The rest stay for Live sync's import, which shows them before anything is added.
+      const past = await readMt5Inbox(account.id, { history: true });
+      if (!past.error) for (const row of past.data || []) {
+        if (!row?.state) continue;
+        const { trade: known } = await mt5Known(row.ticket);
+        if (known && isRunningTrade(known)) { await closeRunning(row, known); continue; }
+        // Already closed here but missing its entry, stop or target: fill just those from MT5.
+        if (known && String(mt5TicketOf(known)) === String(row.ticket) && (known.entryPrice === "" || known.entryPrice == null || known.stopLossPrice === "" || known.stopLossPrice == null || known.takeProfitPrice === "" || known.takeProfitPrice == null)) {
+          const fields = closingFields(row.state);
+          if (!fields || !mt5Writable(mt5Target(row.balance_id))) continue;
+          const filled = await fillMt5Levels(known.id, fields);
+          if (filled.error) continue;
+          if (filled.data) putTrade({ ...filled.data, balanceResults: known.balanceResults || [] });
+          await clearMt5Inbox(row.link_id, [row.ticket]);
         }
-        putTrade(saved);
-        await clearMt5Inbox(row.link_id, [row.ticket]);
       }
       const byLink = new Map();
       toImport.forEach((row) => { if (!st.stuck.has(`${row.link_id}:${row.ticket}:${row.updated_at}`)) byLink.set(row.link_id, [...(byLink.get(row.link_id) || []), row]); });
@@ -7430,14 +7478,14 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
           <PageScrollMemory page={page}/>
           {page !== "management" && page !== "journal" && page !== "challenge" && page !== "backtest" && page !== "reviews" && page !== "case-studies" && page !== "settings" && page !== "teach-aai" && page !== "new-account" && page !== "import-trades" && page !== "live-sync" && !(account.isPlaceholder && page === "dashboard" && !phoneViewport && SHELL_V2) && <JournalSignalHeader key={page} page={page} trades={page === "dashboard" ? dashboardAccount.trades : page === "backtest" ? backtestTrades : account.trades} markups={markups.filter(m=>m.accountId===account.id)} reviews={reviews.filter(r=>r.accountId===account.id)} guardrails={guardrails} monthCursor={monthCursor} challenge={challenge} loginQuote={loginQuote}/>} 
           {page === "new-account" && !phoneViewport && SHELL_V2 && createAccountView}
-          {page === "import-trades" && !phoneViewport && !account.isPlaceholder && <ImportTradesPage key={account.id} balanceOf={(balanceId) => { const total = Number(financeTotals(account, balanceId || null)?.tradingBalance); return Number.isFinite(total) ? total : null; }} account={account} accounts={isMultiBalanceWorkspace(account) ? targetableBalances(account) : []} parse={parseBrokerFile} money={fmtMoney} readOnly={tradeLogsReadOnly || guardrails.tradeEntryLocked} liveSync={mt5LiveSyncProps} onImport={(plan, onProgress, balanceId) => importTradesToAccount(account, plan, onProgress, balanceId)} onBack={() => settingsNavRef.current?.('settings')} onOpenTradeLogs={() => settingsNavRef.current?.('tradelog')}/>}
+          {page === "import-trades" && !phoneViewport && !account.isPlaceholder && <ImportTradesPage key={account.id} initialMode={importStartMode} balanceOf={(balanceId) => { const total = Number(financeTotals(account, balanceId || null)?.tradingBalance); return Number.isFinite(total) ? total : null; }} account={account} accounts={isMultiBalanceWorkspace(account) ? targetableBalances(account) : []} parse={parseBrokerFile} money={fmtMoney} readOnly={tradeLogsReadOnly || guardrails.tradeEntryLocked} liveSync={mt5LiveSyncProps} onImport={(plan, onProgress, balanceId) => importTradesToAccount(account, plan, onProgress, balanceId)} onBack={() => settingsNavRef.current?.('settings')} onOpenTradeLogs={() => settingsNavRef.current?.('tradelog')}/>}
           {page === "dashboard" && (account.isPlaceholder ? (SHELL_V2 && !phoneViewport) ? createAccountView : <div className="tj-panel tj-empty-start-dashboard"><NoWorkspaceState onAdd={() => setModal('addaccount')} importLink={() => requireWorkspace(() => setModal('addaccount'))}/></div> : financialValidation.valid ? <DashboardSurface routine={routineStore.routine} onStartDay={openNewMarkup} routineBusy={routineTriggerBusy || tradeLogsReadOnly} account={dashboardAccount} workspace={account} stats={dashboardStats} liveBalance={financeTotals(dashboardAccount).tradingBalance} monthCursor={monthCursor} setMonthCursor={setMonthCursor} onDayClick={openDayDetails} guardrails={dashboardGuardrails || guardrails} displayName={displayName} loginQuote={loginQuote} challenge={challenge} userId={user.id} balances={dashboardBalances} selectedBalanceId={dashboardBalanceId} onSelectBalance={setDashboardBalanceId} onViewTrades={() => { window.history.pushState({}, "", JOURNAL_PATHS.tradelog); setPage("tradelog"); }} onViewCalendar={() => navigateMobile('calendar')} onViewChallenge={() => navigateMobile('challenge')} /> : <FinancialDataCorrection issues={financialValidation.issues}/>)}
           {page === "live-sync" && phoneViewport && !account.isPlaceholder && <MT5LiveSyncPhone key={account.id} account={account} accounts={isMultiBalanceWorkspace(account) ? targetableBalances(account) : []} money={(value) => fmtMoney(value)} readOnly={tradeLogsReadOnly} available={mt5LiveSyncProps.available} locked={mt5LiveSyncProps.locked} contact={mt5LiveSyncProps.contact || undefined} api={mt5LiveSyncProps.api} running={mt5Running} onOpenTradeLogs={() => navigateMobile("tradelog")}/>}
           {(page === "tradelog" || page === "journal") && <FeatureReadOnly off={tradeLogsReadOnly}>{(account.isPlaceholder ? <div className="tj-panel"><NoWorkspaceState onAdd={() => setModal('addaccount')}/></div> : <TradeLogPage focus={noticeFocus?.page === 'tradelog' ? noticeFocus : null} onFocused={() => setNoticeFocus(null)} readOnly={tradeLogsReadOnly} account={account} reviews={reviews.filter((review) => review.accountId === account.id)} markups={markups.filter((markup) => markup.accountId === account.id)} onSaveReview={handleSaveReview} onNewTrade={() => openNewTrade()} onEdit={(t) => { if (guardrails.tradeEntryLocked) return showInfo("This account is locked by its loss limit. Trade changes resume after the applicable reset period."); beginTradeEntry({editing:t}); }} onRetrySave={(trade) => { void saveTrade(trade); }} onDelete={handleDeleteTrade} onLinkMarkup={(trade, markupId) => saveTrade({ ...trade, premarketMarkupId: markupId })} onSaveNote={(trade, note) => saveTrade({ ...trade, context: contextWithNote(trade.context, note) })} locked={guardrails.tradeEntryLocked} />)}</FeatureReadOnly>}
           
           {page === "backtest" && <FeatureReadOnly off={featureOff(memberAccess, 'strategy_testing')}>{(backtestSnapshotReady ? <BacktestAccounts key={user.id} user={user} membership={membership} api={localBacktests ? localBacktestApi : backtestCloud} localOnly={localBacktests} presentTrade={trade=>presentBacktestEntryModel(trade,accounts)} initialData={startupBacktestData} onClearLegacy={() => { ['profile', ...accounts.map(item => item.id)].forEach(scope => window.localStorage.removeItem(backtestStorageKey(user.id,scope))); setBacktestTrades([]); }} instruments={knownInstruments} defaultRules={account.rules || []} legacyTrades={readBacktestTrades(user.id,accounts)} onViewImage={setImageViewerSrc} renderLog={props => <BacktestCenterPage {...props} logOnly/>} renderTradeForm={({run,trade,trades,onClose,onSave,busy}) => <NewTradeModal backtest backtestLocalOnly={localBacktests} entryModelWorkspace={account} entryModelWorkspaces={accounts} testType={run.testType} lockedInstrument={run.instrument} saving={busy} editing={trade} draft={trade ? null : {asset:run.instrument,timeframe:run.timeframe}} typeTags={typeTags} mistakeTags={visibleMistakeTags(mistakeTags, account?.hiddenMistakeTags)} confluenceSessions={confluenceSessions} instruments={[run.instrument]} markups={[]} rules={run.rules || []} defaultCommission={0} account={{...account,id:run.id,name:run.name,balance:run.startingBalance,baseCurrency:run.currency,defaultRiskPct:run.riskPct,workspaceType:WORKSPACE_TYPES.STANDARD,balances:[],trades,positionSizeEnabled:true}} onClose={onClose} onSave={onSave}/>} /> : <section className="tj-panel" role="status">Preparing backtests…</section>)}</FeatureReadOnly>}
           {page === "analytics" && (account.isPlaceholder ? <div className="tj-panel"><NoWorkspaceState onAdd={() => setModal('addaccount')}/></div> : financialValidation.valid ? <AnalyticsPage account={dashboardAccount} balances={dashboardBalances} selectedBalanceId={dashboardBalanceId} onSelectBalance={setDashboardBalanceId} reviews={reviews.filter((review) => review.accountId === account.id)} markups={markups.filter((markup) => markup.accountId === account.id)} onSaveTradeReview={handleSaveReview} onViewMarkups={() => setPage("markups")} onOpenAccountSettings={guardrails.tradeEntryLocked ? undefined : () => setModal("account")} onSaveLossCaps={saveLossCapsFromAnalytics} /> : <FinancialDataCorrection issues={financialValidation.issues}/>)}
-          {page === "settings" && !phoneViewport && <SettingsPage key={account.id} section={settingsJump.section} jump={settingsJump.n} accountLocked={!account.isPlaceholder && guardrails.tradeEntryLocked && financialValidation.valid} onOpenGoals={() => navigateMobile("goals")} renderAccount={({key, slot, onBind}) => account.isPlaceholder ? null : <AccountSettingsModal key={key} page={slot} onOpenImport={() => settingsNavRef.current?.('import-trades')} onBind={onBind} journalReadOnly={tradeLogsReadOnly} tradePanelPosition={entryPanelPosition} tradePanelBehavior={entryPanelBehavior} initialPane={accountSettingsPane} account={account} challenge={challenge} userId={user.id} canUseMultiBalance onClose={() => {}} onSave={handleSaveAccountSettings} onImport={(trades, onProgress, balanceId) => importTradesToAccount(account, trades, onProgress, balanceId)} onDelete={handleDeleteAccount} onReset={handleResetData} />} renderProfile={({key, slots, onBind}) => <ProfileSettingsModal key={key} page={slots} onBind={onBind} onLogout={onLogout} routine={routineStore.routine} onUpdateRoutine={updateJournalRoutine} onOpenRoutine={openRoutineManagement} user={{ ...user, user_metadata: { ...user.user_metadata, full_name: profileDetails.fullName, display_name: displayName, avatar_url: personalProfileImage, timezone: profileDetails.timezone, date_format: profileDetails.dateFormat, time_format: profileDetails.timeFormat, privacy_screen_enabled: privacySettings.enabled, privacy_screen_timeout_minutes: privacySettings.timeoutMinutes, theme_palettes: profilePalettes, trade_panel_position:entryPanelPosition, trade_panel_behavior:entryPanelBehavior, ...displayMetadata(displaySettings) } }} account={account} themeValue={profileTheme} themePreference={profileThemePreference} paletteValue={profilePalettes} tradePanelPosition={entryPanelPosition} tradePanelBehavior={entryPanelBehavior} onPreviewAppearance={(nextTheme, nextPalettes) => { const resolvedTheme = nextTheme === "system" ? (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? "dark" : "light") : nextTheme; applyProfilePalettes(nextPalettes, resolvedTheme); setProfileTheme(nextTheme); setProfilePalettes(nextPalettes); }} onClose={() => {}} onSave={handleSaveProfileSettings} onDeleteProfile={handleDeleteProfile} onSync={syncJournal} syncing={syncing} lastSyncedAt={lastSyncedAt} cloudSyncAccess={cloudSyncAccess} cloudSyncEntitled={cloudSyncEntitled} onOpenPricing={() => window.location.assign('/pricing')} onToggleCloudSync={toggleCloudSync} />}/>}
+          {page === "settings" && !phoneViewport && <SettingsPage key={account.id} section={settingsJump.section} jump={settingsJump.n} accountLocked={!account.isPlaceholder && guardrails.tradeEntryLocked && financialValidation.valid} onOpenGoals={() => navigateMobile("goals")} renderAccount={({key, slot, onBind}) => account.isPlaceholder ? null : <AccountSettingsModal key={key} page={slot} onOpenImport={() => settingsNavRef.current?.('import-trades')} onOpenLiveSync={() => { setImportStartMode('live'); settingsNavRef.current?.('import-trades'); }} onBind={onBind} journalReadOnly={tradeLogsReadOnly} tradePanelPosition={entryPanelPosition} tradePanelBehavior={entryPanelBehavior} initialPane={accountSettingsPane} account={account} challenge={challenge} userId={user.id} canUseMultiBalance onClose={() => {}} onSave={handleSaveAccountSettings} onImport={(trades, onProgress, balanceId) => importTradesToAccount(account, trades, onProgress, balanceId)} onDelete={handleDeleteAccount} onReset={handleResetData} />} renderProfile={({key, slots, onBind}) => <ProfileSettingsModal key={key} page={slots} onBind={onBind} onLogout={onLogout} routine={routineStore.routine} onUpdateRoutine={updateJournalRoutine} onOpenRoutine={openRoutineManagement} user={{ ...user, user_metadata: { ...user.user_metadata, full_name: profileDetails.fullName, display_name: displayName, avatar_url: personalProfileImage, timezone: profileDetails.timezone, date_format: profileDetails.dateFormat, time_format: profileDetails.timeFormat, privacy_screen_enabled: privacySettings.enabled, privacy_screen_timeout_minutes: privacySettings.timeoutMinutes, theme_palettes: profilePalettes, trade_panel_position:entryPanelPosition, trade_panel_behavior:entryPanelBehavior, ...displayMetadata(displaySettings) } }} account={account} themeValue={profileTheme} themePreference={profileThemePreference} paletteValue={profilePalettes} tradePanelPosition={entryPanelPosition} tradePanelBehavior={entryPanelBehavior} onPreviewAppearance={(nextTheme, nextPalettes) => { const resolvedTheme = nextTheme === "system" ? (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? "dark" : "light") : nextTheme; applyProfilePalettes(nextPalettes, resolvedTheme); setProfileTheme(nextTheme); setProfilePalettes(nextPalettes); }} onClose={() => {}} onSave={handleSaveProfileSettings} onDeleteProfile={handleDeleteProfile} onSync={syncJournal} syncing={syncing} lastSyncedAt={lastSyncedAt} cloudSyncAccess={cloudSyncAccess} cloudSyncEntitled={cloudSyncEntitled} onOpenPricing={() => window.location.assign('/pricing')} onToggleCloudSync={toggleCloudSync} />}/>}
           {page === "goals" && (account.isPlaceholder ? <div className="tj-panel"><NoWorkspaceState onAdd={() => setModal('addaccount')}/></div> : <GoalsPage key={user.id} userId={user.id} accounts={accounts || []} accountFigures={financeTotals} readOnly={goalsAreReadOnly(memberAccess)} onSaveGoals={saveGoalsFromGoals} onOpenFinance={() => { if (window.location.pathname !== JOURNAL_PATHS.finance) window.history.pushState({}, "", JOURNAL_PATHS.finance); setPage("finance"); }}/>)}
           {page === "finance" && (account.isPlaceholder ? <div className="tj-panel"><NoWorkspaceState onAdd={() => setModal('addaccount')}/></div> : financialValidation.valid ? <div className={featureOff(memberAccess, 'finance') ? 'tj-feature-off' : 'tj-feature-on'}><FinancePage readOnly={featureOff(memberAccess, 'finance')} draft={financeDraft} account={account} onRecord={handleRecordFinanceMovement} onDelete={handleDeleteFinanceMovement} onSaveSavings={handleSaveSavings} onCheckDeposit={checkDepositFunding} /></div> : <FinancialDataCorrection issues={financialValidation.issues}/>)}
           {page === "challenge" && (account.isPlaceholder ? <div className="tj-panel"><NoWorkspaceState onAdd={() => setModal('addaccount')}/></div> : financialValidation.valid ? <div className={featureOff(memberAccess, 'challenge') ? 'tj-feature-off' : 'tj-feature-on'}><TraderNameContext.Provider value={displayName}><ChallengePage onDeposit={featureOff(memberAccess, 'finance') ? undefined : recordChallengeDeposit} readOnly={featureOff(memberAccess, 'challenge')} key={account.id} account={account} challenge={challenge} challengeProgress={challengeProgress} progressReady={challengeProgressReady} loginQuote={loginQuote} userId={user.id} onDelete={handleDeleteChallenge} onSaveSetup={handleSaveChallengeSetup} onComplete={handleCompleteChallenge}/></TraderNameContext.Provider></div> : <FinancialDataCorrection issues={financialValidation.issues}/>)}

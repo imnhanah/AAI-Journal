@@ -6,7 +6,7 @@ import './settingsPage.css';
 // AccountSettingsModal and ProfileSettingsModal still own every value, check and save; in page mode they
 // render into the slots below and report their state through onBind, so this page only lays them out and
 // runs Save / Discard for both. Goals and loss limits live on the Goals page.
-const ACCOUNT_NAV = [['set-account', 'Basics', Banknote], ['set-fees', 'Costs & breakeven', BadgeDollarSign], ['set-sizing', 'Position sizing', Calculator], ['set-currency', 'Import trades', ArrowDownUp], ['set-danger', 'Account danger zone', ShieldAlert]];
+const ACCOUNT_NAV = [['set-account', 'Basics', Banknote], ['set-fees', 'Costs & breakeven', BadgeDollarSign], ['set-sizing', 'Position sizing', Calculator], ['set-currency', 'Bring in trades', ArrowDownUp], ['set-danger', 'Account danger zone', ShieldAlert]];
 const YOU_NAV = [['set-profile', 'Profile', UserRound], ['set-look', 'Appearance', Palette], ['set-region', 'Region & display', Clock3], ['set-panels', 'Panels', PanelRight], ['set-aai', 'AAI', Bot], ['set-privacy', 'Privacy & security', Lock], ['set-delete', 'Delete profile', Trash2]];
 
 export default function SettingsPage({ section = 'accounts', jump = 0, accountLocked = false, onOpenGoals, renderAccount, renderProfile }) {

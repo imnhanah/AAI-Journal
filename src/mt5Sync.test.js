@@ -123,7 +123,7 @@ test('one fixed trade id per account and ticket', async () => {
 
 test('closing fills only what MT5 knows and the marker comes off the note', () => {
   const fields = closingFields({...openSell, closed: true, closes: [{t: '2026.12.24 03:10:00', v: 0.01, p: 1.27306, profit: 2, commission: -0.04, swap: 0}]});
-  assert.deepEqual(Object.keys(fields).sort(), ['closeDate', 'closeTime', 'commission', 'exitPrice', 'grossPnl', 'pnl', 'realizedRr', 'rr', 'swap'].sort());
+  assert.deepEqual(Object.keys(fields).sort(), ['closeDate', 'closeTime', 'commission', 'entryPrice', 'exitPrice', 'grossPnl', 'pnl', 'realizedRr', 'rr', 'stopLossPrice', 'swap', 'takeProfitPrice'].sort());
   assert.equal(fields.closeDate, '2026-12-24'); assert.equal(fields.closeTime, '03:10'); assert.equal(fields.pnl, 1.92);
   assert.equal(withoutRunningMarker(`Imported MetaTrader position #1\nMT5 live sync · 0.01 lots ${MT5_RUNNING_MARKER}\nMy note`), 'Imported MetaTrader position #1\nMT5 live sync · 0.01 lots\nMy note');
 });
@@ -143,4 +143,19 @@ test('the running strip is gone from Trade Logs; the trade itself is the running
   assert.doesNotMatch(app, /MT5RunningStrip/);
   assert.match(app, /createMt5RunningTrade\(user\.id, account\.id, id, draft\)/);
   assert.match(app, /closeMt5Trade\(known\.id, fields, MT5_RUNNING_MARKER\)/);
+});
+
+test('past closed positions the EA sends again close a trade that is still running', () => {
+  const app = readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 'utf8');
+  assert.match(app, /readMt5Inbox\(account\.id, \{ history: true \}\)/);
+  assert.match(app, /if \(known && isRunningTrade\(known\)\) \{ await closeRunning\(row, known\); continue; \}/);
+  assert.match(app, /await fillMt5Levels\(known\.id, fields\)/);
+});
+
+test('a closed MT5 position carries its stop and target, and the close fills them in', () => {
+  const state = { ticket: 454812407, closed: true, symbol: 'gbpusd', side: 'SELL', volume: 0.01, open_time: '2026.12.24 01:27:27', open_price: 1.27506, sl0: 1.27678, tp0: 1.27305, closes: [{ t: '2026.12.24 08:50:34', v: 0.01, p: 1.27678, profit: -1.72, commission: -0.08, swap: 0 }] };
+  const fields = closingFields(state);
+  assert.equal(fields.stopLossPrice, 1.27678);
+  assert.equal(fields.takeProfitPrice, 1.27305);
+  assert.equal(fields.entryPrice, 1.27506);
 });

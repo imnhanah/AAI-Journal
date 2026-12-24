@@ -261,3 +261,12 @@
 @media (min-width:768px) and (prefers-reduced-motion:reduce) {
   .tl3 * {transition:none !important;}
 }
+
+/* Price / Pips switch on a trade's levels. Selected uses the shared soft fill; no borders or rings. */
+.tj-root .tl3-unitsw {display:inline-flex;align-items:center;gap:8px;margin-left:auto;}
+.tj-root .tl3-unitsw .tl3-unit {padding:0;border:0;color:var(--muted);font-weight:500;}
+.tj-root .tl3-sw {display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:color-mix(in oklab,var(--text) 6%,transparent);}
+.tj-root.tj-root .tl3-sw button {height:26px;min-height:26px;padding:0 12px;border:0;border-radius:999px;background:none;color:var(--muted);font:inherit;font-size:12px;font-weight:600;cursor:pointer;box-shadow:none;}
+.tj-root.tj-root .tl3-sw button:hover:not(:disabled):not(.is-on) {color:var(--text);background:none;}
+.tj-root.tj-root .tl3-sw button.is-on, .tj-root.tj-root .tl3-sw button.is-on:is(:hover,:focus,:focus-visible,:active) {background:var(--tj-sel-fill);color:var(--text);}
+.tj-root.tj-root .tl3-sw button:disabled {opacity:.4;cursor:not-allowed;}

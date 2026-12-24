@@ -113,3 +113,12 @@ export function calculatePositionSize({ instrument, accountCurrency, riskAmount,
     estimated:!spec.brokerVerified,
   };
 }
+
+// One pip in price terms: 0.0001 on most FX pairs, 0.01 on JPY pairs, and the instrument's
+// smallest step otherwise (0.01 on gold, the same as Pepperstone). null when the instrument is unknown.
+export function pipUnit(instrument) {
+  const { spec } = getInstrumentSpec(instrument);
+  if (!spec) return null;
+  const unit = Number(spec.pipSize) || Number(spec.tickSize);
+  return unit > 0 ? unit : null;
+}

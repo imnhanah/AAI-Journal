@@ -39,7 +39,8 @@ test('create account links the waiting key, and the EA and server send the MT5 a
   assert.match(page, /<LiveSyncChecklist live=\{live\} money=\{moneyShort\}\/>/);
   assert.match(read('./MobileNewWorkspace.jsx'), /<LiveSyncPhone live=\{live\} money=\{moneyShort\}/);
   const ea = read('../public/downloads/AAI_Sync.mq5');
-  assert.match(ea, /#property version   "1\.10"/);
+  assert.match(ea, /#property version   "1\.11"/);
+  assert.match(ea, /DEAL_SL/);
   assert.match(ea, /DEAL_TYPE_BALANCE/);
   assert.match(ea, /\\"kind\\":\\"ping\\",\\"account\\":"\+AccountJson\(\)/);
   const server = read('../supabase/functions/mt5-sync/index.ts');

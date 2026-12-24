@@ -8,6 +8,8 @@ import { guardrailsView } from "./guardrailsView.js";
 import { entryTypeKey, entryTypeLabel, classifiedTags, confluenceLabels, classificationWritingEnabled, classificationSection } from "./workspaceClassification.js";
 import { AreaChart, CartesianGrid, XAxis, YAxis, Tooltip, ReferenceLine, Area, ReferenceDot, BarChart, Bar, Cell, RadarChart, PolarGrid, PolarAngleAxis, Radar } from "recharts";
 import { getChartAnimation } from "./chartMotion";
+import { pipUnit } from "./positionSizing.js";
+import { pipsSummary } from "./tradePips.js";
 import PlanAdherenceCard from "./PlanAdherenceCard.jsx";
 import { Star, ArrowRight, Clock as ClockIcon, ShieldCheck, BarChart3, Calendar as CalendarIcon, ChevronUp, ChevronDown, CheckCircle2, Pencil, Trash2, SlidersHorizontal, ArrowDownUp, X, Search, ChevronLeft, ChevronRight, Plus, Flag, List, RotateCcw, Check, ArrowDownToLine, Repeat2, ArrowUpFromLine, WalletCards, Brain, AlertTriangle, Layers, Link2, FileText, Zap, UserRound, Target, ImagePlus } from "lucide-react";
 import { followAnalyticsPointer } from "./analyticsTooltip.js";
@@ -796,6 +798,28 @@ const REVIEW_QUESTIONS = {
 
 const AnStat = ({ label, value, sub, tone = "", extra = "" }) => <div className={`an2-st ${extra}`}><small>{label}</small><b className={`an2-num ${tone}`}>{value}</b>{sub && <span>{sub}</span>}</div>;
 
+// Analytics · Pips: the same no matter your lot size or account. Only closed trades with pips (typed, or worked out from prices).
+const pipsFmt = (value) => value == null ? "—" : `${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(value).toLocaleString(undefined, { maximumFractionDigits:1 })}`;
+const PipsBars = ({ list }) => { const max = Math.max(1, ...list.map((item) => Math.abs(item.pips))); return <div className="an2-pips-rows">{list.map((item) => <div key={item.key} className="an2-pips-row"><span><b>{item.key}</b><small>{item.trades} {item.trades === 1 ? "trade" : "trades"}</small></span><i className="an2-pips-track"><i className={item.pips < 0 ? "is-loss" : "is-gain"} style={{ width:`${Math.max(2, Math.abs(item.pips) / max * 100)}%` }}/></i><b className={`an2-num ${item.pips < 0 ? "is-loss" : "is-gain"}`}>{pipsFmt(item.pips)}</b></div>)}</div>; };
+function PipsSection({ trades, isRunning }) {
+  const s = pipsSummary(trades, isRunning);
+  if (!s.count) return <section className="an2-card an2-pad"><div className="an2-sh"><div><h3>Pips</h3><small>Your results in pips, the same whatever your lot size</small></div></div><div className="an2-empty">Log trades with prices or a stop in pips to see your pips here.</div></section>;
+  const max = Math.max(1, ...s.months.map((item) => Math.abs(item.pips)));
+  return <div className="an2-pips">
+    <div className="an2-pips-tiles">
+      <div className="an2-card an2-pad"><AnStat label="Total pips" value={pipsFmt(s.total)} sub={`${s.count} closed ${s.count === 1 ? "trade" : "trades"}`} tone={s.total < 0 ? "is-loss" : "is-gain"}/></div>
+      <div className="an2-card an2-pad"><AnStat label="Average win" value={s.avgWin == null ? "—" : `${pipsFmt(s.avgWin)} pips`} sub={`${s.wins} ${s.wins === 1 ? "win" : "wins"}`} tone="is-gain"/></div>
+      <div className="an2-card an2-pad"><AnStat label="Average loss" value={s.avgLoss == null ? "—" : `${pipsFmt(s.avgLoss)} pips`} sub={`${s.losses} ${s.losses === 1 ? "loss" : "losses"}`} tone="is-loss"/></div>
+      <div className="an2-card an2-pad"><AnStat label="Target caught" value={s.caught == null ? "—" : `${s.caught}%`} sub="of planned pips on winners"/></div>
+    </div>
+    <div className="an2-pips-two">
+      <section className="an2-card an2-pad"><div className="an2-sh"><div><h3>Pips by month</h3><small>The same no matter your lot size or account</small></div></div>
+        <div className="an2-pips-cols">{s.months.map((item) => <div key={item.key} className="an2-pips-col"><em className={`an2-num ${item.pips < 0 ? "is-loss" : "is-gain"}`}>{pipsFmt(item.pips)}</em><i className={item.pips < 0 ? "is-loss" : "is-gain"} style={{ height:`${Math.max(4, Math.abs(item.pips) / max * 130)}px` }}/><small>{item.label}</small></div>)}</div></section>
+      <section className="an2-card an2-pad"><div className="an2-sh"><div><h3>Pips by session</h3><small>Where your pips come from</small></div></div><PipsBars list={s.sessions}/></section>
+    </div>
+    <section className="an2-card an2-pad"><div className="an2-sh"><div><h3>Pips by instrument</h3><small>Trades with no prices and no pips aren't counted</small></div></div><PipsBars list={s.instruments}/></section>
+  </div>;
+}
 const AnRing = ({ value, main, sub, size = 104 }) => { const radius = 42, circumference = 2 * Math.PI * radius; return <div className="an2-ring" style={{ width: size, height: size }}><svg data-chart-ring viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r={radius} className="an2-ring-track"/><circle cx="50" cy="50" r={radius} className="an2-ring-value" strokeDasharray={circumference} strokeDashoffset={circumference * (1 - clamp(value, 0, 100) / 100)} transform="rotate(-90 50 50)"/></svg><div><b className="an2-num">{main}</b><small>{sub}</small></div></div>; };
 
 const anGrade = (grade) => <i className={`an2-grade is-${String(grade || "").replace("+", "p")}`}>{grade || "—"}</i>;
@@ -1101,6 +1125,8 @@ function TradeLogPage({ focus = null, onFocused, readOnly = false, account: work
   const [openSections, setOpenSections] = useState({ plan:true, exec:true, process:true, mind:false, review:false });
   const [noteDraft, setNoteDraft] = useState(null);
   const [shotIndex, setShotIndex] = useState(0);
+  // Price or pips view of a trade's levels, per trade. Trades logged in pips only have the pips view.
+  const [levelView, setLevelView] = useState({});
   const [statsOpen, setStatsOpen] = useState(false);
   const noteSaved = useRef(null);
   const toolbarRef = useCloseOnOutside(filtersOpen || sortOpen, () => { setFiltersOpen(false); setSortOpen(false); });
@@ -1259,7 +1285,14 @@ function TradeLogPage({ focus = null, onFocused, readOnly = false, account: work
     let exitPips = numOrNull(t.exitPips);
     if (pips && exitPips == null && exitR != null && slPips) exitPips = exitR * slPips;
     const hasStop = pips ? slPips > 0 : risk > 0;
-    return { pips, entry, stop, target, exit, slPips, tpPips, exitPips, tpR: tpR > 0 ? tpR : null, exitR, hasStop };
+    // Logged with prices: the same levels in pips, worked out from the prices (1 pip = the instrument's pip size).
+    const unit = pips ? null : pipUnit(t.asset);
+    const inPips = (value) => unit && value != null ? Math.round(value / unit * 10) / 10 : null;
+    const priced = !pips && unit != null && entry != null && (stop != null || target != null || exit != null);
+    const calc = priced ? { slPips: stop != null ? inPips(Math.abs(entry - stop)) : null, tpPips: target != null ? inPips(Math.abs(target - entry)) : null, exitPips: exit != null && !isRunningTrade(t) ? inPips(t.direction === "SELL" ? entry - exit : exit - entry) : null } : null;
+    const view = pips ? "pips" : priced && levelView[t.id] === "pips" ? "pips" : "price";
+    const show = view === "pips" && calc ? { ...calc } : { slPips, tpPips, exitPips };
+    return { pips, priced, view, entry, stop, target, exit, ...show, tpR: tpR > 0 ? tpR : null, exitR, hasStop, showPips: pips || view === "pips" };
   };
   const levelBar = (t, L, running) => {
     if (!L.hasStop) return null;
@@ -1270,13 +1303,13 @@ function TradeLogPage({ focus = null, onFocused, readOnly = false, account: work
     const hitSL = exitR != null && Math.abs(exitR + 1) < 0.03;
     const hitTP = exitR != null && L.tpR != null && Math.abs(exitR - L.tpR) < 0.03;
     const up = exitR != null && exitR >= 0;
-    const stopV = L.pips ? pipsText(-L.slPips) : priceText(L.stop);
-    const tpV = L.pips ? pipsText(L.tpPips) : priceText(L.target);
-    const entV = L.pips ? "0 pips" : priceText(L.entry);
-    const exV = L.pips ? pipsText(L.exitPips) : priceText(L.exit);
+    const stopV = L.showPips ? pipsText(-L.slPips) : priceText(L.stop);
+    const tpV = L.showPips ? pipsText(L.tpPips) : priceText(L.target);
+    const entV = L.showPips ? "0 pips" : priceText(L.entry);
+    const exV = L.showPips ? pipsText(L.exitPips) : priceText(L.exit);
     const outcome = running ? "Trade is still open" : hitSL ? "Stopped out at your stop" : hitTP ? "Closed at your target" : exitR == null ? "Closed" : exitR > 0 && L.tpR ? `Closed early at ${exitR.toFixed(1)}R of ${L.tpR.toFixed(1)}R` : `Closed at ${rText(exitR)}`;
     return <div className="tl3-pos">
-      <div className="tl3-pos-h"><span>{outcome}</span>{L.pips && <em className="tl3-unit">Logged in pips</em>}</div>
+      <div className="tl3-pos-h"><span>{outcome}</span>{(L.pips || L.priced) && <span className="tl3-unitsw">{L.pips && <em className="tl3-unit">Pips only</em>}<span className="tl3-sw" role="radiogroup" aria-label="Show levels as">{[["price", "Price"], ["pips", "Pips"]].map(([value, label]) => <button key={value} type="button" role="radio" aria-checked={L.view === value} className={L.view === value ? "is-on" : ""} disabled={L.pips && value === "price"} title={L.pips && value === "price" ? "This trade was logged in pips" : undefined} onClick={() => setLevelView((current) => ({ ...current, [t.id]: value }))}>{label}</button>)}</span></span>}</div>
       <div className="tl3-track">
         <i className="tl3-zone is-risk" data-chart-fill="horizontal" style={{ left:`${st}%`, width:`${e - st}%` }}/>
         {tg != null && <i className="tl3-zone is-reward" data-chart-fill="horizontal" style={{ left:`${e}%`, width:`${tg - e}%` }}/>}
@@ -1378,8 +1411,8 @@ function TradeLogPage({ focus = null, onFocused, readOnly = false, account: work
       {!model && quiet("No entry model recorded.", "Add entry model", () => onEdit(t))}
       {!readOnly && <div className="tl3-link"><ThemeSelect label="Linked markup" className="tj-input" value={linkValue} onChange={(event) => setLinkDrafts((current) => ({ ...current, [t.id]: event.target.value }))}><option value="">No linked markup</option>{recentMarkups.map((markup) => <option key={markup.id} value={markup.id}>{formatDate(markup.date)} · {markup.instrument || "Untitled"} · {markup.bias || "No bias"}</option>)}</ThemeSelect><button type="button" className="tl3-act" disabled={String(linkValue || "") === String(t.premarketMarkupId || "")} onClick={() => onLinkMarkup(t, linkValue || null)}>Save link</button></div>}
     </>;
-    const execution = factRow(L.pips
-      ? [["Stop", pipsText(-L.slPips)], ["Target", pipsText(L.tpPips)], ["Exit", pipsText(L.exitPips)]]
+    const execution = factRow(L.showPips
+      ? [...(L.pips ? [] : [["Entry", "0 pips"]]), ["Stop", pipsText(-L.slPips)], ["Target", pipsText(L.tpPips)], ["Exit", pipsText(L.exitPips)]]
       : [["Entry", priceText(t.entryPrice)], ["Stop", priceText(t.stopLossPrice)], ["Target", priceText(t.takeProfitPrice)], ["Exit", priceText(t.exitPrice)]]);
     const process = <>
       <div className="tl3-blk"><h5>Rules {rules.length > 0 && <em className={rulesShare >= .8 ? "is-g" : rulesShare >= .5 ? "is-a" : "is-r"}>{rulesChecked} of {rules.length} followed</em>}</h5>{rules.length ? <ul className="tl3-rules">{rules.map((rule) => <li key={rule.ruleId || rule.name} className={rule.checked ? "is-ok" : "is-no"}><i aria-hidden="true">{rule.checked ? "✓" : "✕"}</i>{rule.name || "Rule"}</li>)}</ul> : quiet("No rules were checked on this trade.", "Check rules", () => onEdit(t))}</div>
@@ -2509,6 +2542,7 @@ function AnalyticsPage({ account, balances = [], selectedBalanceId = "", onSelec
     </div>
     {anNotes.length > 0 && <section className="an2-card an2-pad"><div className="an2-sh"><div><h3>Coach notes</h3><small>What the data suggests acting on first</small></div><span className="an2-pill is-gain">Live</span></div><div className="an2-notes">{anNotes.map((note) => <div key={note.label} className={`an2-note ${note.tone}`}><small>{note.label}</small><b>{note.title}</b><span>{note.text}</span></div>)}</div></section>}
     <div className="an2-g"><section className="an2-card an2-pad"><PlanAdherenceCard trades={trades} money={anMoney}/></section></div>
+    <PipsSection trades={trades} isRunning={isRunningTrade}/>
     <div className="an2-g an2-a3">
       <button type="button" className="an2-card an2-pad an2-tz" onClick={() => setAnalyticsTab("performance")}><div className="an2-row"><span className="an2-tzi"><Star size={17}/></span><span className="an2-go">Open Edge <ArrowRight size={14}/></span></div><h3>What you trade</h3><div className="an2-tzv">{anModels[0]?.tag || "No entry model yet"}{anModels[0] && <span className="an2-pill is-gain">leads</span>}</div><p className="an2-mut">{anModels[0] ? `${anMoney(anModels[0].netPnl)} · ${anModels[0].winRate.toFixed(0)}% WR${anModels[1] ? ` vs ${anModels[1].tag} ${anMoney(anModels[1].netPnl)} · ${anModels[1].winRate.toFixed(0)}% WR` : ""}` : "Tag an entry model on your trades to compare them."}</p><div className="an2-dbl"><i className="is-accent" data-chart-fill="horizontal" style={{ width: `${anModelShare}%` }}/><i className="is-warn" data-chart-fill="horizontal" style={{ width: `${100 - anModelShare}%` }}/></div></button>
       <button type="button" className="an2-card an2-pad an2-tz" onClick={() => setAnalyticsTab("rhythm")}><div className="an2-row"><span className="an2-tzi"><ClockIcon size={17}/></span><span className="an2-go">Open Rhythm <ArrowRight size={14}/></span></div><h3>When you trade</h3><div className="an2-tzv"><span className={anTone(bestDay?.pnl)}>Best day {bestDay ? anMoney(bestDay.pnl) : "—"}</span></div><p className="an2-mut">{greenDays} green day{greenDays === 1 ? "" : "s"} · {redDays} red day{redDays === 1 ? "" : "s"} · average day {anMoney(avgPerDay)}</p><div className="an2-days" aria-hidden="true">{anRecentDays.map((day) => <i key={day.date} className={day.pnl >= 0 ? "is-gain" : "is-loss"} style={{ height: `${Math.max(8, Math.abs(day.pnl) / anMaxDay * 42)}px` }}/>)}</div></button>

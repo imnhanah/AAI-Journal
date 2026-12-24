@@ -6,9 +6,11 @@
 //| every 15 minutes on weekdays. Past trades are sent once.          |
 //| 1.10: also sends the account balance and deposits, so the journal |
 //| can set the starting and current balance from MT5.                |
+//| 1.11: closed trades also carry the stop and target they closed   |
+//| with, so a stop or target set after opening still reaches you.   |
 //+------------------------------------------------------------------+
 #property copyright "AAICOREFX"
-#property version   "1.10"
+#property version   "1.11"
 #property description "Sends this account's trades to your AAI journal. Read-only."
 #property strict
 
@@ -94,7 +96,7 @@ bool BuildPosition(ulong pos, string &out){
    if(!HistorySelectByPosition(pos)) return false;
    int deals=HistoryDealsTotal(); if(deals<=0) return false;
    string symbol=""; string side=""; datetime openTime=0; double openPrice=0, volIn=0, commIn=0;
-   double sl0=0, tp0=0; string closes=""; int nClose=0; int digits=5;
+   double sl0=0, tp0=0, outSl=0, outTp=0; string closes=""; int nClose=0; int digits=5;
    for(int i=0;i<deals;i++){
       ulong d=HistoryDealGetTicket(i); if(d==0) continue;
       long entry=HistoryDealGetInteger(d, DEAL_ENTRY);
@@ -117,12 +119,16 @@ bool BuildPosition(ulong pos, string &out){
                  + ",\"profit\":"+D(HistoryDealGetDouble(d, DEAL_PROFIT),2)+",\"commission\":"+D(HistoryDealGetDouble(d, DEAL_COMMISSION),2)
                  + ",\"swap\":"+D(HistoryDealGetDouble(d, DEAL_SWAP),2)+"}";
          nClose++;
+         // The stop and target in force when it closed (MT5 keeps them on the closing deal).
+         double dSl=HistoryDealGetDouble(d, DEAL_SL), dTp=HistoryDealGetDouble(d, DEAL_TP);
+         if(dSl>0) outSl=dSl; if(dTp>0) outTp=dTp;
       }
    }
    if(openTime==0 || symbol=="") return false;
    bool open=PositionSelectByTicket(pos);
    double sl=0, tp=0;
    if(open){ sl=PositionGetDouble(POSITION_SL); tp=PositionGetDouble(POSITION_TP); }
+   else { if(outSl>0) sl=outSl; if(outTp>0) tp=outTp; }
    // The first stop and target are kept, so the journal's R uses the plan, not a moved stop.
    if(sl0<=0 && GlobalVariableCheck(Sl0Name(pos))) sl0=GlobalVariableGet(Sl0Name(pos));
    if(tp0<=0 && GlobalVariableCheck(Tp0Name(pos))) tp0=GlobalVariableGet(Tp0Name(pos));
