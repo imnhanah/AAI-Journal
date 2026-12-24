@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowUp, Check, Lock, Pencil, Plus, Search, SendHorizontal, Trash2, X } from 'lucide-react';
 import { MOBILE_MEDIA } from '../mobileNavigation.js';
 import AAICharacter from './AAICharacter.jsx';
@@ -112,7 +112,7 @@ export default function TeachAAIPage({ isOwner, onBack = null }) {
   const remove = async row => { const done = await deleteTaughtAnswer(row.id); if (!done.error) setTaught(list => list.filter(item => item.id !== row.id)); else setFlash(done.error); };
   const dismiss = async question => { const done = await dismissQuestion(question.id); if (!done.error) { setWaiting(list => list.filter(item => item.id !== question.id)); if (openId === question.id) setOpenId(null); } };
 
-  if (phone) return <PhoneTeach isOwner={isOwner} loading={loading} unavailable={unavailable} taught={taught} waiting={waiting} skills={skills} flash={flash}
+  if (phone) return <PhoneTeach isOwner={isOwner} onBack={onBack} loading={loading} unavailable={unavailable} taught={taught} waiting={waiting} skills={skills} flash={flash}
     onTeach={(question, fields) => teach(question)(fields)} onAdd={addNew} onEdit={(row, fields) => edit(row)(fields)} onRemove={remove} onDismiss={dismiss}/>;
 
   const tabs = [...(isOwner ? [['waiting', 'Waiting', waiting.length, 'is-warn']] : []), ['taught', 'Taught', taught.length, ''], ['test', 'Test', null, '']];
@@ -195,13 +195,37 @@ function Composer({ question = '', initial = '', initialWords = null, placeholde
   </div>;
 }
 
-function PhoneTeach({ isOwner, loading, unavailable, taught, waiting, skills, flash, onTeach, onAdd, onEdit, onRemove, onDismiss }) {
+function PhoneTeach({ isOwner, onBack, loading, unavailable, taught, waiting, skills, flash, onTeach, onAdd, onEdit, onRemove, onDismiss }) {
   const [filter, setFilter] = useState(isOwner ? 'all' : 'taught');
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState(null); // { kind: 'waiting' | 'taught' | 'test' | 'new', id }
   const [editing, setEditing] = useState(false);
   const [draftQuestion, setDraftQuestion] = useState('');
   const [test, setTest] = useState('');
+  const chatRef = useRef(null);
+
+  useLayoutEffect(() => {
+    const chat = chatRef.current;
+    if (!chat) return undefined;
+    const viewport = window.visualViewport;
+
+    const fit = () => {
+      const visibleBottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+      const height = Math.max(0, Math.floor(visibleBottom - chat.getBoundingClientRect().top - 10));
+      chat.style.setProperty('--taip-chat-height', height + 'px');
+    };
+
+    fit();
+    window.addEventListener('resize', fit);
+    viewport?.addEventListener('resize', fit);
+    viewport?.addEventListener('scroll', fit);
+    return () => {
+      window.removeEventListener('resize', fit);
+      viewport?.removeEventListener('resize', fit);
+      viewport?.removeEventListener('scroll', fit);
+    };
+  }, [open]);
+
   const q = normalise(search);
   const hit = text => !q || normalise(text).includes(q);
   const rows = [
@@ -229,7 +253,7 @@ function PhoneTeach({ isOwner, loading, unavailable, taught, waiting, skills, fl
       : <><span className="taip-av is-ok"><Check size={16} strokeWidth={3}/></span><div><b>{row.question}</b><small className="is-ok">Taught · every member gets this</small></div></>;
     const tools = question ? <button type="button" className="taip-hbtn" onClick={async () => { await onDismiss(question); close(); }}>Dismiss</button>
       : row && isOwner ? <><button type="button" className="taip-hbtn" onClick={() => setEditing(value => !value)}>{editing ? 'Cancel' : 'Edit'}</button><button type="button" className="taip-hicon" aria-label="Delete answer" onClick={async () => { await onRemove(row); close(); }}><Trash2 size={15}/></button></> : null;
-    return <div className="taip is-chat">
+    return <div className="taip is-chat" ref={chatRef}>
       <header className="taip-ch"><button type="button" className="taip-back" aria-label="Back to chats" onClick={close}><ArrowLeft size={18}/></button>{head}<span className="taip-tools">{tools}</span></header>
       <div className="taip-feed">
         {question && <><span className="taip-day">{shortDay(question.created_at)}</span><div className="taip-b is-in">{question.question}</div><span className="taip-sys"><AAICharacter mood="calm" size={18} still/>AAI didn’t know this yet</span></>}
@@ -256,7 +280,10 @@ function PhoneTeach({ isOwner, loading, unavailable, taught, waiting, skills, fl
   return <div className="taip">
     {unavailable && <div className="tai-note"><Lock size={15}/><span>Teach AAI is waiting for its database update.</span></div>}
     {!isOwner && <div className="tai-note"><Lock size={15}/><span>Only Owners can teach AAI. You can read every answer.</span></div>}
-    <label className="taip-search"><Search size={15}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search chats"/></label>
+    <div className="taip-search-row">
+      {onBack && <button type="button" className="taip-back" aria-label="Back to Settings" onClick={onBack}><ArrowLeft size={18}/></button>}
+      <label className="taip-search"><Search size={15}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search chats"/></label>
+    </div>
     <div className="taip-tabs" role="tablist" aria-label="Chats">{tabs.map(([id, label, count]) => <button key={id} type="button" role="tab" aria-selected={filter === id} className={filter === id ? 'is-on' : ''} onClick={() => setFilter(id)}>{label}{count ? <em>{count}</em> : null}</button>)}</div>
     {flash && <span className="taip-sys is-ok"><Check size={13}/>{flash}</span>}
     <div className="taip-list">

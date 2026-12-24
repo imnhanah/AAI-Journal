@@ -87,12 +87,13 @@
 
 /* ── Phone: a texting app. Chats list, then a chat with a message box at the bottom. ── */
 .taip {--tp-line:color-mix(in srgb,var(--text) 7%,transparent);--tp-wash:color-mix(in srgb,var(--text) 5%,transparent);--tp-sel:var(--tj-sel-fill,color-mix(in srgb,var(--accent) 16%,transparent));
-  position:relative;display:flex;flex-direction:column;gap:10px;min-height:calc(100dvh - 180px);padding:2px 0 110px;color:var(--text);}
+  position:relative;display:flex;flex-direction:column;gap:10px;min-width:0;padding:2px 0;color:var(--text);}
 .taip,.taip * {scrollbar-width:none;} .taip *::-webkit-scrollbar {display:none;}
 .taip :is(button,input,textarea):is(:focus,:focus-visible) {outline:none;}
 .tj-root.tj-root.tj-root.tj-root.tj-root .taip button {min-height:0 !important;}
-.taip-search {display:flex;align-items:center;gap:8px;padding:0 14px;height:42px;border-radius:999px;background:var(--tp-wash);color:var(--muted);}
-.taip-search input {flex:1;height:100%;padding:0;border:0!important;box-shadow:none!important;border-radius:0;background:none;color:var(--text);font:inherit;font-size:15px;}
+.taip-search-row {display:flex;align-items:center;gap:8px;}
+.taip-search {flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:0 14px;height:42px;border-radius:999px;background:var(--tp-wash);color:var(--muted);}
+.taip-search input {flex:1;min-width:0;height:100%;padding:0;border:0!important;box-shadow:none!important;border-radius:0;background:none;color:var(--text);font:inherit;font-size:15px;}
 .taip-search input::placeholder,.taip textarea::placeholder,.taip input::placeholder {color:color-mix(in srgb,var(--muted) 80%,transparent);}
 /* Tabs fill the width. */
 .taip-tabs {display:flex;gap:4px;width:100%;padding:4px;border-radius:999px;background:var(--tp-wash);}
@@ -116,10 +117,10 @@
 .taip-av.is-new {background:var(--tp-sel);color:var(--accent);}
 .taip-bot {background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--accent) 26%,var(--raised)),var(--raised));box-shadow:0 0 20px -5px var(--accent);}
 .taip-empty {margin:18px 0;text-align:center;color:var(--muted);font-size:13px;}
-.taip .taip-fab {position:fixed;right:20px;bottom:calc(176px + env(safe-area-inset-bottom,0px));z-index:5;display:grid;place-items:center;width:58px;height:58px;aspect-ratio:1;padding:0;border:0;border-radius:50%;background:var(--accent);color:var(--on-accent);box-shadow:0 10px 30px -8px var(--accent);cursor:pointer;}
+.taip .taip-fab {position:fixed;right:20px;bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:5;display:grid;place-items:center;width:58px;height:58px;aspect-ratio:1;padding:0;border:0;border-radius:50%;background:var(--accent);color:var(--on-accent);box-shadow:0 10px 30px -8px var(--accent);cursor:pointer;}
 /* Chat screen. */
-.taip.is-chat {gap:0;padding-bottom:120px;min-height:calc(100dvh - 120px);}
-.taip-ch {position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:10px;padding:8px 2px 12px;background:var(--bg);box-shadow:0 1px 0 var(--tp-line);}
+.taip.is-chat {gap:0;box-sizing:border-box;min-height:0;height:var(--taip-chat-height,calc(100dvh - var(--mobile-top,82px) - 24px));padding-bottom:env(safe-area-inset-bottom,0px);}
+.taip-ch {flex:none;display:flex;align-items:center;gap:10px;padding:8px 2px 12px;background:var(--bg);box-shadow:0 1px 0 var(--tp-line);}
 .taip-ch > div {flex:1;min-width:0;}
 .taip-ch b {display:block;overflow:hidden;font-size:15.5px;text-overflow:ellipsis;white-space:nowrap;}
 .taip-ch small {display:block;color:var(--muted);font-size:12px;}
@@ -128,7 +129,8 @@
 .taip .taip-hicon {color:var(--muted);}
 .taip-tools {display:flex;gap:6px;flex:none;}
 .taip .taip-hbtn {height:34px;padding:0 13px;border:0;border-radius:999px;background:var(--tp-wash);color:var(--muted);font:inherit;font-size:13px;font-weight:600;cursor:pointer;}
-.taip-feed {flex:1;display:flex;flex-direction:column;gap:6px;padding:14px 2px 18px;}
+.taip-feed {flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;padding:14px 2px 18px;overflow-y:auto;overscroll-behavior:contain;}
+.taip-feed > * {flex-shrink:0;}
 .taip-day {align-self:center;margin:4px 0;padding:3px 12px;border-radius:999px;background:var(--tp-wash);color:var(--muted);font-size:12px;}
 .taip-b {max-width:80%;padding:9px 13px;border-radius:20px;font-size:15px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere;}
 .taip-b.is-in {align-self:flex-start;background:var(--raised);border-bottom-left-radius:6px;}
@@ -141,10 +143,10 @@
 .taip-sys {align-self:center;display:inline-flex;align-items:center;gap:6px;margin:6px 0;padding:5px 12px;border-radius:999px;background:color-mix(in srgb,var(--warn) 10%,transparent);color:var(--warn);font-size:12px;font-weight:600;}
 .taip-sys.is-ok {background:color-mix(in srgb,var(--profit) 12%,transparent);color:var(--profit);}
 /* The message box. */
-.taip-comp {position:sticky;bottom:calc(128px + env(safe-area-inset-bottom,0px));z-index:3;display:flex;flex-direction:column;gap:8px;margin:0 -4px;padding:10px;border-radius:26px;background:color-mix(in srgb,var(--surface) 96%,transparent);box-shadow:0 -10px 40px -18px color-mix(in srgb,var(--bg) 80%,transparent);}
+.taip-comp {flex:none;min-width:0;display:flex;flex-direction:column;gap:8px;margin:0 -4px;padding:10px;border-radius:26px;background:color-mix(in srgb,var(--surface) 96%,transparent);box-shadow:0 -10px 40px -18px color-mix(in srgb,var(--bg) 80%,transparent);}
 .taip-words {display:flex;align-items:center;gap:8px;padding:0 4px;}
 .taip-words > span {flex:none;color:var(--muted);font-size:12px;}
-.taip-words .tai-tags {flex-wrap:nowrap;overflow-x:auto;}
+.taip-words .tai-tags {min-width:0;flex-wrap:nowrap;overflow-x:auto;}
 .taip-words .tai-tag {flex:none;}
 .taip-words .tai-tags input {min-width:110px;}
 .taip .tai-tag {display:inline-flex;align-items:center;gap:6px;padding:4px 5px 4px 11px;border-radius:999px;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);font-size:12.5px;font-weight:600;}
@@ -154,8 +156,14 @@
 /* AAI's own floating bubble steps aside while you're in a chat, so the message box is clear. */
 .tj-root:has(.taip.is-chat) .aai-launch.is-floating {display:none;}
 .taip-inrow {display:flex;align-items:flex-end;gap:8px;}
-.taip-inrow textarea {flex:1;min-height:42px;max-height:140px;padding:10px 16px;border:0!important;box-shadow:none!important;border-radius:22px!important;background:var(--tp-wash)!important;color:var(--text);font:inherit;font-size:15px;line-height:1.4;resize:none;field-sizing:content;}
+.taip-inrow textarea {flex:1;min-width:0;min-height:42px;max-height:clamp(42px,calc(var(--taip-chat-height,450px) / 3),140px);padding:10px 16px;border:0!important;box-shadow:none!important;border-radius:22px!important;background:var(--tp-wash)!important;color:var(--text);font:inherit;font-size:15px;line-height:1.4;resize:none;field-sizing:content;}
 .taip .taip-send {display:grid;place-items:center;flex:none;width:42px;height:42px;aspect-ratio:1;padding:0;border:0;border-radius:50%;background:var(--accent);color:var(--on-accent);box-shadow:0 0 16px -4px var(--accent);cursor:pointer;}
 .taip .taip-send:disabled {opacity:.45;cursor:default;}
 /* The message box is a pill, not a writing line: beat the app-wide writing-field underline. */
 .tj-root.tj-root .taip .taip-inrow textarea:not(#_):not(#__) {border:0!important;border-bottom:0!important;box-shadow:none!important;border-radius:22px!important;background:var(--tp-wash)!important;padding:10px 16px!important;}
+
+/* Keep the iPhone viewport at its current zoom when an editing field takes focus. */
+@media (max-width:767px) {
+  .tj-root .taip :is(.taip-search input,.taip-b.is-edit input,.tai-tags input,.taip-inrow textarea) {font-size:16px;}
+  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-content:has(.taip.is-chat) {padding-bottom:0;scroll-padding-bottom:0;}
+}

@@ -1,5 +1,9 @@
 /* Phone bottom bar: fixed to the viewport base; its progress icon stays in the bar. */
 @media (max-width:767px) {
+  /* Teach AAI has its own back controls. Keep the dock out of the way while typing anywhere. */
+  .tj-root:has(.taip) .tj-mobile-bottom,
+  html:has(:is(input, textarea, [contenteditable]):read-write:focus) .tj-root .tj-mobile-bottom {display:none!important;}
+
   .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root {--mobile-bottom:calc(74px + max(14px,env(safe-area-inset-bottom,0px)));}
   .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-mobile-bottom {right:0;bottom:0;left:0;height:var(--mobile-bottom);padding:0 6px max(14px,env(safe-area-inset-bottom,0px));grid-template-columns:minmax(0,1fr) minmax(0,1fr) 84px minmax(0,1fr) minmax(0,1fr);align-items:start;background:transparent;border:0;box-shadow:none;}
   .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-mobile-bar-bg {position:absolute;inset:0;display:block;height:auto;border:0;border-top:.5px solid var(--border);border-radius:28px 28px 0 0;background:var(--card);box-shadow:0 -10px 30px color-mix(in srgb,var(--bg) 45%,transparent);}
