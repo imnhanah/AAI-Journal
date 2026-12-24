@@ -79,6 +79,12 @@
   }
   .tj-sidebar-tooltip::before { content:none!important;display:none!important; }
 
+
+  /* The slide: nothing wraps or spills past the rail, and the words fade in once there's room. */
+  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2 { overflow-x:clip!important; }
+  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2 :is(.tj-nav-item > span, .tj-nav-label, .tj-sidebar-profile-identity strong, .tj-sidebar-profile-status, .tj-sb-switch-label, .tj-sb-logout span) { white-space:nowrap!important; }
+  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2.tj-sidebar-shown :is(.tj-nav-item > span, .tj-nav-label, .tj-sidebar-profile-identity, .tj-sb-foot) { animation:tj-sbx-in .2s ease .14s both; }
+  .aai-launch.aai-launch.aai-launch.is-docked.is-wide :is(.aai-dc, .aai-dc-chev) { animation:tj-sbx-in .2s ease .14s both; }
   /* AAI dock spot */
   .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2 .aai-dock-slot { flex:none!important;height:60px!important;margin-top:10px; }
   .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2.tj-sidebar-collapsed .aai-dock-slot { height:56px!important;margin-top:8px; }
@@ -147,8 +153,9 @@
   }
   .aai-launch.is-docked:is(:hover,:focus-visible) .aai-dock-tip { opacity:1;transform:translate(0,-50%); }
 }
+@keyframes tj-sbx-in { from { opacity:0; } to { opacity:1; } }
 @keyframes tj-sbx-sonar { 0% { transform:scale(1);opacity:.75; } 100% { transform:scale(1.9);opacity:0; } }
 @keyframes tj-sbx-tip { from { opacity:0;transform:translate(-6px,-50%); } to { opacity:1;transform:translate(0,-50%); } }
 @media (min-width:768px) and (prefers-reduced-motion:reduce) {
-  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2, .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2 .tj-sb-knob, .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2 .tj-sb-track, .tj-sidebar-tooltip, .aai-dock-tip, .aai-launch.is-docked .aai-ring, .aai-launch.is-docked::before { transition:none!important;animation:none!important; }
+  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2, .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2 .tj-sb-knob, .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2 .tj-sb-track, .tj-sidebar-tooltip, .aai-dock-tip, .aai-launch.is-docked .aai-ring, .aai-launch.is-docked::before, .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2.tj-sidebar-shown :is(.tj-nav-item > span, .tj-nav-label, .tj-sidebar-profile-identity, .tj-sb-foot), .aai-dc, .aai-dc-chev { transition:none!important;animation:none!important; }
 }
