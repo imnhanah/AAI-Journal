@@ -136,6 +136,15 @@ Deno.serve(async (req) => {
         ...base, ticket: state.ticket, state, closed: true, history: true, updated_at: now,
       })), { onConflict: 'link_id,ticket', ignoreDuplicates: true });
       if (error) return json(500, { ok: false });
+      // A live message still saying "open" for a trade that history shows closed (it closed while MT5
+      // or the EA was off) is updated with the close, so the journal closes the running trade.
+      const { data: stale } = await admin.from('mt5_sync_inbox').select('ticket')
+        .eq('link_id', link.id).eq('history', false).eq('closed', false).in('ticket', list.map((state: any) => state.ticket));
+      for (const row of stale ?? []) {
+        const state = list.find((item: any) => item.ticket === row.ticket);
+        if (state) await admin.from('mt5_sync_inbox').update({ state, closed: true, updated_at: now })
+          .eq('link_id', link.id).eq('ticket', row.ticket).eq('closed', false);
+      }
     }
     if (body?.done === true) await admin.from('mt5_sync_links').update({ history_done: true, last_ping_at: now }).eq('id', link.id);
     return json(200, { ok: true, received: list.length });
