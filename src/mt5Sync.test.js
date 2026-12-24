@@ -72,9 +72,15 @@ test('security and lightness rules hold in the server pieces', () => {
   assert.match(fn, /MAX_HISTORY = 100/);
   assert.doesNotMatch(fn, /from\('trades'\)/);
   const ea = read('../public/downloads/AAI_Sync.mq5');
-  assert.match(ea, /TimeCurrent\(\)-g_lastPing>=900/);
+  assert.match(ea, /TimeCurrent\(\)-g_lastPing>=120/);
   assert.match(ea, /IsWeekday\(\)/);
-  assert.doesNotMatch(ea, /OrderSend|PositionClose|TRADE_ACTION/);
+  // 1.12 can place a trade from its panel, but only on a click (with a confirm click by default),
+  // and it never closes, changes or deletes a trade or order.
+  assert.doesNotMatch(ea, /OrderSend|PositionClose|PositionModify|OrderDelete|OrderModify|TRADE_ACTION/);
+  assert.equal(ea.match(/trade\.(Buy|Sell|OrderOpen)\(/g).length, 3);
+  assert.equal(ea.match(/\bPlace\(\);/g).length, 1);
+  assert.match(ea, /g_confirm=""; Place\(\); return;/);
+  assert.match(ea, /input bool      ConfirmClicks  = true;/);
 });
 
 test('Live sync is Owners-only by default; members get it only when switched on', async () => {

@@ -1,6 +1,7 @@
 // mt5-sync: receives small messages from the AAI Sync EA in MetaTrader 5.
 // Deploy with JWT verification OFF (the EA has no Supabase login); the sync key is the credential.
-// Messages: ping (every 15 min on weekdays), position (open / stop or target moved / part or full close),
+// Replies to ping and position also carry the trade panel's rules (EA 1.12).
+// Messages: ping (every 2 min on weekdays from 1.12, 15 min before), position (open / stop or target moved / part or full close),
 // history (past closed positions, sent once when the journal asks), account (the MT5 account's number, server,
 // currency, balance, equity and deposits; also inside ping). Nothing here writes trades:
 // the journal app reads the inbox and saves trades through its normal broker import.
@@ -44,6 +45,23 @@ function cleanPosition(raw: any) {
   return state;
 }
 
+// The trade panel's rules for this link, as the journal app last saved them (EA 1.12).
+// Only flat numbers, booleans and short strings are passed on, so the EA's small reader can handle them.
+function rulesFor(link: any) {
+  const raw = link?.ea_rules;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(raw).slice(0, 40)) {
+    if (!/^[a-z_]{1,24}$/.test(k)) continue;
+    if (typeof v === 'number' && Number.isFinite(v)) out[k] = v;
+    else if (typeof v === 'boolean') out[k] = v;
+    else if (typeof v === 'string') out[k] = v.replace(/["\\\n\r]/g, ' ').slice(0, 120);
+    else if (v === null) out[k] = null;
+  }
+  if (link.ea_rules_at) out.saved = String(link.ea_rules_at).slice(0, 19).replace('T', ' ');
+  return out;
+}
+
 // The MT5 account itself, for the journal's starting and current balance. Money is kept to 2 decimals.
 function cleanAccount(raw: any) {
   if (!raw || typeof raw !== 'object') return null;
@@ -72,9 +90,11 @@ Deno.serve(async (req) => {
 
   const key = String(body?.key ?? '');
   if (!/^aai_live_[0-9a-f]{48}$/.test(key)) return json(401, { ok: false, error: 'bad key' });
-  const { data: link } = await admin.from('mt5_sync_links')
-    .select('id,user_id,workspace_id,balance_id,history_done,revoked_at')
-    .eq('key_hash', await sha256(key)).maybeSingle();
+  const keyHash = await sha256(key);
+  const readLink = (columns: string) => admin.from('mt5_sync_links').select(columns).eq('key_hash', keyHash).maybeSingle();
+  // ea_rules arrives with mt5_sync_rules.sql; before that column exists the sync works as before, without rules.
+  const withRules: any = await readLink('id,user_id,workspace_id,balance_id,history_done,revoked_at,ea_rules,ea_rules_at');
+  const link: any = withRules.error ? (await readLink('id,user_id,workspace_id,balance_id,history_done,revoked_at') as any).data : withRules.data;
   if (!link || link.revoked_at) return json(401, { ok: false, error: 'key not active' });
   // Owners always; members only while an Owner has Live sync switched on for them.
   const { data: allowed } = await admin.rpc('tj_live_sync_allowed_for', { who: link.user_id });
@@ -90,7 +110,7 @@ Deno.serve(async (req) => {
     const account = cleanAccount(body?.account);
     await admin.from('mt5_sync_links').update({ last_ping_at: now, ...(account ? { ...account, account_at: now } : {}) }).eq('id', link.id);
     if (pending) return json(200, { ok: true, history: false, pending: true });
-    return json(200, { ok: true, history: kind === 'ping' && !link.history_done });
+    return json(200, { ok: true, history: kind === 'ping' && !link.history_done, rules: rulesFor(link) });
   }
   // Trades wait (the EA keeps them and retries) until the key is attached to an account.
   if (pending) return json(409, { ok: false, error: 'pending', pending: true });
@@ -103,7 +123,7 @@ Deno.serve(async (req) => {
     }, { onConflict: 'link_id,ticket' });
     if (error) return json(500, { ok: false });
     await admin.from('mt5_sync_links').update({ last_trade_at: now, last_ping_at: now }).eq('id', link.id);
-    return json(200, { ok: true });
+    return json(200, { ok: true, rules: rulesFor(link) });
   }
 
   if (kind === 'history') {

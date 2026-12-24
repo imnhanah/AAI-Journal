@@ -31,7 +31,7 @@ import {followAnalyticsPointer} from './analyticsTooltip.js';
 import {reconcileImportedBases} from './importedAccountBase.js';
 import {brokerProfitValues} from './brokerProfitColumns.js';
 import {brokerImportHasRows, matchBrokerTrades} from './brokerImportPlan.js';
-import { readBrokerImportSnapshot, saveBrokerImport, listMt5Links, createMt5Link, revokeMt5Link, readMt5Inbox, clearMt5Inbox, attachMt5Link, readMt5LinkAccounts, createMt5RunningTrade, findMt5Trade, fillMt5Levels, closeMt5Trade } from './db.js';
+import { readBrokerImportSnapshot, saveBrokerImport, listMt5Links, createMt5Link, revokeMt5Link, readMt5Inbox, clearMt5Inbox, attachMt5Link, readMt5LinkAccounts, saveMt5Rules, createMt5RunningTrade, findMt5Trade, fillMt5Levels, closeMt5Trade } from './db.js';
 import { useNewAccountLiveSync } from './NewAccountLiveSync.jsx';
 import { startingAfterLink, mt5Snapshot } from './newAccountLiveSync.js';
 import MT5LiveSyncPhone from './MT5LiveSyncPhone.jsx';
@@ -236,6 +236,7 @@ import {useNavigationCache as useChallengeProgressCache} from './NavigationSessi
 import {accountLossGuardrails, tradeEntryLockReason} from './accountRisk';
 import {psychologyMetrics} from './psychologyMetrics';
 import {replayChallenge, resetAutomation, reviseChallengePlan, adaptiveProjectedPlan, resolveChallengeProgress} from './challengeAutomation';
+import { mt5EaRules, mt5EaRulesKey } from './mt5EaRules.js';
 import { activeBalances, isMultiBalanceWorkspace, normaliseBalance, targetableBalances, WORKSPACE_TYPES } from "./balanceModel";
 import ResetPasswordForm from "./ResetPasswordForm";
 import { FinancialDisclaimerGate } from './FinancialDisclaimer.jsx';
@@ -5937,10 +5938,28 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
     try {
       if (force || st.linked === null || st.linked.workspace !== account.id) {
         const links = await listMt5Links(account.id);
-        st.linked = { workspace: account.id, count: links.error ? 0 : links.data.length };
+        st.linked = { workspace: account.id, count: links.error ? 0 : links.data.length, links: links.error ? [] : links.data };
         if (st.linked.count) await applyMt5Balances(account);
       }
       if (!st.linked.count) { setMt5Running([]); return; }
+      // Trade panel rules (EA 1.12): each linked account's challenge level risk and target, loss limits and lock,
+      // saved on its sync link when they change and every 10 minutes (so the EA knows they're current).
+      try {
+        st.rulesSent = st.rulesSent || {};
+        const many = isMultiBalanceWorkspace(account);
+        for (const link of st.linked.links || []) {
+          const target = many ? (link.balance_id ? targetableBalances(account).find((balance) => balance.id === link.balance_id) : targetableBalances(account)[0]) : null;
+          if (many && !target) continue;
+          const rules = target
+            ? mt5EaRules({ scope: scopeChallengeAccount(account, target), progress: challengeStateFor(target.id) })
+            : mt5EaRules({ scope: account, resolved: challenge.state });
+          if (!rules) continue;
+          const key = mt5EaRulesKey(rules), sent = st.rulesSent[link.id];
+          if (sent && sent.key === key && Date.now() - sent.at < 10 * 60 * 1000) continue;
+          const saved = await saveMt5Rules(link.id, rules);
+          if (!saved.error) st.rulesSent[link.id] = { key, at: Date.now() };
+        }
+      } catch { /* rules are a convenience for the EA; the sync carries on without them */ }
       const inbox = await readMt5Inbox(account.id, { history: false });
       if (inbox.error) return;
       const { running, live } = sortInbox(inbox.data);

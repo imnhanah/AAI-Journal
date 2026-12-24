@@ -215,7 +215,7 @@ export function MT5LiveSync({ account, accounts = [], money, readOnly = false, a
           <div><dt>Every trade on the account</dt><dd>Synced</dd></div>
         </dl>
         <p className="mt5-light-h">Light on data</p>
-        <ul className="mt5-light"><li>About 3 tiny messages per trade, under 1 KB each</li><li>A check-in every 15 minutes, weekdays only, saved over one row</li><li>No live profit, and saved messages are cleared</li><li>MT5 offline? It holds the trades and sends them later</li></ul>
+        <ul className="mt5-light"><li>About 3 tiny messages per trade, under 1 KB each</li><li>A check-in every 2 minutes, weekdays only, saved over one row</li><li>No live profit, and saved messages are cleared</li><li>MT5 offline? It holds the trades and sends them later</li></ul>
       </section>
     </div>
     <div className="mt5-sec"><h3>cTrader accounts <em className="is-ct">Sign-in</em></h3><small>Comes after MT5</small></div>
