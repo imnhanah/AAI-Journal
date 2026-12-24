@@ -70,5 +70,10 @@ test('EA 1.12: challenge target window, lot rounds down, missed closes are sent'
   assert.match(ea, /if\(g_dirty\) ChartRedraw\(\);/);
   // Normal is locked while a challenge is running
   assert.match(ea, /void   FollowChallenge\(\)\{ if\(R_ch\)\{ if\(g_mode!=1\)/);
-  assert.match(ea, /Chip\("mN",x,y,w\/2-2,24,"Normal",!ch,!R_ch\);/);
+  assert.match(ea, /Seg\("m",x,y,w,"Normal","Challenge",ch\?1:0,!R_ch,R_ch\);/);
+  // Calculator / Trade: starts on Calculator, two clicks to turn Trade on, and no order is sent in Calculator
+  assert.match(ea, /void Place\(\)\{\n   if\(!TradeOn\(\)\) return;/);
+  assert.match(ea, /if\(!TradeOn\(\)\)\{ g_confirm=""; Draw\(\); return; \}/);
+  assert.match(ea, /if\(g_place==1 && TimeCurrent\(\)-g_armAt<=5\)\{ g_place=2;/);
+  assert.match(ea, /GlobalVariableGet\(TradeKey\(\)\)==1 \? 2 : 0/);
 });

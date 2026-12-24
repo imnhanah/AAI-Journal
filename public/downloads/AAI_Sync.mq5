@@ -294,29 +294,29 @@ bool Ping(){
 //====================================================================
 #define P_ "AAIP_"
 #define L_ "AAIL_"
-#define PW 280
+#define PW 288
 
-color C_PANEL, C_HEAD, C_RAISE, C_LINE, C_TEXT, C_MUTED, C_DIM, C_ACC, C_SEL, C_GREEN, C_RED, C_BLUE, C_AMBER, C_DARK;
+color C_PANEL, C_HEAD, C_RAISE, C_TRACK, C_LINE, C_TEXT, C_MUTED, C_DIM, C_ACC, C_SEL, C_GREEN, C_RED, C_BLUE, C_AMBER, C_DARK;
 bool  g_light=false;
 // The panel follows the chart: a light chart background gets the light panel, a dark one the dark panel.
 void ApplyTheme(){
    color bg=(color)ChartGetInteger(0,CHART_COLOR_BACKGROUND);
    uint c=(uint)bg; int r=(int)(c&0xFF), g=(int)((c>>8)&0xFF), b=(int)((c>>16)&0xFF);
    g_light = (0.299*r+0.587*g+0.114*b) > 140;
+   // The panel's own look: graphite with a blue accent on dark charts, white with the same blue on light charts.
    if(g_light){
-      C_PANEL=C'250,251,249'; C_HEAD=C'241,244,240'; C_RAISE=C'235,239,234'; C_LINE=C'214,221,214';
-      C_TEXT=C'24,32,27';     C_MUTED=C'100,113,104'; C_DIM=C'172,181,175';  C_ACC=C'78,116,12';
-      C_SEL=C'226,241,196';   C_GREEN=C'18,148,84';   C_RED=C'212,46,66';    C_BLUE=C'36,106,206';
-      C_AMBER=C'184,116,8';   C_DARK=C'255,255,255';
+      C_PANEL=C'255,255,255'; C_HEAD=C'243,245,248'; C_RAISE=C'236,239,244'; C_TRACK=C'241,243,247'; C_LINE=C'220,225,232';
+      C_TEXT=C'22,26,33';     C_MUTED=C'102,112,133'; C_DIM=C'179,186,198';  C_ACC=C'37,99,235';     C_SEL=C'221,232,253';
+      C_GREEN=C'18,166,114';  C_RED=C'224,49,75';     C_BLUE=C'37,99,235';   C_AMBER=C'183,121,31';  C_DARK=C'255,255,255';
    } else {
-      C_PANEL=C'20,26,22';    C_HEAD=C'24,31,27';     C_RAISE=C'27,35,30';   C_LINE=C'38,48,42';
-      C_TEXT=C'232,239,233';  C_MUTED=C'139,153,143'; C_DIM=C'78,88,82';     C_ACC=C'200,241,105';
-      C_SEL=C'49,62,33';      C_GREEN=C'54,208,127';  C_RED=C'255,92,108';   C_BLUE=C'127,180,255';
-      C_AMBER=C'242,184,75';  C_DARK=C'11,14,12';
+      C_PANEL=C'21,24,29';    C_HEAD=C'27,31,38';     C_RAISE=C'35,40,50';   C_TRACK=C'29,33,41';    C_LINE=C'44,50,61';
+      C_TEXT=C'232,236,242';  C_MUTED=C'138,147,163'; C_DIM=C'77,85,99';     C_ACC=C'76,141,255';    C_SEL=C'36,55,90';
+      C_GREEN=C'46,189,133';  C_RED=C'240,86,106';    C_BLUE=C'106,166,255'; C_AMBER=C'245,181,68';  C_DARK=C'255,255,255';
    }
 }
-
 bool     g_folded=false, g_pendOrder=false, g_inited=false;
+int      g_place=0;              // 0 Calculator (nothing is placed), 1 asking to turn Trade on, 2 Trade
+datetime g_armAt=0;
 bool     g_mouseDown=false;
 bool     g_dragging=false;       // moving the panel by its title bar
 int      g_dragDX=0, g_dragDY=0, g_panelX=0, g_panelY=0;
@@ -359,6 +359,9 @@ bool   Challenge(){ return g_mode==1 && R_ch; }
 // While the account has a challenge running, the panel stays in Challenge (Normal is locked).
 void   FollowChallenge(){ if(R_ch){ if(g_mode!=1){ g_mode=1; g_r=R_reward; } } else g_mode=0; }
 string PosKey(string k){ return "AAI_PANEL_"+k+"_"+IntegerToString(ChartID()); }
+// Calculator / Trade is remembered for each MT5 account
+string TradeKey(){ return "AAI_TRADE_ON_"+IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN)); }
+bool   TradeOn(){ return g_place==2; }
 
 //--- objects ---------------------------------------------------------
 // Every object's last look is remembered, so a redraw only touches what really changed
@@ -401,13 +404,24 @@ void Rect(string id,int x,int y,int w,int h,color bg,color border,bool show=true
    ObjectSetInteger(0,n,OBJPROP_BGCOLOR,bg); ObjectSetInteger(0,n,OBJPROP_COLOR,border);
    ObjectSetInteger(0,n,OBJPROP_SELECTABLE,false); ObjectSetInteger(0,n,OBJPROP_ZORDER,0);
 }
-void Text(string id,int x,int y,string txt,color c,int size=9,bool bold=false,bool right=false,bool show=true){
+void Text(string id,int x,int ymid,string txt,color c,int size=9,bool bold=false,bool right=false,bool show=true){
    if(g_dry) return;
    string n=P_+id; bool fresh=Make(n,OBJ_LABEL);
-   if(Same(n,Sig(x,y,bold?1:0,right?1:0,txt,c,0,size,show)) && !fresh) return;
-   Base(n,x,y,show);
-   ObjectSetInteger(0,n,OBJPROP_ANCHOR, right ? ANCHOR_RIGHT_UPPER : ANCHOR_LEFT_UPPER);
+   if(Same(n,Sig(x,ymid,bold?1:0,right?1:0,txt,c,0,size,show)) && !fresh) return;
+   Base(n,x,ymid,show);
+   ObjectSetInteger(0,n,OBJPROP_ANCHOR, right ? ANCHOR_RIGHT : ANCHOR_LEFT);
    ObjectSetString(0,n,OBJPROP_TEXT,txt==""?" ":txt); ObjectSetString(0,n,OBJPROP_FONT, bold ? "Segoe UI Semibold" : "Segoe UI");
+   ObjectSetInteger(0,n,OBJPROP_FONTSIZE,size); ObjectSetInteger(0,n,OBJPROP_COLOR,c);
+   ObjectSetInteger(0,n,OBJPROP_SELECTABLE,false); ObjectSetInteger(0,n,OBJPROP_ZORDER,3);
+}
+// text centred on a point (for values inside a box)
+void TextC(string id,int xmid,int ymid,string txt,color c,int size=9){
+   if(g_dry) return;
+   string n=P_+id; bool fresh=Make(n,OBJ_LABEL);
+   if(Same(n,Sig(xmid,ymid,9,9,txt,c,0,size,true)) && !fresh) return;
+   Base(n,xmid,ymid,true);
+   ObjectSetInteger(0,n,OBJPROP_ANCHOR,ANCHOR_CENTER);
+   ObjectSetString(0,n,OBJPROP_TEXT,txt); ObjectSetString(0,n,OBJPROP_FONT,"Segoe UI Semibold");
    ObjectSetInteger(0,n,OBJPROP_FONTSIZE,size); ObjectSetInteger(0,n,OBJPROP_COLOR,c);
    ObjectSetInteger(0,n,OBJPROP_SELECTABLE,false); ObjectSetInteger(0,n,OBJPROP_ZORDER,3);
 }
@@ -429,10 +443,14 @@ void Hide(string id){
    ObjectSetInteger(0,n,OBJPROP_TIMEFRAMES,OBJ_NO_PERIODS); g_dirty=true;
 }
 
-// a selected chip uses the soft lime fill; others are quiet
-void Chip(string id,int x,int y,int w,int h,string txt,bool on,bool enabled=true,bool show=true){
-   Btn(id,x,y,w,h,txt, on ? C_SEL : C_RAISE, !enabled ? C_DIM : (on ? C_ACC : C_MUTED), 9, show);
+// a two-way switch: a track with two halves; the selected half gets the soft accent fill
+void Seg(string id,int x,int y,int w,string a,string b,int on,bool aOk=true,bool bOk=true,color bTint=clrNONE){
+   Rect(id+"T",x,y,w,28,C_TRACK,C_TRACK);
+   int half=(w-6)/2;
+   Btn(id+"A",x+2,y+2,half,24,a, on==0 ? C_SEL : C_TRACK, !aOk ? C_DIM : on==0 ? C_ACC : C_MUTED, 9);
+   Btn(id+"B",x+4+half,y+2,half,24,b, on==1 ? C_SEL : C_TRACK, bTint!=clrNONE ? bTint : !bOk ? C_DIM : on==1 ? C_ACC : C_MUTED, 9);
 }
+void HideSeg(string id){ Hide(id+"T"); Hide(id+"A"); Hide(id+"B"); }
 
 // horizontal lines on the chart: stop, target, pending entry, and the challenge target window
 void DropLine(string id){
@@ -573,109 +591,127 @@ void Wrap(string text,string &lines[],int width){
 }
 
 int Layout(int x0,int y0){
-   int x=x0+12, w=PW-24, xr=x0+PW-12, y=y0;
+   int x=x0+14, w=PW-28, xr=x0+PW-14, y=y0;
    string lot=DoubleToString(c_lot,2);
-   // MT5 draws objects in the order they were made, so the panel's back is made first
-   Rect("bg",x0,y0,PW,10,C_PANEL,C_LINE,!g_folded);   // sized at the end
-   // title bar (drag it to move the panel, open or folded)
-   Rect("hdr",x0,y0,PW,30,C_HEAD,C_LINE);
-   Text("title",x,y0+8,"AAI TRADE",C_TEXT,9,true);
+   // MT5 draws objects in the order they were made: the panel's back first, then the title bar, then the rest
+   Rect("bg",x0,y0,PW,36,C_PANEL,C_LINE);
+   Rect("hdr",x0,y0,PW,36,C_HEAD,C_LINE);
+   Text("title",x,y0+18,"AAI TRADE",C_TEXT,9,true);
    string sync = !Syncing() ? "Not syncing" : StringFind(g_status,"Connected")==0
                ? (g_lastPing>0 ? "Synced "+TimeToString(g_lastPing,TIME_MINUTES) : "Connected") : "Offline";
-   Text("sync",xr-28,y0+9, g_folded ? lot+" lots" : sync, g_folded ? C_ACC : C_MUTED, 8, g_folded, true);
-   Btn("min",xr-20,y0+5,20,20, g_folded ? "+" : "–", C_HEAD, C_MUTED, 11);
-   y=y0+30;
-   string ids[]={"bg","mN","mC","chB","ch1","ch2","ch3","rkL","kP","kU","rkM","rkP","rkV","rkU","rkN","odL","oI","oP",
-                 "enL","enV","slL","slV","tpL","tpV","rL","rM","rV","rP","sep","ltL","ltV","arL","arV","atL","atV",
-                 "gL","g1L","g1V","g2L","g2V","b0","b1","b2","msg","buy","sell","place"};
-   if(g_folded){ for(int i=0;i<ArraySize(ids);i++) Hide(ids[i]); return 30; }
-
-   y+=10;
-   // Normal / Challenge
+   bool okSync = Syncing() && StringFind(g_status,"Connected")==0;
+   if(g_folded){ Hide("dot"); Text("sync",xr-32,y0+18,lot+" lots",C_ACC,9,true,true); }
+   else { Text("dot",xr-32-StringLen(sync)*6-12,y0+18,"●",okSync ? C_GREEN : C_AMBER,7); Text("sync",xr-32,y0+18,sync,C_MUTED,8,false,true); }
+   Btn("min",x0+PW-32,y0+6,24,24, g_folded ? "+" : "–", C_RAISE, C_MUTED, 11);
+   string ids[]={"pT","pA","pB","mT","mA","mB","chB","ch1","ch2","ch3","rkL","kT","kA","kB","rkM","rkBox","rkV","rkC","rkP","rkU","rkN",
+                 "odL","oT","oA","oB","d1","enL","enV","slL","slV","tpL","tpV","rL","rM","rBox","rV","rP","d2","ltL","ltV","arL","arV","atL","atV",
+                 "d3","gL","g1L","g1V","g2L","g2V","b0","b1","b2","msg","cB","c0","c1","c2","buy","sell","place"};
+   if(g_folded){ for(int i=0;i<ArraySize(ids);i++) Hide(ids[i]); return 36; }
+   y=y0+36+12;
    bool ch=Challenge();
-   Chip("mN",x,y,w/2-2,24,"Normal",!ch,!R_ch);
-   Chip("mC",x0+PW/2+2,y,w/2-2,24,"Challenge",ch,R_ch);
-   y+=34;
+   // Calculator / Trade
+   if(g_place==1) Seg("p",x,y,w,"Calculator","Trade?",0,true,true,C_AMBER);
+   else Seg("p",x,y,w,"Calculator","Trade",TradeOn()?1:0);
+   y+=36;
+   // Normal / Challenge (Normal is locked while a challenge is running)
+   Seg("m",x,y,w,"Normal","Challenge",ch?1:0,!R_ch,R_ch);
+   y+=38;
    // the challenge level
    if(ch){
-      Rect("chB",x,y,w,52,C_RAISE,C_RAISE);
-      Text("ch1",x+10,y+7,"Level "+IntegerToString(R_level)+(R_levels>0?" of "+IntegerToString(R_levels):""),C_TEXT,9,true);
-      Text("ch2",xr-10,y+8,"Target "+Rtxt(R_reward)+"–"+Rtxt(R_reward+0.5),C_MUTED,8,false,true);
-      Text("ch3",x+10,y+29,"Balance "+Money(R_balance)+(R_next>0?" · next level "+Money(R_next):""),C_MUTED,8);
-      y+=62;
+      Rect("chB",x,y,w,46,C_TRACK,C_TRACK);
+      Text("ch1",x+10,y+14,"Level "+IntegerToString(R_level)+(R_levels>0?" of "+IntegerToString(R_levels):""),C_TEXT,9,true);
+      Text("ch2",xr-10,y+14,"Target "+Rtxt(R_reward)+"–"+Rtxt(R_reward+0.5),C_MUTED,8,false,true);
+      Text("ch3",x+10,y+33,"Balance "+Money(R_balance)+(R_next>0?" · next level "+Money(R_next):""),C_MUTED,8);
+      y+=56;
    } else { Hide("chB"); Hide("ch1"); Hide("ch2"); Hide("ch3"); }
    // risk
-   Text("rkL",x,y+3,"RISK",C_MUTED,8,true);
-   Chip("kP",xr-62,y,30,20,"%",g_kind==0,true,!ch);
-   Chip("kU",xr-30,y,30,20,"$",g_kind==1,true,!ch);
-   y+=26;
+   Text("rkL",x,y+12,"RISK",C_MUTED,7,true);
    if(ch){
-      Hide("rkM"); Hide("rkP"); Hide("rkU");
-      Text("rkV",x,y+2,Money(R_riskUsd),C_ACC,12,true);
-      Text("rkN",x,y+26,"Set by your level · updates when you pass",C_MUTED,8);
-      y+=46;
+      HideSeg("k"); Hide("rkM"); Hide("rkBox"); Hide("rkV"); Hide("rkP"); Hide("rkU");
+      Text("rkC",xr,y+12,Money(R_riskUsd),C_TEXT,10,true,true);
+      Text("rkN",x,y+34,"Set by your level · updates when you pass",C_MUTED,8);
+      y+=50;
    } else {
-      Hide("rkN");
-      Btn("rkM",x,y,26,26,"–",C_RAISE,C_TEXT,11);
-      Text("rkV",x+62,y+4,g_kind==0 ? DoubleToString(g_riskIn,2)+"%" : Money(g_riskIn),C_TEXT,11,true);
-      Btn("rkP",x+98,y,26,26,"+",C_RAISE,C_TEXT,11);
-      Text("rkU",xr,y+6,g_kind==0 ? "of balance · "+Money(c_target) : "per trade",C_MUTED,8,false,true);
-      y+=36;
+      Hide("rkN"); Hide("rkC");
+      Seg("k",xr-64,y-2,64,"%","$",g_kind);
+      y+=34;
+      Btn("rkM",x,y,28,28,"–",C_RAISE,C_TEXT,11);
+      Rect("rkBox",x+32,y,92,28,C_TRACK,C_TRACK);
+      TextC("rkV",x+78,y+14,g_kind==0 ? DoubleToString(g_riskIn,2)+"%" : Money(g_riskIn),C_TEXT,10);
+      Btn("rkP",x+128,y,28,28,"+",C_RAISE,C_TEXT,11);
+      Text("rkU",xr,y+14,g_kind==0 ? "= "+Money(c_target) : "per trade",C_MUTED,9,false,true);
+      y+=40;
    }
    // order type
-   Text("odL",x,y+3,"ORDER",C_MUTED,8,true);
-   Chip("oI",xr-132,y,64,20,"Instant",!g_pendOrder);
-   Chip("oP",xr-64,y,64,20,"Pending",g_pendOrder);
-   y+=30;
-   // prices
-   Text("enL",x,y,"Entry",C_MUTED,9);     Text("enV",xr,y,Px(c_entry)+(g_pendOrder?" · "+c_type:" · market"),C_TEXT,9,true,true); y+=19;
-   Text("slL",x,y,"Stop loss",C_MUTED,9); Text("slV",xr,y,Px(c_sl)+" · "+DoubleToString(c_dist/Pip(),1)+" pips",C_TEXT,9,true,true); y+=19;
-   Text("tpL",x,y,"Target",C_MUTED,9);    Text("tpV",xr,y,Px(c_tp),C_TEXT,9,true,true); y+=24;
-   // target R, in 0.1R steps (or drag the TP line)
-   Text("rL",x,y+3,ch ? "TARGET "+Rtxt(c_rMin)+"–"+Rtxt(c_rMax) : "TARGET",C_MUTED,8,true);
-   Btn("rM",xr-96,y,26,22,"–",C_RAISE, g_r-0.05<c_rMin ? C_DIM : C_TEXT, 11);
-   Text("rV",xr-35,y+3,Rtxt(g_r),C_ACC,10,true,true);
-   Btn("rP",xr-26,y,26,22,"+",C_RAISE, g_r+0.05>c_rMax ? C_DIM : C_TEXT, 11);
-   y+=32;
-   Rect("sep",x,y,w,1,C_LINE,C_LINE); y+=10;
+   Text("odL",x,y+12,"ORDER",C_MUTED,7,true);
+   Seg("o",xr-150,y-2,150,"Instant","Pending",g_pendOrder?1:0);
+   y+=36;
+   Rect("d1",x,y,w,1,C_LINE,C_LINE); y+=8;
+   // prices (rows of 24)
+   Text("enL",x,y+12,"Entry",C_MUTED,9);       Text("enV",xr,y+12,Px(c_entry)+(g_pendOrder?" · "+c_type:" · market"),C_TEXT,9,true,true); y+=24;
+   Text("slL",x,y+12,"Stop loss",C_MUTED,9);   Text("slV",xr,y+12,Px(c_sl)+" · "+DoubleToString(c_dist/Pip(),1)+" pips",C_TEXT,9,true,true); y+=24;
+   Text("tpL",x,y+12,"Take profit",C_MUTED,9); Text("tpV",xr,y+12,Px(c_tp)+" · "+DoubleToString(MathAbs(c_tp-c_entry)/Pip(),1)+" pips",C_TEXT,9,true,true); y+=28;
+   // reward in R, 0.1R steps (or drag the TP line)
+   Text("rL",x,y+12,ch ? "REWARD "+DoubleToString(c_rMin,1)+"–"+DoubleToString(c_rMax,1)+"R" : "REWARD",C_MUTED,7,true);
+   Btn("rM",xr-112,y,24,24,"–",C_RAISE, g_r-0.05<c_rMin ? C_DIM : C_TEXT, 10);
+   Rect("rBox",xr-84,y,56,24,C_TRACK,C_TRACK);
+   TextC("rV",xr-56,y+12,Rtxt(g_r),C_ACC,9);
+   Btn("rP",xr-24,y,24,24,"+",C_RAISE, g_r+0.05>c_rMax ? C_DIM : C_TEXT, 10);
+   y+=34;
+   Rect("d2",x,y,w,1,C_LINE,C_LINE); y+=8;
    // lot size and money
-   Text("ltL",x,y+8,"LOT SIZE",C_MUTED,8,true); Text("ltV",xr,y,lot,C_ACC,18,true,true); y+=34;
+   Text("ltL",x,y+18,"LOT SIZE",C_MUTED,7,true); Text("ltV",xr,y+18,lot,C_ACC,17,true,true); y+=38;
    double bal=AccountInfoDouble(ACCOUNT_BALANCE);
-   Text("arL",x,y,"At risk",C_MUTED,9);
-   Text("arV",xr,y,"-"+Money(c_risk)+(bal>0?" · "+DoubleToString(c_risk/bal*100,2)+"%":""),C_RED,9,true,true); y+=19;
-   Text("atL",x,y,"At target",C_MUTED,9); Text("atV",xr,y,"+"+Money(c_reward),C_GREEN,9,true,true); y+=26;
+   Text("arL",x,y+12,"At risk",C_MUTED,9);   Text("arV",xr,y+12,"-"+Money(c_risk)+(bal>0?" · "+DoubleToString(c_risk/bal*100,2)+"%":""),C_RED,9,true,true); y+=24;
+   Text("atL",x,y+12,"At target",C_MUTED,9); Text("atV",xr,y+12,"+"+Money(c_reward),C_GREEN,9,true,true); y+=30;
+   Rect("d3",x,y,w,1,C_LINE,C_LINE); y+=8;
    // the account's guards from the journal
-   Text("gL",x,y,"ACCOUNT GUARDS",C_MUTED,8,true); y+=18;
+   Text("gL",x,y+12,"GUARDS",C_MUTED,7,true); y+=24;
    if(!R_has){
-      Text("g1L",x,y,!Syncing() ? "Add your sync key to use the journal's rules" : "Waiting for the journal's rules",C_MUTED,8);
-      Hide("g1V"); Hide("g2L"); Hide("g2V"); y+=18;
+      Text("g1L",x,y+12,!Syncing() ? "Add your sync key to use the journal's rules" : "Waiting for the journal's rules",C_MUTED,8);
+      Hide("g1V"); Hide("g2L"); Hide("g2V"); y+=26;
    } else {
-      Text("g1L",x,y,"Daily loss",C_MUTED,9);
-      Text("g1V",xr,y, R_dayCap>0 ? Money(c_dayUsed+c_other)+" of "+Money(R_dayCap) : "No limit set", R_dayCap>0 && c_dayUsed>=R_dayCap ? C_RED : C_TEXT,9,true,true); y+=18;
-      Text("g2L",x,y,"Monthly loss",C_MUTED,9);
-      Text("g2V",xr,y, R_monCap>0 ? Money(MathMax(0,-R_monPnl)+c_other)+" of "+Money(R_monCap) : "No limit set",C_TEXT,9,true,true); y+=22;
+      Text("g1L",x,y+12,"Daily loss",C_MUTED,9);
+      Text("g1V",xr,y+12, R_dayCap>0 ? Money(c_dayUsed+c_other)+" of "+Money(R_dayCap) : "No limit set", R_dayCap>0 && c_dayUsed>=R_dayCap ? C_RED : C_TEXT,9,true,true); y+=24;
+      if(ch){ Text("g2L",x,y+12,"Challenge",C_MUTED,9); Text("g2V",xr,y+12, R_lock=="" ? "OK" : "Locked", R_lock=="" ? C_TEXT : C_RED,9,true,true); }
+      else  { Text("g2L",x,y+12,"Monthly loss",C_MUTED,9);
+              Text("g2V",xr,y+12, R_monCap>0 ? Money(MathMax(0,-R_monPnl)+c_other)+" of "+Money(R_monCap) : "No limit set",C_TEXT,9,true,true); }
+      y+=28;
    }
-   // why it's blocked
-   string lines[]; if(c_why!="") Wrap(c_why,lines,40);
+   // why it's blocked, and the last result
+   string lines[]; if(c_why!="") Wrap(c_why,lines,42);
    for(int i=0;i<3;i++){
       string id="b"+IntegerToString(i);
-      if(i<ArraySize(lines)){ Text(id,x,y,lines[i],C_RED,9); y+=16; } else Hide(id);
+      if(i<ArraySize(lines)){ Text(id,x,y+8,lines[i],C_RED,8); y+=16; } else Hide(id);
    }
    if(ArraySize(lines)>0) y+=6;
-   if(g_msg!=""){ Text("msg",x,y,g_msg,g_msgColor,8); y+=18; } else Hide("msg");
-   // Buy / Sell, or Place for a pending order
+   string note = g_place==1 ? "Click Trade again to let the panel place orders." : g_msg;
+   color noteC = g_place==1 ? C_AMBER : g_msgColor;
+   if(note!=""){ Text("msg",x,y+8,note,noteC,8); y+=22; } else Hide("msg");
+   // Calculator: the numbers to type into MT5. Trade: the buttons.
    if(g_confirm!="" && TimeCurrent()-g_confirmAt>8) g_confirm="";
-   if(g_pendOrder){
-      Hide("buy"); Hide("sell");
-      string t = g_confirm=="place" ? "Confirm "+c_type+" "+lot : "Place "+c_type+" · "+lot;
-      Btn("place",x,y,w,34,t, c_ok ? (c_buy?C_GREEN:C_RED) : C_RAISE, c_ok ? C_DARK : C_DIM, 10);
+   if(!TradeOn()){
+      Hide("buy"); Hide("sell"); Hide("place");
+      // Calculator: a short notice, the same size as the buttons. The order itself is in the rows above.
+      Rect("cB",x,y,w,40,C_TRACK,C_TRACK);
+      TextC("c0",x+w/2,y+13,"CALCULATOR ONLY",C_MUTED,8);
+      Hide("c1"); TextC("c2",x+w/2,y+28,"Enter the numbers above in MT5",C_MUTED,8);
+      y+=40;
    } else {
-      Hide("place");
-      bool b=c_ok && c_buy, s=c_ok && !c_buy;
-      Btn("buy",x,y,w/2-3,34, g_confirm=="buy" ? "Confirm "+lot : "Buy "+lot, b?C_GREEN:C_RAISE, b?C_DARK:C_DIM, 10);
-      Btn("sell",x0+PW/2+3,y,w/2-3,34, g_confirm=="sell" ? "Confirm "+lot : "Sell "+lot, s?C_RED:C_RAISE, s?C_DARK:C_DIM, 10);
+      Hide("cB"); Hide("c0"); Hide("c1"); Hide("c2");
+      if(g_pendOrder){
+         Hide("buy"); Hide("sell");
+         string t = g_confirm=="place" ? "Confirm "+c_type+" "+lot : "Place "+c_type+" · "+lot;
+         Btn("place",x,y,w,40,t, c_ok ? (c_buy?C_GREEN:C_RED) : C_RAISE, c_ok ? C_DARK : C_DIM, 10);
+      } else {
+         Hide("place");
+         bool bb=c_ok && c_buy, ss=c_ok && !c_buy;
+         Btn("buy",x,y,(w-8)/2,40, g_confirm=="buy" ? "Confirm "+lot : "Buy "+lot, bb?C_GREEN:C_RAISE, bb?C_DARK:C_DIM, 10);
+         Btn("sell",x+(w-8)/2+8,y,(w-8)/2,40, g_confirm=="sell" ? "Confirm "+lot : "Sell "+lot, ss?C_RED:C_RAISE, ss?C_DARK:C_DIM, 10);
+      }
+      y+=40;
    }
-   y+=34+12;
+   y+=14;
    int h=y-y0;
    Rect("bg",x0,y0,PW,h,C_PANEL,C_LINE);
    return h;
@@ -761,10 +797,11 @@ void StartLines(){
 
 //--- place the trade ---------------------------------------------------
 void Place(){
+   if(!TradeOn()) return;   // Calculator mode never sends an order
    if(Syncing()) Ping();   // fresh rules right before the trade
    FollowChallenge();
    Draw();
-   if(!c_ok){ g_msg="Not placed."; g_msgColor=C_RED; Draw(); return; }
+   if(!c_ok || !TradeOn()){ g_msg="Not placed."; g_msgColor=C_RED; Draw(); return; }
    CTrade trade;
    trade.SetExpertMagicNumber((ulong)MagicNumber);
    trade.SetDeviationInPoints(20);
@@ -791,18 +828,25 @@ void Click(string id){
       if(!g_folded){ g_slOff=g_sl-mid; g_enOff=g_en-mid; }                 // folding clears the lines
       else if(mid>0 && g_slOff!=0){ g_sl=NormPx(mid+g_slOff); g_en=NormPx(mid+g_enOff); }   // opening brings them back, same distance from price
       g_folded=!g_folded;
+      BringToFront();   // rebuild in order, so the title bar stays on top
    }
-   else if(id=="mN"){ if(R_ch){ g_msg="Normal is locked while a challenge is running."; g_msgColor=C_AMBER; } else g_mode=0; }
-   else if(id=="mC"){ FollowChallenge(); }
-   else if(id=="kP" && !Challenge()){ if(g_kind!=0){ g_kind=0; g_riskIn=R_riskPct>0?R_riskPct:DefaultRiskPct; } }
-   else if(id=="kU" && !Challenge()){ if(g_kind!=1){ g_kind=1; g_riskIn=MathMax(1,MathRound(AccountInfoDouble(ACCOUNT_BALANCE)*(R_riskPct>0?R_riskPct:DefaultRiskPct)/100)); } }
+   else if(id=="pA"){ g_place=0; GlobalVariableSet(TradeKey(),0); }
+   else if(id=="pB"){
+      // turning Trade on takes two clicks, so a stray click can never let the panel place orders
+      if(g_place==1 && TimeCurrent()-g_armAt<=5){ g_place=2; GlobalVariableSet(TradeKey(),1); }
+      else if(g_place==0){ g_place=1; g_armAt=TimeCurrent(); }
+   }
+   else if(id=="mA"){ if(R_ch){ g_msg="Normal is locked while a challenge is running."; g_msgColor=C_AMBER; } else g_mode=0; }
+   else if(id=="mB"){ FollowChallenge(); }
+   else if(id=="kA" && !Challenge()){ if(g_kind!=0){ g_kind=0; g_riskIn=R_riskPct>0?R_riskPct:DefaultRiskPct; } }
+   else if(id=="kB" && !Challenge()){ if(g_kind!=1){ g_kind=1; g_riskIn=MathMax(1,MathRound(AccountInfoDouble(ACCOUNT_BALANCE)*(R_riskPct>0?R_riskPct:DefaultRiskPct)/100)); } }
    else if(id=="rkM" || id=="rkP"){
       double dir = id=="rkP" ? 1 : -1;
       if(g_kind==0) g_riskIn=MathMin(20,MathMax(0.1,MathRound((g_riskIn+dir*0.1)*10)/10));
       else { double step = g_riskIn>=100 ? 10 : g_riskIn>=20 ? 5 : 1; g_riskIn=MathMax(1,MathRound(g_riskIn+dir*step)); }
    }
-   else if(id=="oI"){ g_pendOrder=false; }
-   else if(id=="oP"){
+   else if(id=="oA"){ g_pendOrder=false; }
+   else if(id=="oB"){
       if(!g_pendOrder){
          double bid=SymbolInfoDouble(_Symbol,SYMBOL_BID), ask=SymbolInfoDouble(_Symbol,SYMBOL_ASK);
          bool buy=g_sl<(bid+ask)/2; double dist=MathMax(c_dist,bid*0.001), gap=MathMax(dist*0.6,bid*0.001);
@@ -815,6 +859,7 @@ void Click(string id){
    else if(id=="rM"){ g_r=MathRound((g_r-0.1)*10)/10; }
    else if(id=="rP"){ g_r=MathRound((g_r+0.1)*10)/10; }
    else if(id=="buy" || id=="sell" || id=="place"){
+      if(!TradeOn()){ g_confirm=""; Draw(); return; }   // Calculator: nothing is placed
       Work();
       bool usable = id=="place" ? c_ok : (c_ok && (id=="buy")==c_buy);
       if(!usable){ g_confirm=""; Draw(); return; }
@@ -831,6 +876,8 @@ int OnInit(){
    if(ShowPanel){
       if(GlobalVariableCheck(PosKey("X")) && GlobalVariableCheck(PosKey("Y"))){ g_px=(int)GlobalVariableGet(PosKey("X")); g_py=(int)GlobalVariableGet(PosKey("Y")); }
       if(!g_inited) g_riskIn=DefaultRiskPct;
+      // Calculator unless Trade was switched on for this account before
+      if(!g_inited) g_place = GlobalVariableCheck(TradeKey()) && GlobalVariableGet(TradeKey())==1 ? 2 : 0;
       g_riskShown="";
       StartLines();
    }
@@ -884,6 +931,7 @@ void OnTradeTransaction(const MqlTradeTransaction &trans, const MqlTradeRequest 
 
 void OnTimer(){
    g_secs++;
+   if(g_place==1 && TimeCurrent()-g_armAt>5){ g_place=0; Draw(); }   // not confirmed: back to Calculator
    if(g_front && !g_mouseDown && GetTickCount()-g_frontAt>1200) Draw();   // another tool drew on the chart: put the panel back on top
    if(g_secs%30!=0) return;
    if(Syncing()){
@@ -900,7 +948,7 @@ void OnChartEvent(const int id,const long &lparam,const double &dparam,const str
    if(id==CHARTEVENT_MOUSE_MOVE){
       int mx=(int)lparam, my=(int)dparam; bool down=(((int)StringToInteger(sparam))&1)==1;
       // press on the title bar (not on the fold button) starts moving the panel, open or folded
-      if(down && !g_mouseDown && mx>=g_panelX && mx<=g_panelX+PW-32 && my>=g_panelY && my<=g_panelY+30){
+      if(down && !g_mouseDown && mx>=g_panelX && mx<=g_panelX+PW-34 && my>=g_panelY && my<=g_panelY+36){
          g_dragging=true; g_dragDX=mx-g_panelX; g_dragDY=my-g_panelY;
          if(g_mouseScroll<0) g_mouseScroll=ChartGetInteger(0,CHART_MOUSE_SCROLL);
          ChartSetInteger(0,CHART_MOUSE_SCROLL,false);   // so the chart doesn't scroll under the panel
