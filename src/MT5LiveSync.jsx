@@ -27,6 +27,45 @@ function copyText(text, done) {
   try { navigator.clipboard.writeText(text).then(() => done?.(true), fallback); } catch { fallback(); }
 }
 
+// What the journal last sent to the EA's trade panel for this account (EA 1.12): the same numbers the panel uses.
+const PANEL_MODES = { risk: 'Risk limit', streak: 'Two-loss streak', adaptive: 'Adaptive Balance' };
+function PanelRules({ rules, at, money, balance }) {
+  if (!rules || typeof rules !== 'object' || Array.isArray(rules)) return null;
+  const sent = at ? new Date(at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : null;
+  const cap = (value) => Number(value) > 0 ? money(Number(value)) : 'None set';
+  const reward = Number(rules.reward_r) || 0;
+  const r = (value) => (Math.round(value * 10) / 10).toFixed(1);
+  const base = Number(rules.balance) > 0 ? Number(rules.balance) : Number(balance);
+  const share = rules.challenge && base > 0 ? Number(rules.risk_usd) / base * 100 : 0;
+  return <section className="mt5-rules" aria-label="MT5 trade panel rules">
+    <div className="mt5-rules-h"><span>MT5 panel</span>{sent && <small>Sent {sent}</small>}</div>
+    {rules.lock ? <>
+      <div className="mt5-rules-mode"><span className="mt5-pill is-lock">Locked</span><b>{rules.lock}</b></div>
+      <p className="mt5-rules-bad">New trades are blocked in MT5 for now.</p>
+    </> : rules.challenge ? <>
+      <div className="mt5-rules-mode"><span className="mt5-pill">Challenge</span><b>{PANEL_MODES[rules.mode] || 'Challenge'} · Level {rules.level}{rules.levels ? ` of ${rules.levels}` : ''}</b></div>
+      <div className="mt5-rules-figs">
+        <span><small>Risk per trade</small><b>{money(Number(rules.risk_usd))}</b></span>
+        <span><small>Target</small><b>{r(reward)}R – {r(reward + 0.5)}R</b></span>
+        <span><small>Next level at</small><b>{Number(rules.next_at) > 0 ? money(Number(rules.next_at)) : '—'}</b></span>
+      </div>
+      <div className="mt5-rules-figs">
+        <span><small>Daily loss limit</small><b>{cap(rules.day_cap)}</b></span>
+        <span><small>Monthly limit</small><b>{cap(rules.month_cap)}</b></span>
+        <span><small>Trades at a time</small><b>One</b></span>
+      </div>
+      {share > 5 && <p className="mt5-rules-warn">Risk per trade is {share.toFixed(1)}% of the balance.</p>}
+    </> : <>
+      <div className="mt5-rules-mode"><span className="mt5-pill is-normal">Normal</span><b>No challenge</b></div>
+      <div className="mt5-rules-figs">
+        <span><small>Usual risk</small><b>{Number(rules.risk_pct) > 0 ? `${Number(rules.risk_pct).toFixed(2)}%` : 'Not set'}</b></span>
+        <span><small>Daily loss limit</small><b>{cap(rules.day_cap)}</b></span>
+        <span><small>Monthly limit</small><b>{cap(rules.month_cap)}</b></span>
+      </div>
+    </>}
+  </section>;
+}
+
 function AccountCard({ target, link, fresh, busy, readOnly, locked = false, onMake, onRevoke, runningCount, todayCount }) {
   const state = locked ? 'locked' : linkState(link);
   const [copied, setCopied] = useState(false);
@@ -47,6 +86,7 @@ function AccountCard({ target, link, fresh, busy, readOnly, locked = false, onMa
         <span className="mt5-bal-side"><small>Equity</small><b className="is-eq">{money(fig.equity)}</b></span>
         <span className="mt5-bal-side"><small>Floating</small><b className={fig.tone}>{money(fig.floating)}</b></span>
       </div>}
+      <PanelRules rules={link.ea_rules} at={link.ea_rules_at} money={money} balance={fig.balance}/>
       <div className="mt5-meta">
         <span>{state === 'online' ? <>Checked in <b>{ago(link.last_ping_at)}</b>{fig.readAt && <> · balance read <b>{ago(fig.readAt)}</b></>}</> : state === 'waiting' ? <>Add the EA in MT5 and paste the key</> : <>Last check-in <b>{ago(link.last_ping_at)}</b>{fig.readAt && <> · balance read <b>{ago(fig.readAt)}</b></>}</>}</span>
         <span>Last trade received <b>{ago(link.last_trade_at)}</b></span>

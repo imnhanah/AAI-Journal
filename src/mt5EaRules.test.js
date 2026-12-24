@@ -32,6 +32,8 @@ test('challenge: level risk and target come from the live challenge state', () =
   assert.equal(rules.reward_r, 2);
   assert.equal(rules.risk_usd, 20.8);
   assert.equal(rules.next_at, 10620);
+  assert.equal(rules.mode, 'risk');
+  assert.equal(rules.one_trade, true);
 });
 
 test('finished or failed challenges', () => {
@@ -68,6 +70,16 @@ test('EA 1.12: challenge target window, lot rounds down, missed closes are sent'
   // lines only while the panel is open; redraws only touch what changed (no flicker)
   assert.match(ea, /bool show=!g_folded;/);
   assert.match(ea, /if\(g_dirty\) ChartRedraw\(\);/);
+  // keys remembered per MT5 account; a key from another account is never used (trades can't go to the wrong journal account)
+  assert.match(ea, /if\(owner!="" && owner!=login\)\{/);
+  assert.match(ea, /ChooseKey\(\);\n   ArrayResize\(g_pending,0\);/);
+  assert.doesNotMatch(ea, /Esc\(SyncKey\)/);
+  // one chart syncs per account; the others read the shared rules
+  assert.match(ea, /bool ClaimLead\(\)/);
+  assert.match(ea, /if\(!Syncing\(\) \|\| !g_lead\) return;/);
+  assert.match(ea, /GlobalVariableSetOnCondition\(LeadName\(\),g_me,cur\)/);
+  // one trade at a time in Challenge (open trades and waiting orders)
+  assert.match(ea, /One trade at a time in the challenge/);
   // Normal is locked while a challenge is running
   assert.match(ea, /void   FollowChallenge\(\)\{ if\(R_ch\)\{ if\(g_mode!=1\)/);
   assert.match(ea, /Seg\("m",x,y,w,"Normal","Challenge",ch\?1:0,!R_ch,R_ch\);/);
@@ -76,4 +88,14 @@ test('EA 1.12: challenge target window, lot rounds down, missed closes are sent'
   assert.match(ea, /if\(!TradeOn\(\)\)\{ g_confirm=""; Draw\(\); return; \}/);
   assert.match(ea, /if\(g_place==1 && TimeCurrent\(\)-g_armAt<=5\)\{ g_place=2;/);
   assert.match(ea, /GlobalVariableGet\(TradeKey\(\)\)==1 \? 2 : 0/);
+});
+
+test('Live sync card shows the panel rules, and reading them needs only the read grant', () => {
+  const card = readFileSync(new URL('./MT5LiveSync.jsx', import.meta.url), 'utf8');
+  assert.match(card, /<PanelRules rules=\{link\.ea_rules\} at=\{link\.ea_rules_at\}/);
+  assert.match(card, /Risk per trade is \{share\.toFixed\(1\)\}% of the balance/);
+  const db = readFileSync(new URL('./db.js', import.meta.url), 'utf8');
+  assert.match(db, /\+',ea_rules,ea_rules_at'\);if\(error&&\['42703','PGRST204','42501'\]/);
+  const sql = readFileSync(new URL('../supabase/mt5_sync_rules_read.sql', import.meta.url), 'utf8');
+  assert.match(sql, /grant select \(ea_rules, ea_rules_at\) on public\.mt5_sync_links to authenticated/);
 });

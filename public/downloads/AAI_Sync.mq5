@@ -46,7 +46,49 @@ string Esc(string s){ StringReplace(s,"\\","\\\\"); StringReplace(s,"\"","\\\"")
 string T(datetime t){ return TimeToString(t, TIME_DATE|TIME_SECONDS); }
 string D(double v,int digits){ return DoubleToString(v, digits); }
 bool   IsWeekday(){ MqlDateTime d; TimeToStruct(TimeGMT(), d); return d.day_of_week>=1 && d.day_of_week<=5; }
-bool   Syncing(){ return StringLen(SyncKey)>=20; }
+string g_key="";      // the sync key in use: the one for the MT5 account that's logged in
+string g_keyWarn="";  // why it isn't syncing (a key from another account)
+string g_short="Offline";  // the short status on the panel's title bar
+bool   Syncing(){ return StringLen(g_key)>=20; }
+
+//--- sync keys, remembered for each MT5 account (1.12) ----------------
+// Kept in MT5's own shared data folder on this computer, never shown on the chart.
+// Each key is tied to the MT5 account it was first used on, so one account's trades can't go to another's journal account.
+string ReadNote(string name){
+   if(!FileIsExist(name,FILE_COMMON)) return "";
+   int h=FileOpen(name,FILE_READ|FILE_TXT|FILE_ANSI|FILE_COMMON); if(h==INVALID_HANDLE) return "";
+   string v=FileReadString(h); FileClose(h); StringTrimLeft(v); StringTrimRight(v); return v;
+}
+void WriteNote(string name,string v){
+   int h=FileOpen(name,FILE_WRITE|FILE_TXT|FILE_ANSI|FILE_COMMON); if(h==INVALID_HANDLE) return;
+   FileWriteString(h,v); FileClose(h);
+}
+string KeyId(string key){   // a short fingerprint of the key (FNV-1a), so the key itself isn't in a file name
+   uint h=(uint)2166136261; for(int i=0;i<StringLen(key);i++){ h^=(uint)StringGetCharacter(key,i); h*=16777619; }
+   return StringFormat("%08x",h);
+}
+string KeyFile(string login){ return "AAI_Sync_key_"+login+".txt"; }
+string OwnerFile(string key){ return "AAI_Sync_owner_"+KeyId(key)+".txt"; }
+void ChooseKey(){
+   g_key=""; g_keyWarn="";
+   string login=IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN));
+   if(login=="0") return;                                // not logged in yet
+   string typed=SyncKey; StringTrimLeft(typed); StringTrimRight(typed);
+   string saved=ReadNote(KeyFile(login));
+   if(StringLen(typed)>=20){
+      string owner=ReadNote(OwnerFile(typed));
+      if(owner!="" && owner!=login){
+         // the key in the EA's inputs belongs to another MT5 account: use this account's own saved key, if any
+         if(StringLen(saved)>=20) g_key=saved;
+         else g_keyWarn="This key belongs to account "+owner+", not "+login+". Paste this account's key.";
+         return;
+      }
+      if(owner=="") WriteNote(OwnerFile(typed),login);
+      if(saved!=typed) WriteNote(KeyFile(login),typed);
+      g_key=typed; return;
+   }
+   if(StringLen(saved)>=20) g_key=saved;                // nothing typed: this account's saved key
+}
 string Sl0Name(ulong pos){ return "AAI_SL0_"+IntegerToString((long)pos); }
 string Tp0Name(ulong pos){ return "AAI_TP0_"+IntegerToString((long)pos); }
 string OpenPrefix(){ return "AAI_OPEN_"+IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN))+"_"; }
@@ -94,6 +136,39 @@ string JStr(const string src,const string key){
    int e=StringFind(src,"\"",p+1); if(e<0) return "";
    return StringSubstr(src,p+1,e-p-1);
 }
+//--- one chart syncs per MT5 account (1.12) ------------------------------
+// The EAs on the same account agree on one "syncing" chart. It talks to the journal; the others only
+// run their panels and read the journal's rules from a small shared note. If the syncing chart closes,
+// another takes over within a minute. Every trade on the account still syncs, from any chart.
+void ReadRules(const string reply);   // below
+double g_me=0;            // this chart's EA, for the agreement
+bool   g_lead=false;      // this chart does the syncing
+bool   g_sharing=false;   // reading the shared rules (not from the journal)
+string g_rulesSeen="";
+string LeadName(){ return "AAI_SYNC_LEAD_"+IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN)); }
+string BeatName(){ return "AAI_SYNC_BEAT_"+IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN)); }
+string RulesFile(){ return "AAI_Sync_rules_"+IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN))+".txt"; }
+bool ClaimLead(){
+   double now=(double)TimeLocal();
+   if(!GlobalVariableCheck(LeadName())) GlobalVariableSet(LeadName(),0);
+   double cur=GlobalVariableGet(LeadName());
+   if(cur==g_me){ GlobalVariableSet(BeatName(),now); return true; }
+   double beat = GlobalVariableCheck(BeatName()) ? GlobalVariableGet(BeatName()) : 0;
+   if(cur==0 || now-beat>60){
+      if(GlobalVariableSetOnCondition(LeadName(),g_me,cur)){ GlobalVariableSet(BeatName(),now); return true; }
+   }
+   return false;
+}
+void ReleaseLead(){ if(GlobalVariableCheck(LeadName())) GlobalVariableSetOnCondition(LeadName(),0,g_me); }
+void ReadSharedRules(){
+   string note=ReadNote(RulesFile()); if(note=="" || note==g_rulesSeen) return;
+   g_rulesSeen=note;
+   int bar=StringFind(note,"|"); if(bar<0) return;
+   datetime at=(datetime)StringToInteger(StringSubstr(note,0,bar));
+   g_sharing=true; ReadRules("\"rules\":"+StringSubstr(note,bar+1)); g_sharing=false;
+   R_at=at; g_lastPing=at; g_status="Connected"; g_short="Synced";
+}
+
 void ReadRules(const string reply){
    int p=StringFind(reply,"\"rules\":"); if(p<0) return;
    int s=StringFind(reply,"{",p); int n=StringFind(reply,"null",p);
@@ -101,6 +176,7 @@ void ReadRules(const string reply){
    int e=StringFind(reply,"}",s); if(e<0) return;
    string r=StringSubstr(reply,s,e-s+1);
    R_has=true; R_at=TimeCurrent();
+   if(!g_sharing) WriteNote(RulesFile(),IntegerToString((long)TimeCurrent())+"|"+r);   // the other charts on this account read this
    R_ch=JBool(r,"challenge");
    R_lock=JStr(r,"lock"); R_saved=JStr(r,"saved");
    R_riskPct=JNum(r,"risk_pct",0);
@@ -121,15 +197,15 @@ string Post(string body){
    int code = WebRequest("POST", SyncUrl, "Content-Type: application/json\r\n", 8000, data, result, headers);
    if(code==-1){
       int err=GetLastError();
-      if(err==4014) g_status="Allow the journal: Tools > Options > Expert Advisors > Allow WebRequest, add https://vuopjbkkbrcohtjlzlxt.supabase.co";
-      else g_status="Offline · will retry";
+      if(err==4014){ g_status="Allow the journal: Tools > Options > Expert Advisors > Allow WebRequest, add https://vuopjbkkbrcohtjlzlxt.supabase.co"; g_short="Allow WebRequest"; }
+      else { g_status="Offline · will retry"; g_short="Offline"; }
       g_retryAfter=TimeCurrent()+60; Show(); return "";
    }
    string reply=CharArrayToString(result, 0, WHOLE_ARRAY, CP_UTF8);
-   if(code==401){ g_status="Sync key not active · make a new key in the journal"; Show(); return ""; }
+   if(code==401){ g_status="Sync key not active · paste this account's current key from the journal"; g_short="Key not active"; Show(); return ""; }
    if(code==409){ g_waitingAccount=true; g_status="Connected · finish creating the account in the journal"; g_retryAfter=TimeCurrent()+30; Show(); return ""; }
-   if(code==403){ g_status="Live sync is off for this account · contact the journal admin"; g_retryAfter=TimeCurrent()+900; Show(); return ""; }
-   if(code!=200){ g_status="Journal busy · will retry"; g_retryAfter=TimeCurrent()+60; Show(); return ""; }
+   if(code==403){ g_short="Sync off"; g_status="Live sync is off for this account · contact the journal admin"; g_retryAfter=TimeCurrent()+900; Show(); return ""; }
+   if(code!=200){ g_short="Journal busy"; g_status="Journal busy · will retry"; g_retryAfter=TimeCurrent()+60; Show(); return ""; }
    g_retryAfter=0;
    ReadRules(reply);
    return reply;
@@ -153,7 +229,7 @@ string AccountJson(){
         + ",\"equity\":"+D(AccountInfoDouble(ACCOUNT_EQUITY),2)+",\"deposits\":"+D(deposits,2)+",\"withdrawals\":"+D(withdrawals,2)
         + (first>0 ? ",\"first_deposit\":\""+T(first)+"\"" : "") + "}";
 }
-void SendAccount(){ Post("{\"key\":\""+Esc(SyncKey)+"\",\"kind\":\"account\",\"account\":"+AccountJson()+"}"); }
+void SendAccount(){ Post("{\"key\":\""+Esc(g_key)+"\",\"kind\":\"account\",\"account\":"+AccountJson()+"}"); }
 
 //--- build one position as JSON from its deals ----------------------
 bool BuildPosition(ulong pos, string &out){
@@ -218,7 +294,7 @@ void Flush(){
          if(!PositionSelectByTicket(pos)) GlobalVariableDel(OpenName(pos));   // nothing to send for it
          continue;
       }
-      string reply=Post("{\"key\":\""+Esc(SyncKey)+"\",\"kind\":\"position\",\"position\":"+p+"}");
+      string reply=Post("{\"key\":\""+Esc(g_key)+"\",\"kind\":\"position\",\"position\":"+p+"}");
       if(reply=="") return;                      // offline: keep everything, try again later
       Unqueue(pos); g_lastSent=TimeCurrent(); g_status="Connected";
       if(StringFind(p,"\"closed\":true")>=0){
@@ -265,18 +341,18 @@ void SendHistory(){
       string p; if(BuildPosition(ids[i], p)){ batch += (inBatch>0?",":"") + p; inBatch++; }
       bool last = (i==count-1);
       if(inBatch>=40 || (last && inBatch>0)){
-         string reply=Post("{\"key\":\""+Esc(SyncKey)+"\",\"kind\":\"history\",\"done\":"+(last?"true":"false")+",\"positions\":["+batch+"]}");
+         string reply=Post("{\"key\":\""+Esc(g_key)+"\",\"kind\":\"history\",\"done\":"+(last?"true":"false")+",\"positions\":["+batch+"]}");
          if(reply==""){ g_historyBusy=false; return; }   // try again at the next check-in
          batch=""; inBatch=0;
       }
    }
-   if(count==0) Post("{\"key\":\""+Esc(SyncKey)+"\",\"kind\":\"history\",\"done\":true,\"positions\":[]}");
+   if(count==0) Post("{\"key\":\""+Esc(g_key)+"\",\"kind\":\"history\",\"done\":true,\"positions\":[]}");
    g_status="Connected · past trades sent"; Show();
    g_historyBusy=false;
 }
 
 bool Ping(){
-   string reply=Post("{\"key\":\""+Esc(SyncKey)+"\",\"kind\":\"ping\",\"account\":"+AccountJson()+"}");
+   string reply=Post("{\"key\":\""+Esc(g_key)+"\",\"kind\":\"ping\",\"account\":"+AccountJson()+"}");
    if(reply=="") return false;
    g_lastPing=TimeCurrent();
    g_waitingAccount = StringFind(reply,"\"pending\":true")>=0;
@@ -567,6 +643,12 @@ void Work(){
    }
    // the journal's rules
    if(R_has && R_lock!=""){ c_why=R_lock+"."; return; }
+   if(Challenge()){
+      string busy="";
+      if(PositionsTotal()>0){ ulong t=PositionGetTicket(0); if(t>0) busy=PositionGetString(POSITION_SYMBOL)+" trade"; }
+      else if(OrdersTotal()>0){ ulong t=OrderGetTicket(0); if(t>0) busy=OrderGetString(ORDER_SYMBOL)+" order"; }
+      if(busy!=""){ c_why="One trade at a time in the challenge: wait for your "+busy+" to finish."; return; }
+   }
    if(Challenge() && TimeCurrent()-R_at>1800){ c_why="Can't reach the journal to check your challenge. Check the connection."; return; }
    if(R_has && R_dayCap>0){
       double left=R_dayCap-c_dayUsed-c_other;
@@ -597,8 +679,8 @@ int Layout(int x0,int y0){
    Rect("bg",x0,y0,PW,36,C_PANEL,C_LINE);
    Rect("hdr",x0,y0,PW,36,C_HEAD,C_LINE);
    Text("title",x,y0+18,"AAI TRADE",C_TEXT,9,true);
-   string sync = !Syncing() ? "Not syncing" : StringFind(g_status,"Connected")==0
-               ? (g_lastPing>0 ? "Synced "+TimeToString(g_lastPing,TIME_MINUTES) : "Connected") : "Offline";
+   string sync = !Syncing() ? (g_keyWarn!="" ? "Wrong key" : "No sync key") : StringFind(g_status,"Connected")==0
+               ? (g_lastPing>0 ? "Synced "+TimeToString(g_lastPing,TIME_MINUTES) : "Connected") : g_short;
    bool okSync = Syncing() && StringFind(g_status,"Connected")==0;
    if(g_folded){ Hide("dot"); Text("sync",xr-32,y0+18,lot+" lots",C_ACC,9,true,true); }
    else { Text("dot",xr-32-StringLen(sync)*6-12,y0+18,"●",okSync ? C_GREEN : C_AMBER,7); Text("sync",xr-32,y0+18,sync,C_MUTED,8,false,true); }
@@ -668,7 +750,7 @@ int Layout(int x0,int y0){
    // the account's guards from the journal
    Text("gL",x,y+12,"GUARDS",C_MUTED,7,true); y+=24;
    if(!R_has){
-      Text("g1L",x,y+12,!Syncing() ? "Add your sync key to use the journal's rules" : "Waiting for the journal's rules",C_MUTED,8);
+      Text("g1L",x,y+12,!Syncing() ? "Paste this account's sync key for its rules" : (g_short=="Key not active" && StringFind(g_status,"Connected")!=0 ? "Key not active: paste the current key from the journal" : "Waiting for the journal's rules"),C_MUTED,8);
       Hide("g1V"); Hide("g2L"); Hide("g2V"); y+=26;
    } else {
       Text("g1L",x,y+12,"Daily loss",C_MUTED,9);
@@ -873,21 +955,30 @@ void Click(string id){
 //--- MT5 events -----------------------------------------------------
 int OnInit(){
    ApplyTheme();
+   // Pick the key for the MT5 account that's logged in. Switching accounts restarts the EA, so
+   // nothing waiting from the last account is sent with this one's key.
+   ChooseKey();
+   ArrayResize(g_pending,0); R_has=false; R_ch=false; R_lock=""; g_lastPing=0; g_retryAfter=0; g_waitingAccount=false;
    if(ShowPanel){
       if(GlobalVariableCheck(PosKey("X")) && GlobalVariableCheck(PosKey("Y"))){ g_px=(int)GlobalVariableGet(PosKey("X")); g_py=(int)GlobalVariableGet(PosKey("Y")); }
       if(!g_inited) g_riskIn=DefaultRiskPct;
       // Calculator unless Trade was switched on for this account before
-      if(!g_inited) g_place = GlobalVariableCheck(TradeKey()) && GlobalVariableGet(TradeKey())==1 ? 2 : 0;
+      g_place = GlobalVariableCheck(TradeKey()) && GlobalVariableGet(TradeKey())==1 ? 2 : 0;   // each account has its own
       g_riskShown="";
       StartLines();
    }
    if(!Syncing()){
-      g_status="Paste your sync key in the EA's Inputs";
+      g_status = g_keyWarn!="" ? g_keyWarn : "Paste this account's sync key in the EA's Inputs";
+      if(g_keyWarn!=""){ g_msg=g_keyWarn; g_msgColor=C_AMBER; }
       if(!ShowPanel){ Show(); return(INIT_PARAMETERS_INCORRECT); }
       Show();
    } else {
-      for(int i=0;i<PositionsTotal();i++){ ulong t=PositionGetTicket(i); if(t>0) Queue(t); }   // running trades show at once
-      TrackOpen();                                                                         // and ones that closed while off
+      if(g_me==0){ MathSrand((int)(GetTickCount()^(uint)ChartID())); g_me=(double)(1+MathRand())*100000.0+(double)(GetTickCount()%100000); }
+      g_lead=ClaimLead();
+      if(g_lead){
+         for(int i=0;i<PositionsTotal();i++){ ulong t=PositionGetTicket(i); if(t>0) Queue(t); }   // running trades show at once
+         TrackOpen();                                                                         // and ones that closed while off
+      } else ReadSharedRules();
    }
    EventSetTimer(1);
    if(ShowPanel) ChartSetInteger(0,CHART_EVENT_OBJECT_CREATE,true);   // to know when another tool draws over the panel
@@ -897,7 +988,7 @@ int OnInit(){
       if(g_foreground<0) g_foreground=ChartGetInteger(0,CHART_FOREGROUND);
       ChartSetInteger(0,CHART_FOREGROUND,false);
    }
-   if(Syncing()){ Ping(); Flush(); }
+   if(Syncing() && g_lead){ Ping(); Flush(); }
    if(!g_inited && R_has && R_riskPct>0 && g_kind==0) g_riskIn=R_riskPct;
    g_inited=true;
    FollowChallenge();
@@ -906,6 +997,7 @@ int OnInit(){
 }
 void OnDeinit(const int reason){
    EventKillTimer(); Comment("");
+   if(g_lead){ ReleaseLead(); g_lead=false; }
    ObjectsDeleteAll(0,P_); Forget(P_); Forget(L_);
    if(g_foreground>=0 && reason!=REASON_CHARTCHANGE) ChartSetInteger(0,CHART_FOREGROUND,g_foreground!=0);
    if(g_mouseScroll>=0 && g_dragging) ChartSetInteger(0,CHART_MOUSE_SCROLL,g_mouseScroll!=0);
@@ -921,7 +1013,8 @@ void OnTick(){
 }
 
 void OnTradeTransaction(const MqlTradeTransaction &trans, const MqlTradeRequest &request, const MqlTradeResult &result){
-   if(!Syncing()) return;
+   if(ShowPanel && (trans.type==TRADE_TRANSACTION_ORDER_ADD || trans.type==TRADE_TRANSACTION_ORDER_DELETE || trans.type==TRADE_TRANSACTION_DEAL_ADD)) Draw();   // one-trade rule follows at once
+   if(!Syncing() || !g_lead) return;   // only the syncing chart reports trades
    if(trans.type==TRADE_TRANSACTION_DEAL_ADD && trans.deal>0){
       if(HistoryDealSelect(trans.deal)) Queue((ulong)HistoryDealGetInteger(trans.deal, DEAL_POSITION_ID));
    } else if(trans.type==TRADE_TRANSACTION_POSITION && trans.position>0){
@@ -933,8 +1026,16 @@ void OnTimer(){
    g_secs++;
    if(g_place==1 && TimeCurrent()-g_armAt>5){ g_place=0; Draw(); }   // not confirmed: back to Calculator
    if(g_front && !g_mouseDown && GetTickCount()-g_frontAt>1200) Draw();   // another tool drew on the chart: put the panel back on top
+   if(Syncing() && g_secs%5==0){
+      bool was=g_lead; g_lead=ClaimLead();
+      if(g_lead && !was){   // took over the syncing: catch up at once
+         for(int i=0;i<PositionsTotal();i++){ ulong t=PositionGetTicket(i); if(t>0) Queue(t); }
+         TrackOpen(); Ping(); Flush(); Draw();
+      }
+      if(!g_lead){ string before=g_rulesSeen; ReadSharedRules(); if(g_rulesSeen!=before){ FollowChallenge(); Draw(); } }
+   }
    if(g_secs%30!=0) return;
-   if(Syncing()){
+   if(Syncing() && g_lead){
       TrackOpen();
       if(ArraySize(g_pending)>0) Flush();
       if(g_waitingAccount ? TimeCurrent()-g_lastPing>=30 : (IsWeekday() && TimeCurrent()-g_lastPing>=120)) Ping();

@@ -54,6 +54,8 @@ export function mt5EaRules({scope, progress = null, resolved = null, now = new D
   if (!level || level > levels || !reward || !profit) return rules;
   Object.assign(rules, {
     challenge: true,
+    mode: ['risk', 'streak', 'adaptive'].includes(state.automation?.mode ?? scope.challengeMode) ? (state.automation?.mode ?? scope.challengeMode) : 'risk',
+    one_trade: true,
     level,
     levels,
     reward_r: Math.round(reward * 100) / 100,
