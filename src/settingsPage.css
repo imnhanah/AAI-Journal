@@ -1,5 +1,5 @@
 /* Desktop Settings page (SettingsPage.jsx). Theme tokens only. Prefix: tj-setp-. */
-.tj-root .tj-setp {--sp-ease:cubic-bezier(.22,1,.36,1);display:flex;flex-direction:column;gap:14px;grid-column:1/-1;min-width:0;padding:6px 0 40px;color:var(--text);}
+.tj-root .tj-setp {--sp-ease:cubic-bezier(.22,1,.36,1);display:flex;flex-direction:column;gap:14px;grid-column:1/-1;width:100%;max-width:1180px;margin-inline:auto;min-width:0;padding:6px 0 40px;color:var(--text);}
 .tj-root .tj-setp,.tj-root .tj-setp * {scrollbar-width:none!important;}
 .tj-root .tj-setp ::-webkit-scrollbar {display:none!important;}
 .tj-setp > * {animation:tj-setp-in .5s var(--sp-ease) both;}
@@ -19,7 +19,7 @@
 .tj-root .tj-setp-btn {display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 15px;border:1px solid var(--border);border-radius:12px;background:var(--raised);color:var(--text);font:inherit;font-size:13px;font-weight:650;cursor:pointer;}
 .tj-root .tj-setp-btn:disabled {opacity:.45;cursor:default;}
 .tj-root .tj-setp-btn.is-pri {border-color:transparent;background:var(--accent);color:var(--on-accent);}
-.tj-setp-lay {display:grid;grid-template-columns:230px minmax(0,1fr);gap:14px;align-items:start;}
+.tj-setp-lay {display:grid;grid-template-columns:228px minmax(0,1fr);gap:18px;align-items:start;}
 .tj-setp-nav {position:sticky;top:12px;display:grid;gap:2px;padding:12px;border:1px solid var(--border);border-radius:22px;background:var(--surface);}
 .tj-setp-nav h4 {margin:10px 10px 4px;color:var(--muted);font-size:12px;font-weight:750;letter-spacing:.12em;text-transform:uppercase;}
 .tj-setp-nav h4:first-child {margin-top:2px;}
