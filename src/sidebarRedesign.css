@@ -115,7 +115,16 @@
     background:radial-gradient(circle at 18% 50%,var(--sbx-glow),transparent 68%),var(--sbx-card)!important;box-shadow:none!important;text-align:left;cursor:pointer;
   }
   .aai-launch.aai-launch.aai-launch.is-docked.is-wide:hover { background:radial-gradient(circle at 18% 50%,var(--sbx-glow),transparent 68%),var(--sbx-card)!important; }
-  .aai-launch.aai-launch.aai-launch.is-docked .aai-ring, .aai-launch.aai-launch.aai-launch.is-docked::before { display:none!important;animation:none!important; }
+  /* Sonar: two soft rings pulse out from AAI's circle (open card and closed rail). */
+  .aai-launch.aai-launch.aai-launch.is-docked .aai-ring, .aai-launch.aai-launch.aai-launch.is-docked::before {
+    content:""!important;display:block!important;position:absolute!important;z-index:0!important;width:40px!important;height:40px!important;inset:auto!important;
+    border-radius:50%!important;border:1.5px solid var(--sbx-acc)!important;background:none!important;pointer-events:none;
+    top:8px!important;left:8px!important;opacity:0;animation:tj-sbx-sonar 2.6s ease-out infinite!important;
+  }
+  .aai-launch.aai-launch.aai-launch.is-docked::before { animation-delay:1.3s!important; }
+  .aai-launch.aai-launch.aai-launch.is-docked.is-wide .aai-ring, .aai-launch.aai-launch.aai-launch.is-docked.is-wide::before { top:10px!important;left:12px!important; }
+  .aai-launch.aai-launch.aai-launch.is-docked.is-open .aai-ring, .aai-launch.aai-launch.aai-launch.is-docked.is-open::before { animation-play-state:paused!important;opacity:0!important; }
+  .aai-launch.aai-launch.aai-launch.is-docked > .aai-char { position:relative;z-index:1; }
   .aai-launch.aai-launch.aai-launch.is-docked > .aai-char {
     flex:0 0 40px;width:40px!important;height:40px!important;aspect-ratio:1;padding:5px;box-sizing:border-box;border-radius:50%;
     background:color-mix(in oklab,var(--sbx-acc) 30%,var(--sbx-bg));box-shadow:0 0 18px color-mix(in oklab,var(--sbx-acc) 35%,transparent);
@@ -125,7 +134,8 @@
     top:6px!important;right:auto!important;left:38px;width:18px!important;height:18px!important;min-width:18px;aspect-ratio:1;border-radius:50%!important;padding:0;
     font-size:12px;line-height:1;border:0!important;box-shadow:0 0 0 2.5px var(--sbx-card)!important;
   }
-  .aai-launch.aai-launch.aai-launch.is-docked:not(.is-wide) .aai-badge { left:auto!important;right:4px!important;top:4px!important;box-shadow:0 0 0 2.5px var(--sbx-bg)!important; }
+  .aai-launch.aai-launch.aai-launch.is-docked.is-wide .aai-badge { display:none!important; }
+  .aai-launch.aai-launch.aai-launch.is-docked:not(.is-wide) .aai-badge { z-index:5!important;background:var(--sbx-acc)!important;color:var(--sidebar-on-accent,var(--on-accent))!important;opacity:1!important;left:auto!important;right:4px!important;top:4px!important;box-shadow:0 0 0 2.5px var(--sbx-bg)!important; }
   .aai-dc { display:flex;flex-direction:column;gap:2px;flex:1;min-width:0;pointer-events:none; }
   .aai-dc b { color:var(--sbx-tx);font-size:13.5px;font-weight:600;line-height:1.2; }
   .aai-dc small { color:var(--sbx-mut);font-size:12px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
@@ -137,7 +147,8 @@
   }
   .aai-launch.is-docked:is(:hover,:focus-visible) .aai-dock-tip { opacity:1;transform:translate(0,-50%); }
 }
+@keyframes tj-sbx-sonar { 0% { transform:scale(1);opacity:.75; } 100% { transform:scale(1.9);opacity:0; } }
 @keyframes tj-sbx-tip { from { opacity:0;transform:translate(-6px,-50%); } to { opacity:1;transform:translate(0,-50%); } }
 @media (min-width:768px) and (prefers-reduced-motion:reduce) {
-  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2, .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2 .tj-sb-knob, .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2 .tj-sb-track, .tj-sidebar-tooltip, .aai-dock-tip { transition:none!important;animation:none!important; }
+  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2, .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2 .tj-sb-knob, .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2 .tj-sb-track, .tj-sidebar-tooltip, .aai-dock-tip, .aai-launch.is-docked .aai-ring, .aai-launch.is-docked::before { transition:none!important;animation:none!important; }
 }

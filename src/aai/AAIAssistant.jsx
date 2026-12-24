@@ -656,7 +656,6 @@ export default function AAIAssistant({ userId, phone, dockTarget, rootEl, isOwne
       <div className="aai-title"><b>AAI</b><small>{busy ? 'Checking your journal…' : 'Online'}</small></div></>}
       <div className="aai-tools">
         {view === 'chat' && <>{isOwner && <button type="button" className="aai-rb" title="Teach AAI" aria-label="Teach AAI" onClick={() => { setOpen(false); onOpenTeach?.(); }}><GraduationCap size={15}/></button>}
-        <button type="button" className={`aai-rb${speaking ? ' is-on' : ''}`} title={speaking ? 'Stop reading' : 'Read aloud'} aria-label={speaking ? 'Stop reading' : 'Read aloud'} onClick={speak}>{speaking ? <Pause size={14}/> : <Play size={14}/>}</button>
         <button type="button" className={`aai-rb aai-more-btn${menuOpen ? ' is-on' : ''}`} title="More" aria-label="More" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(value => !value)}><MoreHorizontal size={17}/></button></>}
         {!phone && <button type="button" className="aai-rb" title="Close" aria-label="Close" onClick={() => setOpen(false)}><X size={15}/></button>}
       </div>
