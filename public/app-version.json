@@ -1,8 +1,8 @@
 {
-  "versionCode": 2,
-  "versionName": "1.1",
-  "apkUrl": "https://github.com/imnhanah/AAI-Journal/releases/download/v1.1/AAIjournal-1.1.apk",
-  "sha256": "3a5d00c2141e2ce2591e1cbc70240c7129c33893800c96cf494b0543f76d0d4e",
-  "sizeBytes": 18200300,
-  "notes": "Test update"
+  "versionCode": 3,
+  "versionName": "1.2",
+  "apkUrl": "https://github.com/imnhanah/AAI-Journal/releases/download/v1.2/AAIjournal-1.2.apk",
+  "sha256": "06348d4fb8144c6abdf2f9121d96d0dea586e1ed228bbed84d090b32a68dfcf3",
+  "sizeBytes": 18662735,
+  "notes": "Updated Settings, AAI chat, Reviews, Trade Logs, and MT5 Live sync."
 }
