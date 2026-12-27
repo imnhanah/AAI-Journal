@@ -98,7 +98,7 @@ import { AccountSheet, AccountTrack, LockedValue, NameField, SheetChip, SheetSec
 import CreateAccountPage from './CreateAccountPage.jsx';
 import ImportTradesPage from './ImportTradesPage.jsx';
 import { AccountPicks, Chapter, ChapterRail, MoodChips, PositionTool, ResultRow, RiskCard } from './TradePanelParts.jsx';
-import { PtChips, PtRow, PtSection, PtTabs, PtTicket, PtTrio } from './PhoneTrade.jsx';
+import { PtChips, PtRow, PtSection, PtTicket, PtTrio } from './PhoneTrade.jsx';
 import PhoneSheet from './PhoneSheet.jsx';
 import { Crosshair as PtCrosshair, ArrowUpDown as PtArrowUpDown, Clock3 as PtClock3, Map as PtMap, Percent as PtPercent, ArrowUpRight as PtArrowUpRight, ArrowDownRight as PtArrowDownRight, Wallet as PtWallet, ListChecks as PtListChecks, Image as PtImage } from 'lucide-react';
 import { BiasCompass, Conditions, KeyLevels, PhaseSwitch, PlayedOut } from './MarkupPanelParts.jsx';
@@ -1785,60 +1785,79 @@ export function NewTradeModal({ onClose, onSave, editing, draft, onDraftChange, 
     return null;
   })();
   const ptSaveDisabled = saving || externalSaving || !form.asset.trim() || !form.time || !!timingError || !!positionSizingError || (multiBalance && !(form.balanceResults || []).length);
-  const phoneContent = <div className="pt">
+  // Phone Log trade: one page, no tabs. Lists you pick from open a sheet; rules, tags, mood, images and notes are filled in place.
+  const ptRuleState = (rule) => form.ruleEvaluations.find((entry) => entry.ruleId === rule.id)?.checked;
+  const ptKept = activeRules.filter((rule) => ptRuleState(rule) === true).length;
+  const ptMissing = [!form.asset.trim() && "instrument", !form.time && "open time", multiBalance && !(form.balanceResults || []).length && "an account"].filter(Boolean);
+  const ptResultCards = multiBalance
+    ? ((form.balanceResults || []).length ? <div className="la-results">{(form.balanceResults || []).map((result) => { const index = balanceTargets.findIndex((item) => item.id === result.balanceId); const balance = balanceTargets[index]; if (!balance) return null; const sized = multiChallengeSizing.find((item) => item.balance.id === balance.id); return <ResultRow key={balance.id} id={`trade-field-grossPnl-${balance.id}`} index={index} name={balance.name} challenge={sized ? { level:sized.row.level, risk:Number(sized.row.risk), target:Number(sized.row.profit) } : null} gross={result.grossPnl} commission={result.commission} swap={result.swap} money={(value) => fmtMoney(value, balance.baseCurrency)} onGross={(value) => setBalanceResult(result.balanceId, "grossPnl", value)} onCommission={(value) => setBalanceResult(result.balanceId, "commission", value)} onSwap={(value) => setBalanceResult(result.balanceId, "swap", value)}/>; })}
+      {(form.balanceResults || []).length > 1 && (() => { const closed = (form.balanceResults || []).filter((result) => hasTradeResult(result.grossPnl) && result.grossPnl !== "-"); const total = closed.reduce((sum, result) => sum + (Number(result.grossPnl) || 0) - (Number(result.commission) || 0) - (Number(result.swap) || 0), 0); return <div className="la-total"><span>Total across {(form.balanceResults || []).length} accounts</span><b className={!closed.length || !total ? "is-muted" : total > 0 ? "is-gain" : "is-loss"}>{closed.length ? fmtMoney(total, account?.baseCurrency) : "Running"}</b></div>; })()}
+    </div> : <p className="pt-hint-line">Pick at least one account above to record results.</p>)
+    : <div className="la-results"><ResultRow id="trade-field-grossPnl" name={account?.name || "This account"} challenge={challengeRisk ? { level:challengeRisk.level, risk:Number(challengeRisk.risk), target:Number(challengeRisk.profit) } : null} gross={form.grossPnl} commission={form.commission} swap={form.swap} money={(value) => fmtMoney(value, account?.baseCurrency)} onGross={(value) => set("grossPnl", value)} onCommission={(value) => set("commission", value)} onSwap={(value) => set("swap", value)}/></div>;
+  const phoneContent = <div className="pt pt-v2">
     <div className="pt-top">
       <PtTicket symbol={form.asset} direction={form.direction} running={isRunning} onClose={requestClose} ring={ptTicket.ring} amount={ptTicket.amount} sub={ptTicket.sub} tone={ptTicket.tone} lots={ptLots} accounts={ptAccounts}/>
-      <PtTabs tab={ptTab} onTab={setPtTab} done={ltDone} total={ltChapters.length}/>
     </div>
-    {ptTab === "trade" ? <div className="pt-list">
+    <div className="pt-list">
       <PtSection title="Plan">
         <PtRow icon={PtCrosshair} label="Instrument" required value={form.asset || "Choose"} strong={!!form.asset} onClick={() => setPtSheet("instrument")}/>
+        {tradeMemory.recent?.length > 0 && <div className="pt-recent" role="group" aria-label="Recent pairs"><small>Recent</small>{tradeMemory.recent.map((pair) => <button key={pair} type="button" aria-pressed={form.asset === pair} className={form.asset === pair ? "is-on" : ""} onClick={() => set("asset", pair)}>{pair}</button>)}</div>}
         <PtRow icon={PtArrowUpDown} label="Direction"><span className="pt-switch">{["BUY", "SELL"].map((direction) => <button key={direction} type="button" aria-pressed={form.direction === direction} className={form.direction === direction ? `is-${direction.toLowerCase()}` : ""} onClick={() => set("direction", direction)}>{direction === "BUY" ? "Buy" : "Sell"}</button>)}</span></PtRow>
         <PtRow icon={PtClock3} label="Session" value={form.entrySession || "From open time"}/>
         <PtRow icon={Zap} label="Entry type" value={ptEntryType} onClick={() => setPtSheet("entryType")}/>
         <PtRow icon={PtMap} label="Markup" value={ptMarkup ? `${formatDate(ptMarkup.date)} · ${ptMarkup.bias || ptMarkup.instrument || "Markup"}` : "None"} onClick={() => setPtSheet("markup")}/>
       </PtSection>
-      <PtSection title="Prices" aside={form.calculationMethod !== "legacy" && <span className="pt-switch">{[["price", "Price"], ["pips", "Pips"]].map(([id, label]) => <button key={id} type="button" aria-pressed={form.calculationMethod === id} className={form.calculationMethod === id ? "is-on" : ""} onClick={() => set("calculationMethod", id)}>{label}</button>)}</span>}>
+      <PtSection title="Prices & risk" aside={form.calculationMethod !== "legacy" && <span className="pt-switch">{[["price", "Price"], ["pips", "Pips"]].map(([id, label]) => <button key={id} type="button" aria-pressed={form.calculationMethod === id} className={form.calculationMethod === id ? "is-on" : ""} onClick={() => set("calculationMethod", id)}>{label}</button>)}</span>}>
         {ptPrice ? <PtTrio onClick={() => setPtSheet("prices")} items={[{ label: "Entry", value: ptVal(form.entryPrice), empty: !form.entryPrice, required: positionSizeRequired }, { label: "Stop", value: ptVal(form.stopLossPrice), empty: !form.stopLossPrice, required: positionSizeRequired }, { label: "Target", value: ptVal(form.takeProfitPrice), empty: !form.takeProfitPrice }]}/>
           : ptPips ? <PtTrio onClick={() => setPtSheet("prices")} items={[{ label: `Stop (${stopDistanceUnitLabel.toLowerCase()})`, value: ptVal(form.stopLossPips), empty: !form.stopLossPips, required: positionSizeRequired }, { label: `Target (${stopDistanceUnitLabel.toLowerCase()})`, value: ptVal(form.takeProfitPips), empty: !form.takeProfitPips }, { label: "Planned", value: riskCalculation.planned == null ? "—" : `${riskCalculation.planned}R`, empty: riskCalculation.planned == null }]}/>
           : <PtRow icon={PtPercent} label="Recorded R" value={form.rr ? `${form.rr}R` : "Add"} strong={!!form.rr} onClick={() => setPtSheet("prices")}/>}
         {form.calculationMethod !== "legacy" && <PtRow icon={PtPercent} label="Risk" strong value={`${Number(deskRiskPct || 0).toFixed(2)}%${challengeRisk ? ` · Level ${challengeRisk.level}` : ""}`} onClick={() => setPtSheet("risk")}/>}
+        {ptPrice && riskCalculation.planned != null && <PtRow icon={PtArrowUpRight} label="Planned" strong value={`${riskCalculation.planned}R`}/>}
+        {account?.positionSizeEnabled && sizingNotice && <p className={`pt-notice${sizingNotice.tone === "error" ? " is-error" : ""}`} role={sizingNotice.tone === "error" ? "alert" : undefined}>{sizingNotice.text}</p>}
+        {account?.positionSizeEnabled && !multiSizing && positionSuggestion?.conversionRequired && <div className="pt-notice"><span>{form.asset} settles in {positionSuggestion.profitCurrency}, your account is in {positionSuggestion.accountCurrency}. Enter today's {positionSuggestion.conversionRequired} rate to work out the lots. It is used only for this calculation.</span>
+          <input type="number" inputMode="decimal" min="0" step="any" className="pt-line-input" aria-label={`Manual ${positionSuggestion.conversionRequired} rate`} placeholder={`${positionSuggestion.conversionRequired} rate`} value={form.manualConversionRates?.[positionSuggestion.conversionRequired.replace('/','')] || ''} onChange={(event) => setManualConversionRate(positionSuggestion.conversionRequired.replace('/',''), event.target.value)}/></div>}
       </PtSection>
       <PtSection title="Time">
         <PtRow icon={PtArrowUpRight} label="Opened" required strong={!!form.date} value={ptWhen(form.date, form.time) || "Add"} onClick={() => setPtSheet("opened")}/>
         <PtRow icon={PtArrowDownRight} label="Closed" strong={!!form.closeDate} value={ptWhen(form.closeDate, form.closeTime) || "Running"} onClick={() => setPtSheet("closed")}/>
+        {timingError && <p className="pt-notice is-error" role="alert">{timingError}</p>}
       </PtSection>
-      {multiBalance && <PtSection title="Accounts"><PtRow icon={Layers} label="Log to" strong={!!ptTargets.length} value={ptTargets.length ? ptTargets.map((balance) => balance.name).join(", ") : "Choose"} onClick={() => setPtSheet("accounts")}/></PtSection>}
-      <PtSection title="Result">
-        <PtTrio onClick={() => setPtSheet("exit")} items={[
-          { label: ptPips ? "Closed" : "Exit", value: ptPrice ? ptVal(form.exitPrice) : ptPips ? ptVal(form.exitPips) : "—", empty: ptPrice ? !form.exitPrice : !form.exitPips },
-          { label: "Realized", value: ptRealized == null ? "—" : `${ptRealized > 0 ? "+" : ""}${ptRealized}R`, tone: ptRealized == null ? "" : ptRealized < 0 ? "loss" : "win", empty: ptRealized == null },
-          { label: "Outcome", value: isRunning ? "Running" : ptClosedMoney >= 0 ? "Win" : "Loss", tone: isRunning ? "" : ptClosedMoney >= 0 ? "win" : "loss", empty: isRunning },
-        ]}/>
-        {multiBalance ? (form.balanceResults || []).map((result) => { const balance = balanceTargets.find((item) => item.id === result.balanceId); if (!balance) return null; const open = result.grossPnl === "" || result.grossPnl == null; const net = (Number(result.grossPnl) || 0) - (Number(result.commission) || 0) - (Number(result.swap) || 0);
-          return <PtRow key={result.balanceId} icon={PtWallet} label={balance.name} value={open ? "P&L when closed" : `${net >= 0 ? "+" : "−"}${fmtMoney(Math.abs(net), balance.baseCurrency)}`} tone={open ? "" : net >= 0 ? "win" : "loss"} onClick={() => setPtSheet(`result:${result.balanceId}`)}/>; })
-          : <PtRow icon={PtWallet} label="P&L" value={isRunning ? "P&L when closed" : `${liveNetPnl >= 0 ? "+" : "−"}${ptMoney(Math.abs(liveNetPnl))}`} tone={isRunning ? "" : liveNetPnl >= 0 ? "win" : "loss"} onClick={() => setPtSheet("result:one")}/>}
+      <PtSection title={multiBalance ? "Accounts & result" : "Result"}>
+        {multiBalance && <PtRow icon={Layers} label="Log to" strong={!!ptTargets.length} value={ptTargets.length ? ptTargets.map((balance) => balance.name).join(", ") : "Choose"} onClick={() => setPtSheet("accounts")}/>}
+        {form.calculationMethod !== "legacy" && <PtRow icon={PtWallet} label={ptPips ? "Closed pips" : "Exit"} strong value={`${ptPrice ? ptVal(form.exitPrice) : ptVal(form.exitPips)}${ptRealized == null ? "" : ` · ${ptRealized > 0 ? "+" : ""}${ptRealized}R`}`} tone={ptRealized == null ? "" : ptRealized < 0 ? "loss" : "win"} onClick={() => setPtSheet("exit")}/>}
+        {ptResultCards}
+      </PtSection>
+      <PtSection title="Process" aside={<span className="pt-aside">{Number(calculatedRating || 0).toFixed(1)} / 5</span>}>
+        <div className="pt-parts"><span>Rules <b>{ruleRating.toFixed(1)}/2</b></span><span>Result <b>{resultRating > 0 ? "+1" : resultRating < 0 ? "−1" : "0"}</b></span><span>Markup <b>{markupRating ? "+2" : "0"}</b></span><span>Mistakes <b>{mistakePenalty ? `−${mistakePenalty}` : "0"}</b></span></div>
+        {activeRules.length ? <>
+          <div className="pt-kept"><span>Rules</span><b>{ptKept} of {activeRules.length} kept</b></div>
+          <div className="pt-kept-bar" aria-hidden="true"><i data-chart-fill="horizontal" style={{width:`${ptKept / activeRules.length * 100}%`}}/></div>
+          {activeRules.map((rule) => { const state = ptRuleState(rule); return <div key={rule.id} className="pt-rule"><span>{rule.text}</span><span className="pt-yn" role="group" aria-label={rule.text}><button type="button" aria-pressed={state === true} className={state === true ? "is-yes" : ""} onClick={() => toggleRule(rule, true)}>Yes</button><button type="button" aria-pressed={state === false} className={state === false ? "is-no" : ""} onClick={() => toggleRule(rule, false)}>No</button></span></div>; })}
+        </> : <p className="pt-hint-line">No rules yet. Add them in Journal Setup.</p>}
+        <div className="pt-kept"><span>Confluences</span><b>{form.confluence.length}</b></div>
+        {confluencePanel || (typeTags.length ? <TagPicker options={typeTags} selected={form.confluence} onToggle={(value) => toggleArr("confluence", value)} color="purple"/> : <p className="pt-hint-line">Add confluences in Journal Setup to pick them here.</p>)}
+        <div className="pt-kept"><span>Mistakes</span><b>{form.mistakes.length}</b></div>
+        <TagPicker options={mistakeOptions} selected={form.mistakes} onToggle={(value) => toggleArr("mistakes", value)} color="red"/>
       </PtSection>
       <PtSection title="Mind">
-        <PtRow icon={Smile} label="Mood" value={`${form.moodBefore || "—"} → ${form.moodAfter || "—"}`} strong={!!(form.moodBefore || form.moodAfter)} onClick={() => setPtSheet("mood")}/>
-        <PtRow icon={PtImage} label="Screenshots" value={ptShotCount ? `${ptShotCount} added` : "Add"} strong={!!ptShotCount} onClick={() => setPtSheet("shots")}/>
+        <p className="pt-sub">Before</p><PtChips options={MOODS} value={form.moodBefore} onPick={(value) => set("moodBefore", value)}/>
+        <p className="pt-sub">After</p><PtChips options={MOODS} value={form.moodAfter} onPick={(value) => set("moodAfter", value)}/>
       </PtSection>
-    </div> : <div className="pt-list">
-      <PtSection title={`Rules · ${Number(calculatedRating || 0).toFixed(2)}/5`}>
-        <div className="pt-score"><RatingDisplay value={calculatedRating}/><span className="pt-pills"><span>Rules <b>{ruleRating.toFixed(2)}/2</b></span><span>Result <b>{resultRating > 0 ? "+1" : resultRating < 0 ? "−1" : "0"}</b></span><span>Markup <b>{markupRating ? "+2" : "0"}</b></span><span>Mistakes <b>{mistakePenalty ? `−${mistakePenalty}` : "0"}</b></span></span></div>
-        {activeRules.length ? activeRules.map((rule) => { const checked = !!form.ruleEvaluations.find((entry) => entry.ruleId === rule.id)?.checked;
-          return <button key={rule.id} type="button" role="checkbox" aria-checked={checked} className="pt-row" onClick={() => toggleRule(rule, !checked)}><span className={`pt-ic${checked ? " is-win" : ""}`} aria-hidden="true">{checked ? <Check size={15} strokeWidth={3}/> : null}</span><span className="pt-lb">{rule.text}</span><em className={checked ? "is-v" : ""}>{checked ? "Yes" : "—"}</em></button>; })
-          : <PtRow icon={PtListChecks} label="No rules yet" value="Add them in Journal Setup"/>}
+      <PtSection title="Screenshots">
+        <p className="pt-sub">Entry</p><ScreenshotUploader screenshots={ptShots.entry} onChange={setScreenshots("entry")} emptyLabel="Add image"/>
+        <p className="pt-sub">Exit</p><ScreenshotUploader screenshots={ptShots.exit} onChange={setScreenshots("exit")} emptyLabel="Add image"/>
       </PtSection>
-      <PtSection title="Review">
-        <PtRow icon={Plus} label="Confluences" strong={!!form.confluence.length} value={form.confluence.length ? form.confluence.join(", ") : "Add"} onClick={() => setPtSheet("confluence")}/>
-        <PtRow icon={AlertTriangle} label="Mistakes" strong={!!form.mistakes.length} tone={form.mistakes.length ? "loss" : ""} value={form.mistakes.length ? form.mistakes.join(", ") : "None"} onClick={() => setPtSheet("mistakes")}/>
-      </PtSection>
-      <PtSection title="Notes"><textarea aria-label="Notes" className="pt-note" placeholder="Context…" value={form.context} onChange={(event) => set("context", event.target.value)}/></PtSection>
-    </div>}
-    {positionSizingError && <p role="alert" className="pt-err">{positionSizingError}</p>}
-    {saveError && <p role="alert" className="pt-err">{saveError}</p>}
-    <div className="pt-ft"><button type="button" className="pt-save" disabled={ptSaveDisabled} onClick={save}>{saving || externalSaving ? "Saving…" : saveError ? "Retry save" : editing ? "Save changes" : "Save trade"}</button></div>
+      <PtSection title="Notes"><textarea aria-label="Notes" className="pt-note" placeholder="Context, how it felt, what you'd repeat…" value={form.context} onChange={(event) => { set("context", event.target.value); event.target.style.height = "auto"; event.target.style.height = `${Math.max(44, event.target.scrollHeight)}px`; }}/></PtSection>
+    </div>
+    <div className="pt-ft">
+      {ptMissing.length > 0 ? <p className="pt-missing">Add the {ptMissing.join(", ")} to save.</p> : positionSizingError ? <p role="alert" className="pt-missing">{positionSizingError}</p> : null}
+      {saveError && <p role="alert" className="pt-missing">{saveError}</p>}
+      <div className="pt-ft-row">
+        <span className="pt-progress" style={{"--p": ltDone / ltChapters.length * 100}} aria-label={`${ltDone} of ${ltChapters.length} parts done`}><b>{ltDone}/{ltChapters.length}</b></span>
+        <button type="button" className="pt-save" disabled={ptSaveDisabled} onClick={() => save(false)}>{saving || externalSaving ? "Saving…" : saveError ? "Retry save" : editing ? "Save changes" : "Save trade"}</button>
+        {!editing && !backtest && onSaveAndNew && <button type="button" className="pt-save pt-save-more" disabled={ptSaveDisabled} aria-label="Save and log another trade" title="Save and log another trade" onClick={() => save(true)}><Plus size={20} strokeWidth={2.6}/></button>}
+      </div>
+    </div>
     <PhoneSheet open={!!ptSheetBody} title={ptSheetBody?.[0] || ""} onClose={ptClose}><div className="pt-sheet">{ptSheetBody?.[1]}</div></PhoneSheet>
   </div>;
   const content = <>
@@ -2942,7 +2961,44 @@ function MarkupModal({ onClose, onSave, editing, draft, onDraftChange, onModeCha
     </div>
     <div className="tj-modal-actions tj-entry-composer-footer"><button className="tj-btn-outline" disabled={saving} onClick={requestClose}>Cancel</button><button className="tj-btn-primary" disabled={saving || !f.time} onClick={save}>{saving ? "Saving…" : editing ? "Save changes" : "Save markup"}</button></div>
   </>;
-  if (embedded) return desk ? deskContent : content;
+  // Phone markup: one page, no tabs. Plain lines for writing, the same "Add image" tile for every chart.
+  const mkWrite = (label, value, onChange, placeholder) => <label className="pt-write"><span>{label}</span><textarea rows={1} value={value || ""} placeholder={placeholder} onChange={(event) => { onChange(event.target.value); event.target.style.height = "auto"; event.target.style.height = `${Math.max(40, event.target.scrollHeight)}px`; }}/></label>;
+  const mkShots = (slot, label) => <div className="pt-shot"><p className="pt-sub">{label}</p><ScreenshotUploader max={2} screenshots={f.screenshots[slot]} onChange={setShots(slot)} emptyLabel="Add image"/></div>;
+  const phoneMarkup = <div className="pt pt-v2 pt-mk">
+    <div className="pt-mk-top"><button type="button" className="pt-x" aria-label={editing ? "Close edit markup" : "Close new markup"} onClick={requestClose}><X size={18}/></button><div><b>{editing ? "Edit markup" : "New markup"}</b><small>{[f.instrument || "No pair", markupSession, f.bias].filter(Boolean).join(" · ")}</small></div></div>
+    <div className="pt-list">
+      <PtSection title="When">
+        <label className="pt-row pt-in"><span className="pt-lb">Date</span><input type="date" value={f.date} onChange={(event) => set("date", event.target.value)}/></label>
+        <label className="pt-row pt-in"><span className="pt-lb">Time<sup aria-hidden="true">*</sup></span><input type="time" required value={f.time} onChange={(event) => set("time", event.target.value)}/></label>
+        <div className="pt-row"><span className="pt-lb">Session</span><em className="is-v">{markupSession || "Set a time"}</em></div>
+        <p className="pt-sub">Status</p>
+        <div className="pt-seg is-four" role="group" aria-label="Status">{MARKUP_STATUSES.map((status) => <button key={status} type="button" aria-pressed={f.status === status} className={f.status === status ? "is-on" : ""} onClick={() => set("status", status)}>{status === "Not Executed" ? "Not executed" : status}</button>)}</div>
+      </PtSection>
+      <PtSection title="Market">
+        <div className="pt-pick-pair"><InstrumentPicker value={f.instrument} onChange={(value) => set("instrument", value)} options={instruments}/></div>
+        {!editing && markupMemory.recent?.length > 0 && <div className="pt-recent" role="group" aria-label="Recent pairs"><small>Recent</small>{markupMemory.recent.map((pair) => <button key={pair} type="button" aria-pressed={f.instrument === pair} className={f.instrument === pair ? "is-on" : ""} onClick={() => set("instrument", pair)}>{pair}</button>)}</div>}
+        <p className="pt-sub">Bias</p>
+        <div className="pt-seg" role="group" aria-label="Bias">{MARKUP_BIASES.map((bias) => <button key={bias} type="button" aria-pressed={f.bias === bias} className={f.bias === bias ? (bias === "Bearish" ? "is-bear" : "is-on") : ""} onClick={() => set("bias", f.bias === bias ? "" : bias)}>{bias}</button>)}</div>
+      </PtSection>
+      <PtSection title="Analysis">
+        {mkWrite("Key levels, liquidity & zones", f.levels, (value) => set("levels", value), "Zones, highs and lows, liquidity…")}
+        {mkWrite("Market structure / narrative", f.structure, (value) => set("structure", value), "HTF context, structure and key areas…")}
+        {mkWrite("What do you expect?", f.notes, (value) => set("notes", value), "Entry conditions and what would cancel the idea…")}
+      </PtSection>
+      <PtSection title="Charts">{mkShots("preHTF", "HTF chart")}{mkShots("preH4", "MTF chart")}{mkShots("preM15", "LTF chart")}</PtSection>
+      {f.status !== "Planned" && <PtSection title="After the session">
+        {mkWrite("Did the market play out as expected?", f.sessionReview?.marketOutcome, (value) => setReview("marketOutcome", value), "Write freely…")}
+        {mkWrite("Did you wait for your key conditions?", f.sessionReview?.waitedForConditions, (value) => setReview("waitedForConditions", value), "Write freely…")}
+        {mkWrite("If you traded outside the plan, why?", f.sessionReview?.outsidePlanReason, (value) => setReview("outsidePlanReason", value), "Write freely…")}
+        {mkShots("postH4", "Post-session MTF chart")}{mkShots("postM15", "Post-session LTF chart")}
+      </PtSection>}
+    </div>
+    <div className="pt-ft">
+      {!f.time && <p className="pt-missing">Add a time to save.</p>}
+      <div className="pt-ft-row"><button type="button" className="pt-save pt-cancel" disabled={saving} onClick={requestClose}>Cancel</button><button type="button" className="pt-save" disabled={saving || !f.time} onClick={save}>{saving ? "Saving…" : editing ? "Save changes" : "Save markup"}</button></div>
+    </div>
+  </div>;
+  if (embedded) return desk ? deskContent : phone ? phoneMarkup : content;
   return <Modal title={editing ? "Edit Markup" : "New premarket markup"} onClose={requestClose} centered wide entryPanel={!phone} entryMode="markup" onEntryModeChange={onModeChange} className="tj-entry-composer-modal tj-markup-composer-modal" headerNote="Fields marked * are required">{content}</Modal>;
 }
 

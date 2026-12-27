@@ -45,12 +45,22 @@ test('Mobile Markups V2 styling is scoped, token-based, touch-sized and does not
   assert.doesNotMatch(css, /#[\da-f]{3,8}\b/i);
 });
 
-test('Mobile Markups V2 places its New Markup action directly below the library tools instead of using a floating action button', () => {
+test('Mobile Markups places New markup in the page under the summary, not as a floating button', () => {
   const source = read('./MobileMarkupsV2.jsx');
   const css = read('./mobileMarkupsV2.css');
-  assert.ok(source.indexOf('tj-mk2-create-wrap') > source.indexOf('tj-mk2-tools'));
-  assert.match(source, /className="tj-mk2-create" disabled=\{readOnly\} onClick=\{onNew\} aria-label="New Markup"><Plus/);
+  assert.ok(source.indexOf('tj-mk2-new') > source.indexOf('tj-mk2-card3'));
+  assert.match(source, /className="tj-mk2-new" disabled=\{readOnly\} onClick=\{onNew\}><Plus/);
   assert.doesNotMatch(source, /tj-mk2-fab/);
-  assert.match(css, /\.tj-root \.tj-mk2-create-wrap \{display:flex;justify-content:center/);
-  assert.match(css, /\.tj-root \.tj-mk2-create \{[^}]*min-height:46px/);
+  assert.match(css, /\.tj-mk2-new,\.tj-root \.tj-mk2 \.tj-mk2-primary \{[^}]*min-height:50px/);
+});
+
+test('Mobile Markups: calm header, All / Executed / Not executed switch, compact rows, one-page details', () => {
+  const source = read('./MobileMarkupsV2.jsx');
+  const css = read('./mobileMarkupsV2.css');
+  assert.match(source, /PhoneHeaderSlot/);
+  assert.match(source, /\[\['All', 'All'\], \['Executed', 'Executed'\], \['Not executed', 'Not Executed'\]\]/);
+  assert.match(source, /className="tj-mk2-row"/);
+  assert.match(source, /Log trade from this markup/);
+  assert.match(css, /\.tj-root:has\(\.tj-mk2-head\) \.tj-topbar-actions :is\(\.tj-amount-toggle,\.tj-bell-wrap\)\{display:none!important\}/);
+  for (const size of css.matchAll(/font-size:([\d.]+)px/g)) assert.ok(Number(size[1]) >= 12);
 });

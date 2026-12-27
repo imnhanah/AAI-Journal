@@ -131,3 +131,63 @@
 @media (max-width:767px) and (prefers-reduced-motion: reduce) {
   .tj-mc6-rail-dots i{transition:none}
 }
+
+/* Challenge redo: Rules / Settings in the header, calm top card, "Your next trade", quiet tiles, compact plan. Phone tokens only. */
+@media (max-width:767px) {
+  .tj-root:has(.tj-mc6-head) .tj-topbar-actions :is(.tj-amount-toggle,.tj-bell-wrap){display:none!important}
+  .tj-root .tj-mc6-head{display:flex;gap:8px}
+  .tj-root .tj-mc6-head button{display:grid;width:42px;min-height:42px;padding:0;place-items:center;border:0;background:none;color:inherit;outline:none}
+  .tj-root .tj-mc6-head span{display:grid;width:42px;height:42px;aspect-ratio:1;place-items:center;border:1px solid var(--phone-line);border-radius:50%;background:var(--phone-surface);color:var(--phone-text)}
+  .tj-root .tj-mc6-card{padding:16px;border:1px solid color-mix(in srgb,var(--phone-gain) 22%,var(--phone-line));border-radius:24px;background:var(--phone-surface);box-shadow:0 0 28px -12px color-mix(in srgb,var(--phone-gain) 45%,transparent)}
+  .tj-root .tj-mc6-card h2{font-size:18px;font-weight:700}
+  .tj-root .tj-mc6-card header>b{padding:3px 10px;border:0;border-radius:999px;font-size:12px;font-weight:700}
+  .tj-root .tj-mc6-card header>b.is-active{background:color-mix(in srgb,var(--phone-amber) 16%,transparent);color:var(--phone-amber)}
+  .tj-root .tj-mc6-card header>b.is-complete{background:var(--phone-gain-bg);color:var(--phone-gain)}
+  .tj-root .tj-mc6-card header>b.is-failed{background:var(--phone-drop-bg);color:var(--phone-loss)}
+  .tj-root .tj-mc6-tags span{padding:3px 10px;border:0;border-radius:999px;background:var(--phone-raised);color:var(--phone-muted);font-size:12px;font-weight:650}
+  .tj-root .tj-mc6-level b{font-size:40px;font-weight:780;letter-spacing:-.03em}
+  .tj-root .tj-mc6-segments{gap:2px;margin:12px 0 6px}
+  .tj-root .tj-mc6-segments i{height:6px;border-radius:3px}
+  .tj-root .tj-mc6-mini{color:var(--phone-muted);font-size:12px}
+  .tj-root .tj-mc6-mini b{color:var(--phone-text);font-size:13px}
+  .tj-root .tj-mc6-two{margin-top:12px;padding-top:12px;border-top:1px solid var(--phone-line)}
+  .tj-root .tj-mc6-next{margin:0 0 12px;padding:14px 16px;border-radius:20px;background:var(--phone-surface)}
+  .tj-root .tj-mc6-next h3{display:flex;justify-content:space-between;margin:0 0 10px;color:var(--phone-muted);font-size:12px;font-weight:650;letter-spacing:.06em;text-transform:uppercase}
+  .tj-root .tj-mc6-next h3 em{color:var(--phone-gain);font-style:normal;letter-spacing:0;text-transform:none}
+  .tj-root .tj-mc6-next-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .tj-root .tj-mc6-next-three div{min-width:0;padding:9px 10px;border-radius:14px;background:var(--phone-raised)}
+  .tj-root .tj-mc6-next-three small{display:block;color:var(--phone-muted);font-size:12px}
+  .tj-root .tj-mc6-next-three b{display:block;overflow:hidden;font-size:15px;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
+  .tj-root .tj-mc6-next .is-risk{color:var(--phone-loss)}
+  .tj-root .tj-mc6-next .is-gain{color:var(--phone-gain)}
+  .tj-root .tj-mc6-next dl{margin:6px 0 0}
+  .tj-root .tj-mc6-next dl>div{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--phone-line);font-size:14px}
+  .tj-root .tj-mc6-next dt{color:var(--phone-muted)}
+  .tj-root .tj-mc6-next dd{margin:0;font-weight:650;text-align:right}
+  .tj-root .tj-mc6-tiles{gap:6px;margin-bottom:16px}
+  .tj-root .tj-mc6-tiles>div{min-height:0;gap:2px;padding:10px 12px;border:0;border-radius:16px;background:var(--phone-surface)}
+  .tj-root .tj-mc6-tiles>div::before,.tj-root .tj-mc6-tiles>div::after{display:none!important}
+  .tj-root .tj-mc6-tiles b{font-size:17px;font-weight:700}
+  .tj-root .tj-mobile-challenges-v6 .tj-mc6-plan-title{margin:0 2px 8px;color:var(--phone-muted);font-size:12px;font-weight:650;letter-spacing:.06em;text-transform:uppercase}
+  .tj-root .tj-mc6-chips{gap:4px;margin-bottom:8px;padding:4px;border-radius:999px;background:var(--phone-surface)}
+  .tj-root .tj-mc6-chips button{min-height:36px}
+  .tj-root .tj-mc6-chips span{display:grid;height:36px;place-items:center;border:0;border-radius:999px;background:none;color:var(--phone-muted);font-size:13px;font-weight:650}
+  .tj-root .tj-mc6-chips button[aria-pressed=true] span{border:0;background:var(--phone-gain-bg);color:var(--phone-gain)}
+  .tj-root .tj-mc6-timeline{padding:4px 14px;border-radius:20px;background:var(--phone-surface)}
+  .tj-root .tj-mc6-row{padding:2px 0;border-top:1px solid var(--phone-line)}
+  .tj-root .tj-mc6-row:first-child{border-top:0}
+  .tj-root .tj-mc6-row::before{display:none}
+  .tj-root .tj-mc6-row-main{grid-template-columns:32px minmax(0,1fr);gap:12px;min-height:52px}
+  .tj-root .tj-mc6-dot{width:32px;height:32px;aspect-ratio:1;border:0;background:var(--phone-raised);color:var(--phone-muted);font-size:13px;font-weight:700}
+  .tj-root .tj-mc6-row.is-progress .tj-mc6-dot{border:0;background:color-mix(in srgb,var(--phone-amber) 18%,transparent);color:var(--phone-amber)}
+  .tj-root .tj-mc6-row.is-passed .tj-mc6-dot{border:0;background:var(--phone-gain-bg);color:var(--phone-gain)}
+  .tj-root .tj-mc6-row.is-stepback .tj-mc6-dot{border:0;background:var(--phone-drop-bg);color:var(--phone-loss)}
+  .tj-root .tj-mc6-row.is-funded .tj-mc6-dot{border:0}
+  .tj-root .tj-mc6-row.is-progress{margin:4px -8px;padding:2px 8px;border-top:0;border-radius:16px;background:color-mix(in srgb,var(--phone-amber) 10%,transparent)}
+  .tj-root .tj-mc6-row.is-progress + .tj-mc6-row{border-top:0}
+  .tj-root .tj-mc6-row-copy b{font-size:14px;font-weight:700}
+  .tj-root .tj-mc6-status span{border-radius:999px;font-weight:700}
+  .tj-root .tj-mc6-row-detail{margin:6px 0 8px 44px}
+  .tj-root .tj-mc6-finish{display:flex;justify-content:space-between;gap:10px;margin:10px 4px 0;color:var(--phone-muted);font-size:13px}
+  .tj-root .tj-mc6-finish b{color:var(--phone-gain)}
+}

@@ -25,7 +25,7 @@
   /* Hero */
   .tj-jr-search{display:flex;align-items:center;gap:8px;height:44px;margin-bottom:10px;padding:0 14px;border:.5px solid var(--border);border-radius:22px;background:var(--card);color:var(--muted)}
   .tj-root.tj-root.tj-root.tj-root.tj-root .tj-jr-search input{flex:1;width:100%;min-width:0;min-height:40px!important;padding:0;border:0;outline:0;background:transparent;box-shadow:none;color:var(--text);font-size:14px}
-  .tj-jr-hero{overflow:hidden;margin-bottom:6px;padding:16px 16px 12px;border:.5px solid var(--border);border-radius:32px;background:radial-gradient(110% 100% at 100% -20%,var(--phone-purple-wash),transparent 65%),var(--card)}
+  .tj-jr-hero{overflow:hidden;margin-bottom:6px;padding:16px 16px 12px;border:.5px solid var(--border);border-radius:32px;background:var(--card)}
   .tj-jr-hero small{color:var(--muted);font-size:12px;font-weight:500;letter-spacing:.07em;text-transform:uppercase}
   .tj-root .tj-jr-hero strong{display:block;margin:4px 0 2px;overflow:hidden;font-size:clamp(30px,9.8vw,38px);font-weight:500;letter-spacing:-.03em;line-height:1.05;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
   .tj-jr-hero p{color:var(--muted);font-size:12px}
@@ -149,4 +149,149 @@
 }
 @media (max-width:767px) and (prefers-reduced-motion: reduce) {
   .tj-jr-tabs>i,.tj-jr .tj-jr-tabs button{transition:none}
+}
+
+/* Trade Logs redo: calm header, quick chips, clean summary with real bars, compact rows, Log trade above the dock. */
+@media (max-width:767px) {
+  .tj-jr-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  /* header: back, title, search and filter as matching circles; the eye and bell stay on the Dashboard */
+  .tj-root:has(.tj-jr-actions) .tj-topbar-actions :is(.tj-amount-toggle,.tj-bell-wrap){display:none!important}
+  .tj-root .tj-jr-actions{gap:8px}
+  .tj-root .tj-jr-actions button{width:42px;min-height:42px}
+  .tj-root .tj-jr-actions span{width:42px;height:42px;aspect-ratio:1;border:1px solid var(--phone-line);border-radius:50%;background:var(--phone-surface);color:var(--phone-text)}
+  .tj-root .tj-jr-actions button[aria-pressed="true"] span,.tj-root .tj-jr-actions button[aria-expanded="true"] span{border-color:transparent;background:var(--phone-gain-bg);color:var(--phone-gain)}
+  .tj-root .tj-jr-actions b{top:9px;right:9px;width:8px;min-width:8px;height:8px;padding:0;aspect-ratio:1;border-radius:50%;background:var(--phone-gain);box-shadow:0 0 0 2px var(--phone-surface)}
+  /* search: a plain line, no box */
+  .tj-root .tj-jr-search{gap:10px;height:auto;margin:0 2px 12px;padding:4px 0 8px;border:0;border-bottom:1.5px solid var(--phone-gain);border-radius:0;background:none;color:var(--phone-gain)}
+  .tj-root .tj-jr .tj-jr-search button{flex:none;min-height:36px;color:var(--phone-gain);font-size:14px;font-weight:650}
+  /* quick chips */
+  .tj-root .tj-jr-quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:0 0 12px;padding:4px;border-radius:999px;background:var(--phone-surface)}
+  .tj-root .tj-jr .tj-jr-quick button{min-height:38px;border-radius:999px;color:var(--phone-muted);font-size:14px;font-weight:650;white-space:nowrap}
+  .tj-root .tj-jr .tj-jr-quick button[aria-pressed="true"]{background:var(--phone-gain-bg);color:var(--phone-gain)}
+  /* summary */
+  .tj-root .tj-jr-hero{margin-bottom:4px;padding:16px;border:1px solid color-mix(in srgb,var(--phone-gain) 20%,var(--phone-line));border-radius:24px;background:var(--phone-surface);box-shadow:0 0 28px -12px color-mix(in srgb,var(--phone-gain) 45%,transparent)}
+  .tj-root .tj-jr-big{display:flex;align-items:baseline;gap:10px;min-width:0;margin:6px 0 12px}
+  .tj-root .tj-jr-big strong{margin:0;font-size:32px;font-weight:700}
+  .tj-root .tj-jr-big span{flex:none;color:var(--phone-muted);font-size:13px}
+  .tj-root .tj-jr-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .tj-root .tj-jr-stats div{padding:8px 10px;border-radius:14px;background:var(--phone-raised)}
+  .tj-root .tj-jr-stats small{display:block;color:var(--phone-muted);font-size:12px;letter-spacing:0;text-transform:none}
+  .tj-root .tj-jr-stats b{font-size:15px;font-weight:700}
+  .tj-root .tj-jr-tape{position:relative;display:flex;align-items:stretch;gap:3px;width:100%;height:68px;margin-top:12px}
+  .tj-root .tj-jr-tape::before{content:'';position:absolute;top:50%;right:0;left:0;border-top:1px dashed var(--phone-line)}
+  .tj-root .tj-jr .tj-jr-tape button{position:relative;display:flex;flex:1;min-width:0;max-width:22px;margin:0 auto}
+  .tj-root .tj-jr-tape button i{display:block;width:100%;border-radius:3px}
+  .tj-root .tj-jr-tape button.is-win{align-items:flex-end;padding-bottom:34px}
+  .tj-root .tj-jr-tape button.is-loss{align-items:flex-start;padding-top:34px}
+  .tj-root .tj-jr-tape button.is-win i{background:var(--phone-gain)}
+  .tj-root .tj-jr-tape button.is-loss i{background:var(--phone-drop)}
+  .tj-root .tj-jr-tape button.is-flat{align-items:center}
+  .tj-root .tj-jr-tape button.is-flat i{height:2px;background:var(--phone-muted)}
+  /* list */
+  .tj-root .tj-jr-month-head{margin:14px 0 2px;padding:8px 2px}
+  .tj-root .tj-jr-month-head b{font-size:16px;font-weight:700}
+  .tj-root .tj-jr-month-head span{font-size:14px;font-weight:700}
+  .tj-root .tj-jr-day{margin:10px 4px 6px;color:var(--phone-muted);font-size:12px;font-weight:650;letter-spacing:.05em;text-transform:uppercase}
+  .tj-root .tj-jr .tj-jr-row{display:flex;align-items:center;gap:12px;width:100%;margin-bottom:6px;padding:12px;border-radius:18px;background:var(--phone-surface);color:var(--phone-text);text-align:start}
+  .tj-root .tj-jr-side{display:grid;flex:none;width:38px;height:38px;aspect-ratio:1;place-items:center;border-radius:50%;font-size:12px;font-weight:750}
+  .tj-root .tj-jr-side.is-buy{background:var(--phone-gain-bg);color:var(--phone-gain)}
+  .tj-root .tj-jr-side.is-sell{background:var(--phone-drop-bg);color:var(--phone-loss)}
+  .tj-root .tj-jr-row-text{display:grid;flex:1;gap:2px;min-width:0}
+  .tj-root .tj-jr-row-text b{font-size:15px;font-weight:700}
+  .tj-root .tj-jr-row-text small{overflow:hidden;color:var(--phone-muted);font-size:12px;text-overflow:ellipsis;white-space:nowrap}
+  .tj-root .tj-jr-res{display:grid;flex:none;justify-items:end;gap:2px;font-variant-numeric:tabular-nums}
+  .tj-root .tj-jr-res b{font-size:15px;font-weight:700}
+  .tj-root .tj-jr-res small{color:var(--phone-muted);font-size:12px}
+  .tj-root .tj-jr-run{display:inline-flex;flex:none;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:color-mix(in srgb,var(--phone-amber) 16%,transparent);color:var(--phone-amber);font-size:12px;font-weight:700}
+  .tj-root .tj-jr-run::before{content:'';width:6px;height:6px;aspect-ratio:1;border-radius:50%;background:currentColor}
+  /* Log trade sits in the page, right under the summary */
+  .tj-root .tj-jr-logbar{margin:12px 0 4px}
+  .tj-root .tj-jr .tj-jr-logbar button.tj-jr-log-trade{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;padding:0 16px;border:0;border-radius:999px;background:var(--phone-gain);color:var(--phone-bg);font-size:16px;font-weight:750;box-shadow:none}
+  .tj-root .tj-jr .tj-jr-logbar button.tj-jr-log-trade:disabled{background:var(--phone-raised);color:var(--phone-muted);box-shadow:none}
+}
+
+/* Trade details redo: one page, no tabs. Levels with pips, Process with broken rules first. */
+@media (max-width:767px) {
+  .tj-root:has(.tj-jr-detail-nav) .tj-topbar-actions :is(.tj-amount-toggle,.tj-bell-wrap){display:none!important}
+  .tj-root .tj-jr-detail-nav{gap:4px}
+  .tj-root .tj-jr .tj-jr-detail-nav button,.tj-root .tj-jr-detail-nav button{display:grid;width:42px;min-height:42px;place-items:center}
+  .tj-root .tj-jr-detail-nav button span{display:grid;width:42px;height:42px;aspect-ratio:1;place-items:center;border:1px solid var(--phone-line);border-radius:50%;background:var(--phone-surface);color:var(--phone-text)}
+  .tj-root .tj-jr-detail-nav small{min-width:44px;color:var(--phone-muted);font-size:12px;text-align:center;font-variant-numeric:tabular-nums}
+  .tj-root .tj-jr-dhero{margin-bottom:12px;padding:16px;border:1px solid color-mix(in srgb,var(--phone-gain) 22%,var(--phone-line));border-radius:24px;background:var(--phone-surface);box-shadow:0 0 28px -12px color-mix(in srgb,var(--phone-gain) 45%,transparent)}
+  .tj-root .tj-jr-dhero.is-loss{border-color:color-mix(in srgb,var(--phone-drop) 25%,var(--phone-line));box-shadow:0 0 28px -12px color-mix(in srgb,var(--phone-drop) 40%,transparent)}
+  .tj-root .tj-jr-dpair{display:flex;align-items:center;gap:8px}
+  .tj-root .tj-jr-dpair b{font-size:18px;font-weight:700}
+  .tj-root .tj-jr-dpair em{padding:3px 9px;border-radius:999px;font-size:12px;font-style:normal;font-weight:750}
+  .tj-root .tj-jr-dpair em.is-buy{background:var(--phone-gain-bg);color:var(--phone-gain)}
+  .tj-root .tj-jr-dpair em.is-sell{background:var(--phone-drop-bg);color:var(--phone-loss)}
+  .tj-root .tj-jr-dhero>p{margin:2px 0 0;color:var(--phone-muted);font-size:13px}
+  .tj-root .tj-jr-dhero>strong{display:block;margin:10px 0 0;font-size:44px;font-weight:750;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+  .tj-root .tj-jr-dhero>strong.amb{color:var(--phone-amber)}
+  .tj-root .tj-jr-dmoney{margin-top:6px;font-size:15px;font-weight:650}
+  .tj-root .tj-jr-dmoney span{color:var(--phone-muted);font-weight:500}
+  .tj-root .tj-jr-dhero .tj-jr-held{margin-top:14px}
+  .tj-root .tj-jr-dhero .tj-jr-held span{background:var(--phone-raised);border:0}
+  .tj-root .tj-jr .tj-jr-detail-actions{display:grid;grid-template-columns:1fr 46px 46px;gap:8px;margin-top:14px}
+  .tj-root .tj-jr .tj-jr-detail-actions button{width:46px;height:46px;aspect-ratio:1;border:1px solid var(--phone-line);border-radius:50%;background:var(--phone-surface);color:var(--phone-text)}
+  .tj-root .tj-jr .tj-jr-detail-actions button.is-primary{display:flex;align-items:center;justify-content:center;gap:6px;width:auto;aspect-ratio:auto;border:0;border-radius:999px;background:var(--phone-gain);color:var(--phone-bg);font-size:15px;font-weight:700}
+  .tj-root .tj-jr .tj-jr-detail-actions button.is-primary.is-done{background:var(--phone-gain-bg);color:var(--phone-gain)}
+  .tj-root .tj-jr .tj-jr-delete{border-radius:999px}
+  .tj-root .tj-jr-sec{min-width:0;margin-bottom:12px;padding:14px 16px;border-radius:20px;background:var(--phone-surface)}
+  .tj-root .tj-jr-sec>header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+  .tj-root .tj-jr-sec h3{margin:0;color:var(--phone-muted);font-size:12px;font-weight:650;letter-spacing:.06em;text-transform:uppercase}
+  .tj-root .tj-jr-sec>header small{font-size:13px;font-weight:650;color:var(--phone-muted)}
+  .tj-root .tj-jr-sec>header small.pos{color:var(--phone-gain)}.tj-root .tj-jr-sec>header small.neg{color:var(--phone-loss)}
+  .tj-root .tj-jr-none{margin:0;color:var(--phone-muted);font-size:13px}
+  .tj-root .tj-jr-sw{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--phone-raised)}
+  .tj-root .tj-jr .tj-jr-sw button{min-height:28px;padding:0 10px;border-radius:999px;color:var(--phone-muted);font-size:12px;font-weight:650}
+  .tj-root .tj-jr .tj-jr-sw button[aria-pressed="true"]{background:var(--phone-gain-bg);color:var(--phone-gain)}
+  .tj-root .tj-jr-ladder{display:grid;gap:8px}
+  .tj-root .tj-jr-ladder>div{display:grid;grid-template-columns:10px minmax(0,1fr) auto auto;align-items:center;gap:10px}
+  .tj-root .tj-jr-ladder i{width:10px;height:10px;aspect-ratio:1;border-radius:50%;background:var(--phone-muted)}
+  .tj-root .tj-jr-ladder .is-target i{background:var(--phone-gain)}.tj-root .tj-jr-ladder .is-stop i{background:var(--phone-drop)}.tj-root .tj-jr-ladder .is-exit i{background:var(--phone-text)}
+  .tj-root .tj-jr-ladder span{color:var(--phone-muted);font-size:13px}
+  .tj-root .tj-jr-ladder b{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+  .tj-root .tj-jr-ladder small{min-width:74px;color:var(--phone-muted);font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
+  .tj-root .tj-jr-range{position:relative;height:8px;margin:14px 7px 4px;border-radius:999px;background:linear-gradient(90deg,var(--phone-drop-bg),var(--phone-raised) 40%,var(--phone-gain-bg))}
+  .tj-root .tj-jr-range i{position:absolute;top:50%;width:14px;height:14px;aspect-ratio:1;margin:-7px 0 0 -7px;border:2px solid var(--phone-surface);border-radius:50%;background:var(--phone-muted)}
+  .tj-root .tj-jr-range i.is-stop{background:var(--phone-drop)}.tj-root .tj-jr-range i.is-target{background:var(--phone-gain)}.tj-root .tj-jr-range i.is-exit{background:var(--phone-text)}
+  .tj-root .tj-jr-range-lbl{display:flex;justify-content:space-between;gap:8px;color:var(--phone-muted);font-size:12px}
+  .tj-root .tj-jr-kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+  .tj-root .tj-jr-kv small{display:block;color:var(--phone-muted);font-size:12px}
+  .tj-root .tj-jr-kv b{display:block;overflow:hidden;font-size:15px;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
+  .tj-root .tj-jr-sec .tj-jr-account{margin-top:0;padding:8px 0;border-top:1px solid var(--phone-line);font-size:14px}
+  .tj-root .tj-jr-sec .tj-jr-account:first-of-type{padding-top:0;border-top:0}
+  .tj-root .tj-jr-sec .tj-jr-account b{font-weight:700}
+  .tj-root .tj-jr-score{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .tj-root .tj-jr-score b{display:block;font-size:22px;font-weight:750}
+  .tj-root .tj-jr-score small{color:var(--phone-muted);font-size:12px}
+  .tj-root .tj-jr-stars{display:flex;gap:4px}
+  .tj-root .tj-jr-stars i{width:12px;height:12px;aspect-ratio:1;border-radius:50%;background:var(--phone-raised)}
+  .tj-root .tj-jr-stars i.is-on{background:var(--phone-gain)}
+  .tj-root .tj-jr-parts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px 0 4px}
+  .tj-root .tj-jr-parts div{padding:8px 4px;border-radius:12px;background:var(--phone-raised);text-align:center}
+  .tj-root .tj-jr-parts small{display:block;color:var(--phone-muted);font-size:12px}
+  .tj-root .tj-jr-parts b{font-size:14px;font-weight:700}
+  .tj-root .tj-jr-sub{display:flex;justify-content:space-between;gap:8px;margin:12px 0 6px;color:var(--phone-muted);font-size:12px}
+  .tj-root .tj-jr-sub b{color:var(--phone-text);font-weight:650}
+  .tj-root .tj-jr-rbar{height:6px;overflow:hidden;border-radius:999px;background:var(--phone-raised)}
+  .tj-root .tj-jr-rbar i{display:block;height:100%;border-radius:999px;background:var(--phone-gain)}
+  .tj-root .tj-jr-rulelist{display:grid}
+  .tj-root .tj-jr-rule{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--phone-line);font-size:14px}
+  .tj-root .tj-jr-rule:first-child{border-top:0}
+  .tj-root .tj-jr-rule i{display:grid;flex:none;width:22px;height:22px;aspect-ratio:1;place-items:center;border-radius:50%;background:var(--phone-gain);color:var(--phone-bg);font-size:12px;font-style:normal;font-weight:800}
+  .tj-root .tj-jr-rule.is-off{color:var(--phone-muted)}
+  .tj-root .tj-jr-rule.is-off i{border:1.5px solid var(--phone-line);background:none;color:var(--phone-muted)}
+  .tj-root .tj-jr .tj-jr-link{min-height:36px;color:var(--phone-gain);font-size:14px;font-weight:650}
+  .tj-root .tj-jr-moods{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;color:var(--phone-muted)}
+  .tj-root .tj-jr-moods div{padding:8px 10px;border-radius:14px;background:var(--phone-raised)}
+  .tj-root .tj-jr-moods small{display:block;color:var(--phone-muted);font-size:12px}
+  .tj-root .tj-jr-moods b{font-size:14px;font-weight:700}
+  .tj-root .tj-jr-sec .tj-jr-chip{min-height:30px;padding:0 11px;border-radius:999px;font-size:13px;font-weight:600}
+  .tj-root .tj-jr-sec .tj-jr-chips{gap:6px}
+  .tj-root .tj-jr .tj-jr-addimg{display:grid;place-items:center;align-content:center;gap:6px;width:100%;min-height:120px;border:1.5px dashed color-mix(in srgb,var(--phone-gain) 50%,transparent);border-radius:16px;color:var(--phone-gain);font-size:14px;font-weight:650}
+  .tj-root .tj-jr-addimg i{display:grid;width:32px;height:32px;aspect-ratio:1;place-items:center;border-radius:50%;background:var(--phone-gain-bg)}
+  .tj-root .tj-jr-sec .tj-jr-shots{margin:0 -16px;padding:0 16px}
+  .tj-root .tj-jr-sec .tj-jr-note{font-size:14px;line-height:1.55}
+  .tj-root .tj-jr .pos{color:var(--phone-gain)}.tj-root .tj-jr .neg{color:var(--phone-loss)}
 }

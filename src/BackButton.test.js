@@ -9,8 +9,8 @@ const journal = (readFileSync(new URL('./TradingJournal.jsx', import.meta.url), 
 test('the button matches Option C', () => {
   assert.match(button, /aria-label="Back"/);
   assert.match(button, /<ArrowLeft size=\{22\} strokeWidth=\{2\}/);
-  assert.match(css, /width:44px;height:44px;min-width:44px;min-height:44px/);
-  assert.match(css, /border:0;border-radius:15px/);
+  assert.match(css, /width:42px;height:42px;min-width:42px;min-height:42px;aspect-ratio:1/);
+  assert.match(css, /border-radius:50%;background:var\(--phone-surface\)/);
   assert.match(css, /\.tj-back:active \{transform:scale\(\.92\);\}/);
   assert.doesNotMatch(css, /\.tj-back:focus-visible \{outline:2px solid/); // no focus rings (2026-12-23)
 });

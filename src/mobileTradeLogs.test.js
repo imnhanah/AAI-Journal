@@ -70,12 +70,23 @@ test('deleting from the trade detail page takes a second tap', () => {
   assert.match(view,/Tap again to permanently delete/);
 });
 
-test('phone Trade Logs places the gated Log Trade action below the Net P&L card', () => {
+test('phone Trade Logs keeps the gated Log trade button in the page under the summary, not floating', () => {
   const view=readFileSync(new URL('./MobileJournalTimeline.jsx',import.meta.url),'utf8');
   const css=readFileSync(new URL('./mobileJournalTimeline.css',import.meta.url),'utf8');
-  assert.ok(view.indexOf('tj-jr-log-trade-wrap') > view.indexOf('tj-jr-hero'));
+  assert.ok(view.indexOf('tj-jr-logbar') > view.indexOf('tj-jr-hero'));
+  assert.doesNotMatch(view,/tj-jr-log-trade-wrap/);
   assert.match(view,/className="tj-jr-log-trade" disabled=\{locked\} onClick=\{onNewTrade\} aria-label=/);
   assert.match(view,/onNewTrade=\{onNewTrade\} locked=\{locked\}/);
-  assert.match(css,/\.tj-jr-log-trade-wrap\{display:flex;justify-content:center/);
-  assert.match(css,/\.tj-jr button\.tj-jr-log-trade\{[^}]*min-height:46px/);
+  assert.doesNotMatch(css,/\.tj-jr-logbar\{position:fixed/);
+  assert.match(css,/button\.tj-jr-log-trade\{[^}]*min-height:52px/);
+});
+
+test('phone Trade Logs: All / Wins / Losses switch, real bars, no purple tint, eye and bell left to the Dashboard', () => {
+  const view=readFileSync(new URL('./MobileJournalTimeline.jsx',import.meta.url),'utf8');
+  const css=readFileSync(new URL('./mobileJournalTimeline.css',import.meta.url),'utf8');
+  assert.match(view,/\[\['All', 'All'\], \['Wins', 'win'\], \['Losses', 'loss'\]\]/);
+  assert.doesNotMatch(view,/<svg className="tj-jr-tape"/);
+  assert.doesNotMatch(css,/phone-purple-wash/);
+  assert.match(css,/\.tj-root:has\(\.tj-jr-actions\) \.tj-topbar-actions :is\(\.tj-amount-toggle,\.tj-bell-wrap\)\{display:none!important\}/);
+  for(const size of css.matchAll(/font-size:([\d.]+)px/g))assert.ok(Number(size[1])>=12);
 });

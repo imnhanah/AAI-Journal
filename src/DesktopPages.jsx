@@ -9,7 +9,7 @@ import { entryTypeKey, entryTypeLabel, classifiedTags, confluenceLabels, classif
 import { AreaChart, CartesianGrid, XAxis, YAxis, Tooltip, ReferenceLine, Area, ReferenceDot, BarChart, Bar, Cell, RadarChart, PolarGrid, PolarAngleAxis, Radar } from "recharts";
 import { getChartAnimation } from "./chartMotion";
 import { pipUnit } from "./positionSizing.js";
-import { pipsSummary } from "./tradePips.js";
+import { pipsSummary, tradePips } from "./tradePips.js";
 import PlanAdherenceCard from "./PlanAdherenceCard.jsx";
 import { Star, ArrowRight, Clock as ClockIcon, ShieldCheck, BarChart3, Calendar as CalendarIcon, ChevronUp, ChevronDown, CheckCircle2, Pencil, Trash2, SlidersHorizontal, ArrowDownUp, X, Search, ChevronLeft, ChevronRight, Plus, Flag, List, RotateCcw, Check, ArrowDownToLine, Repeat2, ArrowUpFromLine, WalletCards, Brain, AlertTriangle, Layers, Link2, FileText, Zap, UserRound, Target, ImagePlus } from "lucide-react";
 import { followAnalyticsPointer } from "./analyticsTooltip.js";
@@ -565,6 +565,8 @@ function reviewYearDrawdown(points) {
   return Number.isFinite(peak) ? maximumDrawdown : null;
 }
 
+// A titled card for the phone review (same look as the phone Log trade sections).
+const PtSectionLite = ({ title, aside = null, children }) => <section className="pt-sec"><div className="pt-sec-t"><span>{title}</span>{aside}</div>{children}</section>;
 function TradeReviewEditorModal({ trade, trades = [], existing, reviews = [], markups = [], account, onClose, onSave, readOnly = false, onEdit }) {
   const [savingReview, setSavingReview] = useState(false);
   const allTrades = trades.length ? trades : [trade];
@@ -575,6 +577,7 @@ function TradeReviewEditorModal({ trade, trades = [], existing, reviews = [], ma
   // Shell v2: on desktop the review is a side panel (after the shell mockup). It opens on the trade record.
   const panelPrefs = useContext(PanelPrefsContext);
   const [deskReview] = useState(() => SHELL_V2 && !window.matchMedia(MOBILE_MEDIA).matches);
+  const [phoneReview] = useState(() => window.matchMedia(MOBILE_MEDIA).matches);
   const [reviewTab, setReviewTab] = useState(0);
   const [reviewPanelOpen, setReviewPanelOpen] = useState(true);
   const reviewCloseTimer = useRef(0);
@@ -711,6 +714,69 @@ function TradeReviewEditorModal({ trade, trades = [], existing, reviews = [], ma
           {readOnly ? onEdit && <button type="button" className="tj-btn-primary" onClick={onEdit}>Edit review</button>
             : <div className="rv-split"><button type="button" className="tj-btn-primary" disabled={savingReview} onClick={save}>{savingReview ? "Saving…" : "Save review"}</button>{nextTrade && <button type="button" className="tj-btn-primary rv-next" disabled={savingReview} title="Save and open the next trade waiting for review" onClick={saveAndNext}>Next<ChevronRight size={14} strokeWidth={2.6}/></button>}</div>}
         </footer>
+      </div>
+    </Modal>;
+  }
+  // Phone review: one page, no tabs. The trade on top, quiet rows for trade and date, 1–5 scores, plain writing, Save & next.
+  if (phoneReview) {
+    const words = ["Poor", "Weak", "OK", "Good", "Excellent"];
+    const reviewedIds = new Set([...reviews.map((review) => review.tradeId), ...doneIds]);
+    const at = allTrades.findIndex((item) => item.id === activeTrade.id);
+    const nextTrade = [...allTrades.slice(at + 1), ...allTrades.slice(0, Math.max(0, at))].find((item) => item.id !== activeTrade.id && !reviewedIds.has(item.id)) || null;
+    const waiting = allTrades.filter((item) => item.id !== activeTrade.id && !reviewedIds.has(item.id)).length;
+    const source = readOnly ? (existing || {}) : form;
+    const scored = [source.executionScore, source.psychologyScore, source.adherenceScore].filter(Boolean);
+    const average = scored.length ? (scored.reduce((sum, value) => sum + value, 0) / scored.length).toFixed(1) : null;
+    const pips = tradePips(activeTrade);
+    const pipText = pips?.result == null ? "" : ` · ${pips.result > 0 ? "+" : pips.result < 0 ? "−" : ""}${Math.abs(pips.result)} pips`;
+    const held = (() => { if (!activeTrade.date || !activeTrade.time || !activeTrade.closeDate || !activeTrade.closeTime) return null; const minutes = Math.round((new Date(`${activeTrade.closeDate}T${activeTrade.closeTime}`) - new Date(`${activeTrade.date}T${activeTrade.time}`)) / 60000); if (!Number.isFinite(minutes) || minutes < 0) return null; return minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${minutes}m`; })();
+    const saveNext = async () => {
+      if (savingReview) return;
+      setSavingReview(true);
+      try { const success = await onSave({ ...form, tradeId: activeTrade.id }); if (success === false) return; setDoneIds((ids) => [...ids, activeTrade.id]); if (nextTrade) { selectTrade(nextTrade.id); document.querySelector(".pt-rv")?.scrollTo({ top: 0, behavior: "smooth" }); } else onClose(); }
+      finally { setSavingReview(false); }
+    };
+    const score = (key, noteKey, label, hint) => <div className="pt-score-row">
+      <div className="pt-score-top"><div><b>{label}</b><small>{hint}</small></div><em>{source[key] ? words[source[key] - 1] : "Not scored"}</em></div>
+      <div className="pt-score-dots" role="group" aria-label={`${label} score`}>{[1,2,3,4,5].map((value) => <button key={value} type="button" disabled={readOnly} aria-label={`${label}: ${value} out of 5`} aria-pressed={source[key] === value} className={source[key] === value ? "is-on" : ""} onClick={() => set(key, form[key] === value ? 0 : value)}>{value}</button>)}</div>
+      <textarea rows={1} className="pt-score-note" aria-label={`${label} note`} readOnly={readOnly} maxLength={600} placeholder="A short note (optional)" value={source[noteKey] || ""} onChange={(event) => set(noteKey, event.target.value)}/>
+    </div>;
+    const write = (key, label, hint, placeholder) => <label className="pt-write"><span>{label}{hint && <small>{hint}</small>}</span><textarea rows={1} readOnly={readOnly} maxLength={600} placeholder={readOnly ? "Not written" : placeholder} value={source[key] || ""} onChange={(event) => { set(key, event.target.value); event.target.style.height = "auto"; event.target.style.height = `${Math.max(40, event.target.scrollHeight)}px`; }}/></label>;
+    const loss = Number(activeTrade.pnl) < 0;
+    return <Modal title={readOnly ? "Trade review" : "Review trade"} onClose={onClose} className="tj-entry-composer-modal tj-pt-modal tj-review-phone-modal" centered wide>
+      <div className="pt pt-v2 pt-rv">
+        <div className="pt-mk-top"><button type="button" className="pt-x" aria-label="Close trade review" onClick={onClose}><X size={18}/></button><div><b>{readOnly ? "Trade review" : "Review trade"}</b><small>{readOnly ? (existing?.date ? `Reviewed ${formatDate(existing.date)}` : "Not reviewed yet") : waiting ? `${waiting} more waiting after this one` : "Last one waiting"}</small></div></div>
+        <div className="pt-list">
+          <section className={`pt-rv-card ${loss ? "is-loss" : "is-win"}`}>
+            <div className="pt-rv-pair"><b>{activeTrade.asset || "Trade"}</b><em className={activeTrade.direction === "BUY" ? "is-buy" : "is-sell"}>{activeTrade.direction || "—"}</em></div>
+            <p>{[formatDate(activeTrade.date), activeTrade.time, activeTrade.entrySession || activeTrade.session, entryTypeLabel(activeTrade)].filter(Boolean).join(" · ")}</p>
+            <div className="pt-rv-big"><b className={loss ? "is-loss" : "is-win"}>{fmtMoney(activeTrade.pnl)}</b><span>{Number(activeTrade.rr || 0).toFixed(2)}R{pipText}</span></div>
+            <div className="pt-rv-facts"><div><small>Rules kept</small><b>{totalRules ? `${checkedRules} of ${totalRules}` : "—"}</b></div><div><small>Mood</small><b>{activeTrade.moodBefore || "—"} → {activeTrade.moodAfter || "—"}</b></div><div><small>Markup</small><b>{linkedMarkup ? `${formatDate(linkedMarkup.date)} · ${linkedMarkup.bias || linkedMarkup.instrument || "Linked"}` : "Not linked"}</b></div><div><small>Held</small><b>{held || "—"}</b></div></div>
+          </section>
+          {!readOnly && <PtSectionLite title="Review">
+            <div className="pt-row pt-in pt-rv-trade"><span className="pt-lb">Trade</span><ThemeSelect className="pt-rv-select" label="Trade reference" value={selectedTradeId} onChange={(event) => selectTrade(event.target.value)}>{allTrades.map((item) => <option key={item.id} value={item.id}>{formatDate(item.date)} · {item.asset || "Trade"} · {fmtMoney(item.pnl)}</option>)}</ThemeSelect></div>
+            <label className="pt-row pt-in"><span className="pt-lb">Review date</span><input type="date" value={form.date} onChange={(event) => set("date", event.target.value)}/></label>
+          </PtSectionLite>}
+          <PtSectionLite title="Scores" aside={average && <span className="pt-aside">{average} / 5</span>}>
+            {score("executionScore", "execution", "Execution", "Entry timing, fills, management")}
+            {score("psychologyScore", "psychology", "Psychology", "Focus, emotion, discipline")}
+            {score("adherenceScore", "adherence", "Rule adherence", "Did you follow every rule?")}
+          </PtSectionLite>
+          <PtSectionLite title="Reflection">
+            {write("doneWell", "What went well", "", "Entries that followed the plan, patience, good risk…")}
+            {write("wentWrong", "What went wrong", "", "What you'd do differently…")}
+            {write("lessons", "Lesson learned", "The one thing to remember", "Write here…")}
+            {write("actions", "Next adjustment", "What changes on the next trade", "Write here…")}
+          </PtSectionLite>
+          {!readOnly && mistakeOptions.length > 0 && <PtSectionLite title="Mistakes" aside={<span className="pt-aside">{(form.mistakes || []).length}</span>}><div className="pt-rv-tags" role="group" aria-label="Mistake tags">{mistakeOptions.map((tag) => <button type="button" key={tag} aria-pressed={hasMistake(tag)} className={hasMistake(tag) ? "is-on" : ""} onClick={() => toggleMistake(tag)}>{tag}</button>)}</div></PtSectionLite>}
+          <PtSectionLite title="Screenshot">{readOnly ? (existing?.screenshots?.length ? <div className="pt-rv-shots">{existing.screenshots.map((shot, index) => <ImagePreview key={index} src={screenshotSource(shot)} media={shot} alt="Review screenshot"/>)}</div> : <p className="pt-hint-line">No screenshot.</p>) : <ScreenshotUploader max={2} screenshots={form.screenshots} emptyLabel="Add image" onChange={(update) => setForm((current) => ({ ...current, mediaEdited:true, screenshots: update(current.screenshots) }))}/>}</PtSectionLite>
+          <PtSectionLite title="Notes">{write("notes", "", "", "Anything else worth recording…")}</PtSectionLite>
+        </div>
+        <div className="pt-ft"><div className="pt-ft-row">
+          <button type="button" className="pt-save pt-cancel" onClick={onClose}>{readOnly ? "Close" : "Cancel"}</button>
+          {readOnly ? onEdit && <button type="button" className="pt-save" onClick={onEdit}>Edit review</button>
+            : <><button type="button" className="pt-save" disabled={savingReview} onClick={save}>{savingReview ? "Saving…" : "Save review"}</button>{nextTrade && <button type="button" className="pt-save pt-next" disabled={savingReview} onClick={saveNext}>Save & next</button>}</>}
+        </div></div>
       </div>
     </Modal>;
   }
