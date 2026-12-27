@@ -66,3 +66,22 @@
 .tj-root .tj-apill.is-block .tj-apill-text b { font-size: 15px; }
 .tj-root .tj-apill-period svg:first-child { position: relative; }
 .tj-root .tj-apill-sheet .tj-ma5-period-panel { margin: 0 14px max(18px, env(safe-area-inset-bottom, 0px)); }
+
+/* Account picker sheet: an "All" bar on top, then compact two-column tiles. Perfect-circle letters, soft fill when chosen. */
+.tj-apill-grid { overflow-y: auto; scrollbar-width: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 0 14px max(18px, env(safe-area-inset-bottom, 0px)); }
+.tj-apill-grid::-webkit-scrollbar { display: none; }
+.tj-apill-grid .tj-apill-opt { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 8px; width: 100%; min-height: 0; padding: 12px; border: 0; border-radius: 18px; background: var(--phone-raised, var(--card)); color: var(--phone-text, var(--text)); text-align: start; font: inherit; outline: none; }
+.tj-apill-grid .tj-apill-opt.is-all { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; padding: 10px 12px; }
+.tj-apill-grid .tj-apill-opt.is-all .tj-apill-tick { position: static; }
+.tj-apill-grid .tj-apill-opt.is-all small { margin-inline-start: auto; }
+.tj-apill-grid .tj-apill-opt.is-on { background: var(--phone-gain-bg, var(--tj-sel-fill)); }
+.tj-apill-grid .tj-apill-ohead { display: flex; align-items: center; gap: 8px; min-width: 0; padding-inline-end: 22px; }
+.tj-apill-grid .is-all .tj-apill-ohead { padding-inline-end: 0; }
+.tj-apill-grid .tj-apill-ohead b { min-width: 0; overflow: hidden; font-size: 14px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.tj-apill-grid .tj-apill-otile { width: 30px; height: 30px; aspect-ratio: 1; flex: none; display: grid; place-items: center; border-radius: 50%; font-size: 13px; font-weight: 750; background: var(--phone-surface, var(--card)); color: var(--phone-gain, var(--accent)); }
+.tj-apill-grid .tj-apill-opt.is-on .tj-apill-otile { background: var(--phone-gain, var(--accent)); color: var(--phone-bg, var(--bg)); }
+.tj-apill-grid .tj-apill-amt { font-size: 15px; font-weight: 700; white-space: nowrap; }
+.tj-apill-grid .tj-apill-opt small { font-size: 12px; font-weight: 650; color: var(--phone-muted, var(--muted)); }
+.tj-apill-grid .tj-apill-opt small.is-challenge { color: var(--phone-gain, var(--accent)); }
+.tj-apill-grid .tj-apill-tick { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 20px; height: 20px; aspect-ratio: 1; flex: none; border-radius: 50%; background: var(--phone-gain, var(--accent)); color: var(--phone-bg, var(--bg)); }
+.tj-apill-grab { touch-action: none; cursor: grab; }

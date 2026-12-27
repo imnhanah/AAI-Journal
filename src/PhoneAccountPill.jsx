@@ -17,13 +17,16 @@ export default function PhoneAccountPill({label = 'Account', value = '', options
       <ChevronDown size={15} className="tj-apill-chev" aria-hidden="true"/>
     </button>
     <PhoneSheet open={open} title={title} subtitle="Only this page changes." onClose={() => setOpen(false)}>
-      <div className="tj-apill-list" role="listbox" aria-label={title}>
+      {/* "All" is one short bar; each account is a compact tile in a two-column grid. */}
+      <div className="tj-apill-grid" role="listbox" aria-label={title}>
         {options.map(item => {
-          const on = String(item.value) === String(value);
-          return <button key={String(item.value)} type="button" role="option" aria-selected={on} className={`tj-apill-opt${on ? ' is-on' : ''}`} onClick={() => pick(item.value)}>
-            <span className="tj-apill-otile" aria-hidden="true">{String(item.label || 'A').trim().charAt(0).toUpperCase()}</span>
-            <span className="tj-apill-otext"><b>{item.label}</b>{item.sub && <small>{item.sub}</small>}</span>
-            {on && <Check size={20} strokeWidth={3} aria-hidden="true"/>}
+          const on = String(item.value) === String(value), all = String(item.value) === '';
+          const letter = all ? '∑' : String(item.label || 'A').trim().charAt(0).toUpperCase();
+          return <button key={String(item.value)} type="button" role="option" aria-selected={on} className={`tj-apill-opt${all ? ' is-all' : ''}${on ? ' is-on' : ''}`} onClick={() => pick(item.value)}>
+            <span className="tj-apill-ohead"><span className="tj-apill-otile" aria-hidden="true">{letter}</span><b>{item.label}</b></span>
+            {!all && item.amount != null && <span className="tj-apill-amt tj-blurred-amount">{item.amount}</span>}
+            {(item.tag || item.sub) && <small className={item.challenge ? 'is-challenge' : ''}>{item.tag || item.sub}</small>}
+            {on && <span className="tj-apill-tick" aria-hidden="true"><Check size={12} strokeWidth={4}/></span>}
           </button>;
         })}
       </div>

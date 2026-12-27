@@ -3,7 +3,7 @@
   .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-topbar.tj-topbar-account-menu-open {z-index:400;}
 
   .tj-root .tj-wm-shade {position:fixed;z-index:1;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;background:var(--phone-scrim);cursor:default;}
-  .tj-wm {--accent:var(--mp-palette-accent);--on-accent:var(--mp-palette-on-accent);--mp-soft:color-mix(in srgb,var(--accent) 14%,transparent);position:fixed;z-index:2;right:0;bottom:0;left:0;display:flex;width:100%;max-height:min(82dvh,640px);flex-direction:column;padding:10px 16px calc(18px + env(safe-area-inset-bottom,0px));border:.5px solid var(--border);border-bottom:0;border-radius:30px 30px 0 0;background:var(--card);box-shadow:0 -18px 50px color-mix(in srgb,var(--bg) 60%,transparent);animation:tj-wm-up .28s cubic-bezier(.2,.8,.2,1);}
+  .tj-wm {--accent:var(--phone-gain);--on-accent:var(--phone-bg);--mp-soft:color-mix(in srgb,var(--accent) 14%,transparent);position:fixed;z-index:2;right:0;bottom:0;left:0;display:flex;width:100%;max-height:min(82dvh,640px);flex-direction:column;padding:10px 16px calc(18px + env(safe-area-inset-bottom,0px));border:.5px solid var(--border);border-bottom:0;border-radius:30px 30px 0 0;background:var(--card);box-shadow:0 -18px 50px color-mix(in srgb,var(--bg) 60%,transparent);animation:tj-wm-up .28s cubic-bezier(.2,.8,.2,1);}
   @keyframes tj-wm-up {from {transform:translateY(40px);opacity:0;} to {transform:none;opacity:1;}}
   .tj-wm .tj-sheet-handle {display:block;flex:none;position:relative;width:44px;height:5px;margin:2px auto 14px;border-radius:3px;background:color-mix(in srgb,var(--muted) 55%,transparent);}
   .tj-wm,.tj-wm * {box-sizing:border-box;}
@@ -20,20 +20,33 @@
   .tj-root .tj-wm .tj-wm-add {display:flex;flex:none;align-items:center;justify-content:center;gap:8px;width:100%;height:54px;margin-top:8px;border:1.5px dashed color-mix(in srgb,var(--accent) 45%,var(--border));border-radius:22px;color:var(--accent);font-size:14.5px;font-weight:700;}
   .tj-root:has(.tj-wm) .tj-mobile-bottom {display:none !important;}
 
-  /* Account tile in the top bar: your initial, with a small chevron badge. */
-  .tj-root:not(#tjp) .tj-header-account-switcher {position:relative;z-index:2;display:grid;place-items:center;width:46px;min-width:46px;height:46px;min-height:46px;max-width:46px;padding:0;gap:0;border:0;border-radius:16px;background:linear-gradient(135deg,var(--mp-palette-accent),color-mix(in srgb,var(--mp-palette-accent) 55%,var(--bg)));color:var(--mp-palette-on-accent);box-shadow:0 8px 18px -8px var(--mp-palette-accent);}
+  /* Account button in the top bar: your account's letter in a soft mint circle; solid mint while the menu is open. */
+  .tj-root:not(#tjp) .tj-header-account-switcher {position:relative;z-index:2;display:grid;place-items:center;width:42px;min-width:42px;height:42px;min-height:42px;max-width:42px;aspect-ratio:1;padding:0;gap:0;border:1.5px solid color-mix(in srgb,var(--phone-gain) 55%,transparent);border-radius:50%;background:var(--phone-gain-bg);color:var(--phone-gain);box-shadow:none;outline:none;}
+  .tj-root:not(#tjp) .tj-header-account-switcher[aria-expanded=true] {border-color:var(--phone-gain);background:var(--phone-gain);color:var(--phone-bg);}
   .tj-root:not(#tjp) .tj-header-account-switcher:active {transform:scale(.93);}
-  .tj-root:not(#tjp) .tj-header-account-switcher .tj-account-initial {width:auto;height:auto;background:transparent;color:inherit;font-size:17px;font-weight:800;}
+  .tj-root:not(#tjp) .tj-header-account-switcher .tj-account-initial {width:auto;height:auto;background:transparent;color:inherit;font-size:16px;font-weight:750;}
   .tj-root:not(#tjp) .tj-header-account-switcher > span:not(.tj-account-initial) {display:none;}
-  .tj-root:not(#tjp) .tj-header-account-switcher > svg {position:absolute;right:-5px;bottom:-5px;width:20px;height:20px;padding:3px;border-radius:50%;border:2px solid var(--bg);background:var(--card);color:var(--text);transition:rotate .25s;}
-  .tj-root:not(#tjp) .tj-header-account-switcher[aria-expanded=true] > svg {rotate:180deg;}
+  .tj-root:not(#tjp) .tj-header-account-switcher > svg {display:none;}
+
+  /* The eye and the bell match it: same size, perfect circles. */
+  .tj-root:not(#tjp) .tj-topbar-actions :is(.tj-amount-toggle,.tj-bell) {position:relative;display:grid;place-items:center;flex:none;width:42px;min-width:42px;height:42px;min-height:42px;aspect-ratio:1;padding:0;border:1px solid var(--phone-line);border-radius:50%;background:var(--phone-surface);color:var(--phone-text);box-shadow:none;outline:none;}
+  .tj-root:not(#tjp) .tj-topbar-actions .tj-amount-toggle:hover:not([aria-pressed="true"]) {border-color:var(--phone-line);background:var(--phone-surface);color:var(--phone-text);}
+  .tj-root:not(#tjp) .tj-topbar-actions .tj-amount-toggle[aria-pressed="true"] {border-color:transparent;background:var(--phone-gain-bg);color:var(--phone-gain);}
+  .tj-root:not(#tjp) .tj-topbar-actions .tj-bell.has {border-color:var(--phone-line);background:var(--phone-surface);color:var(--phone-text);}
+  /* Something new: a small mint dot instead of a number (the count stays in the button's label). */
+  .tj-root:not(#tjp) .tj-topbar-actions .tj-bell b {top:9px;right:10px;width:8px;min-width:8px;height:8px;aspect-ratio:1;padding:0;overflow:hidden;border-radius:50%;background:var(--phone-gain);color:transparent;box-shadow:0 0 0 2px var(--phone-surface);}
+
+  /* While Accounts is open it covers the page: no card or AAI button on top of it. */
+  .tj-root .tj-wm-layer {position:fixed;inset:0;z-index:1300;}
+  html:has(.tj-wm) .aai-launch {visibility:hidden;}
+  .tj-wm .tj-wm-grab {touch-action:none;cursor:grab;padding-block:8px;margin-block:-6px 8px;background-clip:content-box;box-sizing:content-box;}
   .tj-root:not(#tjp) .tj-header-account-control {max-width:none;}
 
   /* Account cards: initial tile, name, balance and P&L on one line, and a pencil to edit. */
   .tj-root .tj-wm .tj-wm-row {position:relative;display:grid;grid-template-columns:48px minmax(0,1fr) 44px;align-items:center;gap:12px;width:100%;min-width:0;min-height:72px;padding:10px 6px 10px 10px;border:1px solid var(--border);border-radius:20px;background:var(--card);overflow:hidden;cursor:pointer;}
   .tj-root .tj-wm .tj-wm-row.is-current {background:var(--tj-sel-fill);}
-  .tj-wm-avatar {position:relative;display:grid;place-items:center;width:48px;height:48px;border-radius:16px;background:var(--phone-raised);color:var(--accent);font-size:18px;font-weight:800;}
-  .tj-wm-row.is-current .tj-wm-avatar {background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 55%,var(--bg)));color:var(--on-accent);box-shadow:0 8px 16px -8px var(--accent);}
+  .tj-wm-avatar {position:relative;display:grid;place-items:center;width:48px;height:48px;aspect-ratio:1;border-radius:50%;background:var(--phone-raised);color:var(--accent);font-size:18px;font-weight:800;}
+  .tj-wm-row.is-current .tj-wm-avatar {background:var(--accent);color:var(--on-accent);box-shadow:none;}
   .tj-wm-tick {position:absolute;right:-5px;bottom:-5px;display:grid;place-items:center;width:20px;height:20px;border:2px solid var(--card);border-radius:50%;background:var(--phone-gain,var(--accent));color:var(--on-accent);font-style:normal;}
   .tj-wm-copy {display:grid;gap:2px;min-width:0;}
   .tj-wm-copy strong {display:block;overflow:hidden;font-size:16px;font-weight:700;text-overflow:ellipsis;white-space:nowrap;}
@@ -45,5 +58,24 @@
   .tj-wm-fig .is-flat {color:var(--muted);}
   .tj-root .tj-wm button.tj-wm-pen {display:grid;place-items:center;width:44px;height:44px;border-radius:14px;color:var(--muted);}
   .tj-root .tj-wm button.tj-wm-pen:active {background:var(--phone-raised);}
-  @media (prefers-reduced-motion:reduce) {.tj-root:not(#tjp) .tj-header-account-switcher > svg {transition:none;}}
+}
+
+/* Accounts as compact two-column tiles; "Edit" turns a tap into rename. */
+@media (max-width:767px) {
+  .tj-root .tj-wm .tj-wm-head {align-items:flex-start;}
+  .tj-root .tj-wm button.tj-wm-edit {flex:none;min-height:36px;padding:0 4px;border:0;background:none;color:var(--phone-gain);font-size:14px;font-weight:650;outline:none;}
+  .tj-root .tj-wm .tj-wm-list {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+  .tj-root .tj-wm .tj-wm-row {display:flex;flex-direction:column;align-items:stretch;gap:8px;min-height:0;padding:12px;border:0;border-radius:18px;background:var(--phone-raised);color:var(--phone-text);text-align:start;font:inherit;outline:none;}
+  .tj-root .tj-wm .tj-wm-row.is-current {background:var(--phone-gain-bg);}
+  .tj-root .tj-wm .tj-wm-top {display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .tj-root .tj-wm .tj-wm-avatar {width:30px;height:30px;aspect-ratio:1;border-radius:50%;background:var(--phone-surface);color:var(--phone-gain);font-size:13px;}
+  .tj-root .tj-wm .tj-wm-row.is-current .tj-wm-avatar {background:var(--phone-gain);color:var(--phone-bg);}
+  .tj-root .tj-wm .tj-wm-pen {display:grid;place-items:center;width:28px;height:28px;aspect-ratio:1;border-radius:50%;color:var(--phone-muted);}
+  .tj-root .tj-wm .tj-wm-tick {top:10px;right:10px;bottom:auto;width:20px;height:20px;aspect-ratio:1;border:0;background:var(--phone-gain);color:var(--phone-bg);}
+  .tj-root .tj-wm .tj-wm-name {display:block;min-width:0;overflow:hidden;font-size:14px;font-weight:700;text-overflow:ellipsis;white-space:nowrap;}
+  .tj-root .tj-wm .tj-wm-fig {display:flex;flex-wrap:nowrap;align-items:baseline;justify-content:space-between;gap:6px;font-size:13px;}
+  .tj-root .tj-wm .tj-wm-fig b {font-size:15px;white-space:nowrap;}
+  .tj-root .tj-wm .tj-wm-fig small {font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+  .tj-root .tj-wm button.tj-wm-add {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:auto;height:auto;min-height:96px;margin:0;border-radius:18px;font-size:14px;font-weight:650;}
+  .tj-root .tj-wm button.tj-wm-add > span {display:grid;place-items:center;width:30px;height:30px;aspect-ratio:1;border-radius:50%;background:var(--phone-gain-bg);}
 }
