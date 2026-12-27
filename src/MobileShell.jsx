@@ -9,7 +9,8 @@ import './mobileQuickActions.css';
 import './mobileBottomBar.css';
 import './mobileMotion.css';
 const icons = {markups:Pencil,reviews:ClipboardCheck,'case-studies':BookOpen,analytics:BarChart3,psychology:Smile,news:Newspaper,goals:Target,challenge:Trophy,finance:Landmark,backtest:FlaskConical,management:SlidersHorizontal};
-const MORE_TILES = [['case-studies','is-green','Research & evidence'],['backtest','is-blue','Backtest your edge'],['goals','is-green','Plan & track goals'],['finance','is-amber','Accounts & transfers'],['psychology','is-purple','Mindset & habits']];
+// Six workspace cards: Account first, then Case Studies, Finance, Goals, Strategy Testing, Psychology.
+const MORE_TILES = [['case-studies','is-green','Research & evidence'],['finance','is-amber','Accounts & transfers'],['goals','is-green','Plan & track goals'],['backtest','is-blue','Backtest your edge'],['psychology','is-purple','Mindset & habits']];
 const FLOATING_SHEETS = ['add'];
 
 const RING_LENGTH = 201;
@@ -86,13 +87,12 @@ export default function MobileShell({page, sheet, onSheet, nav, onNavigate, disp
           <div className="tj-more-body">
             <button type="button" className="tj-more-me" onClick={action(onProfile)}><span className="tj-more-avatar">{avatar&&failedAvatar!==avatar?<img src={avatar} alt="" onError={()=>setFailedAvatar(avatar)}/>:initials}</span><span><strong>{displayName}</strong><small><i aria-hidden="true"/>{account?.name}</small></span><span className="tj-more-go"><ChevronRight/></span></button>
             <h3>Workspace</h3>
-            <div className="tj-more-tiles">{MORE_TILES.map(([id,tone,note])=>{const Icon=icons[id],disabled=id==='finance'&&!financeEnabled;return <button type="button" key={id} className={tone} disabled={disabled} aria-current={page===id?'page':undefined} onClick={()=>go(id)}><span className="tj-more-icon"><Icon/></span><span><strong>{translate(nav.find(n=>n.id===id).label)}</strong><small>{disabled?'Enable it in Account settings':note}</small></span></button>;})}</div>
+            <div className="tj-more-tiles"><button type="button" className="is-blue" disabled={tradeLocked} onClick={action(onAccount)}><span className="tj-more-icon"><WalletCards/></span><span><strong>Account</strong><small>{tradeLocked?'Locked by your loss limit':'Trading accounts & balances'}</small></span></button>{MORE_TILES.map(([id,tone,note])=>{const Icon=icons[id],disabled=id==='finance'&&!financeEnabled;return <button type="button" key={id} className={tone} disabled={disabled} aria-current={page===id?'page':undefined} onClick={()=>go(id)}><span className="tj-more-icon"><Icon/></span><span><strong>{translate(nav.find(n=>n.id===id).label)}</strong><small>{disabled?'Enable it in Account settings':note}</small></span></button>;})}</div>
             <h3>Tools</h3>
             <div className="tj-more-list">
               <button type="button" className="is-blue" aria-current={page==='news'?'page':undefined} onClick={()=>go('news')}><span className="tj-more-icon"><Newspaper/></span><span><strong>{translate(nav.find(n=>n.id==='news').label)}</strong><small>Market events & headlines</small></span><ChevronRight/></button>
               <button type="button" className="is-green" aria-current={page==='live-sync'?'page':undefined} onClick={()=>go('live-sync')}><span className="tj-more-icon"><Radio/></span><span><strong>Live sync</strong><small>MT5 trades, straight to your journal</small></span><ChevronRight/></button>
               <button type="button" className="is-red" aria-current={page==='management'?'page':undefined} onClick={()=>go('management')}><span className="tj-more-icon"><SlidersHorizontal/></span><span><strong>{translate(nav.find(n=>n.id==='management').label)}</strong><small>Pairs, models & fields</small></span><ChevronRight/></button>
-              <button type="button" className="is-amber" disabled={tradeLocked} onClick={action(onAccount)}><span className="tj-more-icon"><WalletCards/></span><span><strong>Account</strong><small>{tradeLocked?'Locked by your loss limit':'Trading accounts & balances'}</small></span><ChevronRight/></button>
             </div>
           </div>
         </>}
