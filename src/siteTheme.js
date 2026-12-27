@@ -124,8 +124,12 @@ export const normaliseProfilePalettes = (value) => {
   return result;
 };
 const findProfilePalette = (mode, id) => PROFILE_THEME_OPTIONS[mode]?.find(option => option.id === id) || null;
+// The phone has only its own dark and light colours: palettes apply on larger screens only.
+// A palette saved on this device is kept, so it returns if the screen is wide again.
+const PHONE_SCREEN = '(max-width:767px)';
+const onPhoneScreen = () => typeof window !== 'undefined' && !!window.matchMedia?.(PHONE_SCREEN).matches;
 export function applyProfilePalettes(value, theme = document.documentElement.dataset.theme) {
-  const palettes = normaliseProfilePalettes(value);
+  const palettes = normaliseProfilePalettes(onPhoneScreen() ? {} : value);
   const mode = String(theme).startsWith('light') ? 'light' : 'dark';
   const selected = palettes[mode] || 'default';
   const palette = findProfilePalette(mode, selected);
@@ -300,6 +304,13 @@ export function useProfilePalettes(_unused, theme = 'dark') {
   useLayoutEffect(() => {
     applyProfilePalettes(palettes, theme);
     try { localStorage.setItem(paletteKey, JSON.stringify(palettes)); } catch {}
+  }, [palettes, theme]);
+  useEffect(() => {
+    const media = typeof window !== 'undefined' ? window.matchMedia?.(PHONE_SCREEN) : null;
+    if (!media) return undefined;
+    const change = () => applyProfilePalettes(palettes, theme);
+    media.addEventListener?.('change', change);
+    return () => media.removeEventListener?.('change', change);
   }, [palettes, theme]);
   const mountThemeRoot = useCallback(node => { if (node) applyProfilePalettes(palettes, theme); }, [palettes, theme]);
   return [palettes, setPalettes, mountThemeRoot];

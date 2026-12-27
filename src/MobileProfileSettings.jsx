@@ -69,9 +69,9 @@ export default function MobileProfileSettings({summaryRef, onClose, onDiscard, o
         <button type="button" className="tj-mp-edit" aria-haspopup="dialog" onClick={() => setEditing(true)}><Pencil size={17} aria-hidden="true"/>Edit profile</button>
       </section>
 
-      <Section title="Appearance" side="15 themes">
+      <Section title="Appearance" side="Dark & light">
         <div className="tj-mp-card">
-          <MobileThemePicker mode={appearance.mode} palettes={appearance.palettes} onPick={appearance.onPair} modeControl={<Seg label="Theme" options={THEMES} value={appearance.theme} onChange={appearance.onTheme}/>}/>
+          <MobileThemePicker mode={appearance.mode} theme={appearance.theme} onTheme={appearance.onTheme} modeControl={<Seg label="Theme" options={THEMES} value={appearance.theme} onChange={appearance.onTheme}/>}/>
         </div>
       </Section>
 

@@ -1,24 +1,19 @@
-/* Phone theme picker. Simple on purpose: the mode switch, one slim line for the theme in use,
-   and every theme as a single round swatch. Swatches and the slim line read their own theme's
-   tokens from data-theme, so no colour is written here. */
-.mtp{display:flex;flex-direction:column;gap:14px;min-width:0}
-.mtp-now{display:flex;align-items:center;gap:12px;min-width:0;padding:10px 12px;border-radius:16px;border:1px solid var(--border);background:var(--surface);color:var(--text);transition:background .25s,border-color .25s,color .25s}
-.mtp-now-sw{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid color-mix(in srgb,var(--text) 22%,transparent);background:linear-gradient(135deg,var(--bg) 0 50%,var(--accent) 50% 100%)}
-.mtp-now-text{min-width:0}
-.mtp-now-text small{display:block;font-size:12px;color:var(--muted)}
-.mtp-now-text b{display:block;font-size:16px;letter-spacing:-.2px}
-.mtp-now em{min-width:0;margin-left:auto;overflow:hidden;font-size:12px;font-style:normal;font-weight:600;color:var(--muted);text-overflow:ellipsis;white-space:nowrap}
-.mtp-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px 2px}
-.mtp-th{display:grid;justify-items:center;align-content:start;gap:4px;min-height:72px;padding:0;border:0;border-radius:14px;background:transparent;color:var(--muted);font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.mtp-th.is-on{color:var(--text)}
-.mtp-th:focus-visible{}
-.mtp-ring{position:relative;display:grid;place-items:center;width:54px;height:54px;border-radius:50%;border:2px solid transparent;transition:border-color .2s,transform .12s}
-.mtp-th:active .mtp-ring{transform:scale(.92)}
-.mtp-th.is-on .mtp-ring{border-color:var(--accent)}
-.mtp-sw{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid color-mix(in srgb,var(--text) 22%,transparent);background:linear-gradient(135deg,var(--bg) 0 50%,var(--accent) 50% 100%)}
-.mtp-ck{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--surface);color:var(--accent);border:1px solid color-mix(in srgb,var(--text) 22%,transparent)}
-.mtp-new{position:absolute;top:1px;right:1px;width:11px;height:11px;border-radius:50%;background:var(--accent);border:2px solid var(--surface)}
-.mtp-name{max-width:100%;overflow:hidden;font-size:12px;font-weight:600;text-overflow:ellipsis;white-space:nowrap}
-.mtp-th.is-on .mtp-name{font-weight:800}
-.mtp-hint{margin:0;font-size:12px;color:var(--muted)}
-@media (prefers-reduced-motion:reduce){.mtp-now,.mtp-ring{transition:none}}
+/* Phone appearance: the mode switch and two pictures, one per colour set.
+   Each picture reads the phone's own dark or light tokens, so no colour is written here. */
+.mtp{display:flex;flex-direction:column;gap:12px;min-width:0}
+.mtp-looks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mtp-look{display:grid;gap:8px;padding:8px;border:0;border-radius:20px;background:var(--phone-raised,var(--raised));color:var(--phone-text,var(--text));font:inherit;text-align:left;cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent}
+.mtp-look:focus-visible{outline:none}
+.mtp-look.is-on{background:var(--phone-gain-bg,var(--tj-sel-fill))}
+.mtp-look[data-look="dark"]{--l-bg:var(--phone-dark-bg);--l-card:var(--phone-dark-surface);--l-raised:var(--phone-dark-raised);--l-text:var(--phone-dark-text);--l-muted:var(--phone-dark-muted);--l-gain:var(--phone-dark-gain);--l-loss:var(--phone-dark-drop)}
+.mtp-look[data-look="light"]{--l-bg:var(--phone-light-bg);--l-card:var(--phone-light-surface);--l-raised:var(--phone-light-raised);--l-text:var(--phone-light-text);--l-muted:var(--phone-light-muted);--l-gain:var(--phone-light-gain);--l-loss:var(--phone-light-drop)}
+.mtp-mini{display:grid;gap:6px;padding:8px;border-radius:14px;background:var(--l-bg)}
+.mtp-mini-card{display:block;padding:7px 8px;border-radius:10px;background:var(--l-card);border:1px solid color-mix(in srgb,var(--l-gain) 22%,transparent);box-shadow:0 0 14px -6px color-mix(in srgb,var(--l-gain) 60%,transparent)}
+.mtp-mini-card small{display:block;font-size:12px;line-height:1.2;color:var(--l-muted)}
+.mtp-mini-card b{display:block;font-size:15px;line-height:1.25;color:var(--l-text)}
+.mtp-mini-row{display:flex;gap:4px}
+.mtp-mini-row i{flex:1;padding:4px 6px;border-radius:8px;background:var(--l-raised);font-size:12px;font-style:normal;font-weight:700}
+.mtp-mini-row .w{color:var(--l-gain)}.mtp-mini-row .x{color:var(--l-loss)}
+.mtp-look-name{display:flex;justify-content:space-between;align-items:center;padding:0 4px 2px;font-size:14px;font-weight:650}
+.mtp-look-name em{font-style:normal;font-size:12px;color:var(--phone-gain,var(--accent))}
+.mtp-hint{margin:0 4px;font-size:12px;line-height:1.45;color:var(--phone-muted,var(--muted))}

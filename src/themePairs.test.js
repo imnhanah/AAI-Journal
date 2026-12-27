@@ -46,18 +46,19 @@ test('a pair sets both modes; existing one-mode choices still find their pair', 
   assert.equal(pairFor({ dark: 'gone' }, 'dark').id, 'default');
 });
 
-test('both pickers show every theme at once, with no scrolling', () => {
+test('the desktop picker shows every theme at once; the phone has only dark and light', () => {
   const desk = readFileSync(new URL('./themePairPicker.css', import.meta.url), 'utf8');
   const phone = readFileSync(new URL('./mobileThemePicker.css', import.meta.url), 'utf8');
   const phoneJsx = readFileSync(new URL('./MobileThemePicker.jsx', import.meta.url), 'utf8');
+  const site = readFileSync(new URL('./siteTheme.js', import.meta.url), 'utf8');
   assert.match(desk, /\.tpp-grid\{[^}]*grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
   assert.doesNotMatch(desk, /overflow-y:auto|scrollbar-width/);
-  assert.match(phone, /\.mtp-grid\{[^}]*grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
-  assert.doesNotMatch(phone, /overflow-x:auto|scroll-snap/);
-  assert.match(phoneJsx, /className="mtp-now" data-theme=/);
-  assert.match(phoneJsx, /className="mtp-sw" data-theme=/);
-  assert.match(phoneJsx, /THEME_PAIRS\.map\(pair => <Swatch/);
-  assert.doesNotMatch(phoneJsx, /See all|mtp-row|mtp-sheet/);
+  assert.doesNotMatch(phoneJsx, /THEME_PAIRS|palettes/);
+  assert.match(phoneJsx, /<Look id="light"/);
+  assert.match(phoneJsx, /<Look id="dark"/);
+  assert.match(phone, /data-look="dark"\]\{[^}]*var\(--phone-dark-bg\)/);
+  assert.match(phone, /data-look="light"\]\{[^}]*var\(--phone-light-bg\)/);
+  assert.match(site, /normaliseProfilePalettes\(onPhoneScreen\(\) \? \{\} : value\)/);
   for (const css of [desk, phone]) { assert.doesNotMatch(css, /#[0-9a-f]{3,6}\b|rgba?\(/i); assert.doesNotMatch(css, /font-size:(?:[0-9]|1[01])(?:\.\d+)?px/); }
 });
 
