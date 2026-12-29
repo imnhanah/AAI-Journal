@@ -66,7 +66,7 @@ test('EA 1.12: challenge target window, lot rounds down, missed closes are sent'
   assert.match(ea, /void TrackOpen\(\)/);
   assert.match(ea, /GlobalVariableDel\(OpenName\(pos\)\)/);
   assert.match(ea, /if\(R_has && R_lock!=""\)/);
-  assert.match(ea, /PanelPosition  = MiddleRight/);
+  assert.match(ea, /PanelStartSide = LeftSide/);   // 1.13: starts on the left; folded it sits at the bottom
   // lines only while the panel is open; redraws only touch what changed (no flicker)
   assert.match(ea, /bool show=!g_folded;/);
   assert.match(ea, /if\(g_dirty\) ChartRedraw\(\);/);

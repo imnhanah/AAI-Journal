@@ -14,21 +14,24 @@
 //| drag lines for stop, target and pending entry, and the journal's  |
 //| rules (level risk and target, loss limits). Trades that close     |
 //| while MT5 or the EA is off are now sent when it starts again.     |
+//| 1.13: the panel's background follows the chart's background; its |
+//| buttons and lines use Nana's theme: teal for buy and gains, grey  |
+//| for sell and losses, no red, blue or amber.                       |
 //+------------------------------------------------------------------+
 #property copyright "AAICOREFX"
-#property version   "1.12"
+#property version   "1.13"
 #property description "Syncs this account's trades to your AAI journal, with a trade panel that sizes trades for your risk. Trades are placed only when you click."
 #property strict
 
 #include <Trade/Trade.mqh>
 
-enum PanelSpot { TopRight=0, MiddleRight=1, BottomRight=2, TopLeft=3, MiddleLeft=4, BottomLeft=5 };
+enum PanelSide { LeftSide=0, RightSide=1 };
 
 input string    SyncKey        = "";          // Sync key from the journal (Import trades > Live sync)
 input int       HistoryDays    = 3650;        // Past trades to check once, when connecting (days)
 input string    SyncUrl        = "https://vuopjbkkbrcohtjlzlxt.supabase.co/functions/v1/mt5-sync"; // Journal address (leave as is)
 input bool      ShowPanel      = true;        // Show the trade panel on this chart
-input PanelSpot PanelPosition  = MiddleRight; // Where the panel starts (you can also drag its title bar)
+input PanelSide PanelStartSide = LeftSide;   // Side the panel starts on (the ‹ › button on its title bar moves it)
 input double    DefaultRiskPct = 1.0;         // Risk % when the journal has no usual risk set
 input bool      ConfirmClicks  = true;        // Ask for a second click before placing a trade
 input long      MagicNumber    = 551121;      // Tag on trades placed from the panel
@@ -374,21 +377,31 @@ bool Ping(){
 
 color C_PANEL, C_HEAD, C_RAISE, C_TRACK, C_LINE, C_TEXT, C_MUTED, C_DIM, C_ACC, C_SEL, C_GREEN, C_RED, C_BLUE, C_AMBER, C_DARK;
 bool  g_light=false;
-// The panel follows the chart: a light chart background gets the light panel, a dark one the dark panel.
+// Blend two colours: t=0 gives a, t=1 gives b. MT5 keeps colours as blue-green-red.
+color Mix(color a,color b,double t){
+   uint x=(uint)a, y=(uint)b;
+   int r=(int)MathRound((x&0xFF)*(1-t)+(y&0xFF)*t);
+   int g=(int)MathRound(((x>>8)&0xFF)*(1-t)+((y>>8)&0xFF)*t);
+   int bl=(int)MathRound(((x>>16)&0xFF)*(1-t)+((y>>16)&0xFF)*t);
+   return (color)(r | (g<<8) | (bl<<16));
+}
+// The panel's background follows the chart's background, whatever colour it is: the panel is the
+// chart's own colour, and only its switches, buttons and lines are a few steps darker or lighter.
+// Text is dark on a light chart and light on a dark one. Buy, sell and the lines keep Nana's theme
+// (the FS / PSM colours): teal for buy and gains, grey for sell and losses, marks grey for the entry,
+// liquidity grey for the challenge level lines. No red, blue or amber.
+// C_RED, C_BLUE and C_AMBER keep their names but carry these theme greys.
 void ApplyTheme(){
    color bg=(color)ChartGetInteger(0,CHART_COLOR_BACKGROUND);
    uint c=(uint)bg; int r=(int)(c&0xFF), g=(int)((c>>8)&0xFF), b=(int)((c>>16)&0xFF);
    g_light = (0.299*r+0.587*g+0.114*b) > 140;
-   // The panel's own look: graphite with a blue accent on dark charts, white with the same blue on light charts.
-   if(g_light){
-      C_PANEL=C'255,255,255'; C_HEAD=C'243,245,248'; C_RAISE=C'236,239,244'; C_TRACK=C'241,243,247'; C_LINE=C'220,225,232';
-      C_TEXT=C'22,26,33';     C_MUTED=C'102,112,133'; C_DIM=C'179,186,198';  C_ACC=C'37,99,235';     C_SEL=C'221,232,253';
-      C_GREEN=C'18,166,114';  C_RED=C'224,49,75';     C_BLUE=C'37,99,235';   C_AMBER=C'183,121,31';  C_DARK=C'255,255,255';
-   } else {
-      C_PANEL=C'21,24,29';    C_HEAD=C'27,31,38';     C_RAISE=C'35,40,50';   C_TRACK=C'29,33,41';    C_LINE=C'44,50,61';
-      C_TEXT=C'232,236,242';  C_MUTED=C'138,147,163'; C_DIM=C'77,85,99';     C_ACC=C'76,141,255';    C_SEL=C'36,55,90';
-      C_GREEN=C'46,189,133';  C_RED=C'240,86,106';    C_BLUE=C'106,166,255'; C_AMBER=C'245,181,68';  C_DARK=C'255,255,255';
-   }
+   color toward = g_light ? C'0,0,0' : C'255,255,255';   // a light chart steps darker, a dark chart steps lighter
+   C_PANEL=bg; C_HEAD=bg; C_TRACK=Mix(bg,toward,0.07);   // the panel is exactly the chart's colour
+   C_RAISE=Mix(bg,toward,0.17); C_LINE=Mix(bg,toward,0.22); C_DIM=Mix(bg,toward,0.38);
+   C_GREEN=C'38,166,154'; C_ACC=C_GREEN; C_RED=C'140,144,154'; C_AMBER=C'163,158,147';
+   C_SEL=Mix(C_TRACK,C_GREEN,0.25);
+   if(g_light){ C_TEXT=C'19,23,34';    C_MUTED=C'93,96,96';    C_BLUE=C'93,96,96';    C_DARK=C'19,23,34'; }
+   else       { C_TEXT=C'230,232,238'; C_MUTED=C'169,173,182'; C_BLUE=C'169,173,182'; C_DARK=C'7,8,21'; }
 }
 bool     g_folded=false, g_pendOrder=false, g_inited=false;
 int      g_place=0;              // 0 Calculator (nothing is placed), 1 asking to turn Trade on, 2 Trade
@@ -413,7 +426,7 @@ int      g_cw=0, g_chh=0;        // chart size at the last redraw
 double   g_slOff=0, g_enOff=0;   // stop and entry, relative to price, while the panel is folded
 int      g_secs=0;
 uint     g_lastDraw=0;
-int      g_px=-1, g_py=-1;       // dragged spot (-1 = use PanelPosition)
+int      g_side=-1;              // 0 left, 1 right (-1 = use PanelStartSide); open it sits in the middle, folded at the bottom
 
 // The worked-out trade
 bool   c_buy=true, c_ok=false;
@@ -682,8 +695,10 @@ int Layout(int x0,int y0){
    string sync = !Syncing() ? (g_keyWarn!="" ? "Wrong key" : "No sync key") : StringFind(g_status,"Connected")==0
                ? (g_lastPing>0 ? "Synced "+TimeToString(g_lastPing,TIME_MINUTES) : "Connected") : g_short;
    bool okSync = Syncing() && StringFind(g_status,"Connected")==0;
-   if(g_folded){ Hide("dot"); Text("sync",xr-32,y0+18,lot+" lots",C_ACC,9,true,true); }
-   else { Text("dot",xr-32-StringLen(sync)*6-12,y0+18,"●",okSync ? C_GREEN : C_AMBER,7); Text("sync",xr-32,y0+18,sync,C_MUTED,8,false,true); }
+   if(g_folded){ Hide("dot"); Text("sync",xr-60,y0+18,lot+" lots",C_ACC,9,true,true); }
+   else { Text("dot",xr-60-StringLen(sync)*6-12,y0+18,"●",okSync ? C_GREEN : C_AMBER,7); Text("sync",xr-60,y0+18,sync,C_MUTED,8,false,true); }
+   bool onRight = (g_side<0 ? (int)PanelStartSide : g_side)==1;
+   Btn("side",x0+PW-60,y0+6,24,24, onRight ? "‹" : "›", C_RAISE, C_MUTED, 11);   // move to the other side
    Btn("min",x0+PW-32,y0+6,24,24, g_folded ? "+" : "–", C_RAISE, C_MUTED, 11);
    string ids[]={"pT","pA","pB","mT","mA","mB","chB","ch1","ch2","ch3","rkL","kT","kA","kB","rkM","rkBox","rkV","rkC","rkP","rkU","rkN",
                  "odL","oT","oA","oB","d1","enL","enV","slL","slV","tpL","tpV","rL","rM","rBox","rV","rP","d2","ltL","ltV","arL","arV","atL","atV",
@@ -844,14 +859,9 @@ void Draw(){
    g_dry=true; int h=Layout(0,0); g_dry=false;   // measure first, without moving anything
    if(g_front && !g_mouseDown && GetTickCount()-g_frontAt>1200) BringToFront();
    int x=0,y=0;
-   if(g_px>=0 && g_py>=0){ x=g_px; y=g_py; }
-   else {
-      bool right = PanelPosition==TopRight || PanelPosition==MiddleRight || PanelPosition==BottomRight;
-      x = right ? cw-PW-12 : 12;
-      if(PanelPosition==TopRight || PanelPosition==TopLeft) y=12;
-      else if(PanelPosition==BottomRight || PanelPosition==BottomLeft) y=chh-h-12;
-      else y=(chh-h)/2;
-   }
+   bool right = (g_side<0 ? (int)PanelStartSide : g_side)==1;
+   x = right ? cw-PW-12 : 12;
+   y = g_folded ? chh-h-12 : (chh-h)/2;   // open in the middle of the side, folded down at the bottom
    x=(int)MathMax(0,MathMin(x,cw-PW)); y=(int)MathMax(0,MathMin(y,MathMax(0,chh-h)));   // always stays on the chart
    Layout(x,y);
    g_panelX=x; g_panelY=y;
@@ -905,7 +915,12 @@ void Place(){
 }
 
 void Click(string id){
-   if(id=="min"){
+   if(id=="side"){
+      g_side = (g_side<0 ? (int)PanelStartSide : g_side)==1 ? 0 : 1;
+      GlobalVariableSet(PosKey("S"),g_side);
+      BringToFront();
+   }
+   else if(id=="min"){
       double mid=(SymbolInfoDouble(_Symbol,SYMBOL_BID)+SymbolInfoDouble(_Symbol,SYMBOL_ASK))/2;
       if(!g_folded){ g_slOff=g_sl-mid; g_enOff=g_en-mid; }                 // folding clears the lines
       else if(mid>0 && g_slOff!=0){ g_sl=NormPx(mid+g_slOff); g_en=NormPx(mid+g_enOff); }   // opening brings them back, same distance from price
@@ -960,7 +975,7 @@ int OnInit(){
    ChooseKey();
    ArrayResize(g_pending,0); R_has=false; R_ch=false; R_lock=""; g_lastPing=0; g_retryAfter=0; g_waitingAccount=false;
    if(ShowPanel){
-      if(GlobalVariableCheck(PosKey("X")) && GlobalVariableCheck(PosKey("Y"))){ g_px=(int)GlobalVariableGet(PosKey("X")); g_py=(int)GlobalVariableGet(PosKey("Y")); }
+      if(GlobalVariableCheck(PosKey("S"))) g_side=(int)GlobalVariableGet(PosKey("S"));
       if(!g_inited) g_riskIn=DefaultRiskPct;
       // Calculator unless Trade was switched on for this account before
       g_place = GlobalVariableCheck(TradeKey()) && GlobalVariableGet(TradeKey())==1 ? 2 : 0;   // each account has its own
@@ -1048,23 +1063,7 @@ void OnChartEvent(const int id,const long &lparam,const double &dparam,const str
    if(!ShowPanel) return;
    if(id==CHARTEVENT_MOUSE_MOVE){
       int mx=(int)lparam, my=(int)dparam; bool down=(((int)StringToInteger(sparam))&1)==1;
-      // press on the title bar (not on the fold button) starts moving the panel, open or folded
-      if(down && !g_mouseDown && mx>=g_panelX && mx<=g_panelX+PW-34 && my>=g_panelY && my<=g_panelY+36){
-         g_dragging=true; g_dragDX=mx-g_panelX; g_dragDY=my-g_panelY;
-         if(g_mouseScroll<0) g_mouseScroll=ChartGetInteger(0,CHART_MOUSE_SCROLL);
-         ChartSetInteger(0,CHART_MOUSE_SCROLL,false);   // so the chart doesn't scroll under the panel
-      }
-      g_mouseDown=down;
-      if(g_dragging){
-         g_px=mx-g_dragDX; g_py=my-g_dragDY;
-         if(!down){
-            g_dragging=false;
-            if(g_mouseScroll>=0) ChartSetInteger(0,CHART_MOUSE_SCROLL,g_mouseScroll!=0);
-            Draw();
-            g_px=g_panelX; g_py=g_panelY;     // where it landed (kept on the chart)
-            GlobalVariableSet(PosKey("X"),g_px); GlobalVariableSet(PosKey("Y"),g_py);
-         } else if(GetTickCount()-g_lastDraw>25) Draw();
-      }
+      g_mouseDown=down;   // the panel isn't dragged: the ‹ › button moves it to the other side
       return;
    }
    if(id==CHARTEVENT_OBJECT_CLICK && StringFind(sparam,P_)==0){
@@ -1081,11 +1080,6 @@ void OnChartEvent(const int id,const long &lparam,const double &dparam,const str
    }
    if(id==CHARTEVENT_OBJECT_DRAG){
       g_mouseDown=false;
-      if(sparam==P_+"hdr"){
-         g_px=(int)ObjectGetInteger(0,sparam,OBJPROP_XDISTANCE); g_py=(int)ObjectGetInteger(0,sparam,OBJPROP_YDISTANCE);
-         GlobalVariableSet(PosKey("X"),g_px); GlobalVariableSet(PosKey("Y"),g_py);
-         Draw(); return;
-      }
       if(sparam==L_+"SL"){ g_sl=NormPx(ObjectGetDouble(0,sparam,OBJPROP_PRICE)); g_confirm=""; Draw(); return; }
       if(sparam==L_+"EN"){ g_en=NormPx(ObjectGetDouble(0,sparam,OBJPROP_PRICE)); g_confirm=""; Draw(); return; }
       if(sparam==L_+"TP"){
