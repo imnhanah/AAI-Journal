@@ -483,10 +483,8 @@
   .tj-root .cs2 .cs2-doc .cs2-docn {margin:10px 72px 0;}
   .tj-root .cs2 .cs2-doc>.rde-fb-meta {align-self:flex-end;margin:-22px 26px 0 0;font-size:12px;}
   .tj-root .cs2 .cs2-sec .rde-bare .rde-content {max-width:none;}
-  .tj-root .cs2[data-paper=light] .cs2-doc {--cs2-paper:var(--cs-paper-light);border-color:var(--cs-paper-light-line);}
-  .tj-root .cs2[data-paper=light] .cs2-doc>:not(.rde-fb) {--surface:var(--cs-paper-light);--raised:var(--cs-paper-light-raised);--text:var(--cs-paper-light-ink);--muted:var(--cs-paper-light-muted);--border:var(--cs-paper-light-line);color:var(--cs-paper-light-ink);}
-  .tj-root .cs2[data-paper=dark] .cs2-doc {--cs2-paper:var(--cs-paper-dark);border-color:var(--cs-paper-dark-line);}
-  .tj-root .cs2[data-paper=dark] .cs2-doc>:not(.rde-fb) {--surface:var(--cs-paper-dark);--raised:var(--cs-paper-dark-raised);--text:var(--cs-paper-dark-ink);--muted:var(--cs-paper-dark-muted);--border:var(--cs-paper-dark-line);color:var(--cs-paper-dark-ink);}
+  /* ☀ / ☾ paper: the doc carries the chosen theme's light or dark data-theme, so its tokens are that theme's own. */
+  .tj-root .cs2[data-paper] .cs2-doc {border-color:var(--border);color:var(--text);}
 }
 
 /* Study page side panels: grouped tight around the page, full section names,

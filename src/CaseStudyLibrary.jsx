@@ -1,3 +1,4 @@
+import { normaliseProfilePalettes } from './siteTheme.js';
 import {LOCAL_IMAGE_WARNING} from './imagePolicy.js';
 import { createPortal } from 'react-dom';
 import { Component, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
@@ -924,6 +925,14 @@ function Cs2SectionHeading({ name, index, words, onRename, onRemove }) {
     <button type="button" className="cs2-ic is-sm" aria-label={`Remove section ${name}`} onClick={() => onRemove(index)}><Trash2 size={14}/></button>
   </div>;
 }
+// The ☀ / ☾ paper takes the chosen theme's own light or dark look, whichever mode the app is in.
+// Themes are kept on this device; their tokens come from the [data-theme] rules in themeTokens.css.
+const paperTheme = (paper) => {
+  if (paper !== 'light' && paper !== 'dark') return undefined;
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem('tj:profile-palettes') || '{}'); } catch { /* default theme */ }
+  return `${paper}-${normaliseProfilePalettes(saved)[paper]}`;
+};
 function Cs2StudyWorkspace({ study, workspace, templates, trades = [], markups = [], saveState, onRetrySave, storageNotice, syncStatus, profileName, onBack, onUpdate, onRemove, onDuplicate, onToggle, onAddEvidence, onSaveDocumentImage, onStoreDocumentImage, imageOwnerUserId, onViewEvidence, onExport, onSaveTemplate, onCreateConnection, onEditConnection, onDeleteConnection, onOpenStudy, onOpenViewer, onOpenTemplates, onOpenReview }) {
   const confirm = useConfirmation();
   const notify = useCs2Toast();
@@ -1022,7 +1031,7 @@ function Cs2StudyWorkspace({ study, workspace, templates, trades = [], markups =
           <button type="button" className={`${linkedEvidence.length ? 'is-ok' : ''}${activeIndex === 'evidence' ? ' is-on' : ''}`} onClick={() => goTo('evidence')}><b><ImageIcon size={13}/></b><span>Chart evidence</span><i><Check size={11} strokeWidth={3.4}/></i></button></div>
         <div className="cs2-oa"><button type="button" className="cs2-btn is-full" onClick={addSection}><Plus size={14}/>Add section</button><button type="button" className="cs2-btn is-full" onClick={onOpenTemplates}><LayoutTemplate size={14}/>Add from template</button>{!study.backtest && <button type="button" className="cs2-btn is-full" onClick={() => { onUpdate({ backtest: emptyBacktest() }); window.setTimeout(() => goTo('backtest'), 80); }}><BarChart3 size={14}/>Add backtest</button>}</div>
       </aside>
-      <section className="cs2-doc" aria-label="Study document">
+      <section className="cs2-doc" aria-label="Study document" data-theme={paperTheme(paper)}>
         <Cs2Toolbar editor={activeEditor} sections={sections} activeIndex={activeIndex} onSelectSection={goTo} onStoreImage={onStoreDocumentImage} meta={`${totalWords} ${totalWords === 1 ? 'word' : 'words'} · Updated ${dateLabel(study.updatedAt)}`}/>
         {notice && <p className="cs2-err cs2-docn" role="alert">{notice}</p>}
         {sections.map((name, index) => <section className="cs2-sec" key={`${study.id}:${name}`} ref={(node) => { sectionRefs.current[index] = node; }} onFocusCapture={() => setActiveIndex(index)}>
