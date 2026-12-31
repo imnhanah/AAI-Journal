@@ -177,9 +177,16 @@ export const backtestFindings = (backtest, field = 'r') => {
   for (const split of splits) {
     const groups = groupBacktestTrades(backtest, split.id).filter((group) => group.key !== 'Not set').map((group) => ({ ...group, stats: backtestStats(group.trades, field) })).filter((group) => group.stats.count);
     if (groups.length < 2) continue;
-    const sorted = [...groups].sort((a, b) => b.stats.total - a.stats.total);
+    // Best and weakest go by R per trade. Groups under 5 trades are left out when at least two have 5 or more.
+    const sized = groups.filter((group) => group.stats.count >= 5);
+    const pool = sized.length >= 2 ? sized : groups;
+    const sorted = [...pool].sort((a, b) => b.stats.average - a.stats.average || b.stats.count - a.stats.count);
     const best = sorted[0], worst = sorted[sorted.length - 1];
-    findings.push({ tone: split.id === 'month' ? 'warn' : 'mut', icon: split.id === 'month' ? 'month' : 'group', title: split.label, text: `${best.label} led with ${plural(best.stats.count, 'trade')}, ${formatPercent(best.stats.winRate)} won, ${formatR(best.stats.total)}. Weakest was ${worst.label}: ${plural(worst.stats.count, 'trade')}, ${formatPercent(worst.stats.winRate)} won, ${formatR(worst.stats.total)}.` });
+    const line = (group) => `${group.label}: ${plural(group.stats.count, 'trade')}, ${formatPercent(group.stats.winRate)} won, ${formatR(group.stats.average, 2)} per trade`;
+    const text = best.stats.average - worst.stats.average < 0.15
+      ? `No clear difference. ${sorted.map(line).join('. ')}.`
+      : `Best was ${line(best)}. Weakest was ${line(worst)}.`;
+    findings.push({ tone: split.id === 'month' ? 'warn' : 'mut', icon: split.id === 'month' ? 'month' : 'group', title: split.label, text });
   }
   return findings;
 };

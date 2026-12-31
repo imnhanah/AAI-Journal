@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeftRight, GripVertical, BarChart3, CalendarDays, Check, ChevronRight, FileUp, Layers, NotebookPen, Pencil, Plus, Target, Trash2, TriangleAlert, Trophy, X } from 'lucide-react';
+import { ArrowLeftRight, GripVertical, BarChart3, CalendarDays, Check, ChevronLeft, ChevronRight, FileUp, Layers, NotebookPen, Pencil, Plus, Target, Trash2, TriangleAlert, Trophy, X } from 'lucide-react';
 import { backtestFindings, backtestSplits, backtestStats, emptyBacktest, equitySeries, formatPercent, formatR, formatWhen, groupBacktestTrades, hasAlt, importBacktestTrades, normaliseBacktest, parseR, parseWhen, backtestId, tradeHours, tradeMonth } from './caseStudyBacktest.js';
 import './caseStudyBacktest.css';
 
@@ -45,107 +45,150 @@ function EquityChart({ trades, showAlt }) {
   </svg></div>;
 }
 
+const PAGE = 10;
+// The study's main split: a column called Phase if there is one, else the first Compare column.
+const mainColumn = (bt) => bt.columns.find((column) => column.group && /phase/i.test(column.label)) || bt.columns.find((column) => column.group) || null;
+const differs = (trade) => typeof trade.r === 'number' && typeof trade.alt === 'number' && Math.sign(trade.r) !== Math.sign(trade.alt);
+
+// Plain-text takeaways on a line that grows with the writing: no box, no scroll.
+function Takeaways({ value, readOnly, onChange }) {
+  const ref = useRef(null);
+  useEffect(() => { const node = ref.current; if (!node) return; node.style.height = 'auto'; node.style.height = `${node.scrollHeight}px`; }, [value]);
+  return <section className="csbt-take">
+    <header className="csbt-ch"><b>Your takeaways</b><small>what you take from this test</small></header>
+    {readOnly ? <p className="csbt-ntext">{value || 'No takeaways yet.'}</p>
+      : <textarea ref={ref} rows={1} value={value} placeholder="What did this backtest teach you? What will you change?" onChange={(event) => onChange({ notes: event.target.value })}/>}
+  </section>;
+}
+
 function Report({ bt, field, setField, readOnly, onChange }) {
   const [split, setSplit] = useState(null);
   const [openTrade, setOpenTrade] = useState(null);
+  const [filter, setFilter] = useState('all');
+  const [page, setPage] = useState(0);
+  const [slide, setSlide] = useState('');
   const alt = hasAlt(bt);
   const stats = backtestStats(bt.trades, field);
   const findings = useMemo(() => backtestFindings(bt, field), [bt, field]);
   const splits = backtestSplits(bt);
   const activeSplit = splits.some((item) => item.id === split) ? split : splits[0]?.id;
   const groups = groupBacktestTrades(bt, activeSplit).map((group) => ({ ...group, stats: backtestStats(group.trades, field) }));
-  const groupMax = Math.max(0.0001, ...groups.map((group) => Math.abs(group.stats.total)));
-  const months = groupBacktestTrades(bt, 'month').filter((group) => group.key).map((group) => ({ ...group, main: backtestStats(group.trades, 'r').total, alt: backtestStats(group.trades, 'alt').total }));
-  const monthMax = Math.max(0.0001, ...months.flatMap((month) => [Math.abs(month.main), alt ? Math.abs(month.alt) : 0]));
-  const listColumns = bt.columns.filter((column) => column.group).slice(0, 2);
+  const main = mainColumn(bt);
+  const breakdown = main ? groupBacktestTrades(bt, main.id).map((group) => ({ ...group, stats: backtestStats(group.trades, field) })) : [];
+  const listColumns = [main, ...bt.columns.filter((column) => column.group && column !== main)].filter(Boolean).slice(0, 3);
   const detailColumns = bt.columns.filter((column) => !listColumns.includes(column));
-  const rr = field === 'alt' ? bt.altRR : bt.primaryRR;
   const eyebrow = [bt.market, bt.timeframe, bt.model, bt.period].map((item) => item.trim()).filter(Boolean).join(' · ');
   const label = field === 'alt' ? bt.altLabel : bt.primaryLabel;
-  const vs = groups.length === 2 ? groups : null;
-  const best = vs ? (vs[0].stats.total >= vs[1].stats.total ? 0 : 1) : -1;
+  const withRR = (name, rr) => (String(rr || '').trim() ? `${name} · ${String(rr).trim()}R` : name);
+  const other = backtestStats(bt.trades, field === 'alt' ? 'r' : 'alt');
+  const changed = bt.trades.filter(differs).length;
+  const why = !alt ? null : field === 'r'
+    ? <><b>{bt.primaryLabel}</b> is your real result{String(bt.primaryRR || '').trim() ? <> at <b>{bt.primaryRR}R</b></> : null}. Switch to {bt.altLabel} to see the same trades{String(bt.altRR || '').trim() ? ` at ${bt.altRR}R` : ' the other way'}.</>
+    : <><b>{bt.altLabel}</b> replays the same {stats.all} trades{String(bt.altRR || '').trim() ? <> at <b>{bt.altRR}R</b></> : null}: {stats.wins} won ({formatPercent(stats.winRate)}), {formatR(stats.total)}, <b>{formatR(Math.abs(stats.total - other.total))} {stats.total >= other.total ? 'more' : 'less'}</b> than {bt.primaryLabel}.{changed ? ` ${changed} ${changed === 1 ? 'trade ends' : 'trades end'} differently.` : ''}{stats.missed ? ` ${stats.missed} never filled.` : ''}</>;
+  // Trade list: filters, then 10 a page.
+  const filters = [['all', 'All'], ...(main ? breakdown.filter((group) => group.key !== 'Not set').map((group) => [`col:${group.key}`, group.label]) : []), ['win', 'Wins'], ['loss', 'Losses'], ['Buy', 'Buy'], ['Sell', 'Sell']];
+  const shown = bt.trades.map((trade, index) => ({ trade, index })).filter(({ trade }) => {
+    const value = field === 'alt' ? trade.alt : trade.r;
+    if (filter === 'all') return true;
+    if (filter === 'win') return typeof value === 'number' && value > 0;
+    if (filter === 'loss') return typeof value === 'number' && value < 0;
+    if (filter === 'Buy' || filter === 'Sell') return trade.side === filter;
+    return main && filter.startsWith('col:') && (trade.fields[main.id] || 'Not set') === filter.slice(4);
+  });
+  const pages = Math.max(1, Math.ceil(shown.length / PAGE));
+  const current = Math.min(page, pages - 1);
+  const view = shown.slice(current * PAGE, current * PAGE + PAGE);
+  const go = (next) => { if (next < 0 || next >= pages || next === current) return; setSlide(next > current ? 'is-in-r' : 'is-in-l'); setPage(next); setOpenTrade(null); };
+  const pickFilter = (id) => { setFilter(id); setPage(0); setSlide(''); setOpenTrade(null); };
+  const tag = (trade) => !alt || !differs(trade) ? null : field === 'alt'
+    ? `${bt.primaryLabel} ${trade.r > 0 ? 'won' : 'lost'}` : `${bt.altLabel} ${trade.alt > 0 ? 'won' : 'lost'}`;
   return <div className="csbt-report">
     <section className="csbt-hero">
       {eyebrow && <span className="csbt-eb">{eyebrow}</span>}
-      <h4>{stats.all} {stats.all === 1 ? 'trade' : 'trades'}{alt ? <> · <b>{bt.primaryLabel}</b> taken, <b>{bt.altLabel}</b> what-if</> : null}</h4>
       <div className="csbt-hrow">
-        <p className={`csbt-big ${rClass(stats.total)}`}>{formatR(stats.total)}<small>net · {formatR(stats.average, 2)} per trade</small></p>
-        {alt && <div className="csbt-seg" role="group" aria-label="Entry">
-          <button type="button" aria-pressed={field === 'r'} className={field === 'r' ? 'is-on' : ''} onClick={() => setField('r')}>{bt.primaryLabel}</button>
-          <button type="button" aria-pressed={field === 'alt'} className={field === 'alt' ? 'is-on' : ''} onClick={() => setField('alt')}>{bt.altLabel}</button>
+        <div><small className="csbt-hl">Net result{alt ? ` · ${label}` : ''}</small>
+          <p className={`csbt-big ${rClass(stats.total)}`}>{formatR(stats.total)}<small>net · {formatR(stats.average, 2)} per trade</small></p></div>
+        {alt && <div className="csbt-seg" role="group" aria-label="Result shown">
+          <button type="button" aria-pressed={field === 'r'} className={field === 'r' ? 'is-on' : ''} onClick={() => setField('r')}>{withRR(bt.primaryLabel, bt.primaryRR)}</button>
+          <button type="button" aria-pressed={field === 'alt'} className={field === 'alt' ? 'is-on' : ''} onClick={() => setField('alt')}>{withRR(bt.altLabel, bt.altRR)}</button>
         </div>}
+      </div>
+      {why && <p className="csbt-why">{why}</p>}
+      <div className="csbt-tiles">
+        <div><small>Win rate</small><b>{formatPercent(stats.winRate)}</b><span>{stats.wins} wins · {stats.losses} losses</span></div>
+        <div><small>Trades</small><b>{stats.count}</b><span>{stats.missed ? `${stats.missed} not filled` : `of ${stats.all}`}</span></div>
+        <div><small>Per trade</small><b>{formatR(stats.average, 2)}</b><span>average result</span></div>
+        <div><small>Max drawdown</small><b className={stats.drawdown < 0 ? 'is-loss' : ''}>{formatR(stats.drawdown)}</b><span>losing run {stats.longestLosing}</span></div>
+        <div><small>Time in trade</small><b>{hoursLabel(stats.hours)}</b><span>wins {hoursLabel(stats.winHours)} · losses {hoursLabel(stats.lossHours)}</span></div>
       </div>
     </section>
 
-    <div className="csbt-kpis">
-      <div className="csbt-kpi"><Ring value={stats.winRate} tone="gain">{formatPercent(stats.winRate)}</Ring><div><small>Win rate</small><span>{stats.wins} wins · {stats.losses} losses</span></div></div>
-      <div className="csbt-kpi"><Ring value={stats.all ? stats.count / stats.all : 0} tone="acc">{stats.count}</Ring><div><small>Trades filled</small><span>{stats.count} of {stats.all}{stats.missed ? ` · ${stats.missed} missed` : ''}</span></div></div>
-      <div className="csbt-kpi"><div><small>Net result</small><b className={rClass(stats.total)}>{formatR(stats.total)}</b><span>{label}</span></div></div>
-      <div className="csbt-kpi"><div><small>Per trade</small><b>{formatR(stats.average, 2)}</b><span>{rr ? `risk 1R to make ${rr}R` : 'average result'}</span></div></div>
-      <div className="csbt-kpi"><div><small>Max drawdown</small><b className={stats.drawdown < 0 ? 'is-loss' : ''}>{formatR(stats.drawdown)}</b><span>longest losing run {stats.longestLosing}</span></div></div>
-      <div className="csbt-kpi"><div><small>Time in trade</small><b>{hoursLabel(stats.hours)}</b><span>wins {hoursLabel(stats.winHours)} · losses {hoursLabel(stats.lossHours)}</span></div></div>
-    </div>
+    <Takeaways value={bt.notes} readOnly={readOnly} onChange={onChange}/>
 
     <section className="csbt-card">
-      <header className="csbt-ch"><b>Equity curve</b><span className="csbt-leg"><span><i className="is-acc"/>{bt.primaryLabel}</span>{alt && <span><i className="is-blu is-dash"/>{bt.altLabel}</span>}</span></header>
+      <header className="csbt-ch"><b>Equity curve</b><span className="csbt-leg"><span><i className="is-acc"/>{bt.primaryLabel}</span>{alt && <span><i className="is-dash"/>{bt.altLabel}</span>}</span></header>
       <EquityChart trades={bt.trades} showAlt={alt}/>
     </section>
 
-    <div className="csbt-two">
-      <section className="csbt-card">
-        <header className="csbt-ch"><b>Key findings</b><small>written from the numbers</small></header>
-        <div className="csbt-finds">{findings.map((item, index) => { const Icon = FINDING_ICON[item.icon] || Layers; return <div className="csbt-find" key={index}><span className={`csbt-fi is-${item.tone}`}><Icon size={15}/></span><div><b>{item.title}</b><p>{item.text}</p></div></div>; })}</div>
-      </section>
-      <section className="csbt-card">
-        <header className="csbt-ch"><b>R by month</b>{alt && <small>{field === 'alt' ? bt.altLabel : bt.primaryLabel} shown</small>}</header>
-        <div className="csbt-months">{months.map((month) => <div className="csbt-month" key={month.key}>
-          <span>{month.label}</span>
-          <div className="csbt-mbars"><div className="csbt-bar"><i className={month.main < 0 ? 'is-loss' : 'is-acc'} style={{ width: `${Math.max(2, Math.abs(month.main) / monthMax * 100)}%` }}/></div>{alt && <div className="csbt-bar is-thin"><i className={month.alt < 0 ? 'is-loss' : 'is-blu'} style={{ width: `${Math.max(2, Math.abs(month.alt) / monthMax * 100)}%` }}/></div>}</div>
-          <b className={rClass(field === 'alt' ? month.alt : month.main)}>{formatR(field === 'alt' ? month.alt : month.main)}</b>
-        </div>)}</div>
-        {alt && <p className="csbt-mleg"><span><i className="is-acc"/>{bt.primaryLabel}</span><span><i className="is-blu"/>{bt.altLabel}</span></p>}
-      </section>
-    </div>
+    {main && breakdown.length > 0 && <section className="csbt-card">
+      <header className="csbt-ch"><b>By {main.label.toLowerCase()}</b><small>{label}</small></header>
+      <div className="csbt-bdw"><table className="csbt-bd">
+        <thead><tr><th>{main.label}</th><th className="is-num">Trades</th><th>Win rate</th><th className="is-num">Net</th><th className="is-num">Per trade</th><th className="is-num">Max drawdown</th></tr></thead>
+        <tbody>{breakdown.map((group) => <tr key={group.key}>
+          <td><b>{group.label}</b></td>
+          <td className="is-num">{group.stats.count} <small>({group.stats.wins}·{group.stats.losses})</small></td>
+          <td><span className="csbt-bar is-inline"><i className="is-gain" style={{ width: `${Math.max(2, group.stats.winRate * 100)}%` }}/></span>{formatPercent(group.stats.winRate)}</td>
+          <td className={`is-num ${rClass(group.stats.total)}`}>{formatR(group.stats.total)}</td>
+          <td className="is-num">{formatR(group.stats.average, 2)}</td>
+          <td className="is-num is-loss">{formatR(group.stats.drawdown)}</td>
+        </tr>)}</tbody>
+      </table></div>
+    </section>}
+
+    <section>
+      <header className="csbt-ch"><b>Key findings</b><small>best and weakest by R per trade</small></header>
+      <div className="csbt-finds">{findings.map((item, index) => { const Icon = FINDING_ICON[item.icon] || Layers; return <div className="csbt-find" key={index}><span className={`csbt-fi is-${item.tone}`}><Icon size={15}/></span><div><b>{item.title}</b><p>{item.text}</p></div></div>; })}</div>
+    </section>
 
     <section className="csbt-card">
       <header className="csbt-ch"><b>Compare</b><small>split the trades by</small></header>
       <div className="csbt-tabs" role="tablist">{splits.map((item) => <button type="button" role="tab" key={item.id} aria-selected={item.id === activeSplit} className={item.id === activeSplit ? 'is-on' : ''} onClick={() => setSplit(item.id)}>{item.label}</button>)}</div>
       <div className="csbt-groups">{groups.map((group) => <div className="csbt-grp" key={group.key}>
         <b>{group.label}</b><small>{group.stats.count} {group.stats.count === 1 ? 'trade' : 'trades'}</small>
-        <div className="csbt-bar"><i className={group.stats.total < 0 ? 'is-loss' : 'is-gain'} style={{ width: `${Math.max(2, Math.abs(group.stats.total) / groupMax * 100)}%` }}/></div>
-        <span>{formatPercent(group.stats.winRate)} won</span><strong className={rClass(group.stats.total)}>{formatR(group.stats.total)}</strong>
+        <div className="csbt-bar"><i className="is-gain" style={{ width: `${Math.max(2, group.stats.winRate * 100)}%` }}/></div>
+        <span>{formatPercent(group.stats.winRate)} won</span><strong className={rClass(group.stats.total)}>{formatR(group.stats.total)}</strong><em>{formatR(group.stats.average, 2)}/trade</em>
       </div>)}</div>
-      {vs && <div className="csbt-vs">{vs.map((group, index) => <div key={group.key} className={`csbt-vsc${index === best ? ' is-best' : ''}`}>
-        <h5>{group.label}{index === best && <em>ahead</em>}</h5>
-        <dl><dt>Trades</dt><dd>{group.stats.count}</dd><dt>Wins · losses</dt><dd>{group.stats.wins} · {group.stats.losses}</dd><dt>Win rate</dt><dd>{formatPercent(group.stats.winRate)}</dd><dt>Net</dt><dd className={rClass(group.stats.total)}>{formatR(group.stats.total)}</dd><dt>Per trade</dt><dd>{formatR(group.stats.average, 2)}</dd><dt>Avg hours</dt><dd>{hoursLabel(group.stats.hours)}</dd></dl>
-      </div>).reduce((all, card, index) => index ? [...all, <span className="csbt-vsm" key="vs">VS</span>, card] : [card], [])}</div>}
     </section>
 
     <section className="csbt-card">
-      <header className="csbt-ch"><b>Trade list</b><small>{bt.trades.length} trades · tap one for details</small></header>
-      <div className="csbt-list" style={{ '--csbt-grid': `30px ${listColumns.length ? '104px' : 'minmax(0,1fr)'} 46px ${'minmax(0,1fr) '.repeat(listColumns.length)}62px ${alt ? '72px 72px' : '72px'}`, '--csbt-pills': alt ? 2 : 1 }}>
-        <div className="csbt-tr is-head"><span>#</span><span>Opened</span><span>Side</span>{listColumns.map((column) => <span key={column.id} className="csbt-cell">{column.label}</span>)}<span className="csbt-mut">Hours</span><span title={bt.primaryLabel}>{alt ? 'Taken' : 'Result'}</span>{alt && <span title={bt.altLabel}>What-if</span>}</div>
-        {bt.trades.map((trade, index) => { const open = openTrade === trade.id; return <div key={trade.id} className={`csbt-tw${open ? ' is-open' : ''}`}>
+      <header className="csbt-ch"><b>Trades</b>
+        <span className="csbt-pager">
+          <button type="button" aria-label="Previous 10 trades" disabled={current === 0} onClick={() => go(current - 1)}><ChevronLeft size={17}/></button>
+          <span><b>{shown.length ? current * PAGE + 1 : 0}–{current * PAGE + view.length}</b> of {shown.length}</span>
+          <button type="button" aria-label="Next 10 trades" disabled={current >= pages - 1} onClick={() => go(current + 1)}><ChevronRight size={17}/></button>
+        </span>
+      </header>
+      <div className="csbt-chips" role="group" aria-label="Filter trades">{filters.map(([id, text]) => <button type="button" key={id} aria-pressed={filter === id} className={filter === id ? 'is-on' : ''} onClick={() => pickFilter(id)}>{text}</button>)}</div>
+      <div key={`${filter}-${current}`} className={`csbt-list ${slide}`} style={{ '--csbt-grid': `30px 104px 46px ${'minmax(0,1fr) '.repeat(listColumns.length)}62px ${alt ? '148px' : '72px'}`, '--csbt-pills': 1 }}>
+        <div className="csbt-tr is-head"><span>#</span><span>Opened</span><span>Side</span>{listColumns.map((column) => <span key={column.id} className="csbt-cell">{column.label}</span>)}<span className="csbt-mut">Hours</span><span>{label}</span></div>
+        {view.map(({ trade, index }) => { const open = openTrade === trade.id; const value = field === 'alt' ? trade.alt : trade.r; const note = tag(trade); return <div key={trade.id} className={`csbt-tw${open ? ' is-open' : ''}`}>
           <button type="button" className="csbt-tr" aria-expanded={open} onClick={() => setOpenTrade(open ? null : trade.id)}>
             <span className="csbt-n">{index + 1}</span><span>{(() => { const [month, day, time] = (formatWhen(trade.opened) || '—').split(' '); return <>{month}{day ? ` ${day}` : ''}{time && <em className="csbt-time"> {time}</em>}</>; })()}</span><span className={`csbt-side is-${(trade.side || 'none').toLowerCase()}`}>{trade.side || '—'}</span>
             {listColumns.map((column) => <span key={column.id} className="csbt-cell">{trade.fields[column.id] || '—'}</span>)}
             <span className="csbt-mut">{hoursLabel(tradeHours(trade))}</span>
-            <span className={`csbt-pill ${typeof trade.r === 'number' ? rClass(trade.r) : 'is-mut'}`}>{typeof trade.r === 'number' ? formatR(trade.r) : '—'}</span>
-            {alt && <span className={`csbt-pill ${typeof trade.alt === 'number' ? rClass(trade.alt) : 'is-mut'}`}>{trade.alt === null ? 'Missed' : typeof trade.alt === 'number' ? formatR(trade.alt) : '—'}</span>}
+            <span className="csbt-res"><span className={`csbt-pill ${typeof value === 'number' ? rClass(value) : 'is-mut'}`}>{value === null ? 'Missed' : typeof value === 'number' ? formatR(value) : '—'}</span>{note && <em className="csbt-dtag">{note}</em>}</span>
           </button>
           {open && <div className="csbt-det">
             <div><small>Closed</small>{formatWhen(trade.closed) || '—'}</div>
+            {alt && <div><small>{bt.primaryLabel} · {bt.altLabel}</small>{typeof trade.r === 'number' ? formatR(trade.r) : '—'} · {trade.alt === null ? 'Missed' : typeof trade.alt === 'number' ? formatR(trade.alt) : '—'}</div>}
             {listColumns.map((column) => <div key={column.id} className="csbt-phone-only"><small>{column.label}</small>{trade.fields[column.id] || '—'}</div>)}
             {detailColumns.map((column) => <div key={column.id}><small>{column.label}</small>{trade.fields[column.id] || '—'}</div>)}
             {trade.note && <p className="csbt-note"><NotebookPen size={14}/>{trade.note}</p>}
           </div>}
         </div>; })}
+        {!view.length && <p className="csbt-none">No trades match this filter.</p>}
       </div>
-    </section>
-
-    <section className="csbt-card csbt-notes">
-      <header className="csbt-ch"><b>Your notes</b><small>what you take from this test</small></header>
-      {readOnly ? <p className="csbt-ntext">{bt.notes || 'No notes yet.'}</p> : <textarea rows={3} value={bt.notes} placeholder="What did this backtest teach you? What will you change?" onChange={(event) => onChange({ notes: event.target.value })}/>}
+      {pages > 1 && <div className="csbt-pdots">{Array.from({ length: pages }, (_, index) => <button type="button" key={index} aria-label={`Trades page ${index + 1}`} aria-current={index === current ? 'page' : undefined} className={index === current ? 'is-on' : ''} onClick={() => go(index)}/>)}</div>}
     </section>
     {bt.caution.trim() && <div className="csbt-keep"><TriangleAlert size={16}/><p><b>Keep in mind.</b> {bt.caution}</p></div>}
   </div>;
