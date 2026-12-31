@@ -1,4 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
+import {YearHighlightsPhone} from './YearHighlights.jsx';
 import {AlertTriangle, Check, ChevronDown, ChevronLeft, ChevronRight} from 'lucide-react';
 import PhoneHeaderSlot from './PhoneHeaderSlot.jsx';
 import {useLeaveGuard} from './useLeaveGuard.js';
@@ -50,7 +51,7 @@ function Reflection({kind, questions, val, set, written, sectionCount, readOnly,
 
 function NextSteps({kind, val, set, readOnly, aai}) {
   const long = (key, label) => <AutoText readOnly={readOnly} key={key} label={label} value={val(key)} drafted={aai?.drafted?.has(key)} onChange={text => set(key, text)}/>;
-  const pairs = kind === 'year' ? [['goals', 'Did I complete the goals I set for this period? Why or why not?'], ['overall', 'What did I do well this period?']] : [['goals', 'What are my goals for next month?'], ['overall', 'What did I do well this month?']];
+  const pairs = kind === 'year' ? [['goals', 'Did I complete the goals I set for this period? Why or why not?'], ['overall', 'What did I do well this period?'], ['nextYearFocus', 'My focus for next year']] : [['goals', 'What are my goals for next month?'], ['overall', 'What did I do well this month?']];
   return <Group title={kind === 'year' ? 'Next-year planning' : 'Next month'}>{aai?.draft?.({fields: pairs.map(([key, label]) => ({key, label}))})}{pairs.map(([key, label]) => long(key, label))}</Group>;
 }
 
@@ -72,6 +73,7 @@ function detailSections({review, h, onJump, reflection, nextSteps}) {
       </>],
       ['Twelve months', <div className="tj-pr-months12">{(m.months || []).map(month => <button type="button" key={month.id} disabled={!month.trades} className={month.trades ? (month.returnPct < 0 ? 'is-loss' : 'is-gain') : ''} aria-label={`${month.name} ${pct(month.returnPct)}`} onClick={() => onJump(month.id)}>{month.name.slice(0, 3)}<b>{month.trades ? h.short(month.returnPct) : '—'}</b></button>)}</div>, 'Tap a month to open'],
       ['Quarters', <div className="tj-pr-qscroll" data-scroll-row="true">{quarters.map(q => <button type="button" key={q.id} onClick={() => onJump(q.id)}><b>{q.label}{q === best && <em>Best</em>}</b><strong className={h.tone(q.returnPct)}>{pct(q.returnPct)}</strong><small>{has(q.netPnl) ? `${money(q.netPnl, true)} · ` : ''}{rate(q.winRate)} win</small><small>{q.reviewed}/{q.trades} reviewed</small></button>)}</div>],
+      ['Highlights', <YearHighlightsPhone highlights={m.highlights} money={money}/>],
       ['Execution', <>
         <div className="tj-pr-card"><h3>Strategy</h3><KV rows={[['Best context', m.bestContext ? `${m.bestContext.label} · ${m.bestContext.note}` : null], ['Best entry models', list(m.bestEntryModels)], ['Worst entry models', list(m.worstEntryModels)]]}/></div>
         <div className="tj-pr-card"><h3>Discipline</h3><KV rows={[['Process score', m.process], ['Active days', m.activeDays], ['Review depth', `${m.reviewed}/${m.trades}`], ['Common mistakes', m.commonMistakes && m.commonMistakes.length ? m.commonMistakes.join(', ') : null], ['Mood shifts', m.moodShifts]]}/></div>

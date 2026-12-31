@@ -1,6 +1,7 @@
 // Desktop and phone page screens that load only when first opened, so the app's first download stays small.
 // Moved out of TradingJournal.jsx unchanged; shared helpers still live there and are imported back.
 import React, { useState, useEffect, useMemo, useRef, useCallback, useContext } from "react";
+import { yearHighlights } from "./yearHighlights.js";
 import { MOBILE_MEDIA } from "./mobileNavigation.js";
 import { usePageState, useWhenChanged } from "./NavigationSession.jsx";
 import { localDateKey } from "./dateUtils";
@@ -1081,6 +1082,7 @@ function ReviewLibraryPage({ focus = null, onFocused, readOnly = false, account:
     Object.assign(annualMetrics, reviewYearBalances(account, trades, reviewYear));
     annualMetrics.equity = reviewYearEquity(account, trades, reviewYear);
     annualMetrics.maxDrawdown = reviewYearDrawdown(annualMetrics.equity);
+    annualMetrics.highlights = yearHighlights(annualStat.trades, { cap: account.breakevenCap, money: (value) => `${value < 0 ? "−" : "+"}$${Math.abs(value).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` });
     annualMetrics.months = monthPeriods.map((month) => ({ id: month.id, name: month.name, returnPct: month.metrics.returnPct, winRate: month.metrics.winRate, trades: month.metrics.trades }));
     annualMetrics.quarters = quarterPeriods.map((quarter) => ({ id: quarter.id, label: quarter.label, returnPct: quarter.metrics.returnPct, netPnl: quarter.metrics.netPnl, winRate: quarter.metrics.winRate, trades: quarter.metrics.trades, reviewed: quarter.metrics.reviewed, rating: null }));
     annualMetrics.bestEntryModels = annualMetrics.entryModels;

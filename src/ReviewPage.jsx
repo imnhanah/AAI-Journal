@@ -4,6 +4,7 @@ import {normalizeSaveOutcome,saveSucceeded} from './syncOutcome.js';
 import { useEffect, useMemo, useState } from "react";
 import "./review.css";
 import MistakeCostCard from "./MistakeCostCard.jsx";
+import { YearHighlights } from "./YearHighlights.jsx";
 import "./desktopReview.css";
 import {useNavStep} from "./useBackNavigation.js";
 import {useStepMotion} from "./MobilePageStage.jsx";
@@ -758,7 +759,7 @@ function YearDetail({ review, ctx, questions, written, sectionCount, onJump }) {
       </div>
 
       <nav className="rv-toc" aria-label="Report sections">
-        {[["a1", "Performance"], ["a2", "Months"], ["a3", "Quarters"], ["a4", "Execution"], ["a5", "Reflection"], ["a6", "Next year"]].map(([id, label], i) => (
+        {[["a1", "Performance"], ["a2", "Months"], ["a3", "Quarters"], ["a4", "Highlights"], ["a5", "Execution"], ["a6", "Reflection"], ["a7", "Next year"]].map(([id, label], i) => (
           <button key={id} type="button" onClick={() => go(`rv-${id}`)}>0{i + 1} {label}</button>
         ))}
       </nav>
@@ -815,7 +816,12 @@ function YearDetail({ review, ctx, questions, written, sectionCount, onJump }) {
       </section>
 
       <section className="rv-sec" id="rv-a4" style={{ scrollMarginTop: 110 }}>
-        <h3><em>04</em>Strategy and execution</h3>
+        <h3><em>04</em>Highlights<small>From this year's trades</small></h3>
+        <YearHighlights highlights={m.highlights} money={money} />
+      </section>
+
+      <section className="rv-sec" id="rv-a5" style={{ scrollMarginTop: 110 }}>
+        <h3><em>05</em>Strategy and execution</h3>
         <div className="rv-eq rv-eq--even">
           <div className="rv-panel">
             <h3>Strategy</h3>
@@ -839,10 +845,10 @@ function YearDetail({ review, ctx, questions, written, sectionCount, onJump }) {
         {m.mistakeCosts && <div style={{ marginTop: 14 }}><MistakeCostCard title="Mistakes this year" period="this year" costs={m.mistakeCosts} money={(value) => money(value, true)} /></div>}
       </section>
 
-      <section className="rv-sec" id="rv-a5" style={{ scrollMarginTop: 110 }}>
+      <section className="rv-sec" id="rv-a6" style={{ scrollMarginTop: 110 }}>
         <div className="rv-editorial">
           <div className="rv-editorial-head">
-            <h3><em>05</em>Annual reflection<small>{written} of {sectionCount} sections written</small></h3>
+            <h3><em>06</em>Annual reflection<small>{written} of {sectionCount} sections written</small></h3>
             <span className="rv-editorial-steps" aria-label={`${written} of ${sectionCount} reflection sections written`}>
               {Array.from({ length: 5 }, (_, index) => <i key={index} className={index < written ? "is-done" : ""} />)}
             </span>
@@ -868,13 +874,14 @@ function YearDetail({ review, ctx, questions, written, sectionCount, onJump }) {
         </div>
       </section>
 
-      <section className="rv-sec" id="rv-a6" style={{ scrollMarginTop: 110 }}>
+      <section className="rv-sec" id="rv-a7" style={{ scrollMarginTop: 110 }}>
         <div className="rv-editorial rv-editorial--planning">
-          <div className="rv-editorial-head"><h3><em>06</em>Next-year planning</h3>
+          <div className="rv-editorial-head"><h3><em>07</em>Next-year planning</h3>
             {ctx.aai({ fields: [{ key: "goals", label: "Did I complete the goals I set for this period? Why or why not?" }, { key: "overall", label: "What did I do well this period?" }] })}</div>
-          <div className="rv-editorial-columns rv-editorial-columns--two">
+          <div className="rv-editorial-columns rv-editorial-columns--three">
             {ctx.editorialLong("goals", "Did I complete the goals I set for this period? Why or why not?", "Start writing…", 4)}
             {ctx.editorialLong("overall", "What did I do well this period?", "Start writing…", 4)}
+            {ctx.editorialLong("nextYearFocus", "My focus for next year", "One or two lines to carry into next year…", 4)}
           </div>
         </div>
       </section>

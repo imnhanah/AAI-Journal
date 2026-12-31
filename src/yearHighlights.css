@@ -1,0 +1,38 @@
+/* Annual review highlights: desktop inside .rv, phone inside .tj-pr. Tokens only. */
+.yh {--yh-raised:var(--raised);--yh-card:var(--surface);--yh-loss:var(--loss);--yh-soft:color-mix(in srgb,var(--accent) 14%,transparent);--yh-loss-soft:color-mix(in srgb,var(--loss) 14%,transparent);display:grid;gap:14px;}
+.yh--phone {--yh-raised:var(--phone-raised);--yh-card:var(--card);--yh-loss:var(--phone-loss);--yh-soft:var(--pr-soft);--yh-loss-soft:var(--pr-loss-soft);gap:0;}
+.yh .is-gain {color:var(--accent);}
+.yh .is-loss {color:var(--yh-loss);}
+.yh-moments {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;}
+.yh-moment {display:flex;align-items:center;gap:12px;min-width:0;padding:12px;border-radius:14px;background:var(--yh-raised);}
+.yh-moment div {display:grid;min-width:0;}
+.yh-moment b {font-size:13px;font-weight:700;color:var(--text);}
+.yh-moment small {font-size:12px;color:var(--muted);}
+.yh-moment strong {font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--text);}
+.yh-moment strong.is-gain {color:var(--accent);}
+.yh-moment strong.is-loss {color:var(--yh-loss);}
+.yh-dot {display:grid;flex:none;width:36px;height:36px;place-items:center;border-radius:50%;background:var(--yh-soft);color:var(--accent);font-size:14px;font-weight:700;}
+.yh-dot.is-loss {background:var(--yh-loss-soft);color:var(--yh-loss);}
+.yh-dot--sm {width:26px;height:26px;font-size:12px;}
+.yh-cards {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;}
+.yh-card {min-width:0;padding:16px 18px;border:1px solid var(--border);border-radius:18px;background:var(--yh-card);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 8%,transparent),0 18px 36px -24px color-mix(in srgb,var(--accent) 40%,transparent);}
+.yh-card h4 {margin:0 0 12px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);}
+.yh-rows {display:grid;gap:12px;}
+.yh-row {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font-size:13px;}
+.yh-name {min-width:0;overflow:hidden;font-weight:700;color:var(--text);text-overflow:ellipsis;white-space:nowrap;}
+.yh-val {font-weight:600;font-variant-numeric:tabular-nums;text-align:right;}
+.yh-track {grid-column:1/-1;height:6px;overflow:hidden;border-radius:999px;background:var(--yh-raised);}
+.yh-track i {display:block;height:100%;border-radius:999px;background:var(--accent);}
+.yh-row small {grid-column:1/-1;font-size:12px;color:var(--muted);}
+.yh-lines {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 24px;}
+.yh-line {display:flex;align-items:flex-start;gap:10px;font-size:14px;color:var(--text);}
+.yh-hint {margin:10px 0 0;font-size:12px;color:var(--muted);}
+.yh-empty {margin:0;font-size:13px;color:var(--muted);}
+.yh--phone .yh-moments {grid-template-columns:1fr 1fr;gap:8px;}
+.yh--phone .yh-moment {flex-direction:column;align-items:flex-start;gap:6px;padding:12px;border-radius:18px;}
+.yh--phone .yh-lines {grid-template-columns:1fr;}
+@media (max-width:1100px) {
+  .yh-moments {grid-template-columns:1fr 1fr;}
+  .yh-cards {grid-template-columns:1fr;}
+  .yh-lines {grid-template-columns:1fr;}
+}
