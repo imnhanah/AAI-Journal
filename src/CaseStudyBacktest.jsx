@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeftRight, GripVertical, BarChart3, CalendarDays, Check, ChevronLeft, ChevronRight, FileUp, Layers, NotebookPen, Pencil, Plus, Target, Trash2, TriangleAlert, Trophy, X } from 'lucide-react';
 import { backtestFindings, backtestSplits, backtestStats, emptyBacktest, equitySeries, formatPercent, formatR, formatWhen, groupBacktestTrades, hasAlt, importBacktestTrades, normaliseBacktest, parseR, parseWhen, backtestId, tradeHours, tradeMonth } from './caseStudyBacktest.js';
 import './caseStudyBacktest.css';
+import CaseStudyLive from './CaseStudyLive.jsx';
 
 const FINDING_ICON = { overall: Trophy, alt: Target, side: ArrowLeftRight, group: Layers, month: CalendarDays };
 const hoursLabel = (value) => (typeof value === 'number' ? `${value.toFixed(1)} h` : '—');
@@ -297,7 +298,7 @@ function Editor({ bt, onChange, onDone, onRemove }) {
   </div>;
 }
 
-export default function CaseStudyBacktest({ value, onChange, onRemove, readOnly = false }) {
+export default function CaseStudyBacktest({ value, onChange, onRemove, readOnly = false, liveTrades = null, onLinkTrades = null }) {
   const bt = useMemo(() => normaliseBacktest(value) || emptyBacktest(), [value]);
   const [editing, setEditing] = useState(false);
   const [field, setField] = useState('r');
@@ -311,7 +312,7 @@ export default function CaseStudyBacktest({ value, onChange, onRemove, readOnly 
     </div>
     {editing && !readOnly ? <Editor bt={bt} onChange={update} onDone={() => setEditing(false)} onRemove={onRemove}/>
       : empty ? <div className="csbt-empty"><span className="csbt-fi is-acc"><BarChart3 size={18}/></span><b>Add your backtest trades</b><p>Import a CSV, paste from a spreadsheet, or type them in. The report, charts and findings build themselves from the table.</p>{!readOnly && <button type="button" className="csbt-btn is-pri" onClick={() => setEditing(true)}><Plus size={15}/>Add trades</button>}</div>
-      : <Report bt={bt} field={field} setField={setField} readOnly={readOnly} onChange={update}/>}
+      : <><Report bt={bt} field={field} setField={setField} readOnly={readOnly} onChange={update}/>{liveTrades && <CaseStudyLive bt={bt} trades={liveTrades} readOnly={readOnly} onChange={update} onLinkTrades={onLinkTrades}/>}</>}
   </div>;
 }
 

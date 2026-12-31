@@ -1041,7 +1041,7 @@ function Cs2StudyWorkspace({ study, workspace, templates, trades = [], markups =
           </RichDocumentBoundary>
         </section>)}
         {study.backtest && <section className="cs2-sec" ref={(node) => { sectionRefs.current.backtest = node; }}>
-          <CaseStudyBacktest value={study.backtest} onChange={(next) => onUpdate({ backtest: next })} onRemove={() => { onUpdate({ backtest: null }); notify('Backtest removed'); }}/>
+          <CaseStudyBacktest value={study.backtest} liveTrades={linkedTrades} onLinkTrades={() => setTab('links')} onChange={(next) => onUpdate({ backtest: next })} onRemove={() => { onUpdate({ backtest: null }); notify('Backtest removed'); }}/>
         </section>}
         {connectedBacktests.length > 0 && <section className="cs2-sec">
           <div className="cs2-sh2"><b className="cs2-num"><BarChart3 size={15}/></b><h3>Backtests</h3><span className="cs2-wc">{connectedBacktests.length} connected</span></div>

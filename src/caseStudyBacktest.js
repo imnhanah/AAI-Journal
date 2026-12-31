@@ -87,6 +87,19 @@ const normaliseTrade = (trade, columns) => {
     fields,
   };
 };
+// Tags for the study's linked live trades, by the backtest's own columns: { [tradeId]: { [columnId]: value } }.
+export const normaliseLiveTags = (raw, columns = []) => {
+  const ids = new Set((columns || []).map((column) => column.id));
+  const out = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const [tradeId, tags] of Object.entries(raw)) {
+    if (!text(tradeId) || !tags || typeof tags !== 'object') continue;
+    const kept = {};
+    for (const [columnId, value] of Object.entries(tags)) if (ids.has(columnId) && text(value)) kept[columnId] = text(value).slice(0, 60);
+    if (Object.keys(kept).length) out[tradeId] = kept;
+  }
+  return out;
+};
 export const normaliseBacktest = (raw) => {
   if (!raw || typeof raw !== 'object') return null;
   const base = emptyBacktest();
@@ -96,6 +109,8 @@ export const normaliseBacktest = (raw) => {
   if (!text(out.primaryLabel)) out.primaryLabel = 'Taken';
   out.columns = columns;
   out.trades = (Array.isArray(raw.trades) ? raw.trades : []).map((trade) => normaliseTrade(trade, columns));
+  const liveTags = normaliseLiveTags(raw.liveTags, columns);
+  if (Object.keys(liveTags).length) out.liveTags = liveTags;
   return out;
 };
 

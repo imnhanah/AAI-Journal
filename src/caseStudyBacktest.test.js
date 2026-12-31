@@ -55,9 +55,9 @@ test('studies show the backtest on desktop and read-only on phones, with no clas
   const mobile = readFileSync(new URL('./MobileCaseStudies.jsx', import.meta.url), 'utf8');
   const css = readFileSync(new URL('./caseStudyBacktest.css', import.meta.url), 'utf8');
   assert.match(library, /onUpdate\(\{ backtest: emptyBacktest\(\) \}\)/);
-  assert.match(library, /<CaseStudyBacktest value=\{study\.backtest\} onChange=/);
+  assert.match(library, /<CaseStudyBacktest value=\{study\.backtest\} liveTrades=\{linkedTrades\} onLinkTrades=\{\(\) => setTab\('links'\)\} onChange=/);
   assert.match(library, /<BacktestSummaryRow key=\{other\.id\}/);
-  assert.match(mobile, /<CaseStudyBacktest value=\{study\.backtest\} readOnly\/>/);
+  assert.match(mobile, /<CaseStudyBacktest value=\{study\.backtest\} readOnly liveTrades=/);
   assert.doesNotMatch(css, /(^|[^\w-])\.bt-/m);
   assert.match(css, /@container \(max-width:640px\)/);
 });

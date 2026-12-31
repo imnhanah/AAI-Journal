@@ -816,7 +816,7 @@ export default function MobileCaseStudies({
               </button>}
             </div>
           )}
-          {study.backtest && cur === sections.length - 1 && <div className="mcs-bt"><CaseStudyBacktest value={study.backtest} readOnly/></div>}
+          {study.backtest && cur === sections.length - 1 && <div className="mcs-bt"><CaseStudyBacktest value={study.backtest} readOnly liveTrades={(study.tradeIds || []).map((id) => trades.find((trade) => trade.id === id)).filter(Boolean)}/></div>}
         </div>
 
         <div className="mcs-tools" role="toolbar" aria-label="Study tools">

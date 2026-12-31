@@ -1,0 +1,53 @@
+/* Case Studies: live trades next to the backtest. Tokens only, inside .csbt. */
+.csl {display:grid;gap:14px;margin-top:14px;}
+.csl-top {display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px;}
+.csl-eb {display:block;color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;}
+.csl-head h4 {margin:4px 0 0;font-size:20px;letter-spacing:-.01em;}
+.csl-head p {max-width:70ch;margin:4px 0 0;color:var(--muted);font-size:13px;}
+.csl-pairs {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:14px;}
+.csl-pair {min-width:0;padding:12px;border-radius:14px;background:color-mix(in oklab,var(--text) 5%,transparent);}
+.csl-pair small {display:block;color:var(--muted);font-size:12px;}
+.csl-pair div {display:flex;justify-content:space-between;gap:8px;margin-top:6px;font-size:13px;font-variant-numeric:tabular-nums;}
+.csl-pair span {color:var(--muted);}
+.csl-pair b {font-size:15px;}
+.csl .is-gain {color:var(--profit, var(--accent));}
+.csl .is-loss {color:var(--loss, var(--muted));}
+.csl .is-warn {color:var(--warn, var(--text));}
+.csl .is-mut {color:var(--muted);}
+.csl-verdict {margin:12px 0 0;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--warn, var(--accent)) 12%,transparent);font-size:14px;color:var(--text);}
+.csl-seg {display:flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:999px;background:color-mix(in oklab,var(--text) 5%,transparent);}
+.csl-seg button,.csl-chips button {padding:5px 12px;border:0;border-radius:999px;background:transparent;color:var(--muted);font:inherit;font-size:12px;cursor:pointer;outline:none;}
+.csl-seg button.is-on,.csl-chips button.is-on {background:var(--tj-sel-fill);color:var(--text);font-weight:600;}
+.csl-seg button:focus-visible,.csl-chips button:focus-visible {outline:none;}
+.csl-table {display:grid;margin-top:12px;font-size:13px;font-variant-numeric:tabular-nums;}
+.csl-tr {display:grid;grid-template-columns:minmax(70px,1fr) minmax(130px,1.4fr) 50px 90px 100px 130px;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--border);}
+.csl-tr>:not(:first-child) {text-align:right;}
+.csl-tr.is-head {color:var(--muted);font-size:12px;font-weight:600;}
+.csl-tr .csl-span {grid-column:span 3;color:var(--muted);font-size:12px;}
+.csl-prog {display:inline-flex;align-items:center;justify-content:flex-end;gap:8px;}
+.csl-track {display:inline-block;width:70px;height:6px;overflow:hidden;border-radius:999px;background:color-mix(in oklab,var(--text) 8%,transparent);}
+.csl-track em {display:block;height:100%;border-radius:999px;background:var(--accent);}
+.csl-list {display:grid;gap:6px;margin-top:12px;}
+.csl-row {display:grid;grid-template-columns:96px 72px 40px 64px minmax(0,1fr);gap:10px;align-items:center;padding:8px 12px;border-radius:12px;background:color-mix(in oklab,var(--text) 4%,transparent);font-size:13px;}
+.csl-row small,.csl-when {color:var(--muted);}
+.csl-row b {font-variant-numeric:tabular-nums;}
+.csl-chips {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;}
+.csl-chips em {align-self:center;margin-right:4px;color:var(--muted);font-size:12px;font-style:normal;}
+.csl-tag {justify-self:end;color:var(--muted);font-size:12px;}
+.csl-hint {margin:10px 0 0;color:var(--muted);font-size:12px;}
+@container (max-width:640px) {
+  .csl-pairs {grid-template-columns:1fr 1fr;}
+  .csl-tr {grid-template-columns:minmax(50px,1fr) 46px 70px 80px;}
+  .csl-tr>:nth-child(2),.csl-tr>:nth-child(6) {display:none;}
+  .csl-tr .csl-span {grid-column:span 2;}
+  .csl-row {grid-template-columns:1fr auto;}
+  .csl-row .csl-chips,.csl-row .csl-tag {grid-column:1/-1;justify-content:flex-start;justify-self:start;}
+}
+@media (max-width:767px) {
+  .csl-pairs {grid-template-columns:1fr 1fr;}
+  .csl-tr {grid-template-columns:minmax(50px,1fr) 46px 70px 80px;}
+  .csl-tr>:nth-child(2),.csl-tr>:nth-child(6) {display:none;}
+  .csl-tr .csl-span {grid-column:span 2;}
+  .csl-row {grid-template-columns:1fr auto;}
+  .csl-row .csl-chips,.csl-row .csl-tag {grid-column:1/-1;justify-content:flex-start;justify-self:start;}
+}
