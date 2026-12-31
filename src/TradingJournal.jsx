@@ -121,7 +121,7 @@ import SavingsSoundControls, { useSavingsSoundEnabled } from './SavingsSoundCont
 import SavingsReminderPopup from './SavingsReminderPopup.jsx';
 import { TraderNameContext } from './ChallengeCelebration';
 import { readSavingsSoundChoice, saveSavingsSound, saveSavingsSoundChoice, SAVINGS_SOUND_EVENT } from './savingsSoundSettings';
-import { getChartAnimation, CHART_MOTION_QUERY } from './chartMotion';
+import { getChartAnimation, CHART_MOTION_QUERY, pauseChartMotion } from './chartMotion';
 import { useDisclosureScroll } from './useDisclosureScroll';
 import DailyRoutinePopup, { DailyRoutineManagement } from './DailyRoutine.jsx';
 import {createRoutineEntryGate} from './routineEntryGate.js';
@@ -3513,7 +3513,7 @@ function DesktopDashboardV2({ account, stats, monthCursor, setMonthCursor, onDay
         <section className="dd-card dd-pad dd-score-card">
           <div className="dd-head"><div><h3>Core Score</h3><p>Consistency, recovery, payoff.</p></div><div className={`dd-score ${scoreTone}`}>{stats.thunderScore}</div></div>
           <div className="dd-radar-row">
-            <div className="dd-radar"><ResponsiveContainer width="100%" height={190}><RadarChart data={radarData} outerRadius="78%"><PolarGrid stroke="var(--border)"/><PolarAngleAxis dataKey="metric" tick={false}/><Radar dataKey="value" stroke="var(--accent)" fill="var(--accent)" fillOpacity={.2} strokeWidth={2.2} dot={{ r:3.5, fill:"var(--surface)", stroke:"var(--accent)", strokeWidth:2 }}/></RadarChart></ResponsiveContainer></div>
+            <div className="dd-radar"><ResponsiveContainer width="100%" height={190}><RadarChart data={radarData} outerRadius="78%"><PolarGrid stroke="var(--border)"/><PolarAngleAxis dataKey="metric" tick={false}/><Radar {...getChartAnimation("line")} dataKey="value" stroke="var(--accent)" fill="var(--accent)" fillOpacity={.2} strokeWidth={2.2} dot={{ r:3.5, fill:"var(--surface)", stroke:"var(--accent)", strokeWidth:2 }}/></RadarChart></ResponsiveContainer></div>
             <div className="dd-legend">
               <div>Win rate<b className="dd-num">{stats.winRate.toFixed(0)}%</b></div>
               <div>Profit factor<b className="dd-num">{formatRatio(stats.profitFactor)}</b></div>
@@ -4361,7 +4361,6 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
   const [amountsHidden, toggleAmounts] = useAmountVisibility(user.id, displaySettings.hideBalances);
   // AAI, the journal coach: on by default; a member hides it in Profile, an Owner can switch it off per member.
   const [aaiShow, setAaiShow] = useState(() => showAAIFrom(user.user_metadata));
-  const [aaiDock, setAaiDock] = useState(null);
   const [aaiCardStyle, setAaiCardStyle] = useState(() => cardStyleFrom(user.user_metadata));
   useEffect(() => onCardStyleChange(setAaiCardStyle), []);
   const [aaiCoach, setAaiCoach] = useState(() => coachFrom(user.user_metadata));
@@ -4641,6 +4640,7 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
   const [journalClock, setJournalClock] = useState(() => Date.now());
   const [sidebarOpen, setSidebarOpen] = useState(() => window.matchMedia('(min-width: 901px)').matches ? readSidebarExpanded(user.id) : true);
   const updateSidebarOpen = useCallback((next) => {
+    pauseChartMotion(1500);
     setSidebarOpen((current) => {
       const resolved = typeof next === 'function' ? next(current) : next;
       if (window.matchMedia('(min-width: 901px)').matches) writeSidebarExpanded(user.id, resolved);
@@ -7571,7 +7571,7 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
             <button className="tj-nav-item tj-nav-settings" aria-label="Settings" aria-current={page === "settings" ? "page" : undefined} onClick={() => { if (account?.isPlaceholder) setModal("profile"); else { setAccountSettingsPane("account"); setModal("account"); } }}><Settings size={24} strokeWidth={1.8} aria-hidden="true"/> <span>Settings</span></button>
           </>}</div></div>)}
         </div><span className="tj-sidebar-scroll-cue tj-sidebar-scroll-cue-top" aria-hidden="true"/><span className="tj-sidebar-scroll-cue tj-sidebar-scroll-cue-bottom" aria-hidden="true"/></div>
-        {aaiVisible && !phoneViewport && <div className="aai-dock-slot" ref={setAaiDock}/>}
+        {/* AAI floats on the page (bottom-right by default); it no longer docks in the sidebar. */}
         {/* Bottom of the rail: the light/dark switch and Log out (icons only while collapsed). */}
         <div className={`tj-sb-foot${sidebarOpen ? "" : " is-rail"}`}>
           {sidebarOpen ? <>
@@ -7690,7 +7690,7 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
         <MigrationPromptModal count={migration.pending.length} busy={migration.busy} onImport={runMigration} onSkip={skipMigration} />
       )}
       {aaiIsOwner && aaiAdminIntent && createPortal(<div className="ao-layer"><AdminOfficeForAAI intent={aaiAdminIntent} onClose={() => setAaiAdminIntent(null)}/></div>, document.body)}
-      {aaiVisible && <AAIAssistant key={user.id} userId={user.id} phone={phoneViewport} dockTarget={phoneViewport ? null : aaiDock} rootEl={moneyPrivacyRoot.current} isOwner={aaiIsOwner} getContext={aaiGetContext} handlers={aaiHandlers} onOpenTeach={aaiContextValue.onOpenTeach} cardStyle={aaiCardStyle} coach={aaiCoach} coachSeen={user.user_metadata?.aai_seen}/>}
+      {aaiVisible && <AAIAssistant key={user.id} userId={user.id} phone={phoneViewport} dockTarget={null} rootEl={moneyPrivacyRoot.current} isOwner={aaiIsOwner} getContext={aaiGetContext} handlers={aaiHandlers} onOpenTeach={aaiContextValue.onOpenTeach} cardStyle={aaiCardStyle} coach={aaiCoach} coachSeen={user.user_metadata?.aai_seen}/>}
       {privacyLocked && <div className="tj-privacy-screen" role="presentation" onPointerDown={(event) => event.stopPropagation()} onDoubleClick={() => setPrivacyLocked(false)} />}
     </div>
     <ImageViewer src={imageViewerSrc} onClose={() => setImageViewerSrc(null)} />

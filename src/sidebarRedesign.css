@@ -24,7 +24,7 @@
   /* Rail: width slides between the two states. */
   .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2 {
     width:268px!important;min-width:268px!important;flex-basis:268px!important;padding:0 12px 14px!important;
-    transition:width .28s ease,min-width .28s ease,flex-basis .28s ease,padding .28s ease!important;
+    transition:width .18s ease-out,min-width .18s ease-out,flex-basis .18s ease-out,padding .18s ease-out!important;
   }
   .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2.tj-sidebar-collapsed { width:78px!important;min-width:78px!important;flex-basis:78px!important;padding:0 12px 14px!important; }
   .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2 *, .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2 *:is(:hover,:focus,:focus-visible,:active) { outline:none!important; }

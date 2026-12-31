@@ -143,7 +143,13 @@ export default function AAIAssistant({ userId, phone, dockTarget, rootEl, isOwne
   const [badge, setBadge] = useState(0);
   const [speaking, setSpeaking] = useState(false);
   const [text, setText] = useState('');
-  const [pos, setPos] = useState(() => readPos(userId) || { docked: true, x: 120, y: 400, side: 'right', top: null });
+  // AAI floats; a saved docked spot (from when it lived in the sidebar) starts it bottom-right instead.
+  const [pos, setPos] = useState(() => {
+    const saved = readPos(userId);
+    if (saved && !saved.docked && Number.isFinite(saved.x) && Number.isFinite(saved.y)) return saved;
+    const width = typeof window === 'undefined' ? 1280 : window.innerWidth, height = typeof window === 'undefined' ? 800 : window.innerHeight;
+    return { ...(saved || {}), docked: false, x: Math.max(12, width - 84), y: Math.max(12, height - 100), side: 'right', top: null };
+  });
   const [drag, setDrag] = useState(null);
   const taught = useRef(cachedTaughtAnswers());
   const feedRef = useRef(null), launcherRef = useRef(null), panelRef = useRef(null), inputRef = useRef(null);
@@ -238,18 +244,27 @@ export default function AAIAssistant({ userId, phone, dockTarget, rootEl, isOwne
   // Docked: AAI stays one element on the page (so it can be picked up and dragged) and simply sits over its spot in the sidebar.
   useLayoutEffect(() => {
     if (phone || !dockTarget) { setDockAt(null); return undefined; }
-    const place = () => { const rect = dockTarget.getBoundingClientRect(); const collapsed = !!dockTarget.closest('.tj-sidebar')?.classList.contains('tj-sidebar-collapsed'); setDockAt(rect.width ? { left: Math.round(rect.left + rect.width / 2 - 28), top: Math.round(rect.top + 4), slotLeft: Math.round(rect.left), width: Math.round(rect.width), collapsed } : null); };
-    place();
+    // Measuring forces a full page layout, so it runs at most once a frame, and while the sidebar
+    // slides only once more when the slide ends. Unchanged positions don't re-render AAI.
+    const side = dockTarget.closest('.tj-sidebar');
+    let frame = 0, sliding = false, last = '';
+    const measure = () => { frame = 0; const rect = dockTarget.getBoundingClientRect(); const collapsed = !!side?.classList.contains('tj-sidebar-collapsed'); const next = rect.width ? { left: Math.round(rect.left + rect.width / 2 - 28), top: Math.round(rect.top + 4), slotLeft: Math.round(rect.left), width: Math.round(rect.width), collapsed } : null; const key = JSON.stringify(next); if (key !== last) { last = key; setDockAt(next); } };
+    const place = () => { if (!sliding && !frame) frame = window.requestAnimationFrame(measure); };
+    measure();
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(place) : null;
-    observer?.observe(dockTarget); const side = dockTarget.closest('.tj-sidebar'); if (side) observer?.observe(side);
-    // Opening or closing the sidebar: follow it straight away and again once its slide ends.
-    const classes = typeof MutationObserver === 'function' && side ? new MutationObserver(place) : null;
+    observer?.observe(dockTarget); if (side) observer?.observe(side);
+    let slideTimer = 0;
+    const endSlide = (event) => { if (event && event.target !== side) return; window.clearTimeout(slideTimer); sliding = false; place(); };
+    // Class change on the sidebar: skip measuring until the slide ends (or shortly after, if nothing slides).
+    const startSlide = () => { sliding = true; if (frame) { window.cancelAnimationFrame(frame); frame = 0; } window.clearTimeout(slideTimer); slideTimer = window.setTimeout(() => endSlide(), 450); };
+    const classes = typeof MutationObserver === 'function' && side ? new MutationObserver(startSlide) : null;
     classes?.observe(side, { attributes: true, attributeFilter: ['class'] });
-    side?.addEventListener('transitionend', place);
+    side?.addEventListener('transitionend', endSlide);
     window.addEventListener('resize', place);
-    const settle = setInterval(place, 400);
+    // Fonts and late layout after mount: check again for a few seconds.
+    const settle = setInterval(place, 600);
     const stop = setTimeout(() => clearInterval(settle), 4000);
-    return () => { observer?.disconnect(); classes?.disconnect(); side?.removeEventListener('transitionend', place); window.removeEventListener('resize', place); clearInterval(settle); clearTimeout(stop); };
+    return () => { observer?.disconnect(); classes?.disconnect(); side?.removeEventListener('transitionend', endSlide); window.removeEventListener('resize', place); clearInterval(settle); clearTimeout(stop); window.clearTimeout(slideTimer); if (frame) window.cancelAnimationFrame(frame); };
   }, [phone, dockTarget, pos.docked]);
 
   useEffect(() => { writePos(userId, pos); }, [userId, pos]);
