@@ -58,7 +58,7 @@ test('desktop Challenge v3 is wired to the lifecycle handlers and stays on theme
   assert.match(view, /challenge\.setStatus\(row\.level, value\)/);
   assert.match(view, /onSave=\{challenge\.setNote\}/);
   assert.match(view, /saveSetup\(\{ \.\.\.setup/);
-  assert.match(view, /if \(await onDelete\(\)\) setSetup\(null\);/);
+  assert.match(view, /if \(await onDelete\(\)\) \{ setSetup\(null\); return true; \}/);
   assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|rgba?\(|:\s*(?:white|black)\b/i);
   assert.doesNotMatch(css, /font-size:(?:[0-9]|1[01])(?:\.\d+)?px/);
 });

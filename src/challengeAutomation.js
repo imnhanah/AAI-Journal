@@ -1,6 +1,6 @@
 import {buildChallengePlan, isChallengeEnabled, normaliseChallengeLevelCount, canUseLossStreak, isAdaptiveBalanceMode, challengeFailureFloor, maxFundedChallengeLevel, defaultChallengeReward, challengeRewardRange, CHALLENGE_LEVEL_OPTIONS} from './challengeModel.js';
 import {normaliseAdaptiveStepBack} from './challengeRules.js';
-import {linkedChallengeTrades, closedChallengeTrade, cashImpact, fundedChallengeLevel, liveChallengeBalance, challengeLifecycle} from './challengeLifecycle.js';
+import {linkedChallengeTrades, closedChallengeTrade, cashImpact, fundedChallengeLevel, liveChallengeBalance, challengeLifecycle, loggedDuringPause} from './challengeLifecycle.js';
 const RUNNING_TRADE_MARKER = '[aaicorefx-running-trade]';
 const isClosedTrade = closedChallengeTrade;
 export const validMode = mode => mode === 'risk' || mode === 'streak' || mode === 'adaptive' ? mode : null;
@@ -139,7 +139,7 @@ export function replayChallenge(baseline, account, trail = null) {
   const loggedAt=t=>Date.parse(t.createdAt || `${t.date}T${t.time || '00:00'}`);
   const rows=(account.trades || []).filter(t=>{
     if (excluded.has(t.id) || (t.accountId && t.accountId !== account.id)) return false;
-    return isClosedTrade(t) && (included.has(t.id) || loggedAt(t) >= Date.parse(config.startedAt)) && t.pnl != null && t.pnl !== '' && Number.isFinite(Number(t.pnl));
+    return isClosedTrade(t) && (included.has(t.id) || loggedAt(t) >= Date.parse(config.startedAt)) && !loggedDuringPause(config, loggedAt(t)) && t.pnl != null && t.pnl !== '' && Number.isFinite(Number(t.pnl));
   }).sort((a,b)=>loggedAt(a)-loggedAt(b) || String(a.id).localeCompare(String(b.id)));
   state.settingsLocked = linkedChallengeTrades(baseline,account).length > 0;
   const startTime = Date.parse(config.startedAt);

@@ -231,7 +231,7 @@ import useBalanceChallenge from './useBalanceChallenge';
 import {ChallengeCompatibleDialog} from './ChallengeModeSettings';
 import { normaliseAdaptiveStepBack } from "./challengeRules";
 import { buildChallengePlan, isChallengeEnabled, canUseLossStreak, challengeModeActivationRule, challengeDepositFundingRule, defaultChallengeReward, snapChallengeReward } from "./challengeModel";
-import {scopeChallengeAccount, linkedChallengeTrades, challengeLifecycle, liveChallengeBalance, fundedChallengeLevel, challengeMoney, challengeStartingBalance} from './challengeLifecycle';
+import {scopeChallengeAccount, linkedChallengeTrades, challengeLifecycle, liveChallengeBalance, fundedChallengeLevel, challengeMoney, challengeStartingBalance, challengePauses, isChallengePaused} from './challengeLifecycle';
 import {useNavigationCache as useChallengeProgressCache} from './NavigationSession.jsx';
 import {accountLossGuardrails, tradeEntryLockReason} from './accountRisk';
 import {psychologyMetrics} from './psychologyMetrics';
@@ -1273,6 +1273,8 @@ export function NewTradeModal({ onClose, onSave, editing, draft, onDraftChange, 
   }, [account, balanceTargets, multiBalance, selectedBalanceIdsForTrade.join('|')]);
   const challengeRisk = useMemo(() => {
     if (backtest || editing || !challengeSource?.challengeEnabled) return null;
+    // A paused challenge doesn't size trades: the account uses its normal risk until it resumes.
+    if (isChallengePaused((multiBalance ? challengeStateFor?.(challengeSource.id) : challengeState)?.automation)) return null;
     let mode = multiBalance ? (challengeSource.challengeMode || 'risk') : (challengeState?.automation?.mode || challengeSource.challengeMode || 'risk');
     const levels = multiBalance ? (challengeSource.challengeLevelCount || 30) : (challengeState?.automation?.levelCount || challengeSource.challengeLevelCount || 30);
     const reward = multiBalance ? (challengeSource.challengeReward ?? null) : (challengeState?.automation?.rewardRatio ?? challengeSource.challengeReward ?? null);
@@ -1351,7 +1353,7 @@ export function NewTradeModal({ onClose, onSave, editing, draft, onDraftChange, 
       const balance = balanceTargets.find((item) => item.id === result.balanceId);
       if (!balance) return [];
       const scoped = scopeChallengeAccount(account, balance);
-      if (!scoped.challengeEnabled) return [];
+      if (!scoped.challengeEnabled || isChallengePaused(challengeStateFor?.(balance.id)?.automation)) return [];
       let mode = scoped.challengeMode || "risk";
       let plan = buildChallengePlan(Number(scoped.challengeStartingBalance ?? scoped.balance), mode, scoped.challengeLevelCount || 30, scoped.challengeReward ?? null, {adaptiveRiskPct: scoped.challengeAdaptiveRiskPct});
       if (!plan.length) return [];
@@ -6766,6 +6768,31 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
     const balance=balanceId ? account.balances.find(item=>item.id===balanceId) : null;
     if (balanceId && !balance) { showError('This account is no longer available.'); return false; }
     const scoped=balance ? scopeChallengeAccount(account,balance) : account;
+    // Pause / Resume: only the challenge's own progress record changes. Levels freeze and
+    // trades logged while paused stay in the journal without counting (challengeLifecycle.js).
+    if(patch.pauseAction==='pause' || patch.pauseAction==='resume'){
+      if(!state.automation?.startedAt){showError('Start the challenge before pausing it.');return false;}
+      let pauseBaseline;
+      try { pauseBaseline = await readChallengeSetupBaseline(challengeDb, balance ? 'balance' : 'account', balance?.id ?? account.id, user.id, state.baseRevision); }
+      catch (error) { showError(error.message); return false; }
+      const {progress:pauseProgress, revision:pauseRevision} = pauseBaseline;
+      if(!pauseProgress?.automation){showError('The saved challenge is missing. Reload the challenge first.');return false;}
+      const pauses=challengePauses(pauseProgress.automation);
+      const open=pauses.some(item=>!item.to);
+      if((patch.pauseAction==='pause')===open){showInfo(open?'This challenge is already paused.':'This challenge is already running.');return true;}
+      const at=new Date().toISOString();
+      const nextPauses=patch.pauseAction==='pause' ? [...pauses,{from:at,to:null}] : pauses.map(item=>item.to ? item : {...item,to:at});
+      const pausedState={activeLevel:pauseProgress.active_level,statuses:pauseProgress.statuses || {},notes:pauseProgress.notes || {},automation:{...pauseProgress.automation,pauses:nextPauses}};
+      const row={user_id:user.id,active_level:pausedState.activeLevel,statuses:pausedState.statuses,notes:pausedState.notes,automation:pausedState.automation,...(balance?{balance_id:balance.id}:{account_id:account.id})};
+      const persisted=await challengeDb.save(balance ? 'balance' : 'account',row,pauseRevision);
+      if(persisted.error){showError(persisted.error.message || persisted.error);return false;}
+      pausedState.baseRevision=persisted.data?.updated_at ?? pauseRevision;
+      challengeProgressMutation.current++;
+      setChallengeProgress(snapshot => withChallengeProgress(snapshot, balance ? 'balance' : 'account', balance?.id ?? account.id, pausedState));
+      window.dispatchEvent(new CustomEvent(balance ? 'aaicorefx:balance-challenge-updated' : 'aaicorefx:account-challenge-updated',{detail:balance?{balanceId:balance.id,state:pausedState}:{accountId:account.id,state:pausedState}}));
+      showInfo(patch.pauseAction==='pause' ? 'Challenge paused. New trades won\'t count until you resume.' : 'Challenge resumed.');
+      return true;
+    }
     if(!['risk','streak','adaptive'].includes(patch.mode)){showError('Choose a challenge mode before saving.');return false;}
     const nextMode=patch.mode;
     const rawReward=patch.reward === '' || patch.reward == null ? null : Number(patch.reward);
@@ -6777,7 +6804,9 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
     // not a challenge reset value.
     // Keep an existing Adaptive checkpoint even if a deposit came before the first trade.
     const editingAdaptive = nextMode==='adaptive' && state.automation?.mode==='adaptive' && !!state.automation.startedAt;
-    const continuingLocked = (state.settingsLocked || editingAdaptive) && patch.restartCompleted !== true;
+    // Reset: the same challenge starts again at Level 1 from today's live balance; past trades stop counting.
+    const resetRun = patch.resetRun === true;
+    const continuingLocked = (state.settingsLocked || editingAdaptive) && patch.restartCompleted !== true && !resetRun;
     const nextBalance=Number(continuingLocked ? challengeStartingBalance(state,scoped) : liveChallengeBalance(scoped));
     const adaptiveRiskPct=Number(patch.adaptiveRiskPct);
     const adaptiveDrawdownPct=Number(patch.adaptiveDrawdownPct);
@@ -6828,7 +6857,8 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
         catch (error) { showError(error.message); return false; }
       }
     }
-    const nextState=continuingLocked ? savedBaseline : (protectedChanged || restartCompleted) ? resetAutomation({...state,statuses:restartCompleted?{}:state.statuses,notes:restartCompleted?{}:state.notes,stepBacks:restartCompleted?0:state.stepBacks,lossStreak:restartCompleted?0:state.lossStreak,failed:false,automation:{...(state.automation || {}),rewardRatio:nextReward,adaptiveRiskPct:nextMode==='adaptive'?adaptiveRiskPct:undefined,adaptiveDrawdownPct:nextMode==='adaptive'?adaptiveDrawdownPct:undefined,adaptiveStepBack:nextStepBack}},scoped.trades || [],nextMode,restartCompleted?1:Math.min(state.activeLevel || 1,nextCount),new Date(),nextCount,nextBalance) : state;
+    const freshStart = restartCompleted || resetRun;
+    const nextState=continuingLocked ? savedBaseline : (protectedChanged || freshStart) ? resetAutomation({...state,statuses:freshStart?{}:state.statuses,notes:freshStart?{}:state.notes,stepBacks:freshStart?0:state.stepBacks,lossStreak:freshStart?0:state.lossStreak,failed:false,automation:{...(state.automation || {}),rewardRatio:nextReward,adaptiveRiskPct:nextMode==='adaptive'?adaptiveRiskPct:undefined,adaptiveDrawdownPct:nextMode==='adaptive'?adaptiveDrawdownPct:undefined,adaptiveStepBack:nextStepBack}},scoped.trades || [],nextMode,freshStart?1:Math.min(state.activeLevel || 1,nextCount),new Date(),nextCount,nextBalance) : state;
     if(balance) {
       // Keep the complete adaptive challenge configuration on the balance row.
       // The database mapper stores these values in risk_settings, so omitting
@@ -6856,7 +6886,7 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
       setAccounts(items=>items.map(item=>item.id===account.id?mergeAccountPatch(item,saved.data || settingsPatch):item));
       window.dispatchEvent(new CustomEvent('aaicorefx:account-challenge-updated',{detail:{accountId:account.id,state:nextState}}));
     }
-    showInfo(restartCompleted ? 'Adaptive challenge started at Level 1.' : 'Challenge settings saved.');
+    showInfo(resetRun ? 'Challenge reset. Level 1 starts from today\'s balance.' : restartCompleted ? 'Adaptive challenge started at Level 1.' : 'Challenge settings saved.');
     return true;
   };
 

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import ChallengeControls, { ChallengePausedBanner } from './ChallengeControls.jsx';
 import { createPortal } from 'react-dom';
 import { AlertTriangle, ArrowDownToLine, ArrowRight, BookOpen, Check, Flag, Info, LayoutGrid, List, Lock, Minus, Plus, Settings, ShieldCheck, Star, Target, Trash2, Undo2, Wallet, X } from 'lucide-react';
 import { buildChallengePlan, challengeModeActivationRule, challengeRewardRange, defaultChallengeReward, maxFundedChallengeLevel, snapChallengeReward } from './challengeModel.js';
@@ -45,7 +46,7 @@ const tradeName = (trade) => [trade?.asset || trade?.symbol || trade?.pair, trad
 const shortDay = (at) => Number.isFinite(at) ? new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
 
 export default function ChallengeDeskV3(p) {
-  const { account, plan, goal, projectedFinish, current, state, life, failed, complete, mode, modeName, rewardLabel, reward, adaptive, failureFloor, linked, fmt, challenge, openSetup, setup, setSetup, saveSetup, savingSetup, deleting, setDeleting, onDelete, locked, settingsLocked, rules, saving, error, completionArchived, onContinueAdaptive, onViewCertificate, unitToggle, display, money } = p;
+  const { account, plan, goal, projectedFinish, current, state, life, failed, complete, mode, modeName, rewardLabel, reward, adaptive, failureFloor, linked, fmt, challenge, openSetup, setup, setSetup, saveSetup, savingSetup, deleting, setDeleting, onDelete, locked, settingsLocked, rules, saving, error, completionArchived, onContinueAdaptive, onViewCertificate, unitToggle, display, money, paused, pausedSince, onPauseChallenge } = p;
   const { wins, losses, closed, net } = p.tradeStats;
   const trail = challenge?.trail || [];
   const [view, setView] = useState('overview');
@@ -81,6 +82,7 @@ export default function ChallengeDeskV3(p) {
   const viewProps = { ...p, trail, trades, risk, profitTarget, balanceTarget, live, start, maxFund, reached, countsLosses, stepRule, selected, setSelected, setView };
   const statusChip = failed ? ['is-loss', 'Paused'] : complete ? ['is-gain', 'Complete'] : ['is-gain', 'Active'];
   return <article className="cx3" data-percent={display.percent} aria-label={`${account.name} challenge`}>
+    {paused && <ChallengePausedBanner since={pausedSince} onResume={locked ? null : () => onPauseChallenge?.('resume')}/>}
     <header className="cx3-bar">
       <div className="cx3-tt"><h2>{account.name}</h2><span className="cx3-chip">{modeName}</span>{rewardLabel && <span className="cx3-chip">{rewardLabel}</span>}<span className="cx3-chip">{plan.length} levels</span><span className={`cx3-chip cx3-st ${statusChip[0]}`}><i/>{statusChip[1]}</span>{challenge?.syncing && <span className="cx3-chip" role="status">Syncing</span>}</div>
       <nav className="cx3-tabs" aria-label="Challenge views">{VIEWS.map(([key, label, Icon]) => <button type="button" key={key} aria-pressed={view === key} className={view === key ? 'is-on' : ''} onClick={() => setView(key)}><Icon size={15}/>{label}</button>)}</nav>
@@ -458,9 +460,11 @@ function SettingsView(p) {
         <small className="cx3-lbl">Goals and loss limits for this account are set on the Goals page, under Accounts.</small></>)}
       {section('alerts', <><span className="cx3-eb">Alerts</span><h3>Nudges while you trade</h3><p className="cx3-mut cx3-sm">Saved on this device straight away. They only show for challenge accounts.</p>
         <div className="cx3-alerts">{CHALLENGE_ALERTS.map(([key, label, text]) => <div key={key}><span><b>{label}</b><small>{text}</small></span><Switch on={prefs[key]} label={label} onChange={(on) => setPref(key, on)}/></div>)}</div></>)}
-      {section('danger', <><span className="cx3-eb is-loss">Danger zone</span><h3>Delete this challenge</h3><p className="cx3-mut cx3-sm">Removes the challenge and its progress. Your trades and account stay.</p>
-        {askDelete ? <div className="cx3-cf"><span><AlertTriangle size={15}/>Delete {account.name} and its progress?</span><button type="button" className="cx3-btn" disabled={deleting} onClick={() => setAskDelete(false)}>Keep</button><button type="button" className="cx3-btn is-dng" disabled={deleting} onClick={async () => { setDeleting(true); try { if (await onDelete()) setSetup(null); } finally { setDeleting(false); } }}>{deleting ? 'Deleting…' : 'Delete challenge'}</button></div>
-          : <button type="button" className="cx3-btn is-dngo" onClick={() => setAskDelete(true)}><Trash2 size={15}/>Delete challenge</button>}</>, 'is-danger')}
+      {section('danger', <><span className="cx3-eb is-loss">Challenge</span><h3>Pause, reset or terminate</h3><p className="cx3-mut cx3-sm">Pause freezes your level. Reset starts again at Level 1. Terminate removes the challenge; your trades and account stay.</p>
+        <ChallengeControls name={account.name} paused={!!setup?.paused} live={setup?.liveBalance} level={setup?.activeLevel || 1} money={fmt} busy={savingSetup || deleting}
+          onPause={(action) => saveSetup({ ...setup, pauseAction: action })}
+          onReset={() => saveSetup({ ...setup, adaptiveStepBack: adaptive ? stepBack : undefined, resetRun: true })}
+          onTerminate={async () => { setDeleting(true); try { if (await onDelete()) { setSetup(null); return true; } return false; } finally { setDeleting(false); } }}/></>, 'is-danger')}
       <div className="cx3-foot">{valid ? (dirty ? <span className="is-acc"><Check size={15}/>Unsaved changes. Save to keep them.</span> : <span className="is-gain"><Check size={15}/>Everything checks out.</span>) : <span className="is-warn"><AlertTriangle size={15}/>{issue?.message || 'Check the highlighted settings.'}</span>}<span className="cx3-grow1"/>
         <button type="button" className="cx3-btn" disabled={savingSetup} onClick={() => { setSetup(null); onDone(''); }}>Discard changes</button>
         <button type="button" className="cx3-btn is-pri" disabled={savingSetup || !valid || !dirty} onClick={() => saveSetup({ ...setup, adaptiveStepBack: adaptive ? stepBack : undefined })}><Check size={15}/>{savingSetup ? 'Saving…' : 'Save changes'}</button></div>

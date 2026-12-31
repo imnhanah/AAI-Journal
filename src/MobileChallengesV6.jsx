@@ -1,4 +1,5 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
+import { ChallengePausedBanner } from './ChallengeControls.jsx';
 import {createPortal} from 'react-dom';
 import {ArrowRight, BookOpen, CircleAlert, Settings, X} from 'lucide-react';
 import {mobileChallengeCounts, mobileChallengeLevelState, mobileChallengeRanges, mobileChallengeRowStatus} from './mobileChallengesV6Model.js';
@@ -79,7 +80,7 @@ function LevelRow({row, rowStatus, isNow, open, adaptive, display, onToggle, onS
   </div>;
 }
 
-export default function MobileChallengesV6({display,unitToggle,tradeStats,onViewCertificate, account, plan, goal, projectedFinish, current, state, life, failed, complete, modeName, rewardLabel, adaptive, failureFloor, linked, fmt, challenge, locked, settingsLocked, onOpenSettings, error, onRetry, rules, rail, order = 0, completionArchived, onContinueAdaptive}) {
+export default function MobileChallengesV6({paused = false, pausedSince = null, onPauseChallenge, display,unitToggle,tradeStats,onViewCertificate, account, plan, goal, projectedFinish, current, state, life, failed, complete, modeName, rewardLabel, adaptive, failureFloor, linked, fmt, challenge, locked, settingsLocked, onOpenSettings, error, onRetry, rules, rail, order = 0, completionArchived, onContinueAdaptive}) {
   const {percent}=display;
   const gap=projectedFinish!=null ? projectedFinishGap(goal, projectedFinish) : null;
   const [rulesOpen, setRulesOpen] = useState(false);
@@ -116,6 +117,7 @@ export default function MobileChallengesV6({display,unitToggle,tradeStats,onView
   const headerButtons = selected && <PhoneHeaderSlot><div className="tj-mc6-head"><button type="button" aria-label="Challenge rules" onClick={() => setRulesOpen(true)}><span><BookOpen size={18}/></span></button><button type="button" aria-label={`Open ${account.name} challenge settings`} onClick={onOpenSettings}><span><Settings size={18}/></span></button></div></PhoneHeaderSlot>;
 
   const lower = <section className="tj-mobile-challenges-v6" aria-label={`${account.name} plan`}>
+    {paused && <ChallengePausedBanner since={pausedSince} onResume={locked ? null : () => onPauseChallenge?.('resume')}/>}
     {error && <p className="tj-mc6-error" role="alert">{error} <button type="button" onClick={onRetry}>Retry</button></p>}
     {failed && <p className="tj-mc6-failed"><CircleAlert size={16}/> Challenge paused. Available capital is below {fmt(failureFloor)}.</p>}
     {!complete && !failed && <section className="tj-mc6-next" aria-label="Your next trade">

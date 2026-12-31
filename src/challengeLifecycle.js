@@ -3,6 +3,11 @@ import {validateAccountFinancialData} from './financialValidation.js';
 import {balanceResultNetPnl} from './balanceResultPnl.js';
 
 export const tradeLoggedAt = trade => Date.parse(trade.createdAt || `${trade.date}T${trade.time || '00:00'}`);
+// A paused challenge keeps its level; trades logged during a pause stay in the journal but don't count.
+export const challengePauses = config => (Array.isArray(config?.pauses) ? config.pauses : []).filter(item => item && Number.isFinite(Date.parse(item.from)));
+export const isChallengePaused = config => challengePauses(config).some(item => !item.to);
+export const challengePausedSince = config => challengePauses(config).find(item => !item.to)?.from || null;
+export const loggedDuringPause = (config, at) => Number.isFinite(at) && challengePauses(config).some(item => at >= Date.parse(item.from) && (!item.to || at < Date.parse(item.to)));
 export const closedChallengeTrade = trade => trade.status !== 'open' && !String(trade.context || '').includes('[aaicorefx-running-trade]');
 export function linkedChallengeTrades(state, account) {
   const config = state?.automation;
@@ -15,7 +20,7 @@ export function linkedChallengeTrades(state, account) {
   const excluded = new Set(config?.excludedIds || []);
   const included = new Set(config?.includedIds || []);
   return (account.trades || []).filter(trade => !excluded.has(trade.id) && (!trade.accountId || trade.accountId === account.id) &&
-    (included.has(trade.id) || tradeLoggedAt(trade) >= Date.parse(config.startedAt)));
+    (included.has(trade.id) || tradeLoggedAt(trade) >= Date.parse(config.startedAt)) && !loggedDuringPause(config, tradeLoggedAt(trade)));
 }
 export function challengeTradeOutcomes(state, account) {
   const {wins,losses}=challengeTradeStats(state,account);

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import ChallengeControls from './ChallengeControls.jsx';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, Check, Info, Layers, Lock, Minus, Plus, Trash2, X } from 'lucide-react';
+import { AlertTriangle, Check, Info, Layers, Lock, Minus, Plus, Trash2, X, SlidersHorizontal } from 'lucide-react';
 import {
   buildChallengePlan, challengeFitRange, challengeFundingLimit, challengeModeActivationRule, challengeRewardRange,
   challengeSetupFits, defaultChallengeReward, snapChallengeReward,
@@ -184,8 +185,11 @@ export default function ChallengeSetupWindow({ setup, setSetup, account, balance
         </aside>
       </div>
       <footer className="csw2-mf">
-        {askDelete ? <div className="csw2-cf"><span><AlertTriangle size={15} />Delete this challenge and its progress?</span><div><button type="button" className="csw2-bt" onClick={() => setAskDelete(false)} disabled={busy}>Keep</button><button type="button" className="csw2-bt is-dng" onClick={onDelete} disabled={busy}>{deleting ? 'Deleting…' : 'Delete'}</button></div></div>
-          : <>{!isNew && <button type="button" className="csw2-bt is-dng csw2-tr" aria-label="Delete challenge" title="Delete challenge" onClick={() => setAskDelete(true)} disabled={busy}><Trash2 size={17} /></button>}
+        {askDelete ? <div className="csw2-opts"><ChallengeControls name={account?.name || 'this account'} paused={!!setup?.paused} live={setup?.liveBalance} level={setup?.activeLevel || 1} busy={busy}
+            onPause={(action) => onSave({ ...setup, pauseAction: action })}
+            onReset={() => onSave({ ...setup, adaptiveStepBack: adaptive ? stepBack : undefined, resetRun: true })}
+            onTerminate={onDelete}/><button type="button" className="csw2-bt" onClick={() => setAskDelete(false)} disabled={busy}>Close</button></div>
+          : <>{!isNew && <button type="button" className="csw2-bt csw2-tr" aria-label="Pause, reset or terminate" title="Pause, reset or terminate" onClick={() => setAskDelete(true)} disabled={busy}><SlidersHorizontal size={17} /></button>}
             <span className={`csw2-hl ${valid ? 'is-ok' : 'is-no'}`}>{valid ? <><Check size={15} />Everything checks out.</> : <><AlertTriangle size={15} />{modeChosen ? 'Fix the setup warning to continue.' : 'Choose a mode to continue.'}</>}</span><span className="csw2-sp" />
             <button type="button" className="csw2-bt" onClick={close} disabled={busy}>Cancel</button>
             <button type="button" className="csw2-bt is-pri" disabled={busy || !valid} onClick={() => onSave({ ...setup, adaptiveStepBack: adaptive ? stepBack : undefined })}><Check size={15} />{saving ? 'Saving…' : isNew ? 'Start challenge' : 'Save changes'}</button></>}
