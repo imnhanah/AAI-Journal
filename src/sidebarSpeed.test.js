@@ -19,7 +19,9 @@ test('the sidebar toggle pauses chart motion, AAI measures at most once a frame,
   assert.match(aai, /const place = \(\) => \{ if \(!sliding && !frame\) frame = window\.requestAnimationFrame\(measure\); \};/);
   assert.match(aai, /if \(key !== last\) \{ last = key; setDockAt\(next\); \}/);
   assert.doesNotMatch(aai, /new MutationObserver\(place\)/);
-  assert.match(css, /transition:width \.18s ease-out/);
+  const glow = readFileSync(new URL('./sidebarGlow.css', import.meta.url), 'utf8');
+  assert.ok(css.length > 0);
+  assert.match(glow, /\.tj-sidebar-v2 \{\n\s*background:[^\n]+\n\s*transition:none!important;/);
   assert.match(journal, /dockTarget=\{null\}/);
   assert.doesNotMatch(journal, /className="aai-dock-slot"/);
   assert.match(aai, /if \(saved && !saved\.docked && Number\.isFinite\(saved\.x\) && Number\.isFinite\(saved\.y\)\) return saved;/);

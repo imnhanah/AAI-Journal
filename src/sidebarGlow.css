@@ -1,0 +1,39 @@
+/* Sidebar upgrade: Accent glow look, fine-line icons, a glowing circle on the active page,
+   and a smooth open/close (the rail's width changes once; the slide itself is a clip, not a resize).
+   Desktop and tablet only; phones keep MobileShell. Tokens only. One more .tj-root than sidebarRedesign.css. */
+@media (min-width:768px) {
+  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2 {
+    background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 24%,var(--sbx-bg,var(--surface))) 0,color-mix(in srgb,var(--accent) 6%,var(--sbx-bg,var(--surface))) 30%,var(--sbx-bg,var(--surface)) 60%)!important;
+    transition:none!important;
+  }
+  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2.tj-sidebar-shown {width:236px!important;min-width:236px!important;flex-basis:236px!important;}
+  /* Opening: the full rail is in place at once and is revealed left to right. */
+  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2.is-sliding.is-opening {animation:tj-glow-reveal .22s cubic-bezier(.32,.72,0,1) both;}
+  /* Closing: the rail keeps its width while it is clipped back to the icons, then the page moves once. */
+  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2.is-sliding.is-closing {width:236px!important;min-width:236px!important;flex-basis:236px!important;animation:tj-glow-hide .2s cubic-bezier(.32,.72,0,1) both;}
+  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2.is-sliding.is-closing :is(.tj-nav-item > span, .tj-nav-label, .tj-sidebar-profile-identity, .tj-sb-switch-label, .tj-sb-logout span) {opacity:0;transition:opacity .12s ease;}
+
+  /* Pages: fine-line icons; only the active page gets the glowing accent circle. */
+  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2 .tj-nav-glyph {display:grid;flex:0 0 30px;width:30px;height:30px;place-items:center;border-radius:50%;font-style:normal;transition:background .2s ease,color .2s ease,box-shadow .2s ease;}
+  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2 .tj-nav-glyph svg {display:block;width:18px;height:18px;color:inherit;stroke:currentColor!important;fill:none!important;stroke-width:1.5;}
+  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2 .tj-nav-item {gap:12px!important;}
+  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2 .tj-nav-item.tj-nav-active,
+  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2 .tj-nav-item.tj-nav-active:is(:hover,:focus-visible) {background:transparent!important;box-shadow:none!important;color:var(--sbx-hi,var(--text))!important;font-weight:600!important;}
+  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2 .tj-nav-item.tj-nav-active .tj-nav-glyph {background:var(--accent);color:var(--on-accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 20%,transparent),0 8px 20px -6px color-mix(in srgb,var(--accent) 60%,transparent);}
+  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2 .tj-nav-item.tj-nav-active .tj-nav-glyph svg {stroke-width:2;color:var(--on-accent)!important;}
+  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2 .tj-nav-item:is(:hover,:focus-visible):not(.tj-nav-active) .tj-nav-glyph {color:var(--sbx-hi,var(--text));}
+  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2.tj-sidebar-collapsed .tj-nav-item {width:44px!important;height:40px!important;min-height:40px!important;}
+
+  /* Top bar theme switch and Log out at the foot of the account menu. */
+  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-account-logout {display:flex;align-items:center;gap:9px;width:100%;margin-top:6px;padding:10px 12px;border:0;border-top:1px solid var(--border);border-radius:0 0 12px 12px;background:transparent;color:var(--accent);font:inherit;font-size:13px;font-weight:600;cursor:pointer;}
+  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-account-logout:hover {color:var(--text);}
+
+  /* Profile: the avatar keeps a soft accent halo. */
+  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2 .tj-sidebar-profile-avatar {box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 18%,transparent),0 8px 18px -8px var(--accent)!important;}
+  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2 .tj-sidebar-header {border-bottom-color:transparent!important;}
+}
+@keyframes tj-glow-reveal {from {clip-path:inset(0 calc(100% - 78px) 0 0);} to {clip-path:inset(0 0 0 0);}}
+@keyframes tj-glow-hide {from {clip-path:inset(0 0 0 0);} to {clip-path:inset(0 calc(100% - 78px) 0 0);}}
+@media (prefers-reduced-motion:reduce) {
+  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2.is-sliding {animation:none!important;}
+}

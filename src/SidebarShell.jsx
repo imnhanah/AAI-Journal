@@ -2,6 +2,7 @@ import React, {useEffect, useRef, useState} from 'react';
 import {scrollEdges, SIDEBAR_SCROLL_OPTIONS} from './sidebarScroll';
 import './sidebarV2.css?sidebar-divider=1';
 import './sidebarRedesign.css';
+import './sidebarGlow.css';
 
 // v2 (desktop shell, after aaicorefx-desktop-shell.html) adds a highlight that slides to the
 // current page, names beside the icons while the rail is collapsed, and a light sweep on toggle.
@@ -10,6 +11,20 @@ export default function SidebarShell({open,page,children,v2=false}) {
   const [edges,setEdges]=useState({top:false,bottom:false});
   const [tip,setTip]=useState(null);
   useEffect(()=>{if(open)setTip(null);},[open]);
+  // Smooth open/close (sidebarGlow.css): opening shows the full rail at once and reveals it;
+  // closing keeps the rail while it clips back to the icons, then the page moves once.
+  const [shown,setShown]=useState(open);
+  const [slide,setSlide]=useState('');
+  const firstRun=useRef(true);
+  useEffect(()=>{
+    if(firstRun.current){firstRun.current=false;return undefined;}
+    const still=!v2 || typeof window==='undefined' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || !window.matchMedia?.('(min-width: 768px)').matches;
+    if(still){setShown(open);setSlide('');return undefined;}
+    if(open){setShown(true);setSlide('is-sliding is-opening');const timer=setTimeout(()=>setSlide(''),240);return ()=>clearTimeout(timer);}
+    setSlide('is-sliding is-closing');
+    const timer=setTimeout(()=>{setShown(false);setSlide('');},210);
+    return ()=>clearTimeout(timer);
+  },[open,v2]);
   useEffect(()=>{
     const sidebar=ref.current;
     const list=sidebar?.querySelector('.tj-sidebar-scroll');
@@ -37,7 +52,7 @@ export default function SidebarShell({open,page,children,v2=false}) {
     const bounds=control.getBoundingClientRect();
     setTip(current=>current?.label===label?current:{label,top:bounds.top+bounds.height/2,left:bounds.right+12});
   };
-  return <aside ref={ref} className={`tj-sidebar tj-sidebar-v2 ${open?'tj-sidebar-shown':'tj-sidebar-collapsed'}`}
+  return <aside ref={ref} className={`tj-sidebar tj-sidebar-v2 ${shown?'tj-sidebar-shown':'tj-sidebar-collapsed'}${slide?` ${slide}`:''}`}
     data-scroll-top={edges.top} data-scroll-bottom={edges.bottom} onPointerOverCapture={showTip} onPointerLeave={()=>setTip(null)} onFocusCapture={showTip} onBlurCapture={event=>{if(!event.currentTarget.contains(event.relatedTarget))setTip(null);}}>
     {children}
     {tip&&<span className="tj-sidebar-tooltip" role="tooltip" style={{top:tip.top,left:tip.left}}>{tip.label}</span>}

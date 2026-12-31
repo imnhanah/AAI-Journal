@@ -103,6 +103,7 @@ import PhoneSheet from './PhoneSheet.jsx';
 import { Crosshair as PtCrosshair, ArrowUpDown as PtArrowUpDown, Clock3 as PtClock3, Map as PtMap, Percent as PtPercent, ArrowUpRight as PtArrowUpRight, ArrowDownRight as PtArrowDownRight, Wallet as PtWallet, ListChecks as PtListChecks, Image as PtImage } from 'lucide-react';
 import { BiasCompass, Conditions, KeyLevels, PhaseSwitch, PlayedOut } from './MarkupPanelParts.jsx';
 import './desktopShell.css';
+import SidebarGlyph from './sidebarGlyphs.jsx';
 import './desktopAccount.css';
 import './desktopTradeReview.css';
 import './reviewPanel.css';
@@ -396,7 +397,8 @@ const NAV = [
   { id: "backtest", label: "Strategy Testing", icon: FlaskConical },
 ];
 const SIDEBAR_ICONS = {dashboard:LayoutGrid,markups:Bookmark,tradelog:List,reviews:CircleCheck,"case-studies":BookOpen,analytics:BarChart2,calendar:CalendarIcon,psychology:Smile,news:Newspaper,goals:Target,challenge:Trophy,finance:Landmark,backtest:FlaskConical,management:SlidersHorizontal};
-function SidebarIcon({id}) { const Icon=SIDEBAR_ICONS[id]; return <Icon size={24} strokeWidth={1.8} aria-hidden="true"/>; }
+// The sidebar draws its own fine-line set (sidebarGlyphs.jsx); SIDEBAR_ICONS stays for other places.
+function SidebarIcon({id}) { return <SidebarGlyph id={id}/>; }
 const PAGE_GROUPS = {settings:"Setup","teach-aai":"Setup","new-account":"Setup","import-trades":"Setup","live-sync":"Tools",dashboard:"Trading",journal:"Trading",markups:"Trading",tradelog:"Trading",reviews:"Trading","case-studies":"Insights",analytics:"Insights",calendar:"Insights",psychology:"Insights",news:"Insights",goals:"Grow",challenge:"Grow",finance:"Grow",backtest:"Grow",management:"Setup"};
 
 function JournalHeaderSearch({ account, markups, reviews, onNavigate }) {
@@ -7568,23 +7570,11 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
         <div className="tj-sidebar-list-wrap"><div className="tj-sidebar-scroll">
           {[["Trading", ["dashboard","markups","tradelog","reviews"]],["Insights", ["analytics","calendar","psychology","news","case-studies"]],["Grow", ["goals","challenge","finance","backtest"]],["Setup", ["management"]]].map(([group, ids]) => <div className="tj-sidebar-nav-group" key={group}><div className="tj-nav-label">{group}</div><div className="tj-nav">{ids.map((id) => NAV.find((item) => item.id === id)).map((n) => <button key={n.id} aria-label={n.label} aria-current={page === n.id ? "page" : undefined} className={`tj-nav-item ${page === n.id ? "tj-nav-active" : ""}`} onClick={() => { if (window.location.pathname !== JOURNAL_PATHS[n.id]) window.history.pushState({}, "", JOURNAL_PATHS[n.id]); setPage(n.id); setShowAccountMenu(false); if (window.innerWidth <= 900) updateSidebarOpen(false); }}><SidebarIcon id={n.id}/> <span>{n.label}</span></button>)}{group === "Setup" && <>
             {/* Account and Profile are one Settings page on desktop, so they're one item here. */}
-            <button className="tj-nav-item tj-nav-settings" aria-label="Settings" aria-current={page === "settings" ? "page" : undefined} onClick={() => { if (account?.isPlaceholder) setModal("profile"); else { setAccountSettingsPane("account"); setModal("account"); } }}><Settings size={24} strokeWidth={1.8} aria-hidden="true"/> <span>Settings</span></button>
+            <button className="tj-nav-item tj-nav-settings" aria-label="Settings" aria-current={page === "settings" ? "page" : undefined} onClick={() => { if (account?.isPlaceholder) setModal("profile"); else { setAccountSettingsPane("account"); setModal("account"); } }}><SidebarIcon id="settings"/> <span>Settings</span></button>
           </>}</div></div>)}
         </div><span className="tj-sidebar-scroll-cue tj-sidebar-scroll-cue-top" aria-hidden="true"/><span className="tj-sidebar-scroll-cue tj-sidebar-scroll-cue-bottom" aria-hidden="true"/></div>
         {/* AAI floats on the page (bottom-right by default); it no longer docks in the sidebar. */}
-        {/* Bottom of the rail: the light/dark switch and Log out (icons only while collapsed). */}
-        <div className={`tj-sb-foot${sidebarOpen ? "" : " is-rail"}`}>
-          {sidebarOpen ? <>
-            <button type="button" role="switch" aria-checked={profileTheme === "dark"} aria-label="Dark mode" className="tj-sb-switch tj-theme-nav" onClick={handleQuickThemeToggle}>
-              <span className={`tj-sb-track${profileTheme === "dark" ? " is-on" : ""}`} aria-hidden="true"><Sun className="tj-sb-end is-sun" size={12} strokeWidth={2}/><Moon className="tj-sb-end is-moon" size={12} strokeWidth={2}/><span className="tj-sb-knob">{profileTheme === "dark" ? <Moon size={13} strokeWidth={2.1}/> : <Sun size={13} strokeWidth={2.1}/>}</span></span>
-              <span className="tj-sb-switch-label">{profileTheme === "dark" ? "Dark mode" : "Light mode"}</span>
-            </button>
-            <button type="button" className="tj-sb-logout" aria-label="Log out" onClick={onLogout}><span>Log out</span><LogOut size={16} strokeWidth={1.8} aria-hidden="true"/></button>
-          </> : <>
-            <button type="button" className="tj-nav-item tj-sb-rail-btn" aria-label={profileTheme === "dark" ? "Dark mode" : "Light mode"} onClick={handleQuickThemeToggle}>{profileTheme === "dark" ? <Moon size={18} strokeWidth={1.7} aria-hidden="true"/> : <Sun size={18} strokeWidth={1.7} aria-hidden="true"/>}</button>
-            <button type="button" className="tj-nav-item tj-sb-rail-btn is-red" aria-label="Log out" onClick={onLogout}><LogOut size={18} strokeWidth={1.7} aria-hidden="true"/></button>
-          </>}
-        </div>
+        {/* Nothing at the bottom of the rail: the theme switch sits in the top bar and Log out in the account menu. */}
       </SidebarShell>
       {sidebarOpen && <div className="tj-backdrop" onClick={() => updateSidebarOpen(false)} />}
       <MobileShell blocked={!!dayModalDate} page={page} sheet={mobileSheet} onSheet={setMobileSheet} nav={NAV} onNavigate={navigateMobile} displayName={displayName} avatar={personalProfileImage} initials={personalInitials} verified={!!user.email_confirmed_at} account={account} accounts={accounts} onSelectAccount={setActiveId} onAddAccount={() => setModal('addaccount')} routine={routineStore.routine} busy={routineTriggerBusy} journalReadOnly={tradeLogsReadOnly} tradeLocked={financialValidation.valid && guardrails.tradeEntryLocked} challengeEnabled={isChallengeEnabled(account) || activeBalances(account).some(balance => balance.challengeEnabled)} financeEnabled={true} onProfile={() => { modalVia.current = 'more'; setModal('profile'); }} onAccount={() => { modalVia.current = 'more'; setModal('account'); }} onStartDay={openNewMarkup} onContinueRoutine={continueDailyRoutine} search={<JournalHeaderSearch account={account} markups={markups.filter(markup => markup.accountId === account.id)} reviews={reviews.filter(review => review.accountId === account.id)} onNavigate={navigateMobile}/>}/>
@@ -7601,6 +7591,7 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
             {routineToday.unfinished && <button type="button" className="tj-btn-outline tj-continue-routine-action" disabled={routineTriggerBusy || tradeLogsReadOnly} aria-label={`Continue daily routine, ${routineToday.ticked} of ${routineToday.total} tasks completed`} onClick={continueDailyRoutine}><ClipboardCheck size={15}/>Routine {routineToday.ticked}/{routineToday.total}</button>}
             <button type="button" className="tj-btn-outline tj-start-day-action" disabled={routineTriggerBusy || tradeLogsReadOnly} onClick={() => requireWorkspace(openNewMarkup)}><ScanLine size={15}/>{startDayNeeded ? 'Start day' : 'New markup'}</button>
             <button type="button" className="tj-btn-primary" disabled={guardrails.tradeEntryLocked || tradeLogsReadOnly} onClick={() => requireWorkspace(() => openNewTrade())}><Plus size={16}/>Log trade</button>
+            {!phoneViewport && <button type="button" className="tj-amount-toggle tj-theme-toggle" onClick={handleQuickThemeToggle} aria-label={profileTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}>{profileTheme === "dark" ? <Moon size={18} aria-hidden="true"/> : <Sun size={18} aria-hidden="true"/>}</button>}
             <BalancePrivacyButton hidden={amountsHidden} onToggle={toggleAmounts}/>
             <MemberBell userId={user?.id} onAction={openNoticeTarget}/>
             <div id={PHONE_HEADER_SLOT_ID} className="tj-phone-header-slot"/>
@@ -7617,6 +7608,7 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
                 <div className="tj-account-center-active"><div className="tj-account-center-active-head"><span className="tj-account-initial tj-account-initial-lg" aria-hidden="true">{accountInitial(account.name)}</span><div className="tj-ane-mid"><AccountNameEdit key={account.id} workspace={account} accounts={accounts} onRename={handleRenameWorkspace}><div><strong>{account.name}</strong><small>{SHELL_V2 ? "Current account" : "Current journal"}</small></div></AccountNameEdit></div><span className="tj-account-current-check" aria-label="Current journal">✓</span></div><div className="tj-account-center-metrics"><div><small>BALANCE</small><strong>{fmtMoneyShort(netTotal, account.baseCurrency)}</strong></div><div><small>NET P&amp;L</small><strong className={stats.netPnl >= 0 ? "tj-green" : "tj-red"}>{fmtMoneyShort(stats.netPnl, account.baseCurrency)}</strong></div></div></div>
                 <div className="tj-account-center-list">{accounts.filter((a) => a.id !== activeId).map((a) => <div key={a.id} className="tj-account-row-wrap"><AccountNameEdit workspace={a} accounts={accounts} onRename={handleRenameWorkspace}><button className="tj-account-row" aria-current={a.id === activeId ? "true" : undefined} onClick={() => { setActiveId(a.id); setShowAccountMenu(false); showInfo(`Switched to ${a.name}`); }}><span className="tj-account-initial" aria-hidden="true">{accountInitial(a.name)}</span><span className="tj-account-row-name"><strong>{a.name}</strong>{SHELL_V2 && <small>{fmtMoneyShort(financeTotals(a).tradingBalance, a.baseCurrency)} balance</small>}</span><span className="tj-account-row-radio" aria-hidden="true"/></button></AccountNameEdit>{manageJournals && accounts.length > 1 && <ConfirmDeleteButton className="tj-account-delete" title={`Delete ${a.name} journal`} onClick={(event) => { event.stopPropagation(); handleDeleteAccount(a); }}>Delete</ConfirmDeleteButton>}</div>)}</div>
                 {manageJournals && <p className="tj-account-delete-warning">Deleting a journal removes all of its trades. This can't be undone.{accounts.length === 1 && " Keep at least one journal."}</p>}<button className="tj-add-account" onClick={() => { setModal("addaccount"); setShowAccountMenu(false); }}><Plus size={14}/> Add account</button>
+                <button type="button" className="tj-account-logout" onClick={() => { setShowAccountMenu(false); onLogout(); }}><LogOut size={15} aria-hidden="true"/> Log out</button>
               </div>}
             </div>}
           </div>

@@ -41,7 +41,7 @@ test('reference sidebar keeps inactive icons muted and collapsed utilities unbox
   assert.match(css,/tj-sidebar-collapsed \.tj-nav-item>span \{display:none !important;\}/);
   assert.match(css,/tj-theme-light \.tj-sidebar-v2 \{background:var\(--color-white\) !important/);
   assert.doesNotMatch(journal,/data-sidebar-label|tj-sidebar-user"[^\n]*\btitle=/);
-  assert.match(journal,/tj-theme-nav" onClick=\{handleQuickThemeToggle\}/);
+  assert.match(journal,/tj-theme-toggle" onClick=\{handleQuickThemeToggle\}/);
   assert.doesNotMatch(journal,/tj-theme-nav"[^\n]*\btitle=/);
 });
 test('sidebar footer has only one divider and uses neutral theme surfaces',()=>{
