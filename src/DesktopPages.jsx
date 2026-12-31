@@ -1629,8 +1629,11 @@ function AnSectionNav({ items }) {
       setActive(current);
     };
     update();
-    scroller.addEventListener("scroll", update, { passive: true });
-    return () => scroller.removeEventListener("scroll", update);
+    // Read the section positions at most once a frame while scrolling.
+    let frame = 0;
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; update(); }); };
+    scroller.addEventListener("scroll", onScroll, { passive: true });
+    return () => { if (frame) cancelAnimationFrame(frame); scroller.removeEventListener("scroll", onScroll); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [itemKey]);
   const go = (id) => {

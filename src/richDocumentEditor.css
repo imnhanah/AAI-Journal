@@ -101,8 +101,6 @@
 .rde-v8-table-menu button { padding:8px; font:inherit; font-size:12px; border:0; border-radius:6px; text-align:left; color:var(--text); background:transparent; }
 .rde-v8-table-menu button:hover { background:var(--raised); }
 .cs2-doc>.rde-v8-toolbar { top:100px; margin:12px 12px 0; border:1px solid var(--border); border-radius:12px; }
-.rde-content li:has(>label>input[type=checkbox]) { display:flex; align-items:baseline; gap:9px; }
-.rde-content li:has(>label>input[type=checkbox])>div { flex:1; min-width:0; }
 @media(max-width:1000px) { .cs2-doc>.rde-v8-toolbar { position:static; } }
 .rde-v8-dialog { position:fixed; right:auto; bottom:auto; margin:0; transform:translate(-50%,-50%); }
 .rde-content { overflow-wrap:anywhere; }

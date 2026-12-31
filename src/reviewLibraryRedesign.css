@@ -17,33 +17,7 @@
   height:0;
   display:none;
 }
-.tj-root:has(.tj-review-v2),
-.tj-root:has(.tj-review-v2) *,
-.tj-root:has(.tj-review-redesign),
-.tj-root:has(.tj-review-redesign) * {
-  scrollbar-width:none !important;
-  scrollbar-color:transparent transparent !important;
-  -ms-overflow-style:none !important;
-}
-.tj-root:has(.tj-review-v2)::-webkit-scrollbar,
-.tj-root:has(.tj-review-v2) *::-webkit-scrollbar,
-.tj-root:has(.tj-review-redesign)::-webkit-scrollbar,
-.tj-root:has(.tj-review-redesign) *::-webkit-scrollbar {
-  width:0 !important;
-  height:0 !important;
-  display:none !important;
-}
-.tj-root:has(.tj-review-v2)::-webkit-scrollbar-track,
-.tj-root:has(.tj-review-v2)::-webkit-scrollbar-thumb,
-.tj-root:has(.tj-review-v2) *::-webkit-scrollbar-track,
-.tj-root:has(.tj-review-v2) *::-webkit-scrollbar-thumb,
-.tj-root:has(.tj-review-redesign)::-webkit-scrollbar-track,
-.tj-root:has(.tj-review-redesign)::-webkit-scrollbar-thumb,
-.tj-root:has(.tj-review-redesign) *::-webkit-scrollbar-track,
-.tj-root:has(.tj-review-redesign) *::-webkit-scrollbar-thumb {
-  background:transparent !important;
-  border:0 !important;
-}
+/* Scrollbars are hidden across the journal (TradingJournal.jsx), so no page-wide :has() here. */
 
 /* The period controls are the fixed top edge of the Review workspace. On
    desktop the content beneath them owns the scroll, rather than the app page. */

@@ -22,11 +22,7 @@ test('device storage starts empty and does not import synthetic history', () => 
 });
 
 test('trade logs and backtests cannot fall back to generated sample records', () => {
-  const tradeLogs = read('TradeLogsReference.jsx');
   const backtests = read('BacktestAccounts.jsx');
-  assert.doesNotMatch(tradeLogs, /October 2026/);
-  assert.doesNotMatch(tradeLogs, /Sample data/);
-  assert.match(tradeLogs, /const source = trades;/);
   assert.doesNotMatch(backtests, /eurusdSample/);
   assert.doesNotMatch(backtests, /requestedSample/);
 });

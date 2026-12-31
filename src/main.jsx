@@ -24,7 +24,6 @@ import './mobileMarkupsV2.css';
 import './mobileDashboard.css';
 import './mobileAnalytics.css';
 import './mobileAnalyticsV5.css';
-import './mobileJournalHubV2.css';
 import './mobileBacktest.css';
 import './mobilePsychology.css';
 import './mobileNews.css';

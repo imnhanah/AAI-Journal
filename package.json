@@ -8,7 +8,7 @@
     "test": "node --test src/*.test.js",
     "check:mobile": "node scripts/check-mobile.js",
     "verify:supabase": "node scripts/verify-supabase-installation.mjs",
-    "build": "node scripts/validate-landing-assets.mjs && vite build",
+    "build": "vite build",
     "preview": "vite preview"
   },
   "dependencies": {

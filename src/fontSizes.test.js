@@ -27,8 +27,6 @@ test('application text has no explicit sub-12px font-size declarations',()=>{
     {file:'src/accountSettingsRedesign.css',count:9},{file:'src/dailyRoutine.css',count:22},
     {file:'src/entryComposer.css',count:36},{file:'src/financialDisclaimer.css',count:3},
     {file:'src/public-site.css',count:1},
-    {file:'src/trade-logs.css',count:4},
-    {file:'src/tradeLogsRedesign.css',count:2},
   ]);
   assert.match(changes.find(change=>change.file==='src/PublicSite.jsx').before,/<text[^>]*fontSize="9"/);
 });

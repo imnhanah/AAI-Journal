@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 
 const read = (name) => readFileSync(new URL(`./${name}`, import.meta.url), 'utf8');
 const provider = read('ConfirmationDialog.jsx');
-const sources = ['TradingJournal.jsx', 'TradeLogsReference.jsx', 'MarkupsRedesign.jsx', 'CaseStudyLibrary.jsx'].map(read);
+const sources = ['TradingJournal.jsx', 'MarkupsRedesign.jsx', 'CaseStudyLibrary.jsx'].map(read);
 
 test('application confirmations use the shared themed provider instead of native dialogs', () => {
   for (const source of sources) assert.doesNotMatch(source, /window\.confirm\s*\(/);
