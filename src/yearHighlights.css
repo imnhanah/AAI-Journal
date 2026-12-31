@@ -1,7 +1,7 @@
 /* Annual review highlights: desktop inside .rv, phone inside .tj-pr. Tokens only. */
-.yh {--yh-raised:var(--raised);--yh-card:var(--surface);--yh-loss:var(--loss);--yh-soft:color-mix(in srgb,var(--accent) 14%,transparent);--yh-loss-soft:color-mix(in srgb,var(--loss) 14%,transparent);display:grid;gap:14px;}
-.yh--phone {--yh-raised:var(--phone-raised);--yh-card:var(--card);--yh-loss:var(--phone-loss);--yh-soft:var(--pr-soft);--yh-loss-soft:var(--pr-loss-soft);gap:0;}
-.yh .is-gain {color:var(--accent);}
+.yh {--yh-gain:var(--profit);--yh-raised:var(--raised);--yh-card:var(--surface);--yh-loss:var(--loss);--yh-soft:color-mix(in srgb,var(--accent) 14%,transparent);--yh-loss-soft:color-mix(in srgb,var(--loss) 14%,transparent);display:grid;gap:14px;}
+.yh--phone {--yh-gain:var(--accent);--yh-raised:var(--phone-raised);--yh-card:var(--card);--yh-loss:var(--phone-loss);--yh-soft:var(--pr-soft);--yh-loss-soft:var(--pr-loss-soft);gap:0;}
+.yh .is-gain {color:var(--yh-gain);}
 .yh .is-loss {color:var(--yh-loss);}
 .yh-moments {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;}
 .yh-moment {display:flex;align-items:center;gap:12px;min-width:0;padding:12px;border-radius:14px;background:var(--yh-raised);}
@@ -9,7 +9,7 @@
 .yh-moment b {font-size:13px;font-weight:700;color:var(--text);}
 .yh-moment small {font-size:12px;color:var(--muted);}
 .yh-moment strong {font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--text);}
-.yh-moment strong.is-gain {color:var(--accent);}
+.yh-moment strong.is-gain {color:var(--yh-gain);}
 .yh-moment strong.is-loss {color:var(--yh-loss);}
 .yh-dot {display:grid;flex:none;width:36px;height:36px;place-items:center;border-radius:50%;background:var(--yh-soft);color:var(--accent);font-size:14px;font-weight:700;}
 .yh-dot.is-loss {background:var(--yh-loss-soft);color:var(--yh-loss);}

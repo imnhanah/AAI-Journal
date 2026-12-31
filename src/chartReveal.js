@@ -5,10 +5,13 @@ const SELECTOR = '[data-chart-line],[data-chart-area],[data-chart-bar],[data-cha
 export function installChartReveal(root = typeof document === 'undefined' ? null : document.body) {
   if (!root || typeof IntersectionObserver === 'undefined' || typeof MutationObserver === 'undefined') return () => {};
   const seen = new WeakSet();
+  // A held fill sits at scaleX(0), which has no area to intersect, so its track is watched instead.
+  const waiting = new Map();
   const io = new IntersectionObserver(entries => {
     for (const entry of entries) {
       if (!entry.isIntersecting) continue;
-      entry.target.removeAttribute('data-cm-wait');
+      for (const node of waiting.get(entry.target) || []) node.removeAttribute('data-cm-wait');
+      waiting.delete(entry.target);
       io.unobserve(entry.target);
     }
   }, {rootMargin:'0px 0px -8% 0px'});
@@ -18,7 +21,9 @@ export function installChartReveal(root = typeof document === 'undefined' ? null
     const rect = node.getBoundingClientRect();
     if (rect.top < window.innerHeight * .92) return;
     node.setAttribute('data-cm-wait', '');
-    io.observe(node);
+    const target = node.matches('[data-chart-fill]') && node.parentElement ? node.parentElement : node;
+    if (!waiting.has(target)) { waiting.set(target, []); io.observe(target); }
+    waiting.get(target).push(node);
   };
   let queued = [];
   let frame = 0;
