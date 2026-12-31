@@ -269,6 +269,8 @@ import * as localJournal from './localJournalDb';
 import { PRESET_MISTAKE_TAGS, sameTags, tradeTags, visibleMistakeTags } from './mistakeCosts.js';
 import { createAccountPatch, mergeAccountPatch } from './accountPatch.js';
 import { challengeDb } from './challengeDb';
+import {evaluateAutoRules, syncAutoEvaluations} from './ruleAutoCheck.js';
+import './ruleAuto.css';
 import {readChallengeSetupBaseline, removeCloudChallenge, verifyCloudChallengeDeletion, withChallengeProgress, withoutChallengeProgress} from './challengeStorage.js';
 
 const journalStorage = (local, cloud) => (...args) => localJournal.isLocalJournal() ? local(...args) : cloud(...args);
@@ -1407,6 +1409,40 @@ export function NewTradeModal({ onClose, onSave, editing, draft, onDraftChange, 
     }
     return { planned: null, realized: null };
   }, [form.calculationMethod, form.direction, form.entryPrice, form.stopLossPrice, form.takeProfitPrice, form.stopLossPips, form.takeProfitPips, form.exitPrice, form.exitPips, isRunning]);
+  // Rules set to Auto in Journal Setup are checked from the trade itself (ruleAutoCheck.js).
+  const autoRuleResults = useMemo(() => {
+    if (backtest || !activeRules.some((rule) => rule.autoCheck)) return {};
+    const number = (value) => value === "" || value == null ? NaN : Number(value);
+    const pipSize = Number(selectedSizingSpec?.pipSize) || 0;
+    const priceStop = Math.abs(number(form.entryPrice) - number(form.stopLossPrice));
+    const stopPips = form.calculationMethod === "pips" ? number(form.stopLossPips)
+      : positionSuggestion?.supported && positionSuggestion.pips > 0 ? positionSuggestion.pips
+      : pipSize && Number.isFinite(priceStop) && priceStop > 0 ? priceStop / pipSize : NaN;
+    // Challenge accounts are held to their own level's plan; other accounts to the rule's fixed limit.
+    const planFor = (balanceId) => multiChallengeSizing.find((item) => item.balance.id === balanceId)?.row;
+    const plainResults = multiBalance ? (form.balanceResults || []).filter((result) => !planFor(result.balanceId)) : [];
+    const risks = multiBalance ? plainResults.map((result) => number(result.riskPct)).filter((value) => value > 0) : [number(form.riskPct)];
+    const firstPlan = multiBalance && !plainResults.length ? planFor(form.balanceResults?.[0]?.balanceId) : null;
+    return evaluateAutoRules(activeRules, {
+      id: form.id, date: form.date, time: form.time,
+      dayTrades: (account?.trades || []).filter((trade) => trade.date === form.date),
+      cap: account?.breakevenCap || 0,
+      stopPips, targetR: riskCalculation.planned,
+      riskPct: firstPlan ? firstPlan.riskPct : risks.length ? Math.max(...risks) : NaN,
+      challenge: challengeRisk ? { level: challengeRisk.level, riskPct: challengeRisk.riskPct } : firstPlan ? { level: firstPlan.level, riskPct: firstPlan.riskPct } : null,
+    });
+  }, [account?.breakevenCap, account?.trades, activeRules, backtest, challengeRisk, multiChallengeSizing, form.balanceResults, form.calculationMethod, form.date, form.entryPrice, form.id, form.riskPct, form.stopLossPips, form.stopLossPrice, form.time, multiBalance, positionSuggestion, riskCalculation.planned, selectedSizingSpec]);
+  const autoRuleKey = JSON.stringify(autoRuleResults);
+  // A trade already saved keeps the rule ticks it was saved with; the check only shows beside each rule.
+  useEffect(() => {
+    if (backtest || editing) return;
+    setForm((current) => { const next = syncAutoEvaluations(current.ruleEvaluations, activeRules, autoRuleResults); return next === current.ruleEvaluations ? current : { ...current, ruleEvaluations: next }; });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoRuleKey, backtest, editing]);
+  const autoMissed = editing ? [] : activeRules.filter((rule) => autoRuleResults[rule.id]?.status === "missed");
+  const autoNote = autoMissed.length ? <p className="ra-note">{autoMissed.length === 1 ? `1 rule missed: ${autoRuleResults[autoMissed[0].id].detail}.` : `${autoMissed.length} rules missed.`} You can still save the trade.</p> : null;
+  const autoLine = (rule) => { const outcome = autoRuleResults[rule.id]; return outcome ? <span className={`ra-auto ${outcome.status === "missed" ? "is-missed" : ""}`}>⚡ Auto · {outcome.detail}</span> : null; };
+  const isAutoRule = (rule) => !editing && !!autoRuleResults[rule.id] && autoRuleResults[rule.id].status !== "unknown";
   const resultRating = liveNetPnl > 0 ? 1 : liveNetPnl < 0 ? -1 : 0;
   const markupRating = backtest ? 0 : (form.premarketMarkupId ? 2 : 0);
   const mistakePenalty = form.mistakes.length;
@@ -1486,8 +1522,10 @@ export function NewTradeModal({ onClose, onSave, editing, draft, onDraftChange, 
     const balanceResults = multiBalance ? (form.balanceResults || []).map((result) => {
       const resultIsRunning = !hasTradeResult(result.grossPnl);
       // Keep the lot size and risk each account was sized with, so Trade Logs can show them later.
-      const sized = multiChallengeSizing.find((item) => item.balance.id === result.balanceId && item.supported && item.lots > 0);
-      const sizedFields = sized ? { positionSize: result.positionSize === "" || result.positionSize == null ? Number(sized.lots.toFixed(3)) : result.positionSize, riskPct: Number(sized.row.riskPct.toFixed(2)) } : {};
+      // A challenge account always records its own level's planned risk, even when no lot size could be worked out.
+      const planned = multiChallengeSizing.find((item) => item.balance.id === result.balanceId);
+      const sized = planned && planned.supported && planned.lots > 0 ? planned : null;
+      const sizedFields = { ...(planned ? { riskPct: Number(planned.row.riskPct.toFixed(2)) } : {}), ...(sized ? { positionSize: result.positionSize === "" || result.positionSize == null ? Number(sized.lots.toFixed(3)) : result.positionSize } : {}) };
       return { ...result, ...sizedFields, entryPrice: result.entryPrice ?? form.entryPrice, exitPrice: result.exitPrice ?? form.exitPrice, closeDate: resultIsRunning ? null : result.closeDate || form.closeDate, closeTime: resultIsRunning ? null : result.closeTime || form.closeTime, grossPnl: resultIsRunning ? 0 : Number(result.grossPnl), commission: Number(result.commission) || 0, swap: Number(result.swap) || 0, netPnl: (Number(result.grossPnl) || 0) - (Number(result.commission) || 0) - (Number(result.swap) || 0), status: resultIsRunning ? "open" : "closed" };
     }) : [];
     if (multiBalance && !balanceResults.length) return;
@@ -1647,7 +1685,8 @@ export function NewTradeModal({ onClose, onSave, editing, draft, onDraftChange, 
           <div className="sp-minis"><span className="sp-mini">Rules <b>{ruleRating.toFixed(2)}/2</b></span><span className="sp-mini">Result <b>{resultRating > 0 ? "+1" : resultRating < 0 ? "−1" : "0"}</b></span><span className="sp-mini">Markup <b>{markupRating ? "+2" : "0"}</b></span><span className="sp-mini">Mistakes <b className={mistakePenalty ? "is-loss" : ""}>{mistakePenalty ? `−${mistakePenalty}` : "0"}</b></span></div>
           {activeRules.length > 0 && <>
             <div className="sp-progress" aria-hidden="true"><i data-chart-fill="horizontal" style={{width:`${completedRules / activeRules.length * 100}%`}}/></div>
-            <div className="sp-rules">{activeRules.map((rule, index) => { const checked = !!form.ruleEvaluations.find((entry) => entry.ruleId === rule.id)?.checked; return <button key={rule.id} type="button" role="checkbox" aria-checked={checked} className={`sp-rule ${checked ? "is-on" : ""}`} onClick={() => toggleRule(rule, !checked)}><span className="sp-rule-number">{String(index + 1).padStart(2, "0")}</span><span className="sp-rule-text"><b>{rule.text}</b><small>{checked ? "Confirmed" : "Not checked"}</small></span><span className="sp-rule-check" aria-hidden="true"><Check size={12} strokeWidth={3}/></span></button>; })}</div>
+            {autoNote}
+            <div className="sp-rules">{activeRules.map((rule, index) => { const checked = !!form.ruleEvaluations.find((entry) => entry.ruleId === rule.id)?.checked; return <button key={rule.id} type="button" role="checkbox" aria-checked={checked} aria-disabled={isAutoRule(rule) || undefined} className={`sp-rule ${checked ? "is-on" : ""}`} onClick={() => { if (!isAutoRule(rule)) toggleRule(rule, !checked); }}><span className="sp-rule-number">{String(index + 1).padStart(2, "0")}</span><span className="sp-rule-text"><b>{rule.text}</b><small>{autoLine(rule) || (checked ? "Confirmed" : "Not checked")}</small></span><span className="sp-rule-check" aria-hidden="true"><Check size={12} strokeWidth={3}/></span></button>; })}</div>
           </>}
         </section>
         <section className="sp-card">
@@ -1832,7 +1871,8 @@ export function NewTradeModal({ onClose, onSave, editing, draft, onDraftChange, 
         {activeRules.length ? <>
           <div className="pt-kept"><span>Rules</span><b>{ptKept} of {activeRules.length} kept</b></div>
           <div className="pt-kept-bar" aria-hidden="true"><i data-chart-fill="horizontal" style={{width:`${ptKept / activeRules.length * 100}%`}}/></div>
-          {activeRules.map((rule) => { const state = ptRuleState(rule); return <div key={rule.id} className="pt-rule"><span>{rule.text}</span><span className="pt-yn" role="group" aria-label={rule.text}><button type="button" aria-pressed={state === true} className={state === true ? "is-yes" : ""} onClick={() => toggleRule(rule, true)}>Yes</button><button type="button" aria-pressed={state === false} className={state === false ? "is-no" : ""} onClick={() => toggleRule(rule, false)}>No</button></span></div>; })}
+          {autoNote}
+          {activeRules.map((rule) => { const state = ptRuleState(rule); if (isAutoRule(rule)) return <div key={rule.id} className="pt-rule"><span>{rule.text}{autoLine(rule)}</span><span className="pt-yn" role="group" aria-label={rule.text}><button type="button" disabled aria-pressed={state === true} className={state === true ? "is-yes" : ""}>Yes</button><button type="button" disabled aria-pressed={state === false} className={state === false ? "is-no" : ""}>No</button></span></div>; return <div key={rule.id} className="pt-rule"><span>{rule.text}</span><span className="pt-yn" role="group" aria-label={rule.text}><button type="button" aria-pressed={state === true} className={state === true ? "is-yes" : ""} onClick={() => toggleRule(rule, true)}>Yes</button><button type="button" aria-pressed={state === false} className={state === false ? "is-no" : ""} onClick={() => toggleRule(rule, false)}>No</button></span></div>; })}
         </> : <p className="pt-hint-line">No rules yet. Add them in Journal Setup.</p>}
         <div className="pt-kept"><span>Confluences</span><b>{form.confluence.length}</b></div>
         {confluencePanel || (typeTags.length ? <TagPicker options={typeTags} selected={form.confluence} onToggle={(value) => toggleArr("confluence", value)} color="purple"/> : <p className="pt-hint-line">Add confluences in Journal Setup to pick them here.</p>)}
@@ -1928,7 +1968,7 @@ export function NewTradeModal({ onClose, onSave, editing, draft, onDraftChange, 
     <header className="tj-trade-process-heading"><div><h4>Rule evaluation</h4><p>{activeRules.length ? `${completedRules} of ${activeRules.length} rules confirmed.` : "No rules configured. Rule contribution is 0/2 stars."}</p></div><RatingDisplay value={calculatedRating} showValue /></header>
     <div className="tj-trade-score-pills"><span>Rules <b>{ruleRating.toFixed(2)}/2</b></span><span>Result <b>{resultRating > 0 ? "+1" : resultRating < 0 ? "−1" : "0"}</b></span><span>Markup <b>{markupRating ? "+2" : "0"}</b></span><span>Mistakes <b className={mistakePenalty ? 'tj-red' : ''}>{mistakePenalty ? `−${mistakePenalty}` : '0'}</b></span></div>
     {activeRules.length ? <>
-      <div className="tj-rule-verification"><div className="tj-rule-verification-head"><strong>{completedRules} <span>/ {activeRules.length} confirmed</span></strong><div className="tj-rule-verification-track"><i data-chart-fill="horizontal" style={{width:`${activeRules.length ? completedRules / activeRules.length * 100 : 0}%`}}/></div></div><div className="tj-rule-verification-grid">{activeRules.map((rule,index) => { const checked=!!form.ruleEvaluations.find(entry=>entry.ruleId===rule.id)?.checked; return <button key={rule.id} type="button" role="checkbox" aria-checked={checked} className={`tj-rule-verification-card ${checked ? "is-confirmed" : ""}`} onClick={()=>toggleRule(rule,!checked)}><span className="tj-rule-verification-icon">{checked ? <CheckCircle2 size={20}/> : String(index+1).padStart(2,"0")}</span><strong>{rule.text}</strong><small>{checked ? "Confirmed" : "Not checked"}</small></button>; })}</div></div>
+      <div className="tj-rule-verification"><div className="tj-rule-verification-head"><strong>{completedRules} <span>/ {activeRules.length} confirmed</span></strong><div className="tj-rule-verification-track"><i data-chart-fill="horizontal" style={{width:`${activeRules.length ? completedRules / activeRules.length * 100 : 0}%`}}/></div></div><div className="tj-rule-verification-grid">{activeRules.map((rule,index) => { const checked=!!form.ruleEvaluations.find(entry=>entry.ruleId===rule.id)?.checked; return <button key={rule.id} type="button" role="checkbox" aria-checked={checked} aria-disabled={isAutoRule(rule) || undefined} className={`tj-rule-verification-card ${checked ? "is-confirmed" : ""}`} onClick={()=>{ if (!isAutoRule(rule)) toggleRule(rule,!checked); }}><span className="tj-rule-verification-icon">{checked ? <CheckCircle2 size={20}/> : String(index+1).padStart(2,"0")}</span><strong>{rule.text}</strong><small>{autoLine(rule) || (checked ? "Confirmed" : "Not checked")}</small></button>; })}</div></div>
     </> : null}
     </section>
     <section className="tj-trade-reference-card tj-trade-process-confluence tj-phone-process-selection"><header className="tj-phone-process-selection-head"><div><h4>Confluences</h4><p>What supported your setup?</p></div><span>{form.confluence.length} selected</span></header>
@@ -7284,11 +7324,12 @@ export function TradingJournalApp({ user, membership, memberAccess, onRefreshMem
     if (res.error) { showError(res.error); return; }
     setAccounts((accs) => accs.map((a) => (a.id !== account.id ? a : { ...a, rules: a.rules.filter((r) => r.id !== id) })));
   };
-  const handleUpdateRule = async (id, text) => {
+  const handleUpdateRule = async (id, text, autoCheck) => {
     if (rejectTradeLogsChange()) return false;
-    const res = await updateRule(id, text);
-    if (res.error) { showError(res.error); return; }
+    const res = await updateRule(id, text, autoCheck);
+    if (res.error) { showError(res.error); return false; }
     setAccounts((accs) => accs.map((a) => (a.id !== account.id ? a : { ...a, rules: a.rules.map((rule) => rule.id === id ? res.data : rule) })));
+    return true;
   };
 
   const netTotal = financeTotals(account).tradingBalance;

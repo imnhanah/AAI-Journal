@@ -1,0 +1,29 @@
+/* Auto-checked trading rules: the setup editor, the Auto tag and the checklist detail. Tokens only. */
+.ra {display:grid;gap:12px;padding:14px 16px;border-radius:16px;background:color-mix(in srgb,var(--text) 5%,transparent);}
+.ra-hint {margin:0;font-size:12px;color:var(--muted);}
+.ra-error {margin:0;font-size:12px;color:var(--loss, var(--muted));}
+.ra-chips {display:flex;flex-wrap:wrap;gap:6px;}
+.ra-chips button {padding:6px 12px;border:0;border-radius:999px;background:color-mix(in srgb,var(--text) 6%,transparent);color:var(--muted);font:inherit;font-size:13px;cursor:pointer;outline:none;}
+.ra-chips button.is-on {background:var(--tj-sel-fill);color:var(--text);font-weight:600;}
+.ra-chips button:focus-visible,.ra-btn:focus-visible {outline:none;}
+.ra-fields {display:flex;flex-wrap:wrap;gap:14px 22px;align-items:flex-end;}
+.ra-field {display:grid;gap:4px;font-size:12px;color:var(--muted);}
+.ra-line {display:flex;align-items:baseline;gap:6px;border-bottom:1px solid var(--border);}
+.ra-line input {width:84px;padding:4px 0;border:0;background:transparent;color:var(--text);font:inherit;font-size:15px;font-weight:600;outline:none;box-shadow:none;}
+.ra-line input[type="time"] {width:110px;}
+.ra-line em {font-style:normal;font-size:12px;color:var(--muted);white-space:nowrap;}
+.ra-fixed {padding:4px 0;font-size:15px;font-weight:600;color:var(--text);border-bottom:1px solid var(--border);}
+.ra-actions {display:flex;justify-content:flex-end;gap:8px;}
+.ra-btn {padding:8px 16px;border:0;border-radius:999px;background:color-mix(in srgb,var(--text) 7%,transparent);color:var(--muted);font:inherit;font-size:13px;font-weight:600;cursor:pointer;outline:none;}
+.ra-btn.is-primary {background:var(--accent);color:var(--on-accent, var(--bg));}
+.ra-btn:disabled {opacity:.5;cursor:default;}
+.ra-tag {display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border:0;border-radius:999px;background:var(--tj-sel-fill);color:var(--text);font:inherit;font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer;outline:none;}
+.ra-tag.is-off {background:color-mix(in srgb,var(--text) 6%,transparent);color:var(--muted);font-weight:500;}
+.ra-desc {display:block;margin-top:2px;font-size:12px;font-weight:400;color:var(--muted);}
+.ra-panel {grid-column:1/-1;margin-top:4px;}
+.ra-auto {display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--accent);}
+.ra-auto.is-missed {color:var(--warn, var(--accent));}
+.ra-note {margin:8px 0 0;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--warn, var(--accent)) 14%,transparent);font-size:13px;color:var(--text);}
+.ra-item {display:contents;}
+.ra-nmwrap {display:grid;flex:1;min-width:0;}
+.ra-nmwrap .js2-nm {min-width:0;}

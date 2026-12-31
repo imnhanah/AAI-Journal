@@ -7,6 +7,8 @@ import {useMobileAlert} from './MobileAlert.jsx';
 import './mobileProfileSettings.css';
 import './mobileDailyRoutine.css';
 import './mobileSetupLists.css';
+import RuleAutoEditor from './RuleAutoEditor.jsx';
+import {describeAutoCheck} from './ruleAutoCheck.js';
 
 const KINDS = {
   mistake:{name:'Mistakes', one:'mistake', tone:'is-mistake', Glyph:AlertTriangle, placeholder:'e.g. Chased the move', note:'Tag these on a trade to see which habits cost you most.'},
@@ -23,9 +25,12 @@ const Hero = ({Glyph, count, text}) => <section className="tj-ml-hero"><span><Gl
 
 const Fab = ({label, onClick}) => <button type="button" className="tj-ml-fab" onClick={onClick}><Plus size={22} aria-hidden="true"/>{label}</button>;
 
-function ItemSheet({kind, row, initial, rows, onClose, onSubmit, onDelete}) {
+function ItemSheet({kind, row, initial, rows, onClose, onSubmit, onDelete, onSaveAuto}) {
   const editing = !!row;
   const [value, setValue] = useState(row?.label ?? initial ?? '');
+  const [autoEditing, setAutoEditing] = useState(false), [autoSaving, setAutoSaving] = useState(false);
+  const autoDesc = describeAutoCheck(row?.autoCheck);
+  const saveAuto = async check => { setAutoSaving(true); try { if (await onSaveAuto(row, check) !== false) setAutoEditing(false); } finally { setAutoSaving(false); } };
   const text = value.trim();
   const duplicate = rows.some(item => item.id !== row?.id && item.label.toLowerCase() === text.toLowerCase());
   const label = kind.numbered ? 'Rule' : 'Name';
@@ -37,11 +42,14 @@ function ItemSheet({kind, row, initial, rows, onClose, onSubmit, onDelete}) {
       ? <label className="tj-ma-field"><span>{label}</span><span className="tj-ma-input"><textarea value={value} placeholder={kind.placeholder} onChange={event => setValue(event.target.value)}/></span></label>
       : <TextField label={label} value={value} placeholder={kind.placeholder} autoComplete="off" onChange={event => setValue(event.target.value)}/>}
     {duplicate && <p className="tj-mp-status is-error" role="alert">This {kind.one} is already in your list.</p>}
+    {editing && onSaveAuto && (autoEditing
+      ? <RuleAutoEditor value={row.autoCheck} saving={autoSaving} onCancel={() => setAutoEditing(false)} onSave={saveAuto}/>
+      : <div className="tj-ma-field"><span>Checked by the journal</span><button type="button" className={`ra-tag ${autoDesc ? '' : 'is-off'}`} onClick={() => setAutoEditing(true)}>{autoDesc || 'Off · I tick it'}</button></div>)}
   </Popup>;
 }
 
 // Mistakes, Confluences, Entry types and Trading rules. The parent keeps saving as it always has.
-export function MobileSetupList({type, rows, emptyNote, onAdd, onRename, onDelete, orderControls, orderStatus, onToggleHide}) {
+export function MobileSetupList({type, rows, emptyNote, onAdd, onRename, onDelete, orderControls, orderStatus, onToggleHide, onSaveAuto}) {
   const kind = KINDS[type];
   const [search, setSearch] = useState(''), [expanded, setExpanded] = useState(false), [sheet, setSheet] = useState(null);
   const showToast = useMobileAlert();
@@ -69,7 +77,7 @@ export function MobileSetupList({type, rows, emptyNote, onAdd, onRename, onDelet
     {orderStatus}
     {shown.length > 0
       ? <div className="tj-ml-list">{shown.map(row => {
-          const inner = <><span className="tj-ml-dot">{kind.numbered ? row.number : <kind.Glyph size={16} aria-hidden="true"/>}</span><strong>{row.label}</strong>{row.locked ? <em>{row.tag}</em> : <ChevronRight className="tj-ml-chev" size={16} aria-hidden="true"/>}</>;
+          const inner = <><span className="tj-ml-dot">{kind.numbered ? row.number : <kind.Glyph size={16} aria-hidden="true"/>}</span><strong>{row.label}{row.autoCheck && <small className="ra-desc">⚡ Auto · {describeAutoCheck(row.autoCheck)}</small>}</strong>{row.locked ? <em>{row.tag}</em> : <ChevronRight className="tj-ml-chev" size={16} aria-hidden="true"/>}</>;
           const edit = <button type="button" className="tj-ml-item" key={row.id} aria-haspopup="dialog" onClick={() => setSheet({row})}>{inner}</button>;
           if (onToggleHide) {
             // Mistakes: every tag gets a show/hide switch. Hidden tags still count on trades that have them.
@@ -89,7 +97,7 @@ export function MobileSetupList({type, rows, emptyNote, onAdd, onRename, onDelet
     {matches.length > shown.length && <button type="button" className="tj-ml-more" onClick={() => setExpanded(true)}>Show {matches.length - shown.length} more</button>}
 
     <Fab label="Add" onClick={() => setSheet({})}/>
-    {sheet && <ItemSheet kind={kind} row={sheet.row} initial={sheet.initial} rows={rows} onClose={() => setSheet(null)} onSubmit={submit} onDelete={remove}/>}
+    {sheet && <ItemSheet kind={kind} row={sheet.row} initial={sheet.initial} rows={rows} onClose={() => setSheet(null)} onSubmit={submit} onDelete={remove} onSaveAuto={onSaveAuto && (async (row, check) => { const ok = await onSaveAuto(row, check); if (ok !== false) { setSheet(null); showToast(check ? 'The journal will check this rule' : 'You tick this rule yourself'); } return ok; })}/>}
   </section>;
 }
 

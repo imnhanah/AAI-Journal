@@ -1,13 +1,15 @@
 // Desktop Journal Setup v2 (SETUP_V2 in TradingJournal.jsx), after aaicorefx-desktop-journal-setup.html.
 // Phones keep the existing Setup screens. Every change goes through the same handlers as the old page.
 import { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, ArrowLeftRight, ArrowRight, Award, CalendarDays, CandlestickChart, Check, ChevronDown, ChevronLeft, ChevronRight, Database, Download, Flame, GripVertical, Info, Layers, ListChecks, LogIn, Pencil, Plus, Search, ShieldCheck, Sun, Trash2, Upload, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeftRight, ArrowRight, Award, CalendarDays, CandlestickChart, Check, ChevronDown, ChevronLeft, ChevronRight, Database, Download, Flame, GripVertical, Info, Layers, ListChecks, LogIn, Pencil, Plus, Search, ShieldCheck, Sun, Trash2, Upload, X, Zap } from 'lucide-react';
 import CertificateArchive from './CertificateArchive.jsx';
 import { ThemeSelect } from './JournalControls';
 import { DEFAULT_INSTRUMENTS, INSTRUMENT_GROUPS, instrumentGroup, normalizeInstrument, sameInstrument } from './instrumentCatalog';
 import { activeRoutineItems, deleteRoutineItem, reorderRoutine, resetCountdown, restoreRoutineItems, routineItems, routineWeekStats, updateRoutineItem } from './dailyRoutine';
 import { isTagHidden, toggleHiddenTag } from './mistakeCosts.js';
 import './desktopJournalSetup.css';
+import RuleAutoEditor from './RuleAutoEditor.jsx';
+import { describeAutoCheck } from './ruleAutoCheck.js';
 
 const SECTIONS = [
   ['Workflow', [['daily-routine', 'Daily routine', Sun], ['rules', 'Trading rules', ListChecks], ['risk-presets', 'Risk presets', ShieldCheck]]],
@@ -59,7 +61,7 @@ function AddBar({ placeholder, label, disabled, onAdd, children }) {
   return <div className="js2-ad"><label className="js2-in"><input aria-label={label || placeholder} placeholder={placeholder} maxLength={160} value={value} disabled={disabled} onChange={(event) => setValue(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && add()}/></label>{children}<button type="button" className="js2-bn is-pri" disabled={disabled || !value.trim()} onClick={add}><Plus size={15}/>Add</button></div>;
 }
 
-function ListSection({ id, title, desc, one, many, placeholder, items, grid, onAdd, onRename, onDelete, toast, orderControls, orderStatus, onToggleHide }) {
+function ListSection({ id, title, desc, one, many, placeholder, items, grid, onAdd, onRename, onDelete, toast, orderControls, orderStatus, onToggleHide, rowExtra }) {
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState(null);
   const shown = items.filter((item) => lower(item.label).includes(lower(query)));
@@ -69,10 +71,10 @@ function ListSection({ id, title, desc, one, many, placeholder, items, grid, onA
   return <>
     <Head id={id} title={title} count={plural(items.length, one, many)} desc={desc}><SearchBox value={query} onChange={setQuery} placeholder="Search this list…"/></Head>
     <AddBar placeholder={placeholder} onAdd={add}/>{orderStatus}
-    {shown.length ? <div className={`js2-list ${grid ? 'is-g2' : ''}`}>{shown.map((item) => <div className={`js2-rw ${item.hidden ? 'is-off' : ''}`} key={item.id} data-classification-order={orderControls ? "" : undefined}>
-      <NameField label={item.label} editing={editing === item.id} onCancel={() => setEditing(null)} onRename={(text) => rename(item, text)}/>
-      {editing !== item.id && <div className="js2-ac">{!query.trim() && orderControls?.(item)}{onToggleHide && <Toggle on={!item.hidden} label={item.hidden ? `Show ${item.label}` : `Hide ${item.label}`} onChange={() => { onToggleHide(item); toast(item.hidden ? `Showing “${item.label}”` : `Hid “${item.label}”`); }}/>}{item.locked ? <span className="js2-pr">{item.tag || 'Preset'}</span> : <><button type="button" className="js2-ib" title={`Rename ${item.label}`} aria-label={`Rename ${item.label}`} onClick={() => setEditing(item.id)}><Pencil size={15}/></button><DeleteButton label={item.label} onDelete={() => { onDelete(item.id); toast('Deleted'); }}/></>}</div>}
-    </div>)}</div> : <div className="js2-em">{items.length ? 'No match.' : 'Nothing here yet.'}</div>}
+    {shown.length ? <div className={`js2-list ${grid ? 'is-g2' : ''}`}>{shown.map((item) => { const extra = rowExtra?.(item); const name = <NameField label={item.label} editing={editing === item.id} onCancel={() => setEditing(null)} onRename={(text) => rename(item, text)}/>; return <div className="ra-item" key={item.id}><div className={`js2-rw ${item.hidden ? 'is-off' : ''}`} data-classification-order={orderControls ? "" : undefined}>
+      {extra?.desc && editing !== item.id ? <span className="ra-nmwrap">{name}<small className="ra-desc">{extra.desc}</small></span> : name}
+      {editing !== item.id && <div className="js2-ac">{extra?.action}{!query.trim() && orderControls?.(item)}{onToggleHide && <Toggle on={!item.hidden} label={item.hidden ? `Show ${item.label}` : `Hide ${item.label}`} onChange={() => { onToggleHide(item); toast(item.hidden ? `Showing “${item.label}”` : `Hid “${item.label}”`); }}/>}{item.locked ? <span className="js2-pr">{item.tag || 'Preset'}</span> : <><button type="button" className="js2-ib" title={`Rename ${item.label}`} aria-label={`Rename ${item.label}`} onClick={() => setEditing(item.id)}><Pencil size={15}/></button><DeleteButton label={item.label} onDelete={() => { onDelete(item.id); toast('Deleted'); }}/></>}</div>}
+    </div>{extra?.panel}</div>; })}</div> : <div className="js2-em">{items.length ? 'No match.' : 'Nothing here yet.'}</div>}
   </>;
 }
 
@@ -258,6 +260,24 @@ export default function DesktopJournalSetup({ entrySettings, confluenceSettings,
   const customMistakes = mistakeTags.filter((item) => !isMistakeDefault(item));
   const allInstruments = [...DEFAULT_INSTRUMENTS, ...instruments.map(symbolOf).filter((symbol) => symbol && !DEFAULT_INSTRUMENTS.some((item) => sameInstrument(item, symbol)))];
   const rules = account?.rules || [];
+  // Rules the journal checks by itself: a tag on the row opens the editor under it.
+  const [autoOpen, setAutoOpen] = useState(null);
+  const [autoSaving, setAutoSaving] = useState(false);
+  const ruleExtra = (item) => {
+    const rule = rules.find((entry) => entry.id === item.id);
+    if (!rule) return null;
+    const desc = describeAutoCheck(rule.autoCheck);
+    const save = async (check) => {
+      setAutoSaving(true);
+      try { if (await onUpdateRule(rule.id, rule.text, check) !== false) { setAutoOpen(null); toast(check ? 'The journal will check this rule' : 'You tick this rule yourself'); } }
+      finally { setAutoSaving(false); }
+    };
+    return {
+      desc,
+      action: <button type="button" className={`ra-tag ${desc ? '' : 'is-off'}`} aria-expanded={autoOpen === rule.id} title={desc || 'Let the journal check this rule'} onClick={() => setAutoOpen(autoOpen === rule.id ? null : rule.id)}><Zap size={12} aria-hidden="true"/>{desc ? 'Auto' : 'Auto check'}</button>,
+      panel: autoOpen === rule.id ? <div className="ra-panel"><RuleAutoEditor value={rule.autoCheck} saving={autoSaving} onCancel={() => setAutoOpen(null)} onSave={save}/></div> : null,
+    };
+  };
   const counts = { 'daily-routine': activeRoutineItems(routine).length, rules: rules.length, 'risk-presets': riskPresets.length, instruments: allInstruments.length, mistakes: mistakeDefaults.length + customMistakes.length, confluences: typeTags.length, entries: confluenceSessions.length, certificates: certificates.length, mappings: section === 'mappings' ? null : readMappings(userId).length, backup: null };
   const stringList = (items, handler) => ({ items: items.map((item) => ({ id: item, label: item })), onAdd: (text) => saveWith(handler)([...items, text]), onRename: (id, text) => saveWith(handler)(items.map((item) => item === id ? text : item)), onDelete: (id) => saveWith(handler)(items.filter((item) => item !== id)) });
   const groups = membershipAdmin ? [...SECTIONS, ['Administration', [['memberships', 'Memberships', ShieldCheck]]]] : SECTIONS;
@@ -288,7 +308,7 @@ export default function DesktopJournalSetup({ entrySettings, confluenceSettings,
     : section === 'mistakes' ? <ListSection id="mistakes" title="Mistake management" one="mistake" many="mistakes" grid placeholder="Add a mistake…" desc="Tags you tap on a trade in Log trade and Trade review. Presets are built in and can’t be removed, but you can hide any tag you don’t use. Hidden tags still count on trades that already have them." toast={toast} onToggleHide={onHiddenMistakes ? (item) => saveWith(onHiddenMistakes)(toggleHiddenTag(hiddenMistakeTags, item.label)) : undefined} items={[...mistakeDefaults.map((item) => ({ id: item, label: item, locked: true, tag: 'Preset', hidden: isTagHidden(hiddenMistakeTags, item) })), ...customMistakes.map((item) => ({ id: item, label: item, hidden: isTagHidden(hiddenMistakeTags, item) }))]} onAdd={(text) => saveWith(onMistakes)([...customMistakes, text])} onRename={(id, text) => saveWith(onMistakes)(customMistakes.map((item) => item === id ? text : item))} onDelete={(id) => saveWith(onMistakes)(customMistakes.filter((item) => item !== id))}/>
     : section === 'confluences' ? (confluenceSettings || <ListSection id="confluences" title="Confluences" one="confluence" many="confluences" grid placeholder="Add a confluence…" desc="The reasons that line up behind an entry. Tag them when you log a trade." toast={toast} {...stringList(typeTags, onTypeTags)}/>)
     : section === 'entries' ? (entrySettings || <ListSection id="entries" title="Entry types" one="entry type" many="entry types" placeholder="Add an entry type…" desc="How you got into the trade, such as with or against the trend." toast={toast} {...stringList(confluenceSessions, onConfluence)}/>)
-    : <ListSection orderControls={ruleOrdering?.controls} orderStatus={ruleOrdering?.status} id="rules" title="Trading rules" one="trading rule" many="trading rules" placeholder="Add a trading rule…" desc="Your rules. Link them to a trade or a test to measure how often you follow them." toast={toast} items={rules.map((rule) => ({ id: rule.id, label: rule.text }))} onAdd={(text) => void run(() => onAddRule(text))} onRename={(id, text) => void run(() => onUpdateRule(id, text))} onDelete={(id) => void run(() => onRemoveRule(id))}/>;
+    : <ListSection orderControls={ruleOrdering?.controls} orderStatus={ruleOrdering?.status} id="rules" title="Trading rules" one="trading rule" many="trading rules" placeholder="Add a trading rule…" desc="Your rules. Link them to a trade or a test to measure how often you follow them." toast={toast} items={rules.map((rule) => ({ id: rule.id, label: rule.text }))} rowExtra={ruleExtra} onAdd={(text) => void run(() => onAddRule(text))} onRename={(id, text) => void run(() => onUpdateRule(id, text))} onDelete={(id) => void run(() => onRemoveRule(id))}/>;
   return <div className="js2">
     <section className="js2-hd"><div><span className="js2-eb">Setup</span><h1>Journal Setup</h1><p>Customize your trading workflow, rules, and journal preferences.</p></div><span className={`js2-sv ${pending ? 'is-saving' : ''} ${error ? 'is-err' : ''}`} role="status" aria-live="polite">{pending ? <><i/>Saving…</> : error ? <><AlertTriangle size={13}/>{error}</> : <><Check size={13}/>All changes saved</>}</span></section>
     <nav className="js2-nv" aria-label="Journal Setup sections"><div className="js2-navin" ref={navRef} role="tablist" aria-label="Journal Setup sections" onKeyDown={tabKeys}>{groups.map(([group, list]) => <div className={`js2-grp${group === 'Administration' ? ' is-last' : ''}`} key={group} role="presentation">{list.map(([id, label, Icon]) => <button type="button" key={id} role="tab" id={`js2-tab-${id}`} aria-selected={section === id} tabIndex={section === id ? 0 : -1} className={`js2-tab${section === id ? ' is-on' : ''}`} onClick={() => onSection(id)}><Icon size={15} aria-hidden="true"/>{label}</button>)}</div>)}</div>{navEdge.left && <button type="button" className="js2-arw is-l" aria-label="Scroll sections left" onClick={() => navRef.current?.scrollBy({ left: -260, behavior: 'smooth' })}><ChevronLeft size={16}/></button>}{navEdge.right && <button type="button" className="js2-arw is-r" aria-label="Scroll sections right" onClick={() => navRef.current?.scrollBy({ left: 260, behavior: 'smooth' })}><ChevronRight size={16}/></button>}</nav>

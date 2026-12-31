@@ -3490,7 +3490,7 @@ function RulesPage({ account, ruleOrdering, onAddRule, onUpdateRule, onRemoveRul
     setEditingRule(null);
   };
   const rules = account.rules || [];
-  if (phone) return <MobileSetupList orderControls={ruleOrdering?.controls} orderStatus={ruleOrdering?.status} type="rule" emptyNote="Add the rules you trade by." rows={rules.map(rule => ({id:rule.id, label:rule.text}))} onAdd={onAddRule} onRename={onUpdateRule} onDelete={onRemoveRule}/>;
+  if (phone) return <MobileSetupList orderControls={ruleOrdering?.controls} orderStatus={ruleOrdering?.status} type="rule" emptyNote="Add the rules you trade by." rows={rules.map(rule => ({id:rule.id, label:rule.text, autoCheck:rule.autoCheck}))} onAdd={onAddRule} onRename={(id, text) => onUpdateRule(id, text)} onDelete={onRemoveRule} onSaveAuto={(row, check) => onUpdateRule(row.id, row.label, check)}/>;
 
   return (
     <Card className="tj-panel">
