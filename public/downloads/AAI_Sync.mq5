@@ -17,9 +17,11 @@
 //| 1.13: the panel's background follows the chart's background; its |
 //| buttons and lines use Nana's theme: teal for buy and gains, grey  |
 //| for sell and losses, no red, blue or amber.                       |
+//| 1.14: the challenge box names the mode (Loss Limit, Loss Streak   |
+//| or Adaptive Risk) and says in one line what steps you back.       |
 //+------------------------------------------------------------------+
 #property copyright "AAICOREFX"
-#property version   "1.13"
+#property version   "1.14"
 #property description "Syncs this account's trades to your AAI journal, with a trade panel that sizes trades for your risk. Trades are placed only when you click."
 #property strict
 
@@ -116,7 +118,7 @@ void Show(){
 
 //--- the journal's rules for the trade panel (from ping and position replies) ---
 bool     R_has=false, R_ch=false;
-string   R_lock="", R_saved="";
+string   R_lock="", R_saved="", R_mode="";   // R_mode (1.14): risk, streak or adaptive, from the journal
 double   R_riskPct=0, R_dayCap=0, R_dayPnl=0, R_monCap=0, R_monPnl=0, R_reward=0, R_riskUsd=0, R_balance=0, R_next=0;
 int      R_level=0, R_levels=0;
 datetime R_at=0;
@@ -139,6 +141,20 @@ string JStr(const string src,const string key){
    int e=StringFind(src,"\"",p+1); if(e<0) return "";
    return StringSubstr(src,p+1,e-p-1);
 }
+//--- the challenge mode's name and its step-back rule (1.14) --------------
+string ModeName(const string mode){
+   if(mode=="risk") return "LOSS LIMIT";
+   if(mode=="streak") return "LOSS STREAK";
+   if(mode=="adaptive") return "ADAPTIVE RISK";
+   return "";                                  // an older journal sends no mode: the box stays as before
+}
+string ModeRule(const string mode){
+   if(mode=="risk") return "One big loss steps you back";
+   if(mode=="streak") return "Two losses on this level step you back";
+   if(mode=="adaptive") return "Sized from your real balance";
+   return "";
+}
+
 //--- one chart syncs per MT5 account (1.12) ------------------------------
 // The EAs on the same account agree on one "syncing" chart. It talks to the journal; the others only
 // run their panels and read the journal's rules from a small shared note. If the syncing chart closes,
@@ -175,13 +191,13 @@ void ReadSharedRules(){
 void ReadRules(const string reply){
    int p=StringFind(reply,"\"rules\":"); if(p<0) return;
    int s=StringFind(reply,"{",p); int n=StringFind(reply,"null",p);
-   if(s<0 || (n>=0 && n<s)){ R_has=false; R_ch=false; return; }   // the journal hasn't saved rules for this account yet
+   if(s<0 || (n>=0 && n<s)){ R_has=false; R_ch=false; R_mode=""; return; }   // the journal hasn't saved rules for this account yet
    int e=StringFind(reply,"}",s); if(e<0) return;
    string r=StringSubstr(reply,s,e-s+1);
    R_has=true; R_at=TimeCurrent();
    if(!g_sharing) WriteNote(RulesFile(),IntegerToString((long)TimeCurrent())+"|"+r);   // the other charts on this account read this
    R_ch=JBool(r,"challenge");
-   R_lock=JStr(r,"lock"); R_saved=JStr(r,"saved");
+   R_lock=JStr(r,"lock"); R_saved=JStr(r,"saved"); R_mode=JStr(r,"mode");
    R_riskPct=JNum(r,"risk_pct",0);
    R_dayCap=JNum(r,"day_cap",0); R_dayPnl=JNum(r,"day_pnl",0);
    R_monCap=JNum(r,"month_cap",0); R_monPnl=JNum(r,"month_pnl",0);
@@ -700,7 +716,7 @@ int Layout(int x0,int y0){
    bool onRight = (g_side<0 ? (int)PanelStartSide : g_side)==1;
    Btn("side",x0+PW-60,y0+6,24,24, onRight ? "‹" : "›", C_RAISE, C_MUTED, 11);   // move to the other side
    Btn("min",x0+PW-32,y0+6,24,24, g_folded ? "+" : "–", C_RAISE, C_MUTED, 11);
-   string ids[]={"pT","pA","pB","mT","mA","mB","chB","ch1","ch2","ch3","rkL","kT","kA","kB","rkM","rkBox","rkV","rkC","rkP","rkU","rkN",
+   string ids[]={"pT","pA","pB","mT","mA","mB","chB","ch0","ch1","ch2","ch3","ch4","rkL","kT","kA","kB","rkM","rkBox","rkV","rkC","rkP","rkU","rkN",
                  "odL","oT","oA","oB","d1","enL","enV","slL","slV","tpL","tpV","rL","rM","rBox","rV","rP","d2","ltL","ltV","arL","arV","atL","atV",
                  "d3","gL","g1L","g1V","g2L","g2V","b0","b1","b2","msg","cB","c0","c1","c2","buy","sell","place"};
    if(g_folded){ for(int i=0;i<ArraySize(ids);i++) Hide(ids[i]); return 36; }
@@ -715,12 +731,16 @@ int Layout(int x0,int y0){
    y+=38;
    // the challenge level
    if(ch){
-      Rect("chB",x,y,w,46,C_TRACK,C_TRACK);
-      Text("ch1",x+10,y+14,"Level "+IntegerToString(R_level)+(R_levels>0?" of "+IntegerToString(R_levels):""),C_TEXT,9,true);
-      Text("ch2",xr-10,y+14,"Target "+Rtxt(R_reward)+"–"+Rtxt(R_reward+0.5),C_MUTED,8,false,true);
-      Text("ch3",x+10,y+33,"Balance "+Money(R_balance)+(R_next>0?" · next level "+Money(R_next):""),C_MUTED,8);
-      y+=56;
-   } else { Hide("chB"); Hide("ch1"); Hide("ch2"); Hide("ch3"); }
+      string modeName=ModeName(R_mode);
+      int top=modeName=="" ? 0 : 18;          // 1.14: the mode's name sits on top when the journal sends it
+      Rect("chB",x,y,w,46+top+(modeName=="" ? 0 : 16),C_TRACK,C_TRACK);
+      if(modeName!="") Text("ch0",x+10,y+12,modeName,C_ACC,7,true); else Hide("ch0");
+      Text("ch1",x+10,y+14+top,"Level "+IntegerToString(R_level)+(R_levels>0?" of "+IntegerToString(R_levels):""),C_TEXT,9,true);
+      Text("ch2",xr-10,y+14+top,"Target "+Rtxt(R_reward)+"–"+Rtxt(R_reward+0.5),C_MUTED,8,false,true);
+      Text("ch3",x+10,y+33+top,"Balance "+Money(R_balance)+(R_next>0?" · next level "+Money(R_next):""),C_MUTED,8);
+      if(modeName!="") Text("ch4",x+10,y+49+top,ModeRule(R_mode),C_MUTED,8); else Hide("ch4");
+      y+=56+top+(modeName=="" ? 0 : 16);
+   } else { Hide("chB"); Hide("ch0"); Hide("ch1"); Hide("ch2"); Hide("ch3"); Hide("ch4"); }
    // risk
    Text("rkL",x,y+12,"RISK",C_MUTED,7,true);
    if(ch){
@@ -973,7 +993,7 @@ int OnInit(){
    // Pick the key for the MT5 account that's logged in. Switching accounts restarts the EA, so
    // nothing waiting from the last account is sent with this one's key.
    ChooseKey();
-   ArrayResize(g_pending,0); R_has=false; R_ch=false; R_lock=""; g_lastPing=0; g_retryAfter=0; g_waitingAccount=false;
+   ArrayResize(g_pending,0); R_has=false; R_ch=false; R_lock=""; R_mode=""; g_lastPing=0; g_retryAfter=0; g_waitingAccount=false;
    if(ShowPanel){
       if(GlobalVariableCheck(PosKey("S"))) g_side=(int)GlobalVariableGet(PosKey("S"));
       if(!g_inited) g_riskIn=DefaultRiskPct;
