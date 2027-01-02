@@ -79,13 +79,8 @@ div.pt-row {cursor:default;}
 .pt-switch button.is-on {background:var(--raised);color:var(--text);}
 .pt-switch button.is-buy {background:var(--profit, var(--tj-green));color:var(--bg, var(--surface));}
 .pt-switch button.is-sell {background:var(--loss, var(--tj-red));color:var(--bg, var(--surface));}
-.pt-score {display:flex;align-items:center;gap:10px;padding:8px 2px;}
-.pt-score .pt-pills {display:flex;flex-wrap:wrap;gap:6px;margin-left:auto;}
-.pt-pills span {padding:3px 9px;border-radius:999px;background:var(--surface);font-size:12px;color:var(--muted);}
-.pt-pills b {color:var(--accent);}
 .pt-note {display:block;width:100%;min-height:44px;padding:10px 2px;border:0;border-bottom:1.5px solid var(--border);border-radius:0;background:none;color:var(--text);font:inherit;font-size:14px;resize:vertical;}
 .pt-note:focus {outline:none;}
-.pt-err {margin:8px 16px 0;font-size:13px;color:var(--loss, var(--tj-red));}
 
 /* Footer */
 .pt-ft {position:sticky;bottom:0;z-index:5;padding:10px 16px calc(16px + env(safe-area-inset-bottom,0px));background:var(--bg, var(--surface));}
@@ -184,7 +179,6 @@ div.pt-row {cursor:default;}
 .tj-root .pt-v2 .pt-chips button.is-on {background:var(--phone-gain-bg);color:var(--phone-gain);}
 .tj-root .pt-v2 .pt-note {border-bottom-color:var(--phone-line);color:var(--phone-text);}
 .tj-root .pt-v2 .la-results {display:grid;gap:8px;margin-top:8px;}
-.tj-root .pt-v2 .pt-err {margin:0 16px 8px;color:var(--phone-loss);}
 .tj-root .pt-v2 .pt-ft {display:grid;gap:6px;border-top:1px solid var(--phone-line);background:var(--phone-bg);}
 .tj-root .pt-v2 .pt-missing {margin:0;color:var(--phone-loss);font-size:12px;}
 .tj-root .pt-v2 .pt-ft-row {display:flex;align-items:center;gap:8px;}

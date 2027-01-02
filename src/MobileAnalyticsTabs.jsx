@@ -120,7 +120,7 @@ function ScoreRing({value}) {
   return <svg className="tj-at-ring" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r={radius} fill="none" stroke="var(--phone-track)" strokeWidth="9"/><circle cx="48" cy="48" r={radius} fill="none" stroke="var(--phone-chart)" strokeWidth="9" strokeLinecap="round" strokeDasharray={length} strokeDashoffset={length * (1 - value / 100)} transform="rotate(-90 48 48)"/><text x="48" y="55" textAnchor="middle">{value}</text></svg>;
 }
 
-export function RiskTab({trades, stats, equityData, guardrailCard, guardrailCards, currency, onOpenAccountSettings}) {
+export function RiskTab({trades, stats, equityData, guardrailCard, guardrailCards, currency, onOpenAccountSettings, growth = null}) {
   const {score, factors} = useMemo(() => executionScore(trades, stats), [trades, stats]);
   const drawdown = useMemo(() => pulseDrawdown(equityData), [equityData]);
   const verdict = score >= 75 ? 'Holding up well' : score >= 50 ? 'Room to tighten' : 'Needs attention';
@@ -138,6 +138,7 @@ export function RiskTab({trades, stats, equityData, guardrailCard, guardrailCard
     <div className="tj-at-card">{drawdown
       ? <><div className="tj-at-dd"><small>Below peak</small><b className="neg">{pulseMoney(-drawdown.amount, currency, false)}</b><span>{drawdown.percent.toFixed(1)}%</span></div><div className="tj-at-meter"><i className="is-low" style={{width:`${Math.min(100, drawdown.percent * 4)}%`}}/></div><div className="tj-at-axis"><span>At peak</span><span>Peak {pulseMoney(drawdown.peak, currency, false)}</span></div></>
       : <p className="tj-pulse-empty">You are at your balance peak.</p>}</div>
+    {growth && <div className="tj-at-growth">{growth}</div>}
   </>;
 }
 

@@ -3,8 +3,6 @@
 .tj-phone-calendar-weeks,
 .tj-day-sheet-handle { display:none; }
 @media(max-width:767px) {
-  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-topbar:has(.tj-mobile-calendar-account) { display:flex; gap:8px; }
-  .tj-root.tj-root.tj-root .tj-topbar:has(.tj-mobile-calendar-account) .tj-mobile-search-trigger { order:2; }
   .tj-root.tj-root.tj-root.tj-root .tj-page-transition:has(.tj-calendar-page)>.tj-signal-page-calendar { display:none; }
   .tj-root.tj-root.tj-root.tj-root .tj-calendar-workspace { display:block; }
   .tj-root.tj-root.tj-root.tj-root .tj-calendar-insights,.tj-root.tj-root.tj-root.tj-root .tj-calendar-page>.tj-calendar-narrative { display:none; }

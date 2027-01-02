@@ -6,7 +6,6 @@
   display:flex;align-items:center;justify-content:space-between;gap:16px;
 }
 .tj-finance-toolbar p {margin:0;color:var(--tj-muted);font-size:13px;line-height:1.5;}
-.tj-finance-toolbar .tj-picker {flex-shrink:0;}
 .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-finance-v2 .tj-finance-overview {
   display:grid;grid-template-columns:1fr 1fr 1.15fr 1.15fr;gap:12px;
 }
@@ -78,7 +77,6 @@
 .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-finance-v2 .tj-finance-form .tj-field:has(.tj-picker),
 .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-finance-v2 .tj-finance-form .tj-field:has(.tj-control-account-card),
 .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-finance-v2 .tj-finance-form .tj-field:last-child {grid-column:1/-1;}
-.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-finance-v2 .tj-finance-form .tj-picker {width:100%;max-width:none;}
 .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-finance-v2 .tj-finance-form .tj-themed-control {width:100%;max-width:none;}
 .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-finance-v2 .tj-finance-ledger-filters .tj-themed-control {width:150px;max-width:100%;}
 .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-finance-v2 .tj-finance-ledger-filters .tj-picker-trigger {width:100%;max-width:none;}
@@ -87,23 +85,8 @@
 .tj-finance-v2 .tj-finance-form label {font-size:13px;font-weight:700;}
 .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-finance-v2 .tj-finance-record {width:100%;height:42px;min-height:42px;font-size:14px;border-radius:8px;justify-content:center;margin:0;}
 .tj-finance-v2 .tj-finance-savings {display:grid;gap:14px;}
-.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-finance-v2 .tj-finance-saving {
-  position:relative;display:grid;grid-template-columns:48px minmax(0,1fr);grid-template-areas:"name name" "ring value" "allocation allocation";gap:14px 12px;padding:16px;border:1px solid var(--tj-border);border-radius:12px;background:var(--tj-input-bg);margin:0;
-}
-.tj-finance-v2 .tj-finance-saving > div:nth-child(3) {grid-area:value;display:grid;gap:3px;min-width:0;}
-.tj-finance-v2 .tj-finance-saving > div:nth-child(3) strong {font-size:22px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
-.tj-finance-v2 .tj-finance-saving > div:nth-child(3) span {font-size:12px;color:var(--tj-muted);overflow-wrap:anywhere;}
-.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-finance-v2 .tj-finance-saving-progress {display:none;}
-.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-finance-v2 .tj-finance-saving-transfer {grid-area:allocation;justify-self:stretch;text-align:left;display:grid;gap:8px;padding-top:12px;border-top:1px solid var(--tj-border);}
-.tj-finance-v2 .tj-finance-saving-transfer > strong {font-size:13px;font-weight:700;}
-.tj-finance-v2 .tj-finance-saving-transfer > span {font-size:12px;line-height:1.45;color:var(--tj-muted);overflow-wrap:anywhere;}
-.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-finance-v2 .tj-finance-saving-transfer button {justify-self:start;min-height:30px;padding:6px 10px;font-size:12px;border-radius:18px;margin:0;}
 .tj-finance-v2 button:focus-visible {}
-.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-finance-v2 .tj-finance-saving > div {padding:0;}
-.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-finance-v2 .tj-finance-saving-transfer > :is(strong,span) {padding:0;background:none;border:0;}
-.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-finance-v2 .tj-finance-saving-transfer {padding-top:12px;}
 .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-finance-v2 .tj-finance-overview .tj-finance-cycle-summary span {font-weight:400;letter-spacing:normal;}
-.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-finance-v2 .tj-finance-saving > div:nth-child(3) strong {font-size:22px;}
 .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-finance-v2 .tj-finance-movement > i.tj-finance-movement-out {color:var(--tj-red);background:color-mix(in srgb,var(--tj-red) 12%,transparent);}
 .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-theme-light .tj-finance-v2 :is(.tj-card,.tj-finance-entry,.tj-finance-savings) {background:var(--tj-panel);}
 @container (max-width:900px) {

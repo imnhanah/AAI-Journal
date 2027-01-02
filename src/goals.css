@@ -135,11 +135,6 @@
 .tj-goals-fline b{font-size:30px;font-weight:800;line-height:1}
 
 /* ---- accounts ---- */
-.tj-goals-pc{display:inline-block;margin-left:auto;font-size:12px;font-weight:800;padding:3px 9px;border-radius:12px}
-.tj-goals-pc.is-ok{background:color-mix(in srgb,var(--tj-green) 20%,transparent);color:var(--tj-green)}
-.tj-goals-pc.is-mid{background:color-mix(in srgb,var(--tj-blue) 20%,transparent);color:var(--tj-blue)}
-.tj-goals-pc.is-low{background:color-mix(in srgb,var(--tj-amber) 22%,transparent);color:var(--tj-amber)}
-.tj-goals-q .tj-goals-pc{margin:4px 0 0}
 .tj-goals-bb{fill:var(--g-raised)}
 .tj-goals-bb.is-up{fill:var(--tj-green)}.tj-goals-bb.is-dn{fill:var(--tj-amber)}
 .tj-goals-bb.is-cur{fill:color-mix(in srgb,var(--g-acc) 35%,transparent);stroke:var(--g-acc);stroke-width:1.5}
@@ -177,8 +172,6 @@
 .tj-goals-ib.is-sm{width:32px;height:32px;border-radius:10px}
 .tj-goals-ib.is-danger{color:var(--tj-red);border-color:color-mix(in srgb,var(--tj-red) 40%,var(--g-bd))}
 .tj-goals-kids{display:block}
-.tj-goals-tt{display:block;font-size:14px;font-weight:600}
-.tj-goals-tt small{display:block;color:var(--g-m);font-size:12px;font-weight:500}
 
 /* ---- board, calendar, map ---- */
 
@@ -240,10 +233,6 @@
 .tj-goals-sbody{animation:tjgStep .45s var(--g-ease) both}
 .tj-goals-tree{display:grid;gap:8px;font-size:14px}
 .tj-goals-tree small{display:block;color:var(--g-acc);font-size:var(--text-min);font-weight:800;text-transform:uppercase;letter-spacing:.06em}
-.tj-goals-shares{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.tj-goals-shares label{display:grid;gap:4px;font-size:12px;color:var(--g-m);font-weight:700}
-.tj-goals-shares label>div{display:flex;align-items:center;gap:4px}
-.tj-goals-shares em{font-style:normal}
 .tj-goals-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:1400;background:var(--g-t);color:var(--tj-bg);padding:12px 18px;border-radius:16px;font-weight:700;font-size:13px;max-width:88%;text-align:center;box-shadow:var(--tj-shadow);animation:tjgToast .5s var(--g-spring) both}
 .tj-goals-toast.is-leaving{animation:tjgToastOut .3s ease-in both}
 .tj-goals-toast button{margin-left:10px;border:0;border-radius:10px;background:var(--tj-bg);color:var(--g-t);font-weight:800;padding:4px 10px;cursor:pointer}
@@ -380,9 +369,6 @@
 .tj-goals-box .tj-goals-bar{margin:6px 0}
 
 /* ---- v6: account goals follow Account Settings ---- */
-.tj-goals-two2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.tj-goals-two2 label{display:grid;gap:4px}.tj-goals-two2 label>span{color:var(--g-m);font-size:var(--text-min);font-weight:800;letter-spacing:.07em;text-transform:uppercase}
-.tj-goals-two2 label>div{display:flex;align-items:center;gap:6px}.tj-goals-two2 em{font-style:normal;font-weight:800;color:var(--g-m)}
 /* v7 · workspaces and their trading accounts */
 .tj-goals-chips.is-ws{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
 .tj-goals-wsg{display:flex;flex-direction:column;gap:4px;border:1px solid var(--g-bd);border-radius:16px;padding:6px 8px 8px}
@@ -404,9 +390,6 @@
 .tj-goals-vsw{display:inline-flex;background:color-mix(in srgb,var(--g-acc) 10%,var(--g-card));border-radius:999px;padding:3px}
 .tj-goals-vsw button{border:0;background:transparent;color:var(--g-m);padding:5px 13px;border-radius:999px;font:inherit;font-weight:700;font-size:12px;cursor:pointer}
 .tj-goals-vsw button.is-on{background:var(--g-acc);color:var(--tj-primary-contrast)}
-.tj-goals-sumgrid{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;align-items:stretch}
-@media(max-width:700px){.tj-goals-sumgrid{grid-template-columns:1fr}}
-.tj-goals-sumgrid>div:first-child small{display:block;margin:0}
 .tj-goals-sbig{margin:4px 0 6px}.tj-goals-sbig b{font-size:32px;font-weight:800;letter-spacing:-.02em;display:inline;margin:0}.tj-goals-sbig span{font-size:17px;color:var(--g-m)}
 .tj-goals-acts2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 @media(max-width:640px){.tj-goals-acts2{grid-template-columns:1fr}}
@@ -415,12 +398,8 @@
 .tj-goals-act2.is-pri{background:linear-gradient(135deg,color-mix(in srgb,var(--g-acc) 22%,var(--g-card)),var(--g-card));border-color:color-mix(in srgb,var(--g-acc) 50%,var(--g-bd))}
 .tj-goals-act2 .ic{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--g-acc) 16%,transparent);color:var(--g-acc)}
 .tj-goals-act2 b{display:block;font-size:14px}.tj-goals-act2 small{display:block;color:var(--g-m);font-size:12px;margin-top:2px}.tj-goals-act2 .go{margin-left:auto;color:var(--g-m)}
-.tj-goals-sumgrid .tj-goals-note b{display:inline;font-size:inherit;margin:0;color:var(--g-t)}
-.tj-goals-sumgrid .tj-goals-note{font-size:13px}
 /* v10 · colour contrast. Text tints lean toward the theme's own text colour so they read on light and dark. */
 .tj-goals button.tj-goals-fab,.tj-goals-layer button.tj-goals-save{color:var(--g-on)}
-.tj-goals-pc.is-low{color:color-mix(in srgb,var(--tj-amber) 55%,var(--g-t))}
-.tj-goals-pc.is-mid{color:color-mix(in srgb,var(--tj-blue) 55%,var(--g-t))}
 .tj-goals-leg2 .is-dn{color:color-mix(in srgb,var(--tj-amber) 55%,var(--g-t))}
 .tj-goals-tag{color:color-mix(in srgb,var(--c,var(--g-acc)) 62%,var(--g-t))}
 .tj-goals-tot{color:color-mix(in srgb,var(--c) 62%,var(--g-t))}
@@ -518,9 +497,6 @@
 .tj-goals-pk.is-other{background:transparent;color:var(--g-m);font-size:14px;font-weight:500}
 
 /* Map: two designs (Cards and Outline). One branch opens at a time, the board grows with it. */
-.tj-goals-seg{display:inline-flex;border:1px solid var(--g-bd);border-radius:12px;overflow:hidden;background:var(--g-card)}
-.tj-goals-seg button{font:inherit;font-size:13px;font-weight:700;color:var(--g-m);background:transparent;border:0;padding:0 14px;min-height:38px;cursor:pointer}
-.tj-goals-seg button.is-on{background:color-mix(in srgb,var(--g-acc) 18%,var(--g-card));color:var(--g-acc)}
 /* Outline */
 /* Outline motion: branches glide open, rows cascade in, bars fill, caret turns */
 @keyframes tj-ol-in{from{opacity:0;transform:translateY(-8px) scale(.985)}to{opacity:1;transform:none}}
@@ -540,13 +516,6 @@
 @media (max-width:767px){.tj-goals-ph.ph-M .tj-goals-segs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* Board: columns share the width, header shows a percent only when it holds two or more goals */
-.tj-goals-ch{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.tj-goals-ch b{display:block;font-size:16px}
-.tj-goals-ch small{display:block;color:var(--g-m);font-size:12px;font-weight:700}
-.tj-goals-ch em{font-style:normal;font-size:20px;font-weight:900;color:var(--g-acc)}
-.tj-goals-bt{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
-.tj-goals-bt b{margin:0;font-size:13px}
-.tj-goals-bt em{font-style:normal;font-weight:900;font-size:13px;color:var(--c)}
 /* Accounts page: ring hero, ladder steps, number cards, full-width chart, quarter gauges */
 .tj-goals-sumgrid2{display:grid;grid-template-columns:auto minmax(0,1fr);gap:26px;align-items:center}
 .tj-goals-sumgrid2>div:last-child small{display:block;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--g-m)}
@@ -555,12 +524,6 @@
 .tj-goals-sect{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--g-m);margin:16px 2px 8px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
 .tj-goals-sect small{font-size:13px;font-weight:600;letter-spacing:0;text-transform:none}
 .tj-goals-ladder2{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
-.tj-goals-lstep{border:1px solid color-mix(in srgb,var(--g-acc) 28%,var(--g-bd));border-radius:20px;padding:14px;background:linear-gradient(160deg,color-mix(in srgb,var(--g-acc) 9%,var(--g-card)),var(--g-card) 60%);display:grid;gap:8px;position:relative;min-width:0}
-.tj-goals-lstep:not(:last-child)::after{content:"›";position:absolute;right:-12px;top:50%;transform:translateY(-50%);width:12px;text-align:center;font-weight:900;color:var(--g-m);z-index:1}
-.tj-goals-lsh{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.tj-goals-lstep h4{margin:0;font-size:14px;color:var(--g-m);font-weight:700}
-.tj-goals-lsn b{font-size:24px;font-weight:900}
-.tj-goals-lsn span{font-size:13px;color:var(--g-m);font-weight:600}
 .tj-goals-nums{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.5fr);gap:14px;margin-bottom:12px}
 .tj-goals-nc{border:1px solid var(--g-bd);border-radius:22px;padding:18px;background:var(--g-card);display:grid;gap:8px;align-content:start;position:relative;overflow:hidden;min-width:0}
 .tj-goals-nc small{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--g-m)}
@@ -579,28 +542,7 @@
 .tj-goals-tks{display:flex;font-size:12px;color:var(--g-m);font-weight:700}
 .tj-goals-tks span{flex:1;text-align:center}.tj-goals-tks span:first-child{text-align:left}.tj-goals-tks span:last-child{text-align:right}
 .tj-goals-qrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
-.tj-goals-qc2{border:1px solid var(--g-bd);border-radius:22px;padding:16px;background:linear-gradient(170deg,color-mix(in srgb,var(--g-acc) 8%,var(--g-card)),var(--g-card) 60%);display:grid;gap:10px;min-width:0}
-.tj-goals-qc2.is-cur{border:2px solid var(--g-acc)}
-.tj-goals-qc2.is-fut{opacity:.75}
-.tj-goals-qhd{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.tj-goals-qhd b{font-size:20px}
-.tj-goals-gauge{position:relative;display:grid;place-items:center}
-.tj-goals-gauge svg{width:100%;max-width:200px;height:auto;display:block}
-.tj-goals-gauge path{fill:none;stroke-width:12;stroke-linecap:round}
-.tj-goals-gauge .tr{stroke:var(--g-raised)}
-.tj-goals-gauge .vl{stroke:var(--g-acc)}
-.tj-goals-gauge div{position:absolute;bottom:2px;text-align:center}
-.tj-goals-gauge b{display:block;font-size:22px}
-.tj-goals-gauge small{font-size:12px;color:var(--g-m);font-weight:700}
-.tj-goals-ms{display:flex;gap:6px}
-.tj-goals-ms span{flex:1;text-align:center;font-size:12px;font-weight:800;border-radius:9px;padding:2px 0;border:1px solid var(--g-bd);color:var(--g-m)}
-.tj-goals-ms .is-met{border-color:color-mix(in srgb,var(--tj-green) 50%,var(--g-bd));background:color-mix(in srgb,var(--tj-green) 16%,transparent);color:var(--tj-green)}
-.tj-goals-ms .is-below{border-color:color-mix(in srgb,var(--tj-amber) 50%,var(--g-bd));background:color-mix(in srgb,var(--tj-amber) 18%,transparent);color:var(--tj-amber)}
-.tj-goals-ms .is-current{background:var(--tj-sel-fill);color:var(--g-on)}
-.tj-goals-amq{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-top:1px solid var(--g-bd);padding-top:8px}
-.tj-goals-amq b{font-size:16px}
-.tj-goals-amq small{color:var(--g-m);font-size:12px;text-align:right}
-@media(max-width:1000px){.tj-goals-ladder2,.tj-goals-qrow{grid-template-columns:repeat(2,minmax(0,1fr))}.tj-goals-lstep::after{display:none}.tj-goals-nums{grid-template-columns:1fr}.tj-goals-sumgrid2{grid-template-columns:1fr;justify-items:start}}
+@media(max-width:1000px){.tj-goals-ladder2,.tj-goals-qrow{grid-template-columns:repeat(2,minmax(0,1fr))}.tj-goals-nums{grid-template-columns:1fr}.tj-goals-sumgrid2{grid-template-columns:1fr;justify-items:start}}
 @media(max-width:560px){.tj-goals-ladder2,.tj-goals-qrow{grid-template-columns:1fr}.tj-goals-nb{font-size:30px}}
 /* Accounts motion */
 @keyframes tj-ac-rise{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
@@ -610,19 +552,13 @@
 @keyframes tj-ac-line{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes tj-ac-fade{from{opacity:0}to{opacity:1}}
 @keyframes tj-ac-glow{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--g-acc) 0%,transparent)}50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--g-acc) 22%,transparent)}}
-.tj-goals-lstep,.tj-goals-qc2{animation:tj-ac-rise .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*90ms + 80ms)}
 .tj-goals-nc{animation:tj-ac-rise .6s cubic-bezier(.2,.8,.2,1) both}
 .tj-goals-nc.is-bal{animation-delay:.05s}.tj-goals-nc.is-pro{animation-delay:.15s}.tj-goals-nc.is-tg{animation-delay:.25s}
-.tj-goals-lstep .tj-goals-bar i,.tj-goals-lstep [class*=bar] i{transform-origin:left;animation:tj-ac-grow .9s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*90ms + 350ms)}
 .tj-goals-trk u{transform-origin:left;animation:tj-ac-grow 1.1s cubic-bezier(.2,.8,.2,1) .45s both}
 .tj-goals-trk i{animation:tj-ac-fade .5s ease 1.2s both}
 .tj-goals-nc.is-bal .ln{stroke-dasharray:1;stroke-dashoffset:0;animation:tj-ac-line 1.4s ease .4s both}
 .tj-goals-nc.is-bal .ar{animation:tj-ac-fade 1s ease .9s both}
 .tj-goals-bb{transform-box:fill-box;transform-origin:bottom;animation:tj-ac-bar .75s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*55ms + 250ms)}
-.tj-goals-gauge .vl{--arc:100;stroke-dashoffset:0;animation:tj-ac-arc 1.1s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*90ms + 400ms)}
-.tj-goals-qc2.is-cur{animation:tj-ac-rise .6s cubic-bezier(.2,.8,.2,1) both,tj-ac-glow 2.8s ease-in-out 1.4s infinite;animation-delay:calc(var(--i,0)*90ms + 80ms),1.4s}
-.tj-goals-ms span{animation:tj-ac-fade .4s ease both;animation-delay:calc(var(--i,0)*90ms + 700ms)}
-.tj-goals-ms .is-current{animation:tj-ac-fade .4s ease both,tj-ac-glow 2.8s ease-in-out 1.4s infinite}
 .tj-goals-act2{transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
 .tj-goals-act2:not(:disabled):hover{transform:translateY(-2px)}
 .tj-goals-lstep,.tj-goals-qc2,.tj-goals-nc{transition:transform .25s ease,box-shadow .25s ease}
@@ -630,15 +566,10 @@
 /* Calendar: grid plus day panel */.tj-goals-btn.is-txt{width:auto;padding:0 14px;font-weight:700}
 /* Phone: Accounts and Calendar get their own layout */
 @keyframes tj-ac-up{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
-.tj-goals-snapd{display:none}
 @media(max-width:767px){
   .tj-goals-ladder2,.tj-goals-qrow{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;margin:0 -14px 4px;padding:2px 14px;scrollbar-width:none}
   .tj-goals-ladder2::-webkit-scrollbar,.tj-goals-qrow::-webkit-scrollbar{display:none}
   .tj-goals-ladder2>*,.tj-goals-qrow>*{flex:0 0 78%;scroll-snap-align:center}
-  .tj-goals-lstep::after{display:none}
-  .tj-goals-snapd{display:flex;gap:6px;justify-content:center;margin:2px 0 10px}
-  .tj-goals-snapd i{width:6px;height:6px;border-radius:50%;background:var(--g-bd);transition:width .25s,background .25s}
-  .tj-goals-snapd i.on{width:18px;border-radius:4px;background:var(--g-acc)}
   .tj-goals-nums{grid-template-columns:1fr 1fr}
   .tj-goals-nc.is-bal{grid-column:1/-1}
   .tj-goals-sumgrid2{grid-template-columns:auto minmax(0,1fr);gap:14px;justify-items:stretch}
@@ -697,16 +628,8 @@
 @media(max-width:767px){.tj-goals-lag{grid-template-columns:1fr 1fr}.tj-goals-la>b{font-size:17px}}
 
 /* clear account goals */
-.tj-goals-clr{display:grid;gap:10px;margin-top:14px}
-.tj-goals-clrh b{font-size:15px}
-.tj-goals-clrr{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:var(--g-raised);flex-wrap:wrap}
-.tj-goals-clrr small{display:block;font-size:12px;color:var(--g-m)}.tj-goals-clrr b{font-size:17px}
 .tj-goals-btn.is-danger{color:var(--tj-red);border-color:color-mix(in srgb,var(--tj-red) 40%,transparent)}
 .tj-goals-btn.is-danger.is-solid{background:var(--tj-red);border-color:var(--tj-red);color:var(--g-on)}
-.tj-goals-clra{display:grid;gap:10px;padding:14px;border-radius:16px;border:1px solid color-mix(in srgb,var(--tj-red) 40%,transparent);background:color-mix(in srgb,var(--tj-red) 8%,var(--g-card))}
-.tj-goals-clra span{font-size:12px;color:var(--g-m)}
-.tj-goals-managebtn{display:block;margin:12px auto 0;background:none;border:0;color:var(--g-m);font-size:12px;font-weight:700;cursor:pointer;padding:6px 10px;border-radius:10px}
-.tj-goals-managebtn:hover{color:var(--g-t)}
 
 /* Curve tree: children hang from their parent on soft rounded elbows, in the area colour */
 .tj-goals .tj-goals-lr.is-parent>.tj-goals-kids,.tj-goals .tj-goals-lr.is-nparent>.tj-goals-kids{border-top:0;background:none;padding:10px 0 4px 26px;display:grid;gap:8px}
@@ -775,12 +698,9 @@
 @media(max-width:767px){.tj-gm-vp{height:62vh}.tj-gm-bar{padding:10px}.tj-gm-tools button{padding:0 9px}}
 
 /* goal side panel */
-.tj-gp{display:grid;min-width:0;border-radius:26px;overflow:visible;background:var(--g-card);border:1px solid color-mix(in srgb,var(--c) 30%,var(--g-bd));box-shadow:var(--tj-shadow)}
-.tj-gp .tj-goals-lk{margin:0;box-shadow:none}
 .tj-gp-menu{position:absolute;right:0;bottom:calc(100% + 8px);z-index:10;min-width:200px;display:grid;padding:6px;border-radius:14px;background:var(--g-card);border:1px solid var(--g-bd);box-shadow:var(--tj-shadow)}
 .tj-gp-menu button{text-align:left;padding:10px 12px;border-radius:10px;border:0;background:none;font-weight:600;font-size:13px;cursor:pointer}
 .tj-gp-menu button:hover{background:var(--g-raised)}.tj-gp-menu .is-danger{color:var(--tj-red)}
-.tj-goals-sheet .tj-gp{border:0;box-shadow:none;background:none}
 .tj-gm-vp{height:clamp(540px,76vh,920px)}
 .tj-gm-links path{stroke-width:2.75;opacity:.8}
 /* map: inside-pill sits on the link under the card, details open in the list */

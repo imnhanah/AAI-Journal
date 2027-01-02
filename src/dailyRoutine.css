@@ -44,7 +44,7 @@
 .tj-root .tj-routine-management p,.tj-root .tj-profile-routine-card p {font-size:var(--text-min);line-height:1.6;color:var(--tj-muted);}
 .tj-root .tj-routine-add {display:grid;grid-template-columns:minmax(0,1fr) 160px auto;gap:8px;}
 .tj-root .tj-routine-custom>div {display:flex;align-items:center;gap:7px;padding:9px 0;border-bottom:1px solid var(--tj-border);}
-.tj-root .tj-routine-custom .tj-input {min-width:0;flex:1;}.tj-root .tj-routine-custom .tj-picker {max-width:150px;}
+.tj-root .tj-routine-custom .tj-input {min-width:0;flex:1;}
 .tj-root .tj-routine-management .tj-settings-switch,.tj-root .tj-profile-routine-card .tj-settings-switch {width:34px;height:20px;min-width:34px;background:var(--tj-border);border:0;border-radius:999px;position:relative;}
 .tj-root .tj-routine-management .tj-settings-switch i,.tj-root .tj-profile-routine-card .tj-settings-switch i {position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--tj-text);}
 .tj-root .tj-routine-management .tj-settings-switch[aria-checked=true],.tj-root .tj-profile-routine-card .tj-settings-switch[aria-checked=true] {background:var(--tj-accent);}
@@ -121,7 +121,6 @@
 .tj-root.tj-root .tj-routine-management .tj-settings-switch i {width:14px;height:14px;top:2px;left:2px;background:var(--tj-muted);}
 .tj-root.tj-root .tj-routine-management .tj-settings-switch[aria-checked=true] i {background:var(--tj-panel);transform:translateX(14px);}
 .tj-root.tj-root .tj-routine-management .is-paused {background:var(--tj-panel-alt);}
-.tj-root.tj-root .tj-routine-management .is-paused :is(.tj-routine-item-copy,.tj-routine-custom-label,.tj-routine-group-tag) {opacity:.55;}
 .tj-root.tj-root .tj-routine-management.is-routine-off .tj-routine-list {opacity:.48;}
 .tj-root.tj-root .tj-routine-management.is-routine-off .tj-routine-list :is(button,input,.tj-routine-drag-handle) {pointer-events:none;}
 .tj-root.tj-root .tj-routine-add {margin-bottom:12px;grid-template-columns:minmax(0,1fr) 160px 64px;gap:9px;}

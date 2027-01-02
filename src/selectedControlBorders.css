@@ -14,41 +14,6 @@
   box-shadow:none !important;
 }
 
-
-.tj-root.tj-root.tj-root :is(
-  .tj-sidebar .tj-nav-active,
-  .tj-tab-active,
-  .tj-engine-tab-active,
-  .tj-performance-view-active,
-  .tj-analytics-deck-tab-active,
-  .tj-markup-sort-option-active,
-  .tj-icon-btn-active,
-  .tj-finance-ledger-filters > button[aria-pressed="true"],
-  .tj-challenge-range-tools button[aria-pressed="true"],
-  .tj-reference-analytics .tj-monthly-ranges > button.is-active,
-  .tj-day-trade-chips button[aria-pressed="true"],
-  .tj-management-nav > button[aria-pressed="true"],
-  .tj-account-center-section-head .tj-btn-outline[aria-pressed="true"],
-  .tj-appearance-live-strip button[aria-pressed="true"],
-  .tj-account-settings-redesign .tj-account-mode-option.is-active,
-  .tj-account-settings-redesign .tj-challenge-mode-buttons button[aria-pressed="true"],
-  .tj-account-settings-hub-modal .tj-challenge-reference-layout .tj-challenge-mode-buttons button[aria-pressed="true"],
-  .tj-profile-redesign .tj-accent-option[aria-pressed="true"],
-  .tj-profile-studio-modal .tj-accent-option[aria-pressed="true"],
-  .tj-account-center-head .tj-icon-btn[aria-pressed="true"],
-  .tj-picker-options button[aria-checked="true"],
-  .tj-date-days button[aria-pressed="true"],
-  .tj-phone-log-pills button[aria-pressed="true"],
-  .tj-phone-finance-filters button[aria-pressed="true"],
-  .tj-phone-challenge-status-sheet button[aria-pressed="true"],
-  .tj-phone-news-alert-options button[aria-pressed="true"],
-  .tj-mobile-more-grid button[aria-current="page"],
-  .tj-mobile-journals button[aria-current="true"]
-) {
-  border-color:transparent !important;
-  box-shadow:none !important;
-}
-
 /* Log Trade must follow the selected theme too; earlier dark-mode rules pinned
    the whole composer to a legacy charcoal palette. */
 .tj-root.tj-root .tj-trade-composer-modal {

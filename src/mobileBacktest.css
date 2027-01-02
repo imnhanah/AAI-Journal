@@ -124,7 +124,6 @@
   .tj-root.tj-root.tj-root.tj-root .tj-backtest-row-actions button {min-width:44px;min-height:44px;}
   .tj-root.tj-root.tj-root.tj-root .bt-log-footer {display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:16px;}
   .tj-root.tj-root.tj-root.tj-root .bt-log-footer>div:last-child {display:flex;flex-wrap:wrap;gap:8px 14px;font-size:13px;}
-  .tj-root.tj-root.tj-root.tj-root .tj-backtest-workspace :is(small,.tj-pill,.bt-log-counts strong,.bt-table-total) {font-size:12px!important;}
   .tj-root.tj-root.tj-root.tj-root .tj-backtest-workspace .tj-reference-trade-note {font-size:13px;}
   .tj-root.tj-root.tj-root.tj-root .bt-setup {width:100%;max-height:100dvh;}
   .tj-root.tj-root.tj-root.tj-root .bt-setup .bt-two {grid-template-columns:minmax(0,1fr);}

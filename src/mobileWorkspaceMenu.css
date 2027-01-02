@@ -48,8 +48,6 @@
   .tj-wm-avatar {position:relative;display:grid;place-items:center;width:48px;height:48px;aspect-ratio:1;border-radius:50%;background:var(--phone-raised);color:var(--accent);font-size:18px;font-weight:800;}
   .tj-wm-row.is-current .tj-wm-avatar {background:var(--accent);color:var(--on-accent);box-shadow:none;}
   .tj-wm-tick {position:absolute;right:-5px;bottom:-5px;display:grid;place-items:center;width:20px;height:20px;border:2px solid var(--card);border-radius:50%;background:var(--phone-gain,var(--accent));color:var(--on-accent);font-style:normal;}
-  .tj-wm-copy {display:grid;gap:2px;min-width:0;}
-  .tj-wm-copy strong {display:block;overflow:hidden;font-size:16px;font-weight:700;text-overflow:ellipsis;white-space:nowrap;}
   .tj-wm-fig {display:flex;flex-wrap:wrap;gap:2px 8px;font-size:13px;}
   .tj-wm-fig b {font-size:13px;font-weight:700;}
   .tj-wm-fig small {font-size:13px;font-weight:700;}

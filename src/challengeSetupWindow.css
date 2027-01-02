@@ -100,8 +100,6 @@
 .csw2-grp{display:flex;flex-direction:column;gap:8px}.csw2-gh{display:flex;align-items:baseline;gap:8px;font-size:13px;flex-wrap:wrap}.csw2-gh>span{margin-right:auto;color:var(--muted);font-size:12px}.csw2-gh em{font-style:normal;font-size:12px;color:var(--accent);font-weight:700}.csw2-gh em.is-no{color:var(--loss)}
 .csw2-m{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-weight:800;font-size:12px;background:var(--surface);border:1px solid var(--border);color:var(--muted)}.csw2-d{display:block;color:var(--muted);font-size:12.5px}
 .csw2-chip{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap;background:var(--soft);color:var(--accent)}.csw2-chip.is-sm{background:var(--goldbg);color:var(--gold)}
-.csw2-rin{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-weight:700;font-size:12px;grid-column:2/4;justify-self:end}
-.csw2-rin input{width:64px;height:34px;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:10px;padding:0 8px;font:inherit;font-weight:700;text-align:center}.csw2-rin input:focus{}
 /* phone bottom sheet */
 @media(max-width:860px){.csw2-mb{grid-template-columns:minmax(0,1fr)}.csw2-mr{border-left:0;border-top:1px solid var(--border)}.csw2-ml,.csw2-mr{padding-left:16px;padding-right:16px}}
 @media(max-width:620px){
@@ -115,7 +113,7 @@
   .csw2-mt3{gap:6px}.csw2-mtl{padding:10px 9px}.csw2-mtl b{font-size:13px}.csw2-dot{top:8px;right:8px;width:16px;height:16px}
   .csw2-pres{gap:6px}.csw2-pre{padding:10px 9px}.csw2-pre b{font-size:13px}
   .csw2-mf{flex-wrap:wrap;padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px))}.csw2-hl{flex-basis:100%;order:-1}.csw2-mf .csw2-sp{display:none}.csw2-mf .csw2-bt.is-pri{flex:1}
-  .csw2-pov{align-items:flex-end;padding:0}.csw2-dlg{border-radius:24px 24px 0 0;max-height:92%}.csw2-rin{grid-column:2;justify-self:start}
+  .csw2-pov{align-items:flex-end;padding:0}.csw2-dlg{border-radius:24px 24px 0 0;max-height:92%}
 }
 @media(prefers-reduced-motion:reduce){.csw2,.csw2-mtl,.csw2-rtk .is-th{animation:none;transition:none}}
 /* beat the page-level .tj-challenge table / th / td rules (min-width:980px, padding, borders) */

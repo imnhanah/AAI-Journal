@@ -9,6 +9,8 @@ import {useNavStep} from './useBackNavigation.js';
 import {useStepMotion} from './MobilePageStage.jsx';
 import {scrollPhoneTo} from './phoneScroll.js';
 import PhoneHeaderSlot from './PhoneHeaderSlot.jsx';
+import YearSwitch from './YearSwitch.jsx';
+import {dataYears, useLatestYear} from './latestYear.js';
 import './mobileMarkupsV2.css';
 
 const SLOT_LABELS = {
@@ -71,6 +73,11 @@ export default function MobileMarkupsV2({markups = [], trades = [], currency = '
   const [descending, setDescending] = usePageState('markups-mobile-v2', 'descending', true);
   const [selectedId, setSelectedId] = usePageState('markups-mobile-v2', 'selectedId', null);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  // Same year switch as desktop: years with trade plans plus the current year; opens on the newest year with plans.
+  const thisYear = String(new Date().getFullYear());
+  const [year, setYearRaw] = usePageState('markups-mobile-v2', 'year', thisYear);
+  const setYear = useLatestYear(year, setYearRaw, markups, thisYear);
+  const planYears = useMemo(() => dataYears(markups, thisYear), [markups, thisYear]);
   const linkedFor = markup => trades.filter(trade => String(trade.premarketMarkupId || '') === String(markup.id));
   const statusFor = markup => linkedFor(markup).length ? 'Executed' : markupStatus(markup.status);
   const pnlFor = markup => linkedFor(markup).reduce((total, trade) => total + Number(trade.pnl || 0), 0);
@@ -85,12 +92,12 @@ export default function MobileMarkupsV2({markups = [], trades = [], currency = '
       const status = statusFor(markup);
       const matchesText = !needle || [markup.instrument, markup.market, markup.bias, status, markup.date].filter(Boolean).join(' ').toLowerCase().includes(needle);
       const matchesFilter = filter === 'All' || (filter === 'Linked' ? linked.length > 0 : status === filter);
-      return matchesText && matchesFilter;
+      return matchesText && matchesFilter && String(markup.date || '').startsWith(String(year));
     }).sort((left, right) => {
       const comparison = `${left.date || ''} ${left.time || ''}`.localeCompare(`${right.date || ''} ${right.time || ''}`);
       return descending ? -comparison : comparison;
     });
-  }, [markups, trades, query, filter, descending]);
+  }, [markups, trades, query, filter, descending, year]);
 
   const groups = useMemo(() => {
     const result = [];
@@ -114,7 +121,7 @@ export default function MobileMarkupsV2({markups = [], trades = [], currency = '
   const [searching, setSearching] = useState(Boolean(query));
   const header = <PhoneHeaderSlot>{selected
     ? <div className="tj-mk2-head"><button type="button" disabled={readOnly} onClick={() => onEdit(selected)} aria-label="Edit trade plan"><span><Edit3 size={17}/></span></button></div>
-    : <div className="tj-mk2-head"><button type="button" aria-label="Search trade plans" aria-expanded={searching} onClick={() => { if (searching) setQuery(''); setSearching(open => !open); }}><span><Search size={18}/></span></button><button type="button" aria-label="Sort and filter trade plans" aria-expanded={filtersOpen} aria-pressed={filter !== 'All' || !descending} onClick={() => setFiltersOpen(open => !open)}><span><SlidersHorizontal size={18}/>{(filter !== 'All' || !descending) && <b aria-hidden="true"/>}</span></button></div>}</PhoneHeaderSlot>;
+    : <div className="tj-mk2-head"><YearSwitch asString className="tj-phone-year-switch" years={planYears} value={year} onChange={setYear} label="trade plan year"/><button type="button" aria-label="Search trade plans" aria-expanded={searching} onClick={() => { if (searching) setQuery(''); setSearching(open => !open); }}><span><Search size={18}/></span></button><button type="button" aria-label="Sort and filter trade plans" aria-expanded={filtersOpen} aria-pressed={filter !== 'All' || !descending} onClick={() => setFiltersOpen(open => !open)}><span><SlidersHorizontal size={18}/>{(filter !== 'All' || !descending) && <b aria-hidden="true"/>}</span></button></div>}</PhoneHeaderSlot>;
 
   if (selected) {
     const linkedTrades = linkedFor(selected);

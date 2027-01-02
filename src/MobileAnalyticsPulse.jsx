@@ -1,4 +1,6 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
+import {challengeTagLabel} from './ChallengeTag.jsx';
+import PhoneHeaderSlot from './PhoneHeaderSlot.jsx';
 import {CalendarDays, ChevronDown, ChevronRight, ChevronUp, LineChart, ShieldCheck, TriangleAlert} from 'lucide-react';
 import PhoneAccountPill from './PhoneAccountPill.jsx';
 import PhoneSheet from './PhoneSheet.jsx';
@@ -189,7 +191,7 @@ function PulseNotes({count,children}) {
   return <><div className="tj-pulse-notes" data-scroll-row="true" onScroll={onScroll}>{children}</div>{count > 1 && <div className="tj-pulse-note-dots" aria-hidden="true">{Array.from({length:count},(_,index) => <i key={index} className={index === active ? 'is-on' : ''}/>)}</div>}</>;
 }
 
-export default function MobileAnalyticsPulse({tab, onTabChange, account, balances, selectedBalanceId, onSelectBalance, periodLabel, periodOpen, onPeriodToggle, monthOptions, selectedMonths, onToggleMonth, onClearMonths, stats, trades, markups, openingBalance, equityData, tagStats, confluenceStats, instrumentStats, sessionStats, tradingDays, gradeFor, liveGuardrails, guardrailCard, guardrailCards, onOpenAccountSettings}) {
+export default function MobileAnalyticsPulse({tab, onTabChange, account, balances, selectedBalanceId, onSelectBalance, periodLabel, periodOpen, onPeriodToggle, monthOptions, selectedMonths, onToggleMonth, onClearMonths, stats, trades, markups, openingBalance, equityData, tagStats, confluenceStats, instrumentStats, sessionStats, tradingDays, gradeFor, liveGuardrails, guardrailCard, guardrailCards, onOpenAccountSettings, growth = null, yearSwitch = null}) {
   const currency = account.baseCurrency || 'USD';
   const rootRef = useRef(null), listRef = useRef(null);
   const [by,setBy] = useState('model'), [open,setOpen] = useState(null);
@@ -213,8 +215,9 @@ export default function MobileAnalyticsPulse({tab, onTabChange, account, balance
     return undefined;
   };
   return <main className="tj-pulse" aria-label="Analytics" ref={rootRef}>
+    {yearSwitch && <PhoneHeaderSlot>{yearSwitch}</PhoneHeaderSlot>}
     <div className="tj-pulse-filters">
-      {balances.length > 1 && <PhoneAccountPill block label="Account" title="Choose account" value={selectedBalanceId || ''} onChange={next => onSelectBalance?.(next)} options={[{value:'',label:'All accounts',sub:`${balances.length} accounts`},...balances.map(balance => ({value:balance.id,label:balance.name}))]}/>}
+      {balances.length > 1 && <PhoneAccountPill block label="Account" title="Choose account" value={selectedBalanceId || ''} onChange={next => onSelectBalance?.(next)} options={[{value:'',label:'All accounts',sub:`${balances.length} accounts`},...balances.map(balance => ({value:balance.id,label:balance.name,sub:challengeTagLabel(balance.id).replace(/^ · /, '') || undefined}))]}/>}
       <button type="button" className="tj-apill is-block tj-apill-period" aria-haspopup="dialog" aria-expanded={periodOpen} onClick={onPeriodToggle}><span className="tj-apill-tile" aria-hidden="true"><CalendarDays size={15}/></span><span className="tj-apill-text"><small>Year</small><b>{periodLabel}</b></span><ChevronDown size={15} className="tj-apill-chev" aria-hidden="true"/></button>
     </div>
     <PhoneSheet open={!!periodOpen} title="Choose period" subtitle="Pick a year, then any months." onClose={onPeriodToggle}>
@@ -224,7 +227,7 @@ export default function MobileAnalyticsPulse({tab, onTabChange, account, balance
     <div className="tj-at-pane" key={view} style={{'--tab-from':`${direction * 18}px`}}>
     {view === 'performance' && <EdgeTab source={source} trades={trades} currency={currency}/>}
     {view === 'rhythm' && <RhythmTab source={source} trades={trades} currency={currency}/>}
-    {view === 'guardrails' && <RiskTab trades={trades} stats={stats} equityData={equityData} guardrailCard={guardrailCard} guardrailCards={guardrailCards} currency={currency} onOpenAccountSettings={onOpenAccountSettings}/>}
+    {view === 'guardrails' && <RiskTab trades={trades} stats={stats} equityData={equityData} guardrailCard={guardrailCard} guardrailCards={guardrailCards} currency={currency} onOpenAccountSettings={onOpenAccountSettings} growth={growth}/>}
     {view === 'overview' && <>
     <Hero lens="equity" points={equityData} days={tradingDays} months={months} currency={currency} periodLabel={periodLabel} netPnl={stats.netPnl} openingBalance={openingBalance}/>
     <div className="tj-pulse-section"><h2>Daily P&amp;L</h2><span>Last {DAILY_LIMIT} days</span></div>

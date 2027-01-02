@@ -19,10 +19,6 @@
 .tj-root .itp-card h2 {margin:0;display:flex;align-items:center;gap:10px;font-size:15px;}
 .tj-root .itp-card h2 > span {width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:var(--text-min);background:var(--raised);color:var(--accent);}
 .tj-root .itp-card h2 small {margin-left:auto;font-weight:400;font-size:var(--text-min);color:var(--muted);}
-.tj-root .itp-chips {display:flex;flex-wrap:wrap;gap:8px;}
-.tj-root .itp-chips button {padding:8px 14px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;}
-.tj-root .itp-chips button[aria-checked="true"] {background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700;}
-.tj-root .itp-chips button:disabled {cursor:default;}
 .tj-root .itp-file-in {display:none;}
 .tj-root .itp-drop {display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;padding:30px 20px;border:1.5px dashed var(--border);border-radius:18px;background:var(--bg);color:var(--text);font:inherit;text-align:center;cursor:pointer;transition:border-color .2s,background .2s;}
 .tj-root .itp-drop.is-over {border-color:var(--accent);background:color-mix(in srgb,var(--accent) 5%,var(--bg));}
@@ -115,7 +111,6 @@
 .tj-root.tj-root .itp-mode button[aria-selected="true"], .tj-root.tj-root .itp-mode button[aria-selected="true"]:is(:hover,:focus,:focus-visible,:active) {background:var(--tj-sel-fill)!important;color:var(--profit, var(--tj-green));font-weight:600;}
 
 /* Synced trades: every trade MT5 live sync sent, by day. No borders on hover; the row's name brightens. */
-.tj-root .itp-mode-n {margin-left:6px;font-style:normal;font-size:12px;color:var(--muted);}
 .tj-root .itp-synced {display:flex;flex-direction:column;}
 .tj-root .itp-synced-tools {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px;}
 .tj-root .itp-synced-chips {display:flex;gap:6px;flex-wrap:wrap;}

@@ -52,7 +52,6 @@
   .tj-root.tj-root.tj-root .tj-phone-header-slot button {font-family:inherit;cursor:pointer;}
   .tj-root.tj-root.tj-root .tj-phone-header-slot button:disabled {opacity:.5;}
   .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-phone-header-slot .tj-picker-trigger {width:auto;min-width:0;max-width:118px;height:44px;min-height:44px!important;padding:0 8px 0 5px;border:0;border-block:5px solid transparent;border-radius:22px;background:var(--card);background-clip:padding-box;box-shadow:none;color:var(--text);font-size:12px;font-weight:500;}
-  .tj-root.tj-root.tj-root.tj-root.tj-root .tj-phone-header-slot :is(.tj-theme-select,.tj-control-account-card,.tj-control-analytics-account) {width:auto;min-width:0;max-width:118px;}
   .tj-root.tj-root.tj-root.tj-root.tj-root .tj-phone-header-slot .tj-review-year-switch {display:flex;align-items:center;gap:0;margin:0 6px;}
   .tj-root.tj-root.tj-root.tj-root.tj-root .tj-phone-header-slot .tj-review-year-switch strong {font-size:13px;font-weight:500;}
   .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root .tj-phone-header-slot .tj-review-year-switch .tj-icon-btn {width:44px;min-width:44px;height:44px;border:0;background:transparent;box-shadow:none;}
@@ -110,10 +109,6 @@
 
   /* Journal hub and Journal Setup: calmer hero, no repeated title. */
   .tj-root.tj-root.tj-root .tj-management-phone-index>header,.tj-root.tj-root.tj-root .tj-jh2-heading {display:none;}
-  .tj-root.tj-root.tj-root .tj-jh2-routine {border:0;border-radius:26px;background:linear-gradient(160deg,var(--raised),var(--card) 60%);box-shadow:none;color:var(--text);}
-  .tj-root.tj-root.tj-root .tj-jh2-routine::before,.tj-root.tj-root.tj-root .tj-jh2-routine::after {display:none;}
-  .tj-root.tj-root.tj-root .tj-jh2-routine-icon {opacity:.35;}
-  .tj-root.tj-root.tj-root .tj-jh2-routine-progress {position:relative;z-index:1;background:var(--bg);color:var(--text);}
 
   /* Hero cards share the Dashboard surface instead of a bright outline. */
   .tj-root.tj-root.tj-root.tj-root.tj-root .rv-card--year {border:0;background:linear-gradient(160deg,var(--raised),var(--card) 60%);box-shadow:none;}
@@ -175,7 +170,6 @@
   /* Every remaining screen: one card shape, one neutral surface. */
   .tj-root.tj-root.tj-root .tj-content .tj-card {border-radius:22px;}
   /* Money never breaks mid-number. */
-  .tj-root .tj-phone-log-summary strong {overflow-wrap:normal;font-size:clamp(13px,3.75vw,17px);letter-spacing:-.02em;white-space:nowrap;}
 
   /* Comfortable tap targets, including the narrowest phones. */
   .tj-root.tj-root.tj-root.tj-root.tj-root :is(.tj-review-year-switch .tj-icon-btn,.tj-news-event-board .tj-icon-btn,.tj-news-alert-menu-trigger) {min-width:44px;}
@@ -184,8 +178,6 @@
   .tj-root.tj-root.tj-root .rv-card--month .rv-mc-head small,.tj-root.tj-root.tj-root .tj-risk-title small.tj-pill {font-size:12px;}
 
   /* Nothing pushes the page sideways. */
-  .tj-root.tj-root.tj-root .tj-mk2-hero {overflow:hidden;}
-  .tj-root.tj-root.tj-root .tj-mk2-hero::before,.tj-root.tj-root.tj-root .tj-mk2-hero::after {display:none;}
   .tj-root.tj-root.tj-root .tj-review-redesign,.tj-root.tj-root.tj-root .tj-review-redesign :is(.rv,.rv-md,.rv-list) {min-width:0;max-width:100%;}
   .tj-root.tj-root.tj-root.tj-root.tj-root .rv-md {display:block;}
   .tj-root.tj-root.tj-root.tj-root.tj-root .rv-list {width:100%;box-sizing:border-box;}

@@ -3,12 +3,15 @@
 
 export const PRESET_MISTAKE_TAGS = Object.freeze([
   'Entered early', 'Entered late', 'Moved stop', 'Closed too early', 'Oversized',
-  'Revenge trade', 'Broke session rule', 'No markup', 'FOMO',
+  'Revenge trade', 'Broke session rule', 'No trade plan', 'FOMO',
 ]);
 // AAI needs at least this many tagged trades before it names a costliest mistake.
 export const MIN_TAGGED_TRADES = 3;
 
-const clean = (value) => String(value ?? '').trim();
+// Tags renamed after Markups became Trade Plans: an old name on a saved trade reads as the new one.
+const RENAMED_TAGS = Object.freeze({'no markup': 'No trade plan'});
+export const renamedTag = (value) => { const text = String(value ?? '').trim(); return RENAMED_TAGS[text.toLowerCase()] || text; };
+const clean = (value) => renamedTag(value);
 export const tagKey = (value) => clean(value).toLowerCase();
 const finite = (value) => { const number = Number(value); return Number.isFinite(number) ? number : null; };
 
@@ -110,7 +113,7 @@ const TAG_WORDS = {
   'oversized': ['oversiz', 'over siz', 'too big', 'too much risk', 'over risk', 'over-risk', 'lot size'],
   'revenge trade': ['revenge'],
   'broke session rule': ['session rule', 'broke session', 'breaking session', 'outside session', 'wrong session'],
-  'no markup': ['no markup', 'without markup', 'without a markup', 'unplanned', 'no plan'],
+  'no trade plan': ['no trade plan', 'without a trade plan', 'without trade plan', 'no markup', 'without markup', 'without a markup', 'unplanned', 'no plan'],
   'fomo': ['fomo', 'fear of missing'],
 };
 

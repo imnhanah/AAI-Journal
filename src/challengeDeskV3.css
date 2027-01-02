@@ -75,17 +75,6 @@
 .cx3-ring b {font-size:36px;font-weight:800;letter-spacing:-.04em;}
 .cx3-ring b sup {margin-left:2px;color:var(--muted);font-size:15px;vertical-align:super;}
 .cx3-ring small {color:var(--muted);font-size:12px;}
-.cx3-money {display:grid;gap:10px;min-width:0;}
-.cx3-money small {display:block;color:var(--muted);font-size:12px;}
-.cx3-money b {display:block;font-size:24px;letter-spacing:-.02em;}
-.cx3-money .cx3-mut {font-size:12px;}
-.cx3-seg {display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:3px;margin-top:16px;}
-.cx3-seg i {height:10px;border-radius:3px;background:var(--raised);}
-.cx3-seg i.is-passed {background:var(--cx-gain);}
-.cx3-seg i.is-funded {background:var(--cx-blue);}
-.cx3-seg i.is-step {background:color-mix(in oklab,var(--cx-loss) 55%,var(--raised));}
-.cx3-seg i.is-cur {background:var(--cx-warn);box-shadow:0 0 12px var(--cx-warn);}
-.cx3-segl {display:flex;justify-content:space-between;gap:8px;margin-top:6px;color:var(--muted);font-size:12px;}
 .cx3-ticket {background:linear-gradient(160deg,color-mix(in oklab,var(--accent) 10%,var(--surface)),var(--surface));}
 .cx3-ticket h3 {font-size:20px;}
 .cx3-tgrid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0;}
@@ -136,8 +125,6 @@
 .tj-root .cx3-chart button.is-step {background:linear-gradient(180deg,color-mix(in oklab,var(--cx-loss) 70%,var(--raised)),var(--raised));}
 .tj-root .cx3-chart button.is-cur {background:linear-gradient(180deg,var(--cx-warn),color-mix(in oklab,var(--cx-warn) 35%,var(--surface)));box-shadow:0 0 22px -4px var(--cx-warn);}
 .tj-root .cx3-chart button.is-sel {}
-.cx3-cap {position:absolute;top:0;bottom:0;border-left:1px dashed var(--cx-blue);pointer-events:none;}
-.cx3-cap span {position:absolute;top:0;left:6px;color:var(--cx-blue);font-size:12px;font-weight:650;white-space:nowrap;}
 .cx3-xl {display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:5px;margin-top:6px;color:var(--muted);font-size:12px;text-align:center;}
 .cx3-xl .is-sel {color:var(--accent);font-weight:800;}
 .cx3-lvd {display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:16px;}
@@ -343,12 +330,6 @@
 .cx3-acc b {display:block;}.cx3-acc small,.cx3-acc em {color:var(--muted);font-size:12px;font-style:normal;}
 .cx3-lockrow {display:flex;align-items:center;gap:10px;margin-top:10px;padding:12px;border:1px dashed var(--border);border-radius:14px;background:var(--raised);color:var(--muted);font-size:13px;}
 .cx3-lockrow svg {flex:none;}
-.cx3-goals {display:grid;gap:8px;}
-.cx3-grow {display:grid;grid-template-columns:minmax(0,1fr) 120px 140px;align-items:center;gap:8px;font-size:13px;}
-.cx3-grow>span {display:flex;align-items:center;gap:8px;}
-.cx3-grow i {width:8px;height:8px;border-radius:50%;}
-.cx3-grow i.is-gain {background:var(--cx-gain);}.cx3-grow i.is-loss {background:var(--cx-loss);}
-.cx3-grow .cx3-in {height:38px;}
 .cx3-alerts {display:grid;gap:8px;margin-top:10px;}
 .cx3-alerts>div {display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--raised);}
 .cx3-alerts span {flex:1;}.cx3-alerts b {display:block;font-size:13.5px;}.cx3-alerts small {color:var(--muted);font-size:12px;}
@@ -356,8 +337,6 @@
 .cx3-sw i {position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--muted);transition:left .25s var(--cx-ease),background .2s;}
 .tj-root .cx3-sw.is-on {border-color:var(--accent);background:color-mix(in oklab,var(--accent) 35%,var(--surface));}
 .cx3-sw.is-on i {left:22px;background:var(--accent);}
-.cx3-cf {display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:13px;}
-.cx3-cf>span {display:inline-flex;align-items:center;gap:6px;margin-right:auto;color:var(--cx-loss);font-weight:650;}
 .cx3-foot {display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 16px;border:1px solid var(--border);border-radius:18px;background:var(--surface);box-shadow:var(--cx-shadow);font-size:13px;}
 .cx3-foot>span:first-child {display:inline-flex;align-items:center;gap:6px;font-weight:650;}
 .cx3-grow1 {flex:1;}
@@ -431,15 +410,6 @@
 }
 
 /* Log trade window: the "Before a trade" challenge strip */
-.tj-root .cx3-strip {display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:12px 14px;border:1px solid color-mix(in oklab,var(--accent) 35%,var(--border));border-radius:16px;background:color-mix(in oklab,var(--accent) 9%,var(--surface));color:var(--text);}
-.tj-root .cx3-strip.is-warned {border-color:color-mix(in oklab,var(--warn) 50%,var(--border));background:color-mix(in oklab,var(--warn) 8%,var(--surface));}
-.cx3-strip-i {display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-size:13px;font-weight:800;}
-.cx3-strip>div {flex:1;min-width:0;}
-.cx3-strip b {display:block;font-size:13.5px;}
-.cx3-strip small {display:block;margin-top:2px;color:var(--muted);font-size:12.5px;line-height:1.45;}
-.cx3-strip em {flex:none;padding:3px 10px;border-radius:99px;background:var(--raised);color:var(--muted);font-size:12px;font-style:normal;font-weight:700;}
-.cx3-strip em.is-warn {background:color-mix(in oklab,var(--warn) 16%,transparent);color:var(--warn);}
-.cx3-money .tj-ch-units {justify-self:start;}
 
 .cx3-flash {display:inline-flex;align-items:center;gap:8px;align-self:flex-start;margin:0;padding:8px 14px;border:1px solid color-mix(in oklab,var(--cx-gain) 40%,var(--border));border-radius:99px;background:color-mix(in oklab,var(--cx-gain) 10%,var(--surface));color:var(--cx-gain);font-size:13px;font-weight:650;animation:cx3-in .3s var(--cx-ease) both;}
 

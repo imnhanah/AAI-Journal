@@ -71,8 +71,6 @@
 .tj-root .tj-account-center-metrics strong { color:var(--tj-text); font-size:22px !important; letter-spacing:-.035em; }
 .tj-root .tj-account-center-metrics strong.tj-green { color:var(--tj-accent); }
 .tj-root .tj-account-center-metrics strong.tj-red { color:var(--tj-red); }
-
-.tj-root .tj-account-center-section-head { display:none; }
 .tj-root .tj-account-center-list { max-height:176px; gap:8px !important; margin-top:10px; padding:0 !important; overflow-y:auto; }
 .tj-root .tj-account-center-list .tj-account-row-wrap {
   min-height:50px !important;

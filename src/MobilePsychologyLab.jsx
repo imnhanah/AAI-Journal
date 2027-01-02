@@ -1,6 +1,6 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {ArrowRight, Brain, ChevronDown, Coins, Flag, Shield, Star, Target, TrendingUp} from 'lucide-react';
-import {growthChart, holdComparison, holdWidths, moodBarTone} from './mobilePsychologyModel.js';
+import {holdComparison, holdWidths, moodBarTone} from './mobilePsychologyModel.js';
 import {scrollPhoneTo} from './phoneScroll.js';
 import './mobilePsychologyLab.css';
 import './phoneTabTransition.css';
@@ -53,26 +53,6 @@ function PsychologyTab({data,money,onOpenReview}) {
   </>;
 }
 
-function GrowthChart({rows,goalPct,money,moneyShort}) {
-  const chart = growthChart(rows), [index,setIndex] = useState(Math.max(0,rows.length - 1));
-  useEffect(() => { setIndex(Math.max(0,rows.length - 1)); },[rows.length]);
-  if (!chart) return <p className="tj-psy-empty">Log trades to see monthly growth.</p>;
-  const move = event => { const box = event.currentTarget.getBoundingClientRect(), left = chart.left / 340, right = chart.right / 340; setIndex(Math.round(Math.max(0,Math.min(1,((event.clientX - box.left) / box.width - left) / (right - left))) * (rows.length - 1))); };
-  const row = rows[Math.min(index,rows.length - 1)];
-  return <>
-    <svg className="tj-psy-growth" viewBox="0 0 340 190" role="img" aria-label="Monthly growth evolution" onPointerDown={move} onPointerMove={move}>
-      {chart.ticks.map(tick => <g key={tick}><line className="is-grid" x1={chart.left} x2={chart.right} y1={chart.y(tick)} y2={chart.y(tick)}/><text className="is-tick" x={chart.left - 6} y={chart.y(tick) + 4} textAnchor="end">{moneyShort(tick)}</text></g>)}
-      <path className="is-area" d={chart.area}/><path className="is-target" d={chart.target}/><path className="is-actual" d={chart.actual}/>
-      {rows.map((item,position) => <circle key={item.label} className={position === index ? 'is-on' : ''} cx={chart.x(position)} cy={chart.y(Number(item.actual))} r="5"/>)}
-      <text className="is-tick" x={chart.left} y={chart.height - 6} textAnchor="start">{rows[0].label}</text>
-      {rows.length > 1 && <text className="is-tick" x={chart.right} y={chart.height - 6} textAnchor="end">{rows.at(-1).label}</text>}
-    </svg>
-    <div className="tj-psy-legend"><span><i/>Real equity</span><span><i className="is-dash"/>Projected target baseline</span></div>
-    <p className="tj-psy-tip is-read"><b>{row.label}</b><br/>Real equity: <b className="is-profit">{money(row.actual)}</b><br/>Target baseline: <b className="is-purple-text">{money(row.target)}</b></p>
-    <p className="tj-psy-sr">{goalPct ? `${goalPct.toFixed(2)}% target a month` : 'No monthly target set'}</p>
-  </>;
-}
-
 function RiskTab({risk,riskStats,money,moneyShort}) {
   const widths = holdWidths(risk.winHold,risk.lossHold), rail = useRef(null), timer = useRef(0), [card,setCard] = useState(0);
   useEffect(() => () => clearTimeout(timer.current),[]);
@@ -89,7 +69,6 @@ function RiskTab({risk,riskStats,money,moneyShort}) {
       <div className="tj-psy-hold"><div><span>Losing trades<small>{risk.lossHold == null ? 'Add entry and exit times' : `${risk.losingHolds.length} timed losing trades`}</small></span><b className="is-loss">{risk.formatHold(risk.lossHold)}</b></div><i aria-hidden="true"><em className="is-drop" style={{width:`${widths.loss}%`}}/></i></div>
       <p className="tj-psy-tip">{holdComparison(risk.winHold,risk.lossHold)}</p>
     </section>
-    <section className="tj-psy-card"><header><div><h3>Monthly growth evolution</h3><p>Drag across the chart to read a month.</p></div><span>{risk.monthlyGoalPct ? `${risk.monthlyGoalPct.toFixed(2)}% / month` : 'No monthly target'}</span></header><GrowthChart rows={risk.growthData} goalPct={risk.monthlyGoalPct} money={money} moneyShort={moneyShort}/></section>
     <section className="tj-psy-card"><header><div><h3>Actionable recommendations</h3></div><span>{risk.recommendations.length} signal{risk.recommendations.length === 1 ? '' : 's'}</span></header>
       <div className="tj-psy-recs">{risk.recommendations.map(item => <div key={item.label} data-tone={item.tone}><span>{item.label}</span><b>{item.title}</b><p>{item.body}</p></div>)}</div>
     </section>

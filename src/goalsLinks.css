@@ -18,11 +18,6 @@
 :is(.tj-goals,.tj-goals-layer) .tj-gk-open:disabled {opacity:.5;cursor:default;}
 :is(.tj-goals,.tj-goals-layer) .tj-goals-acts2.is-three {grid-template-columns:repeat(3,minmax(0,1fr));}
 @media (max-width:900px) {:is(.tj-goals,.tj-goals-layer) .tj-gk-now, :is(.tj-goals,.tj-goals-layer) .tj-goals-acts2.is-three {grid-template-columns:1fr;}}
-:is(.tj-goals,.tj-goals-layer) .tj-gk-src {display:inline-flex;align-items:center;gap:6px;width:max-content;height:24px;min-height:0;margin:2px 0 6px;padding:0 9px;border:0;border-radius:999px;background:var(--g-raised);color:var(--g-m);font:inherit;font-size:12px;font-weight:650;white-space:nowrap;}
-:is(.tj-goals,.tj-goals-layer) .tj-gk-src i {width:7px;height:7px;aspect-ratio:1;border:1.5px dashed currentColor;border-radius:50%;}
-:is(.tj-goals,.tj-goals-layer) .tj-gk-src.is-goal {background:color-mix(in srgb,var(--g-acc) 14%,transparent);color:var(--g-acc);cursor:pointer;}
-:is(.tj-goals,.tj-goals-layer) .tj-gk-src.is-goal i {border:0;background:currentColor;}
-:is(.tj-goals,.tj-goals-layer) .tj-gk-src.is-goal:hover {background:color-mix(in srgb,var(--g-acc) 22%,transparent);}
 /* Goal editor: the mismatch question and the added-up target of a shared goal. */
 :is(.tj-goals,.tj-goals-layer) .tj-gk-ask {margin-top:12px;padding:14px 16px;border:1px solid color-mix(in srgb,var(--tj-amber) 45%,var(--g-bd));border-radius:16px;background:color-mix(in srgb,var(--tj-amber) 7%,transparent);}
 :is(.tj-goals,.tj-goals-layer) .tj-gk-ask b {color:var(--g-t);}

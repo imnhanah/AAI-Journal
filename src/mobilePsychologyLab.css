@@ -100,17 +100,6 @@
   .tj-psy-hold small {display:block;color:var(--muted);font-size:12px;}
   .tj-psy-hold>div>b {flex:none;font-size:22px;letter-spacing:-.02em;}
   .tj-psy-hold>i {display:block;height:12px;overflow:hidden;border-radius:6px;background:var(--phone-track);}
-  .tj-psy-growth {display:block;width:100%;height:auto;touch-action:pan-y;}
-  .tj-psy-growth .is-grid {stroke:var(--border);stroke-dasharray:2 4;}
-  .tj-psy-growth .is-tick {fill:var(--muted);font-size:12.5px;}
-  .tj-psy-growth .is-area {fill:color-mix(in srgb,var(--phone-gain) 14%,transparent);}
-  .tj-psy-growth .is-target {fill:none;stroke:var(--phone-purple);stroke-width:1.6;stroke-dasharray:5 4;}
-  .tj-psy-growth .is-actual {fill:none;stroke:var(--phone-gain);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;}
-  .tj-psy-growth circle {fill:var(--bg);stroke:var(--phone-gain);stroke-width:2.4;opacity:.4;}
-  .tj-psy-growth circle.is-on {opacity:1;}
-  .tj-psy-legend {display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;color:var(--muted);font-size:12px;}
-  .tj-psy-legend i {display:inline-block;width:14px;margin-right:6px;border-top:2px solid var(--phone-gain);vertical-align:middle;}
-  .tj-psy-legend i.is-dash {border-top:2px dashed var(--phone-purple);}
   .tj-psy-tip.is-read {line-height:1.6;}
   .tj-psy-tip.is-read b.is-profit {color:var(--phone-profit);}
   .tj-psy-tip.is-read b.is-purple-text {color:var(--phone-purple);}

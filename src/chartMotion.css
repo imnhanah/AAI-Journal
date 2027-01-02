@@ -33,16 +33,6 @@
 }
 .tj-live-donut::before { z-index: 1; }
 .tj-live-donut > div { z-index: 2; }
-.tj-instrument-performance-card .tj-instrument-ring { position: relative; background: none; }
-.tj-instrument-ring::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: conic-gradient(var(--tj-green) var(--instrument-win-rate),color-mix(in srgb,var(--tj-border) 78%,transparent) 0);
-  animation: tj-chart-ring-turn .7s ease-out backwards;
-}
-.tj-instrument-ring > div { position: relative; }
 .tj-challenge progress::-webkit-progress-value {
   transform-origin: left center;
   animation: tj-chart-fill-x .5s ease-out backwards;

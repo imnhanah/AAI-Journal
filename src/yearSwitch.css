@@ -6,3 +6,7 @@
 .tj-root .tj-year-switch-arrow:disabled {color:color-mix(in oklab,var(--muted,var(--text)) 38%,transparent);cursor:default;}
 .tj-root .tj-year-switch-value {min-width:52px;padding:0 4px;text-align:center;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;}
 .tj-root .tj-analytics-period-wrap.tj-has-year {display:flex;align-items:center;gap:8px;}
+/* Phone header: the switch sits with the page's header buttons. */
+.tj-root .tj-phone-year-switch {padding:2px;}
+.tj-root .tj-phone-year-switch .tj-year-switch-arrow {flex-basis:32px;width:32px;height:32px;}
+.tj-root .tj-phone-year-switch .tj-year-switch-value {min-width:44px;}

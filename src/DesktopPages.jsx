@@ -1188,6 +1188,13 @@ function TradeLogPage({ focus = null, onFocused, readOnly = false, account: work
   // Only years that have trades, newest first; the current year joins once it has a trade.
   const tradeLogYears = useMemo(() => dataYears(account.trades, currentYear), [account.trades, currentYear]);
   const tradeYears = useMemo(() => tradeLogYears.map(String).reverse(), [tradeLogYears]);
+  // Phones open on the newest year with trades too, until a year (or All years) is picked.
+  const phoneYearPicked = useRef(false);
+  useEffect(() => {
+    if (!phone || phoneYearPicked.current || phoneFilters.year || !account.trades?.length) return;
+    phoneYearPicked.current = true;
+    setPhoneFilters((current) => current.year ? current : ({ ...current, year: String(latestYearWith(account.trades, currentYear)) }));
+  }, [phone, account.trades]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (yearFilter !== "All" && !tradeYears.includes(yearFilter)) setYearFilterRaw(latestYearWith(account.trades, currentYear)); }, [tradeYears, yearFilter, currentYear]);
   const [assetFilter, setAssetFilter] = usePageState('tradelog', 'tj-nav-assetFilter', "All");
   const [sessionFilter, setSessionFilter] = usePageState('tradelog', 'tj-nav-sessionFilter', "All");
@@ -1332,7 +1339,8 @@ function TradeLogPage({ focus = null, onFocused, readOnly = false, account: work
     const summary={...rawTrade,pnl},trade={...summary,rr:tradeRiskReward(summary)},running=isRunningTrade(trade);
     return {trade,running,result:running?'running':classify(pnl,cap),return:accountOpeningBalance ? pnl / accountOpeningBalance * 100 : 0,confluences:(trade.confluence||trade.types||[]).length,reviewed:reviewedTradeIds.has(trade.id),linked:markups.some(markup=>markup.id===trade.premarketMarkupId),screenshots:tradeScreenshotItems(trade.screenshots).map(({screenshot,label,key})=>({src:screenshotSource(screenshot),media:screenshot,label,key}))};
   };
-  if(phone)return <><MobileJournalTimeline focusId={focusTrade?.id} focusKey={focus?.n} trades={filtered} allTrades={workspace.trades} decorate={decoratePhoneTrade} netPnl={stats.netPnl} count={filtered.length} filters={phoneFilters} onFilters={setPhoneFilters} onReset={restoreTradeLogBoard} search={search} onSearch={setSearch} money={fmtMoney} date={formatDate} balances={activeBalances(workspace)} markups={markups} noteOf={tradeNote} renderScreenshot={({src,media,label,key})=><ImagePreview key={key} src={src} media={media} alt={label}/>} onReview={(trade,preview)=>{ if (!readOnly || preview) setLogReviewEditor({trade:workspace.trades.find(item=>item.id===trade.id)||trade,preview}); }} onEdit={onEdit} onDelete={onDelete} onLinkMarkup={onLinkMarkup} onNewTrade={onNewTrade} locked={locked || readOnly}/>{reviewEditor}</>;
+  const phoneYearSwitch = <YearSwitch asString className="tj-phone-year-switch" years={tradeLogYears} value={phoneFilters.year || "All"} onChange={(year) => { phoneYearPicked.current = true; setPhoneFilters((current) => ({ ...current, year, month: "", week: "" })); }} label="trade year"/>;
+  if(phone)return <><MobileJournalTimeline yearSwitch={phoneYearSwitch} focusId={focusTrade?.id} focusKey={focus?.n} trades={filtered} allTrades={workspace.trades} decorate={decoratePhoneTrade} netPnl={stats.netPnl} count={filtered.length} filters={phoneFilters} onFilters={setPhoneFilters} onReset={restoreTradeLogBoard} search={search} onSearch={setSearch} money={fmtMoney} date={formatDate} balances={activeBalances(workspace)} markups={markups} noteOf={tradeNote} renderScreenshot={({src,media,label,key})=><ImagePreview key={key} src={src} media={media} alt={label}/>} onReview={(trade,preview)=>{ if (!readOnly || preview) setLogReviewEditor({trade:workspace.trades.find(item=>item.id===trade.id)||trade,preview}); }} onEdit={onEdit} onDelete={onDelete} onLinkMarkup={onLinkMarkup} onNewTrade={onNewTrade} locked={locked || readOnly}/>{reviewEditor}</>;
   // Desktop Trade Logs (desktopTradeLogs.css tl2- base + tradeLogsV3.css tl3- layout).
   // It is the only desktop Trade Logs layout.
   const signedMoney = (value, currency = account.baseCurrency) => `${Number(value) < 0 ? "−" : "+"}${currencySymbol(currency)}${Math.abs(Number(value) || 0).toLocaleString(undefined, { minimumFractionDigits:2, maximumFractionDigits:2 })}`;
@@ -2527,6 +2535,9 @@ function AnalyticsPage({ account, workspace = null, userId = null, challengeProg
   });
   const comboPnl = comboMatches.reduce((s, t) => s + t.pnl, 0);
 
+  // Growth against your goals: on the Discipline & Risk tab (desktop) and the Risk tab (phone).
+  const growthRisk = analyticsTab === "guardrails" ? riskInsightsData(account, trades, stats) : null;
+  const growthCard = growthRisk ? <GrowthGoalsCard workspace={workspace || account} selectedBalanceId={selectedBalanceId} userId={userId} challengeProgress={challengeProgress} year={pickerYear} money={fmtMoney} hold={{win: growthRisk.winHold, loss: growthRisk.lossHold, format: growthRisk.formatHold, winCount: growthRisk.winningHolds.length, lossCount: growthRisk.losingHolds.length}}/> : null;
   if (phone) {
     return <MobileAnalyticsPulse
       markups={markups}
@@ -2565,6 +2576,8 @@ function AnalyticsPage({ account, workspace = null, userId = null, challengeProg
       maxDrawdown={maxDrawdown}
       cap={cap}
       onOpenAccountSettings={onOpenAccountSettings}
+      growth={growthCard}
+      yearSwitch={<YearSwitch className="tj-phone-year-switch" years={analyticsDataYears} value={analyticsYear} allLabel="All time" onChange={(year) => { setAnalyticsYear(year); setSelectedAnalyticsMonths([]); }} label="analytics year"/>}
     />;
   }
 
@@ -2670,7 +2683,7 @@ function AnalyticsPage({ account, workspace = null, userId = null, challengeProg
       </Card>
 
       <div className="tj-view-transition" key={analyticsTab}>
-      {analyticsTab === "performance" ? <PerformanceMetricsView account={account} trades={trades} monthlyYear={pickerYear} markups={analyticsMarkups} cap={cap} stats={stats} tagStats={tagStats} confluenceStats={confluenceStats} pairingStats={pairingStats} instrumentStats={instrumentStats} onViewMarkups={onViewMarkups} onOpenTradeReview={(trade) => setTradeEditor({ trade })}/> : analyticsTab === "rhythm" ? <ExecutionRhythmView account={account} trades={trades} cap={cap} stats={stats} monthlyYear={pickerYear} sessionStats={sessionStats}/> : analyticsTab === "guardrails" ? <RiskGuardrailsView growth={(() => { const risk = riskInsightsData(account, trades, stats); return <GrowthGoalsCard workspace={workspace || account} selectedBalanceId={selectedBalanceId} userId={userId} challengeProgress={challengeProgress} year={pickerYear} money={fmtMoney} hold={{win: risk.winHold, loss: risk.lossHold, format: risk.formatHold, winCount: risk.winningHolds.length, lossCount: risk.losingHolds.length}}/>; })()} capsSetPerAccount={balances.length > 1 && !selectedBalanceId && balances.some((item) => Number(item.guardrails?.dailyLossLimitPct) > 0 || Number(item.guardrails?.monthlyLossLimitPct) > 0)} onSaveLossCaps={onSaveLossCaps && !(balances.length > 1 && !selectedBalanceId) ? (caps) => onSaveLossCaps(caps, selectedBalanceId || null) : undefined} onOpenAccountSettings={onOpenAccountSettings} account={account} trades={trades} cap={cap} stats={stats} confluenceStats={confluenceStats} instrumentStats={instrumentStats}/> : overviewV2}
+      {analyticsTab === "performance" ? <PerformanceMetricsView account={account} trades={trades} monthlyYear={pickerYear} markups={analyticsMarkups} cap={cap} stats={stats} tagStats={tagStats} confluenceStats={confluenceStats} pairingStats={pairingStats} instrumentStats={instrumentStats} onViewMarkups={onViewMarkups} onOpenTradeReview={(trade) => setTradeEditor({ trade })}/> : analyticsTab === "rhythm" ? <ExecutionRhythmView account={account} trades={trades} cap={cap} stats={stats} monthlyYear={pickerYear} sessionStats={sessionStats}/> : analyticsTab === "guardrails" ? <RiskGuardrailsView growth={growthCard} capsSetPerAccount={balances.length > 1 && !selectedBalanceId && balances.some((item) => Number(item.guardrails?.dailyLossLimitPct) > 0 || Number(item.guardrails?.monthlyLossLimitPct) > 0)} onSaveLossCaps={onSaveLossCaps && !(balances.length > 1 && !selectedBalanceId) ? (caps) => onSaveLossCaps(caps, selectedBalanceId || null) : undefined} onOpenAccountSettings={onOpenAccountSettings} account={account} trades={trades} cap={cap} stats={stats} confluenceStats={confluenceStats} instrumentStats={instrumentStats}/> : overviewV2}
       </div>
       {tradeEditor && <TradeReviewEditorModal readOnly trade={tradeEditor.trade} trades={trades} existing={reviews.find((review) => review.tradeId === tradeEditor.trade.id)} reviews={reviews} markups={markups} account={account} onClose={() => setTradeEditor(null)} onSave={onSaveTradeReview}/>} 
     </div>

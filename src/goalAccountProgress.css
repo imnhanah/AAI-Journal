@@ -1,15 +1,10 @@
 /* Read-only linked-goal figures inherit the existing Goals and journal theme tokens. */
-.tj-goals-linked{margin:10px 0;padding:14px;border:1px solid var(--g-bd);border-radius:16px;background:var(--g-raised);color:var(--g-t);min-width:0;font-variant-numeric:tabular-nums}
-.tj-goals-linked header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
-.tj-goals-linked header>div{display:grid;gap:3px;min-width:0;flex:1}
 .tj-goals-linked header b,.tj-goals-linked-names{overflow-wrap:anywhere}
 .tj-goals-linked-warning{font-size:12px;color:var(--g-t);margin:8px 0}
 .tj-goals-linked-mini{display:grid;gap:4px;min-width:0;padding-top:10px;margin-top:8px;border-top:1px solid var(--g-bd);font-size:12px;font-variant-numeric:tabular-nums}
 .tj-goals-linked-mini>span{color:var(--g-m);overflow-wrap:anywhere}
 .tj-goals-linked-mini>span b{color:var(--g-t)}
 .tj-goals-linked-open{justify-self:start;background:var(--g-card);border:1px solid var(--g-bd);border-radius:10px;padding:6px 10px;min-height:34px;font:inherit;color:var(--g-t);cursor:pointer}
-.tj-goals-linked-mini .tj-goals-linked{font-size:13px}
-@media(max-width:767px){.tj-goals-linked{padding:12px}.tj-goals-linked header>div{flex-basis:100%}}
 @media(pointer:coarse){.tj-goals-linked-open{min-height:44px}}
 
 /* Account figures stay tucked away until requested; explanations live in the linking form. */

@@ -80,7 +80,6 @@
 .tj-root.tj-root.tj-root.tj-root .tj-sidebar-v2.tj-sidebar-collapsed .tj-sidebar-settings .tj-nav-item {background:transparent !important;border-color:transparent !important;border-radius:10px;}
 .tj-root.tj-root.tj-root.tj-root .tj-sidebar-v2.tj-sidebar-collapsed .tj-sidebar-settings .tj-nav-danger {color:var(--tj-red);}
 .tj-root.tj-root.tj-root .tj-sidebar-v2 .tj-account-initial {width:36px;height:36px;border-radius:10px;font-size:16px;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--bg));border:1px solid color-mix(in srgb,var(--accent) 45%,var(--border));box-shadow:none;}
-.tj-root.tj-root.tj-root .tj-sidebar-v2 .tj-account-name {font-size:15px;font-weight:800;}
 
 .tj-root.tj-root.tj-root.tj-root.tj-theme-light .tj-sidebar-v2 {background:var(--color-white) !important;}
 .tj-root.tj-root.tj-root.tj-root.tj-theme-light .tj-sidebar-v2.tj-sidebar-shown .tj-sidebar-settings .tj-nav-item:not(.tj-nav-danger),

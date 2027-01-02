@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {PRESET_MISTAKE_TAGS, costliestMistake, describeCost, findTagInText, fixLine, mistakeCosts, sameTags, toggleHiddenTag, visibleMistakeTags} from './mistakeCosts.js';
+import {PRESET_MISTAKE_TAGS, costliestMistake, describeCost, findTagInText, fixLine, mistakeCosts, sameTags, toggleHiddenTag, visibleMistakeTags, renamedTag, tradeTags, isTagHidden} from './mistakeCosts.js';
 import {mistakeAnswer} from './aai/aaiMistakes.js';
 import {weeklyPattern} from './aai/aaiMoments.js';
 import {analysePeriod, writeTopic} from './aai/aaiReflection.js';
@@ -12,7 +12,7 @@ const month = [t(1, -40, -1, ['Entered early']), t(2, -50, -1, ['Entered early',
 const money = v => `${v < 0 ? '-' : '+'}$${Math.abs(v).toFixed(2)}`;
 
 test('the nine preset tags, and hidden tags stay on trades that already have them', () => {
-  assert.deepEqual([...PRESET_MISTAKE_TAGS], ['Entered early', 'Entered late', 'Moved stop', 'Closed too early', 'Oversized', 'Revenge trade', 'Broke session rule', 'No markup', 'FOMO']);
+  assert.deepEqual([...PRESET_MISTAKE_TAGS], ['Entered early', 'Entered late', 'Moved stop', 'Closed too early', 'Oversized', 'Revenge trade', 'Broke session rule', 'No trade plan', 'FOMO']);
   const shown = visibleMistakeTags(['Traded news', 'fomo'], ['Oversized'], ['Oversized', 'Chased Entry']);
   assert.ok(!shown.slice(0, 9).includes('Oversized'));
   assert.ok(shown.includes('Traded news') && shown.includes('Oversized') && shown.includes('Chased Entry'));
@@ -69,4 +69,12 @@ test('tags only label a trade: the save writes the mistakes list and nothing els
   assert.match(review, /mistakeCosts: mistakeCosts\(rows\)/);
   assert.match(read('./ReviewPage.jsx'), /<MistakeCostCard costs=\{m\.mistakeCosts\}/);
   assert.match(read('./MobilePeriodReviews.jsx'), /<MistakeCostCard phone/);
+});
+
+test('an old "No markup" tag reads as "No trade plan" and counts as the same tag', () => {
+  assert.equal(renamedTag('No markup'), 'No trade plan');
+  assert.equal(renamedTag(' no MARKUP '), 'No trade plan');
+  assert.equal(renamedTag('FOMO'), 'FOMO');
+  assert.deepEqual(tradeTags({ mistakes: ['No markup', 'No trade plan'] }), ['No trade plan']);
+  assert.equal(isTagHidden(['No markup'], 'No trade plan'), true);
 });

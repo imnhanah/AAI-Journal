@@ -18,9 +18,6 @@
   background: color-mix(in srgb, var(--accent) 12%, var(--bg));
   border-color: color-mix(in srgb, var(--accent) 45%, transparent);
 }
-.tj-root .tj-sidebar-user .tj-account-name { font-size: 1rem; font-weight: 800; }
-.tj-root .tj-sidebar-user .tj-sidebar-user-chevron { flex-shrink: 0; color: var(--muted); }
-.tj-root .tj-sidebar-user[aria-expanded="true"] .tj-sidebar-user-chevron { transform: rotate(180deg); }
 .tj-root .tj-sidebar-user:focus-visible { }
 /* Semantic palette. Historical tokens keep every original dark literal unchanged. */
 /* Keep the existing light shell background and its two glows. */
@@ -849,14 +846,6 @@
   --color-ink-336: var(--text);
 }
 /* Light surface hierarchy: tinted outer cards, crisp outlines, white inner fields. */
-:root[data-theme="light"] .tj-root.tj-theme-light :is(.tj-reference-kpi,.tj-attached-calendar,.tj-reference-flow,.tj-dashboard-analytics-grid>.tj-panel,.tj-trade-reference-card) {
-  border-color: var(--border-strong);
-  background-color: var(--card);
-}
-:root[data-theme="light"] .tj-root.tj-theme-light :is(.tj-reference-flow-metrics>div,.tj-reference-flow-trades>div) {
-  background: var(--bg);
-  border-color: var(--border);
-}
 /* News light mode: neutral structure, restrained impact colour, readable history. */
 :root[data-theme="light"] .tj-root.tj-theme-light .tj-news-workspace {
   background: var(--bg);
@@ -908,9 +897,7 @@
   background: color-mix(in srgb, var(--news-impact) 6%, var(--bg));
 }
 :root[data-theme="light"] .tj-root.tj-theme-light .tj-news-workspace .tj-event-title { font-size: 13px; font-weight: 600; line-height: 1.45; color: var(--text); }
-:root[data-theme="light"] .tj-root.tj-theme-light .tj-news-workspace :is(.tj-event-time,.tj-event-sub,.tj-news-day-count) { font-size: var(--text-min); line-height: 1.5; color: var(--muted); }
 :root[data-theme="light"] .tj-root.tj-theme-light .tj-news-workspace .tj-event-row>.tj-sesspill { background: var(--card-alt); color: var(--text-2); border: 1px solid var(--border); font-weight: 700; }
-:root[data-theme="light"] .tj-root.tj-theme-light .tj-news-workspace .tj-tz-pill { color: var(--muted); }
 :root[data-theme="light"] .tj-root.tj-theme-light .tj-news-workspace .tj-news-alert-controls.is-enabled { background: var(--card); border-color: var(--border-strong); }
 /* Keep every challenge level visible, including unfinished levels, in light mode. */
 :root[data-theme="light"] .tj-root.tj-theme-light .tj-challenge-level-rail button {
@@ -957,10 +944,6 @@
   box-shadow: 0 4px 14px var(--color-shadow-130);
 }
 :root[data-theme="light"] .tj-root.tj-theme-light .tj-finance-clean .tj-finance-savings .tj-finance-card-title { margin-bottom: 12px; }
-:root[data-theme="light"] .tj-root.tj-theme-light .tj-finance-clean .tj-finance-saving-transfer>:is(strong,span) {
-  background: var(--bg);
-  border-color: var(--border);
-}
 /* Light backtests need a visible surface hierarchy without altering the dark layout. */
 :root[data-theme="light"] .tj-root.tj-theme-light .bt-reference-library {
   background: transparent;
@@ -1027,22 +1010,12 @@
 :root[data-theme="light"] .tj-root.tj-theme-light .tj-account-center-active { background: var(--tj-accent-muted); border-color: var(--tj-accent-border); }
 :root[data-theme="light"] .tj-root.tj-theme-light .tj-account-center-metrics>div { background: var(--bg); border-color: var(--border); }
 :root[data-theme="light"] .tj-root.tj-theme-light .tj-account-center-list .tj-account-row-wrap { background: var(--bg); border-color: var(--border-strong); }
-:root[data-theme="light"] .tj-root.tj-theme-light .tj-account-center-list .tj-account-row-active { background: var(--tj-accent-muted); border-color: var(--tj-accent-border); }
 :root[data-theme="light"] .tj-root.tj-theme-light .tj-account-center-list .tj-account-initial { background: var(--card-alt); border-color: var(--border); color: var(--text-2); }
-:root[data-theme="light"] .tj-root.tj-theme-light .tj-account-center-list .tj-account-row-active .tj-account-initial { background: var(--tj-accent-muted); border-color: var(--tj-accent-border); color: var(--accent); }
 :root[data-theme="light"] .tj-root.tj-theme-light .tj-account-center-head .tj-icon-btn { background: var(--bg); border-color: var(--border); }
 :root[data-theme="light"] .tj-root.tj-theme-light .tj-account-menu .tj-add-account { background: var(--bg); border-color: var(--border-strong); }
 /* Account settings: tinted sections, white fields, and green reserved for selection. */
 :root[data-theme="light"] .tj-root.tj-theme-light .tj-modal.tj-account-settings-hub-modal {
   background: var(--bg);
-  border-color: var(--border-strong);
-}
-:root[data-theme="light"] .tj-root.tj-theme-light .tj-account-settings-hub-modal :is(.tj-settings-account-hero,.tj-settings-hub-nav,.tj-settings-hub-footer) {
-  background: var(--bg);
-  border-color: var(--border);
-}
-:root[data-theme="light"] .tj-root.tj-theme-light .tj-account-settings-hub-modal :is(.tj-reference-accounts-card,.tj-reference-details-card,.tj-reference-position-card,.tj-reference-challenge-card,.tj-single-account-reference-card,.tj-settings-trade-defaults-card,.tj-reference-finance-toggle,.tj-finance-settings-account,.tj-settings-section:not(.tj-settings-section-danger)) {
-  background: var(--card);
   border-color: var(--border-strong);
 }
 :root[data-theme="light"] .tj-root.tj-theme-light .tj-account-settings-hub-modal .tj-settings-workspace-summary>div { background: var(--card); border-color: var(--border); }
@@ -1061,11 +1034,8 @@
 /* Profile uses the same light surface hierarchy as Account Settings. */
 :root[data-theme="light"] .tj-root.tj-theme-light .tj-modal.tj-profile-studio-modal { background: var(--bg); border-color: var(--border-strong); }
 :root[data-theme="light"] .tj-root.tj-theme-light .tj-profile-studio-modal :is(.tj-personal-profile-card,.tj-profile-studio-footer) { background: var(--bg); border-color: var(--border); }
-:root[data-theme="light"] .tj-root.tj-theme-light .tj-profile-studio-modal .tj-personal-appearance-card:not(.tj-profile-account-security-delete) { background: var(--card); border-color: var(--border-strong); }
-:root[data-theme="light"] .tj-root.tj-theme-light .tj-profile-studio-modal :is(.tj-input,.tj-profile-name-input,.tj-theme-choice-row,.tj-profile-studio-tabs,.tj-btn-outline) { background: var(--bg); border-color: var(--border); }
 :root[data-theme="light"] .tj-root.tj-theme-light .tj-profile-studio-modal .tj-theme-choice-row .tj-theme-choice { background: var(--bg); color: var(--text-2); box-shadow: none; }
 :root[data-theme="light"] .tj-root.tj-theme-light .tj-profile-studio-modal .tj-theme-choice-row .tj-theme-choice[aria-pressed=true] { background: var(--green-bg); color: var(--tj-accent); }
-:root[data-theme="light"] .tj-root.tj-theme-light .tj-profile-studio-modal .tj-profile-studio-tabs button[aria-selected=true] { background: var(--green-bg); color: var(--tj-accent); }
 :root[data-theme="light"] .tj-root.tj-theme-light .tj-profile-studio-modal .tj-input:focus { }
 :root[data-theme="light"] .tj-root.tj-theme-light .tj-profile-studio-modal .tj-profile-studio-footer>.tj-btn-primary { color: var(--on-accent); }
 /* Eighteen accent swatches form two equal rows in both themes. */
@@ -1093,7 +1063,6 @@
 .tj-root .tj-profile-studio-modal .tj-accent-option[aria-pressed=true] { border-color: var(--text); }
 .tj-root .tj-profile-studio-modal .tj-accent-option[aria-pressed=true] i { outline: none; }
 /* Legacy component rules must not override adaptive accent-button text. */
-.tj-root :is(.tj-btn-primary,.tj-fab,.tj-add-rule-btn,.tj-review-save-btn):not(:disabled) { color: var(--on-accent) !important; }
 :root[data-theme="light"] .tj-root.tj-theme-light .tj-account-settings-hub-modal .tj-btn-primary { background: var(--tj-accent); }
 /* Shared selected-accent treatments, independent of the financial loss palette. */
 .tj-root.tj-theme-light a:not(.tj-green):not(.tj-red):not(.tj-amber) { color: var(--accent); }
@@ -1202,16 +1171,11 @@
 .tj-root.tj-root.tj-root .tj-time-columns .tj-picker-options button::before { width:10px; height:10px; flex-basis:10px; }
 .tj-root.tj-root.tj-root .tj-time-columns .tj-picker-options button::after { font-size:12px; }
 /* Audit corrections: brand controls are independent of result colours. */
-.tj-root.tj-root :is(.tj-btn-primary,.tj-fab,.tj-add-rule-btn,.tj-review-save-btn):not(:disabled) {
-  background: var(--accent);
-  color: var(--on-accent) !important;
-}
 .tj-root.tj-root .tj-sidebar .tj-nav-active {
   color: var(--accent);
   background: color-mix(in srgb, var(--accent) 12%, var(--tj-panel-alt));
   border-color: var(--tj-accent-border);
 }
-.tj-root.tj-root .tj-sidebar .tj-nav-active :is(svg,.tj-sidebar-glyph) { color: var(--accent); }
 .tj-root.tj-root .tj-sidebar .tj-nav-active::before { background: var(--accent); }
 .tj-root.tj-root .tj-management-nav>button[aria-pressed="true"] {
   color: var(--accent);
@@ -1219,11 +1183,6 @@
 }
 .tj-root.tj-root .tj-news-workspace .tj-newstab-active {
   color:var(--accent); background:var(--tj-accent-muted); border-color:var(--tj-accent-border);
-}
-.tj-root[data-profile-accent]:not([data-profile-accent="default"]) :is(.tj-analytics-deck-tab-active,.tj-engine-tab-active,.tj-performance-view-active,.tj-tab-active,.tj-newstab-active,.tj-markup-sort-option-active,.tj-icon-btn-active,.tj-analytics-year-active,.tj-analytics-month-active) {
-  color:var(--accent) !important;
-  background:var(--tj-accent-muted) !important;
-  border-color:var(--tj-accent-border) !important;
 }
 .tj-root.tj-root .tj-account-center-list .tj-account-row-active,
 .tj-root.tj-root .tj-account-center-active .tj-account-initial-lg {
@@ -1273,12 +1232,6 @@
 .tj-root.tj-root .bt-reference-library .tj-reference-trade-brief:has(.tj-reference-trade-section-head em:last-child.tj-green) .tj-reference-trade-brief-rows>div:first-child>strong { color: var(--green); }
 .tj-root.tj-root .bt-reference-library .tj-reference-trade-brief:has(.tj-reference-trade-section-head em:last-child.tj-amber) .tj-reference-trade-brief-rows>div:first-child>strong { color: var(--amber); }
 @media(max-width:600px) {
-  .tj-root.tj-root .tj-finance-clean .tj-finance-summary { grid-template-columns:1fr; gap:20px; padding:0; }
-  .tj-root.tj-root .tj-finance-clean .tj-finance-summary strong { font-size:clamp(22px,8vw,32px); overflow-wrap:normal; word-break:normal; }
-  .tj-root.tj-root .tj-reference-dashboard .tj-reference-kpi:first-child { grid-column:1 / -1; }
-  .tj-root.tj-root .tj-reference-dashboard .tj-reference-kpi-value { overflow-wrap:normal; word-break:normal; }
-  .tj-root.tj-root .tj-reference-dashboard .tj-kpi-top { flex-wrap:wrap; gap:6px; }
-  .tj-root.tj-root .tj-reference-dashboard .tj-kpi-top>span { white-space:nowrap; overflow-wrap:normal; word-break:normal; }
   .tj-root.tj-root .tj-challenge-progress-heading { flex-direction:column; gap:18px; }
   .tj-root.tj-root .tj-challenge-progress-heading>div:last-child { justify-items:start; }
   .tj-root.tj-root .tj-challenge-progress-heading h2 { overflow-wrap:normal; word-break:normal; font-size:32px; }
@@ -1286,9 +1239,6 @@
   .tj-root.tj-root .tj-challenge-reference>header { flex-wrap:wrap; gap:14px; }
   .tj-root.tj-root .tj-challenge-header-actions button { white-space:nowrap; flex-shrink:0; }
   .tj-root.tj-root .tj-challenge-level-rail small { white-space:nowrap; overflow-wrap:normal; word-break:normal; }
-  .tj-root.tj-root .tj-review-library .tj-review-library-card>strong { font-size:clamp(14px,4vw,19px); overflow-wrap:normal; word-break:normal; }
-  .tj-root.tj-root .tj-review-library .tj-review-card-top { display:flex; flex-direction:column; align-items:flex-start; gap:5px; }
-  .tj-root.tj-root .tj-review-library .tj-review-card-top>span { white-space:nowrap; overflow-wrap:normal; word-break:normal; }
   .tj-root.tj-root .tj-management-nav { grid-template-columns:1fr; }
   .tj-root.tj-root .tj-management-nav>button { overflow-wrap:normal; word-break:normal; }
   .tj-root.tj-root .tj-psychology-organized .tj-psychology-score { flex-wrap:wrap; gap:14px; }
@@ -1613,6 +1563,5 @@
 * {-webkit-tap-highlight-color:transparent;}
 /* One shared selected look: a soft accent (lime) fill, no border line, no outline. */
 :root, .tj-root {--tj-sel-fill:var(--accent-soft, color-mix(in srgb, var(--accent) 16%, transparent));}
-.tj-sel, .tj-root .tj-sel {color:var(--accent);background:var(--tj-sel-fill);border-color:transparent;box-shadow:none;outline:none;}
 /* Bar charts: the hover band behind a bar was the chart library's default light grey. Make it a faint tint of the page text. */
 .tj-root .recharts-rectangle.recharts-tooltip-cursor {fill:color-mix(in srgb, var(--text) 6%, transparent) !important;}

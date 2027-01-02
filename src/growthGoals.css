@@ -16,3 +16,17 @@
 .gg-card .gg-read b.is-up {color:var(--accent);}
 .gg-card .gg-read b.is-dn {color:var(--tj-amber);}
 .gg-card .gg-read span {color:var(--muted);font-size:12px;}
+
+/* Phone: the same card on the Analytics Risk tab, in the phone's own look (glowing card, pill switch, 2-up readouts). */
+.tj-at-growth {margin:6px 0;}
+.tj-at-growth .gg-card {padding:16px;border:1px solid var(--border);border-radius:22px;background:radial-gradient(120% 90% at 0% 0%,color-mix(in oklab,var(--accent) 14%,transparent),transparent 60%),var(--card,var(--surface));box-shadow:0 18px 40px -26px color-mix(in oklab,var(--accent) 55%,transparent);}
+.tj-at-growth .an2-sh {display:grid;gap:10px;}
+.tj-at-growth .an2-sh h3 {margin:0;font-size:16px;font-weight:700;}
+.tj-at-growth .an2-sh small {display:block;margin-top:2px;color:var(--muted);font-size:12.5px;line-height:1.4;}
+.tj-at-growth .an2-seg {display:flex;padding:3px;border-radius:999px;background:color-mix(in oklab,var(--text) 7%,transparent);}
+.tj-at-growth .an2-seg button {flex:1;min-height:34px;padding:6px 10px;border:0;border-radius:999px;outline:0;background:none;color:var(--muted);font:inherit;font-size:12.5px;font-weight:600;box-shadow:none;}
+.tj-at-growth .an2-seg button.is-on {background:var(--tj-sel-fill,color-mix(in oklab,var(--accent) 18%,transparent));color:var(--text);}
+.tj-at-growth .an2-mut {margin:8px 0 0;color:var(--muted);font-size:12.5px;}
+.tj-at-growth .gg-read {grid-template-columns:1fr 1fr;gap:8px;}
+.tj-at-growth .gg-read > div {padding:10px 12px;}
+.tj-at-growth .gg-read b {font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}

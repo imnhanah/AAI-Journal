@@ -348,7 +348,6 @@
   }
   @container journal-workspace (max-width:1280px) {
     .tj-root .an2 .an2-a1 {grid-template-columns:minmax(0,1fr);}
-    .tj-root .an2 :is(.an2-a2b,.an2-a4,.an2-a5,.an2-a6) {grid-template-columns:minmax(0,1fr);}
     .tj-root .an2 .an2-nt3 {grid-template-columns:repeat(3,minmax(0,1fr));}
     .tj-root .an2 .an2-kpi4 {grid-template-columns:repeat(2,minmax(0,1fr));}
     .tj-root .an2 :is(.an2-notes,.an2-a3) {grid-template-columns:minmax(0,1fr);}

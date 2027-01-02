@@ -83,7 +83,6 @@
 
   /* The slide: nothing wraps or spills past the rail, and the words fade in once there's room. */
   .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2 { overflow-x:clip!important; }
-  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2 :is(.tj-nav-item > span, .tj-nav-label, .tj-sidebar-profile-identity strong, .tj-sidebar-profile-status, .tj-sb-switch-label, .tj-sb-logout span) { white-space:nowrap!important; }
   .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2.tj-sidebar-shown :is(.tj-nav-item > span, .tj-nav-label, .tj-sidebar-profile-identity, .tj-sb-foot) { animation:tj-sbx-in .2s ease .14s both; }
 }
 @keyframes tj-sbx-in { from { opacity:0; } to { opacity:1; } }

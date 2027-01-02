@@ -46,8 +46,6 @@
   .tj-mc6-complete>b{font-size:14px;font-weight:600}
   .tj-mc6-complete>small{color:var(--muted);font-size:12px}
   .tj-mc6-card .tj-mc6-complete button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;margin-top:5px;border-radius:12px;background:var(--phone-pill);color:var(--phone-on-pill);font-size:13px;font-weight:600}
-  .tj-mc6-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
-  .tj-mc6-card .tj-mc6-buttons button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border-radius:15px;background:var(--phone-raised);font-size:13px;font-weight:500}
 
   /* Stat tiles */
   .tj-mobile-challenges-v6{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;padding-bottom:8px}

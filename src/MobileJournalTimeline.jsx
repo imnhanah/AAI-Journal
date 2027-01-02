@@ -69,7 +69,7 @@ function FilterSheet({filters, onFilters, onReset, count, options, onClose}) {
   </section></div>;
 }
 
-function TradeList({rows, netPnl, money, filters, onFilters, onReset, options, search, onSearch, onOpen, count, onNewTrade, locked}) {
+function TradeList({rows, netPnl, money, filters, onFilters, onReset, options, search, onSearch, onOpen, count, onNewTrade, locked, yearSwitch = null}) {
   const [sheet,setSheet] = useState(false), [searching,setSearching] = useState(Boolean(search)), [limit,setLimit] = useState(PAGE_SIZE);
   useEffect(() => setLimit(PAGE_SIZE), [filters, search]);
   const closed = rows.filter(row => !row.running), wins = closed.filter(row => row.trade.pnl > 0).length, losses = closed.filter(row => row.trade.pnl < 0).length;
@@ -83,7 +83,7 @@ function TradeList({rows, netPnl, money, filters, onFilters, onReset, options, s
   const closeSheet = React.useCallback(() => setSheet(false), []);
   useNavStep('trade-filters', sheet, closeSheet);
   return <>
-    <PhoneHeaderSlot><div className="tj-jr-actions"><button type="button" aria-label="Search trades" aria-expanded={searching} onClick={() => { if(searching) onSearch(''); setSearching(open => !open); }}><span><Search size={18}/></span></button><button type="button" aria-label={filtered ? `Filter trades, ${filtered} on` : 'Filter trades'} aria-pressed={filtered > 0} onClick={() => setSheet(true)}><span><SlidersHorizontal size={18}/>{filtered > 0 && <b aria-hidden="true"/>}</span></button></div></PhoneHeaderSlot>
+    <PhoneHeaderSlot><div className="tj-jr-actions">{yearSwitch}<button type="button" aria-label="Search trades" aria-expanded={searching} onClick={() => { if(searching) onSearch(''); setSearching(open => !open); }}><span><Search size={18}/></span></button><button type="button" aria-label={filtered ? `Filter trades, ${filtered} on` : 'Filter trades'} aria-pressed={filtered > 0} onClick={() => setSheet(true)}><span><SlidersHorizontal size={18}/>{filtered > 0 && <b aria-hidden="true"/>}</span></button></div></PhoneHeaderSlot>
     {searching && <label className="tj-jr-search"><Search size={18} aria-hidden="true"/><input type="search" autoFocus value={search} onChange={event => onSearch(event.target.value)} placeholder="Search trades, notes, instruments" aria-label="Search trades"/><button type="button" onClick={() => { onSearch(''); setSearching(false); }}>Cancel</button></label>}
     <div className="tj-jr-quick" role="group" aria-label="Show">{quick.map(([label, value]) => <button type="button" key={label} aria-pressed={filters.result === value} onClick={() => onFilters({...filters, result:value})}>{label}</button>)}</div>
     <section className="tj-jr-hero"><small>Net P&amp;L{filtered || search ? ' · filtered' : ''}</small><div className="tj-jr-big"><strong className={tone(netPnl)}>{money(netPnl)}</strong><span>{count} trade{count === 1 ? '' : 's'}</span></div>
@@ -200,7 +200,7 @@ function TradeDetail({row, position, total, money, date, balances, markups, note
   </>;
 }
 
-export default function MobileJournalTimeline({focusId, focusKey, trades, allTrades, decorate, netPnl, count, filters, onFilters, onReset, search, onSearch, money, date, balances, markups, noteOf, renderScreenshot, onReview, onEdit, onDelete, onLinkMarkup, onNewTrade, locked=false}) {
+export default function MobileJournalTimeline({yearSwitch = null, focusId, focusKey, trades, allTrades, decorate, netPnl, count, filters, onFilters, onReset, search, onSearch, money, date, balances, markups, noteOf, renderScreenshot, onReview, onEdit, onDelete, onLinkMarkup, onNewTrade, locked=false}) {
   const rootRef = useRef(null), listScroll = useRef(0);
   const [selected,setSelected] = useState(() => focusId ?? null);
   useNavStep('trade-detail', !!selected, () => setSelected(null));
@@ -219,6 +219,6 @@ export default function MobileJournalTimeline({focusId, focusKey, trades, allTra
   useEffect(() => { focusWait.current = false; }, [trades]);
   return <main className="tj-jr" aria-label="Trade Logs" ref={rootRef}>
     {position >= 0 ? <TradeDetail row={rows[position]} position={position} total={rows.length} money={money} date={date} balances={balances} markups={markups} noteOf={noteOf} renderScreenshot={renderScreenshot} onStep={delta => setSelected(rows[position + delta]?.trade.id ?? selected)} onReview={onReview} onEdit={onEdit} onDelete={onDelete} onLinkMarkup={onLinkMarkup}/>
-    : <TradeList rows={rows} netPnl={netPnl} money={money} filters={filters} onFilters={onFilters} onReset={onReset} options={options} search={search} onSearch={onSearch} onOpen={open} count={count} onNewTrade={onNewTrade} locked={locked}/>}
+    : <TradeList rows={rows} netPnl={netPnl} money={money} filters={filters} onFilters={onFilters} onReset={onReset} options={options} search={search} onSearch={onSearch} onOpen={open} count={count} onNewTrade={onNewTrade} locked={locked} yearSwitch={yearSwitch}/>}
   </main>;
 }

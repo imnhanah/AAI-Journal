@@ -11,7 +11,6 @@
   .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2.is-sliding.is-opening {animation:tj-glow-reveal .22s cubic-bezier(.32,.72,0,1) both;}
   /* Closing: the rail keeps its width while it is clipped back to the icons, then the page moves once. */
   .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2.is-sliding.is-closing {width:236px!important;min-width:236px!important;flex-basis:236px!important;animation:tj-glow-hide .2s cubic-bezier(.32,.72,0,1) both;}
-  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2.is-sliding.is-closing :is(.tj-nav-item > span, .tj-nav-label, .tj-sidebar-profile-identity, .tj-sb-switch-label, .tj-sb-logout span) {opacity:0;transition:opacity .12s ease;}
 
   /* Pages: fine-line icons; only the active page gets the glowing accent circle. */
   .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2 .tj-nav-glyph {display:grid;flex:0 0 30px;width:30px;height:30px;place-items:center;border-radius:50%;font-style:normal;transition:background .2s ease,color .2s ease,box-shadow .2s ease;}

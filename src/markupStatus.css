@@ -21,7 +21,4 @@
   background: radial-gradient(circle, var(--markup-status-color) 0 2.5px, transparent 3px);
 }
 .tj-root.tj-root.tj-root.tj-root .tj-picker-markup-status .tj-picker-options .tj-markup-status-option[aria-checked="true"]::after { color:var(--markup-status-color); }
-.tj-root.tj-root .tj-markup-card-grid .tj-reference-markup-card {
-  border-left-color: color-mix(in srgb, var(--markup-status-color, var(--tj-muted)) 65%, var(--tj-border));
-}
 

@@ -90,7 +90,6 @@
 }
 
   /* New balance card: themed glow, peak/low tags, scrub bubble and a pill switch. */
-  .tj-pulse-dot{width:7px;height:7px;border-radius:50%;background:var(--phone-chart);box-shadow:0 0 0 3px color-mix(in srgb,var(--phone-chart) 22%,transparent)}
   .tj-pulse-pill{font-weight:700}
   .tj-pulse-line{filter:drop-shadow(0 3px 6px color-mix(in srgb,var(--phone-chart) 55%,transparent))}
   .tj-pulse-vital,.tj-pulse-row{border-color:color-mix(in srgb,var(--phone-chart) 16%,var(--border))}

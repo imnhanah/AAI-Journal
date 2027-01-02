@@ -16,7 +16,6 @@ body { font-size:var(--text-base); }
 .tj-root :is(input,select,textarea,.tj-picker-trigger) {font-size:var(--text-base);}
 .tj-root :is(.tj-btn-primary,.tj-btn-outline,.tj-picker-options button) {font-size:14px;}
 .tj-root .tj-field-label {font-size:var(--text-min);}
-.tj-root :is(.tj-muted-txt,.tj-field-help) {font-size:var(--text-sm);}
 .tj-root.tj-root.tj-root .tj-sidebar .tj-nav-item {font-size:16px;min-height:50px;}
 .tj-root.tj-root.tj-root .tj-sidebar .tj-theme-nav>span:last-child {font-size:16px;}
 /* Fixed text sizes in settings: identical across theme/accent and viewport. */
@@ -29,7 +28,6 @@ body { font-size:var(--text-base); }
 .tj-root .tj-modal:is(.tj-profile-redesign,.tj-account-settings-redesign) .tj-modal-body {
   display:flex;flex-direction:column;flex:1;min-height:0;max-height:none;height:auto;overflow:hidden;
 }
-.tj-root .tj-modal:is(.tj-profile-redesign,.tj-account-settings-redesign) :is(.tj-profile-studio,.tj-settings-hub) {min-height:0;flex:1;overflow:hidden;}
 .tj-root .tj-modal:is(.tj-profile-redesign,.tj-account-settings-redesign) :is(.tj-profile-studio-scroll,.tj-settings-hub-content) {flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;}
 .tj-root .tj-modal:is(.tj-profile-redesign,.tj-account-settings-redesign) :is(input,select,textarea,.tj-input,.tj-picker-trigger) {
   font-size:15px !important;min-height:46px !important;height:46px !important;line-height:1.4 !important;
@@ -40,9 +38,7 @@ body { font-size:var(--text-base); }
 }
 .tj-root .tj-modal:is(.tj-profile-redesign,.tj-account-settings-redesign) .tj-picker-trigger {font-size:15px !important;min-height:46px !important;}
 .tj-root .tj-modal:is(.tj-profile-redesign,.tj-account-settings-redesign) :is(.tj-picker-trigger,.tj-theme-choice)>span {font-size:inherit !important;}
-.tj-root .tj-modal:is(.tj-profile-redesign,.tj-account-settings-redesign) :is(p,small,.tj-muted-txt,.tj-field-help,.tj-personal-section-title>span,.tj-settings-switch-row small,.tj-cloud-sync-toggle small) {font-size:13px !important;line-height:1.45 !important;}
 .tj-root .tj-modal:is(.tj-profile-redesign,.tj-account-settings-redesign) :is(.tj-field-label,label) {font-size:13px !important;font-weight:700 !important;line-height:1.45 !important;}
-.tj-root .tj-modal:is(.tj-profile-redesign,.tj-account-settings-redesign) :is(em,.tj-chip,.tj-profile-routine-status,.tj-profile-preview>span,.tj-profile-reference-stats small,.tj-profile-reference-stats strong,.tj-settings-workspace-summary small,.tj-balance-context-card small,.tj-accent-option small) {font-size:12px !important;line-height:1.45 !important;}
 .tj-root .tj-modal:is(.tj-profile-redesign,.tj-account-settings-redesign) :is(.tj-profile-display-row strong,.tj-settings-switch-row strong,.tj-cloud-sync-toggle strong,.tj-profile-routine-toggle-row strong,.tj-profile-routine-items-row strong,.tj-accent-head strong) {font-size:13px !important;line-height:1.45 !important;}
 .tj-root .tj-modal:is(.tj-profile-redesign,.tj-account-settings-redesign) :is(h3,h4,.tj-personal-section-title strong,.tj-profile-routine-heading>strong,.tj-settings-section-title strong,.tj-account-picker-heading strong) {font-size:18px !important;line-height:1.35 !important;}
 .tj-root .tj-modal:is(.tj-profile-redesign,.tj-account-settings-redesign) :is(.tj-modal-title,.tj-profile-reference-identity strong,.tj-settings-workspace-heading>p) {font-size:22px !important;line-height:1.35 !important;}
@@ -65,12 +61,8 @@ body { font-size:var(--text-base); }
 .tj-root.tj-root.tj-root .tj-profile-redesign .tj-profile-display-row .tj-theme-choice-row {width:max-content;max-width:100%;}
 .tj-root.tj-root.tj-root .tj-profile-redesign .tj-profile-display-row .tj-theme-choice-row button {min-width:80px;}
 /* Larger text must wrap/truncate rather than overlap or shrink. */
-.tj-root :is(.tj-field,.tj-stat-card,.tj-reference-kpi,.tj-guardrail-metric,.tj-profile-reference-column,.tj-balance-context-card) {min-width:0;}
-.tj-root :is(.tj-stat-value,.tj-reference-kpi-value,.tj-flow-trade-result,.tj-balance-context-card strong,.tj-guardrail-card-main strong) {overflow-wrap:anywhere;}
-.tj-root :is(.tj-chip,.tj-account-badge,.tj-calendar-insight-label) {white-space:normal;overflow-wrap:anywhere;}
 .tj-root .tj-attached-day {min-height:70px;}
 .tj-root .tj-attached-day :is(strong,span,small) {max-width:100%;overflow:hidden;text-overflow:ellipsis;}
-.tj-root :is(.tj-week-card,.tj-attached-week) {min-width:0;overflow-wrap:anywhere;}
 @media(max-width:760px) {
   .tj-root.tj-root.tj-root .tj-profile-redesign :is(.tj-profile-reference-grid,.tj-profile-reference-top),
   .tj-root.tj-root .tj-account-settings-redesign :is(.tj-single-account-reference-grid,.tj-settings-linked-grid,.tj-account-context-grid) {grid-template-columns:minmax(0,1fr);}
