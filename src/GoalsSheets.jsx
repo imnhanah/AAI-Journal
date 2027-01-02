@@ -50,8 +50,8 @@ export function GoalSheet({ctx, form, setForm, open, onClose, onSave, onDelete})
   const wk = isoWeekOf(now).week;
   const periodLabel = f.L === 'Q' ? `Q${f.p + 1} · ${MONTHS[f.p * 3]}–${MONTHS[f.p * 3 + 2]}` : f.L === 'M' ? MONTHS_LONG[f.p] : f.L === 'W' ? `Week ${f.p}` : '';
   const periodOptions = f.L === 'Q' ? [0, 1, 2, 3].map(q => ({value: q, label: `Q${q + 1}`, sub: `${MONTHS[q * 3]}–${MONTHS[q * 3 + 2]}`})) : f.L === 'M' ? MONTHS_LONG.map((n, i) => ({value: i, label: n})) : Array.from({length: weeksInYear(year)}, (_, i) => ({value: i + 1, label: `Week ${i + 1}`, sub: `${shortDate(isoWeekStart(year, i + 1))} – ${shortDate(addDays(isoWeekStart(year, i + 1), 6))}${i + 1 === wk && year === now.getFullYear() ? ' · this week' : ''}`}));
-  const goalAt = a => { const g = accountGoals(a, year); return f.L === 'Y' ? g.yearly : f.L === 'M' ? g.monthly : null; };
-  const found = sel.map(goalAt).filter(Boolean);
+  // Goals are the only source of account targets, so nothing is offered from Account Settings.
+  const found = [];
   const useGoal = found.length && found.length === sel.length && (sel.length === 1 || found.every(x => Math.abs((x.pct ?? -1) - (found[0].pct ?? -2)) < 0.0001)) ? (sel.length === 1 ? found[0] : {mode: 'Percent', target: found[0].pct, pct: found[0].pct, amount: null}) : null;
   const useAs = useGoal ? (useGoal.mode === 'Amount' ? {tg: 'Amount', tgv: String(+useGoal.target.toFixed(2))} : {tg: 'Percent', tgv: String(+Number(useGoal.target).toFixed(4))}) : null;
   const useLabel = useGoal ? `Use ${useGoal.pct != null ? `${+useGoal.pct.toFixed(2)}%` : money(useGoal.target, sym)}${useGoal.amount != null && sel.length === 1 ? ` (${money(useGoal.amount, sym)})` : ''} from Account Settings` : '';
@@ -186,29 +186,5 @@ export function WizardSheet({ctx, wiz, setWiz, open, onClose, onCreate}) {
       {st === 2 && <><div className="tj-goals-fl">Bring it to this month</div><div className="tj-goals-note" style={{margin: '6px 0 3px'}}>{monthName}, this month</div><input className="tj-goals-inp" value={z.m} onChange={event => set({m: event.target.value})}/><div className="tj-goals-note" style={{margin: '8px 0 3px'}}>Week {week}, this week</div><input className="tj-goals-inp" value={z.w} onChange={event => set({w: event.target.value})}/><div className="tj-goals-note" style={{margin: '8px 0 3px'}}>Today</div><input className="tj-goals-inp" value={z.d} onChange={event => set({d: event.target.value})}/><div className="tj-goals-hint">Other months and weeks can be added later with the plus on a goal.</div></>}
       {st === 3 && <><div className="tj-goals-fl">Review</div><div className="tj-goals-tree"><div><small>Annual</small>{z.ann}</div>{z.q.map((t, i) => <div key={i} style={{marginLeft: 14}}><small>Q{i + 1}</small>{t}</div>)}<div style={{marginLeft: 28}}><small>{MONTHS[ctx.now.getMonth()]}</small>{z.m}</div><div style={{marginLeft: 42}}><small>W{week}</small>{z.w}</div><div style={{marginLeft: 56}}><small>Today</small>{z.d}</div></div><div className="tj-goals-hint">Everything is linked, so progress rolls up from today to the year.</div></>}
     </div>
-  </Sheet>;
-}
-
-export function MonthTargetSheet({ctx, account, open, onClose, onSave}) {
-  const {now, year} = ctx;
-  const curM = year === now.getFullYear() ? now.getMonth() : year < now.getFullYear() ? 12 : -1;
-  const first = Math.max(0, Math.min(11, curM));
-  const [pick, setPick] = useState(null), [draft, setDraft] = useState({});
-  if (!account) return null;
-  const plan = ctx.plans[account.id] || defaultAccountPlan(account, year);
-  const m = pick == null ? first : pick, past = m < curM;
-  const sym = currencySymbol(account.baseCurrency), t = planTargets(plan, account, year);
-  const live = currentBalance(account), base = live > 0 ? live : t.start;
-  const value = draft[m] ?? String(+t.month(m).toFixed(2));
-  const amount = Number(value) || 0;
-  const close = () => { setPick(null); setDraft({}); onClose(); };
-  return <Sheet open={open} onClose={close} title={`${MONTHS_LONG[m]} target`} subtitle={accountLabel(account)} wide footer={<button type="button" className="tj-goals-save" disabled={past || !(amount > 0)} onClick={() => { onSave(account, m, +amount.toFixed(2)); setPick(null); setDraft({}); }}>Save target</button>}>
-    <div className="tj-goals-chips">{MONTHS.map((n, i) => <button type="button" key={n} className={cx('tj-goals-chip', i === m && 'is-on')} style={{'--c': 'var(--tj-accent)', opacity: i < curM ? .55 : 1}} onClick={() => setPick(i)}>{n}</button>)}</div>
-    <div className="tj-goals-fl">Amount to make in {MONTHS_LONG[m]}</div>
-    <div className="tj-goals-two2">
-      <label><span>Amount</span><div><em>{sym}</em><input className="tj-goals-inp" inputMode="decimal" value={value} disabled={past} onChange={event => setDraft({...draft, [m]: event.target.value})}/></div></label>
-      <label><span>Equals</span><div><input className="tj-goals-inp" readOnly value={base > 0 && amount > 0 ? String(+(amount / base * 100).toFixed(2)) : ''}/><em>%</em></div></label>
-    </div>
-    <div className="tj-goals-hint">{past ? 'This month is over, so it keeps the target it had.' : `Type the amount and the percent of your ${money(base, sym)} balance shows itself.`}</div>
   </Sheet>;
 }

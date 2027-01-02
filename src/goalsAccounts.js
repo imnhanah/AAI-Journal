@@ -51,3 +51,9 @@ export function goalsPatch(account, {yearly, monthly}) {
   };
   return {...one('yearly', yearly), ...one('monthly', monthly)};
 }
+
+// What to write to Account Settings to clear its yearly and/or monthly goal.
+export function goalsClearPatch(account, {yearly, monthly}) {
+  const one = name => account.balanceId ? {[`${name}GoalPct`]: 0} : {[`${name}GoalPct`]: 0, [`${name}GoalAmount`]: 0, [`${name}GoalSource`]: 'pct'};
+  return {...(yearly ? one('yearly') : {}), ...(monthly ? one('monthly') : {})};
+}

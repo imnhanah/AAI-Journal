@@ -1,0 +1,15 @@
+/* Challenge pace fields (ChallengePaceFields.jsx). Tokens only. */
+.cpace {display:flex;flex-direction:column;gap:12px;margin:14px 0 4px;padding:14px 16px;border-radius:16px;background:color-mix(in srgb,var(--accent) 7%,transparent);}
+.cpace-h b {display:block;font-size:14px;color:var(--text);}
+.cpace-h small {display:block;margin-top:2px;color:var(--muted);font-size:12.5px;}
+.cpace-row {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+.cpace-step {display:flex;flex-direction:column;gap:6px;min-width:0;}
+.cpace-step small {color:var(--muted);font-size:12px;font-weight:600;}
+.cpace-ctl {display:flex;align-items:center;gap:10px;}
+.cpace-ctl button {display:grid;flex:none;place-items:center;width:32px;height:32px;aspect-ratio:1;padding:0;border:0;border-radius:50%;background:var(--surface);color:var(--text);font:inherit;font-size:17px;cursor:pointer;}
+.cpace-ctl button:disabled {opacity:.4;cursor:default;}
+.cpace-ctl b {min-width:22px;color:var(--text);font-size:20px;text-align:center;}
+.cpace-ctl span {overflow:hidden;color:var(--muted);font-size:12.5px;text-overflow:ellipsis;white-space:nowrap;}
+.cpace-sum {margin:0;color:var(--muted);font-size:12.5px;}
+.cpace-sum b {color:var(--accent);}
+@media (max-width:520px) {.cpace-row {grid-template-columns:1fr;}}

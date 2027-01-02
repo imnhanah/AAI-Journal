@@ -88,13 +88,11 @@ function SettingsDrawer({ setup, setSetup, account, locked, saving, deleting, on
             {setup.mode === 'adaptive' && <div className="ch2-f2"><label className="ch2-f"><small>Risk per trade (%)</small><span className="ch2-in"><input type="number" min="0.01" max="100" step="0.01" value={setup.adaptiveRiskPct} onChange={(event) => setSetup({ ...setup, adaptiveRiskPct: event.target.value })}/></span></label><label className="ch2-f"><small>Maximum drawdown (%)</small><span className="ch2-in"><input type="number" min="0" max="99.99" step="0.01" value={setup.adaptiveDrawdownPct} onChange={(event) => setSetup({ ...setup, adaptiveDrawdownPct: event.target.value })}/></span></label></div>}
           </>}
         </section>
-        <section><h4>Goals &amp; guardrails <span className="ch2-lkb is-ghost">{currency} follows your starting balance</span></h4>
+        <section><h4>Loss guardrails <span className="ch2-lkb is-ghost">{currency} follows your starting balance</span></h4>
           <div className="ch2-gr"><div className="ch2-gh"><span/><span>Percent</span><span>{currency}</span></div>
-            <GoalRow label="Monthly goal" field="monthlyGoalPct" setup={setup} setSetup={setSetup} currency={currency} tone="is-gain"/>
-            <GoalRow label="Yearly goal" field="yearlyGoalPct" setup={setup} setSetup={setSetup} currency={currency} tone="is-gain"/>
             <GoalRow label="Daily loss limit" field="dailyLossLimitPct" setup={setup} setSetup={setSetup} currency={currency} tone="is-loss" limit/>
             <GoalRow label="Monthly loss limit" field="monthlyLossLimitPct" setup={setup} setSetup={setSetup} currency={currency} tone="is-loss" limit/>
-          </div><p className="ch2-note">Set 0 to turn a goal or loss cap off. Loss caps pause trading for this account only.</p></section>
+          </div><p className="ch2-note">Set 0 to turn a loss cap off. Goals are set on the Goals page. Loss caps pause trading for this account only.</p></section>
       </div>
       <footer>{askDelete ? <div className="ch2-cf"><span><AlertTriangle size={15}/>Delete this challenge and its progress?</span><div><button type="button" className="ch2-btn" onClick={() => setAskDelete(false)} disabled={busy}>Keep</button><button type="button" className="ch2-btn is-dng" onClick={onDelete} disabled={busy}>{deleting ? 'Deleting…' : 'Delete'}</button></div></div>
         : <div className="ch2-fb"><button type="button" className="ch2-tr" aria-label="Delete challenge" title="Delete challenge" onClick={() => setAskDelete(true)} disabled={busy}><Trash2 size={17}/></button><span/><button type="button" className="ch2-btn" onClick={onCancel} disabled={busy}>Cancel</button><button type="button" className="ch2-btn is-pri" onClick={onSave} disabled={busy || !setup.name.trim()}><Save size={15}/>{saving ? 'Saving…' : 'Save changes'}</button></div>}</footer>

@@ -1,3 +1,4 @@
+import ChallengePaceFields from './ChallengePaceFields.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import ChallengeControls from './ChallengeControls.jsx';
 import { createPortal } from 'react-dom';
@@ -136,6 +137,7 @@ export default function ChallengeSetupWindow({ setup, setSetup, account, balance
                 <div className="csw2-leg"><span><i className="is-allowed" />Allowed</span>{!adaptive && !locked && <span><i className="is-fits" />{fitR ? `Fits (${fitR.rewardMin}–${fitR.rewardMax}R)` : `No R fits ${levelCount} levels`}</span>}</div>
                 {toast && <div className="csw2-toast"><Info size={14} /><span>{toast}</span></div>}
               </div>
+              <ChallengePaceFields setup={setup} patch={patch} levelCount={levelCount} startLevel={locked ? (setup.activeLevel || 1) : where.level} locked={locked}/>
               <div className="csw2-fld"><small>Plan length</small>
                 {planLocked ? <Fixed>{levelCount} levels</Fixed> : <div className="csw2-lseg" role="radiogroup" aria-label="Plan length">{LENGTHS.map((count) => {
                   const fit = locked || adaptive || !modeChosen || !!challengeFitRange({ mode, balance: start, levelCount: count });

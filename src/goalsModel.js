@@ -308,7 +308,36 @@ export function accountLinks(goals, account, year, excludeId = null) {
   const used = (goals || []).filter(g => g.y === year && g.type === 'Number' && !g.sav && (g.accs || []).some(id => linksAccount(id, account)));
   return {Y: first('Y'), Q: [0, 1, 2, 3].map(q => first('Q', q)), M: Array.from({length: 12}, (_, m) => first('M', m)), W: weeks, any: list.length > 0, used};
 }
+const NO_LINKS = {Y: null, Q: [null, null, null, null], M: Array(12).fill(null), W: new Map(), any: false, used: []};
+// Goals are the only source of an account's targets. A period with its own goal uses it; a period without one
+// adds up the goals inside it, or shares what the goal above it has left. Nothing comes from Account Settings.
+export function goalTargets(account, year, links = NO_LINKS) {
+  const amount = g => g ? goalAmountFor(g, account) : null;
+  const yG = amount(links.Y), qG = links.Q.map(amount), mG = links.M.map(amount);
+  const monthsOf = q => [q * 3, q * 3 + 1, q * 3 + 2];
+  const fromMonths = q => monthsOf(q).some(m => mG[m] != null) ? monthsOf(q).reduce((sum, m) => sum + (mG[m] || 0), 0) : null;
+  const quarterOwn = q => qG[q] != null ? qG[q] : fromMonths(q);
+  const own = [0, 1, 2, 3].map(quarterOwn), ownSet = own.filter(v => v != null);
+  const yearly = yG != null ? yG : ownSet.reduce((sum, v) => sum + v, 0);
+  const qLeft = Math.max(0, yearly - ownSet.reduce((sum, v) => sum + v, 0));
+  const quarterOf = q => own[q] != null ? own[q] : yG != null && ownSet.length < 4 ? qLeft / (4 - ownSet.length) : 0;
+  const month = m => {
+    if (mG[m] != null) return mG[m];
+    const set = monthsOf(Math.floor(m / 3)).filter(i => mG[i] != null);
+    if (set.length >= 3) return 0;
+    return Math.max(0, quarterOf(Math.floor(m / 3)) - set.reduce((sum, i) => sum + mG[i], 0)) / (3 - set.length);
+  };
+  const weekOf = n => { const g = links.W.get(n); if (g) return amount(g) || 0; const m = addDays(isoWeekStart(year, n), 3).getMonth(); return month(m) / monthWeeks(year, m).length; };
+  const src = {
+    Y: links.Y,
+    Q: [0, 1, 2, 3].map(q => links.Q[q] ? 'goal' : 'share'),
+    M: Array.from({length: 12}, (_, m) => links.M[m] ? 'goal' : 'share'),
+    goalQ: links.Q, goalM: links.M, goalW: links.W,
+  };
+  return {start: yearStartBalance(account, year), yearly, quarter: quarterOf(0), quarterOf, month, week: 0, weekOf, src};
+}
 export function planTargets(plan, account, year, links = null) {
+  if (!plan) return goalTargets(account, year, links || NO_LINKS);
   if (!links?.any) { const t = basePlanTargets(plan, account, year); return {...t, quarterOf: () => t.quarter, weekOf: () => t.week, src: null}; }
   const amount = g => g ? goalAmountFor(g, account) : null;
   const yGoal = amount(links.Y);
@@ -343,7 +372,7 @@ export function accountPeriodTarget(plan, account, goal, goals, excludeId = null
   if (!LINK_LEVELS.includes(goal?.L)) return null;
   const links = accountLinks(goals, account, goal.y, excludeId);
   if (!plan && !links.any) return null;
-  const t = planTargets(plan || defaultAccountPlan(account, goal.y), account, goal.y, links);
+  const t = planTargets(plan || null, account, goal.y, links);
   const value = goal.L === 'Y' ? t.yearly : goal.L === 'Q' ? t.quarterOf(goal.p) : goal.L === 'M' ? t.month(goal.p) : t.weekOf(goal.p);
   return Number.isFinite(value) ? Math.round(value * 100) / 100 : null;
 }

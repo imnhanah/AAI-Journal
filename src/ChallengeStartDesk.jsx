@@ -1,3 +1,4 @@
+import ChallengePaceFields from './ChallengePaceFields.jsx';
 import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Check, Minus, Plus, X } from 'lucide-react';
 import { buildChallengePlan, challengeFitRange, challengeFundingLimit, challengeModeActivationRule, challengeRewardRange, challengeSetupFits, defaultChallengeReward, snapChallengeReward } from './challengeModel.js';
@@ -77,6 +78,7 @@ export default function ChallengeStartDesk({ setup, setSetup, currency = 'USD', 
           <div className="cx3-rrow"><button type="button" className="cx3-rb" aria-label="Lower reward" disabled={!mode} onClick={() => bump(-0.1)}><Minus size={16}/></button><div className="cx3-rv">{reward ? `${reward}R` : '—'}</div><button type="button" className="cx3-rb" aria-label="Raise reward" disabled={!mode} onClick={() => bump(0.1)}><Plus size={16}/></button>
             <div className="cx3-slider"><div className="tr"/>{mode && !adaptive && <div className="ok" style={{ left: `${pos(low)}%`, width: `${pos(high) - pos(low)}%` }}/>}{fit && <div className="fit" style={{ left: `${pos(fit.rewardMin)}%`, width: `${pos(Math.min(fit.rewardMax, 6)) - pos(fit.rewardMin)}%` }}/>}{reward > 0 && <div className="th" style={{ left: `${pos(reward)}%` }}/>}<span style={{ left: 0 }}>1R</span>{mode && !adaptive && <><span style={{ left: `${pos(low)}%` }}>{low}R</span><span style={{ left: `${pos(high)}%` }}>{high}R</span></>}<span style={{ left: '100%' }}>6R</span></div></div>
           {mode && !adaptive && <div className="cx3s-leg"><span><i className="is-ok"/>Allowed for this mode</span><span><i className="is-fit"/>{fit ? `Fits your balance (${fit.rewardMin}R+)` : `No reward fits ${levelCount} levels`}</span></div>}
+          <ChallengePaceFields setup={setup} patch={patch} levelCount={levelCount} startLevel={startLevel || 1}/>
           <small className="cx3-lbl">Plan length</small>
           <div className="cx3-seg4" role="radiogroup" aria-label="Plan length">{LENGTHS.map((count) => { const ok = !mode || adaptive || !!challengeFitRange({ mode, balance: start, levelCount: count }); return <button type="button" role="radio" aria-checked={levelCount === count} key={count} className={`${levelCount === count ? 'is-on' : ''}${ok ? '' : ' is-no'}`} onClick={() => patch({ levelCount: count })}><b>{count}</b>{ok ? 'levels' : 'won’t fit'}</button>; })}</div>
         </section>

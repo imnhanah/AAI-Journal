@@ -1,22 +1,25 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {accountPeriodTarget, currentBalance, LEVELS, LEVEL_SHORT, MONTHS, MONTHS_LONG, STARTER_PILLARS, SUGGESTIONS, genericSuggestion, makeIndex, makePct, goalAuto, pendingCarry, labelOf, parseYmd, descendants, kidsOf, newId, planGoals, copyYear, readStore, writeStore, isoWeekOf, isoWeekStart, weeksInYear, monthWeeks, shortDate, ymd, addDays, currencySymbol, replanPlan, rebasePlan, defaultAccountPlan, accountGoals, monthKey, planTargets, avg, parseTarget} from './goalsModel.js';
+import {accountPeriodTarget, accountLinks, accountGoals, goalTargets, LEVELS, LEVEL_SHORT, MONTHS, MONTHS_LONG, STARTER_PILLARS, SUGGESTIONS, genericSuggestion, makeIndex, makePct, goalAuto, pendingCarry, labelOf, parseYmd, descendants, kidsOf, newId, planGoals, copyYear, readStore, writeStore, isoWeekOf, isoWeekStart, weeksInYear, monthWeeks, shortDate, ymd, addDays, currencySymbol, avg, parseTarget} from './goalsModel.js';
 import {Rail, Icon, SlidePill, PickerSheet, Sheet, Toast, cx, money, useMedia} from './goalsUi.jsx';
 import {ListView, TodayView, CalendarView, MapView, ProgressPhone} from './GoalsViews.jsx';
 import {Glance, AccountsView} from './GoalsGlance.jsx';
-import {GoalSheet, WizardSheet, MonthTargetSheet} from './GoalsSheets.jsx';
-import {PlanSheet, AdjustSheet} from './GoalsTargetSheets.jsx';
+import {GoalSheet, WizardSheet} from './GoalsSheets.jsx';
 import {TemplatesSheet} from './GoalsTemplates.jsx';
 import {GoalsPlanBar, GoalsPeriodStrip, GoalsListDesk} from './GoalsDesk.jsx';
 import {AREA_TEMPLATES} from './goalsTemplates.js';
 import {collectSavings} from './goalsSavings.js';
-import {collectTradingAccounts, goalsPatch, accountLabel} from './goalsAccounts.js';
+import {collectTradingAccounts, goalsPatch, goalsClearPatch, accountLabel} from './goalsAccounts.js';
 import {useGoalsCloud} from './useGoalsCloud.js';
+import {challengeGoals, challengeStateFor, challengePace, challengePaceStatus, isChallengeGoal} from './challengeGoals.js';
 import './goals.css';
 
+const NO_PLANS = Object.freeze({});
+// What an account's month and year goal are right now, as the rest of the journal reads them.
+const goalsHave = a => { const g = accountGoals(a, null); return {yearly: g.yearly?.amount || 0, monthly: g.monthly?.amount || 0}; };
 const TABS = [['G', 'Glance'], ['A', 'Accounts'], ['D', 'Today'], ['W', 'Week'], ['M', 'Month'], ['Q', 'Quarter'], ['Y', 'Year']];
 const VIEWS = [['list', 'List'], ['cal', 'Calendar'], ['map', 'Map']];
 
-export default function GoalsPage({userId, accounts: workspaces = [], readOnly = false, onOpenFinance, onSaveGoals, accountFigures}) {
+export default function GoalsPage({userId, accounts: workspaces = [], readOnly = false, onOpenFinance, onOpenChallenge, onSaveGoals, accountFigures, challengeProgress = null}) {
   const phone = useMedia('(max-width:767px)');
   const now = useMemo(() => new Date(), []);
   const [store, setStore] = useState(() => readStore(userId));
@@ -26,8 +29,7 @@ export default function GoalsPage({userId, accounts: workspaces = [], readOnly =
   const [per, setPer] = useState({Q: Math.floor(now.getMonth() / 3), M: now.getMonth(), W: isoWeekOf(now).week});
   const [exp, setExp] = useState(() => new Set()), [menu, setMenu] = useState(null), [delAsk, setDelAsk] = useState(null);
   const [cal, setCal] = useState({y: now.getFullYear(), m: now.getMonth()}), [zoom, setZoom] = useState(.8);
-  const [adjust, setAdjust] = useState(null);
-  const [acct, setAcct] = useState(null), [sheet, setSheet] = useState(null), [form, setForm] = useState(null), [wiz, setWiz] = useState(null), [planFor, setPlanFor] = useState(null);
+  const [acct, setAcct] = useState(null), [sheet, setSheet] = useState(null), [form, setForm] = useState(null), [wiz, setWiz] = useState(null);
   const [yearPick, setYearPick] = useState(false), [toast, setToast] = useState(null), [landed, setLanded] = useState(null);
   const undoRef = useRef(null), toastTimer = useRef(null), dirRef = useRef({idx: 0, dir: 1}), firstSave = useRef(true);
 
@@ -43,51 +45,53 @@ export default function GoalsPage({userId, accounts: workspaces = [], readOnly =
   }, [year]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (firstSave.current) { firstSave.current = false; return; } writeStore(userId, store); }, [store, userId]);
   useEffect(() => () => clearTimeout(toastTimer.current), []);
-  const goals = store.goals;
   const pillars = useMemo(() => [...STARTER_PILLARS, ...store.pillars.map(p => ({id: p.id, name: p.name, tone: p.c, symbol: p.sym}))], [store.pillars]);
   const pillarOf = useCallback(id => pillars.find(p => p.id === id) || pillars[0], [pillars]);
-  const index = useMemo(() => makeIndex(goals), [goals]);
   const accounts = useMemo(() => collectTradingAccounts(workspaces, accountFigures), [workspaces, accountFigures]);
+  // A challenge with a pace makes its own level goals (read-only, never saved). They replace that account's
+  // own goals from the challenge's start year on, so one account never has two answers for the same period.
+  const paced = useMemo(() => accounts.map(a => ({a, state: challengeStateFor(challengeProgress, a)})).filter(x => challengePace(x.state?.automation)), [accounts, challengeProgress]);
+  const goals = useMemo(() => {
+    const thisYear = new Date().getFullYear();
+    const years = [...new Set([thisYear, year, thisYear + 1])];
+    const made = paced.flatMap(({a, state}) => years.flatMap(y => challengeGoals(a, state, y)));
+    const from = new Map(paced.map(({a, state}) => [a.id, new Date(state.automation.startedAt).getFullYear()]));
+    const replaced = g => g.type === 'Number' && Array.isArray(g.accs) && g.accs.length === 1 && from.has(g.accs[0]) && g.y >= from.get(g.accs[0]) && ['Y', 'Q', 'M', 'W'].includes(g.L);
+    return made.length ? [...made, ...store.goals.filter(g => !replaced(g))] : store.goals;
+  }, [paced, store.goals, year]);
+  const index = useMemo(() => makeIndex(goals), [goals]);
   const savings = useMemo(() => collectSavings(workspaces), [workspaces]);
   const dayKey = new Date().toDateString();
-  // An account with goals in Account Settings starts on them. A plan saved here always wins.
-  const curKey = monthKey(now.getFullYear(), now.getMonth());
-  const rawPlan = useCallback(a => store.plans[a.id] || (accountGoals(a, year).yearly ? defaultAccountPlan(a, year) : undefined), [store.plans, year]);
-  const plans = useMemo(() => {
-    const out = {}; accounts.forEach(a => { if (accountGoals(a, year).yearly) out[a.id] = defaultAccountPlan(a, year); });
-    const all = {...out, ...store.plans};
-    // this month's target is whatever Account Settings holds right now
-    accounts.forEach(a => { const p = all[a.id], gm = accountGoals(a, year).monthly, pending = p?.mt?.[curKey] != null && p?.ms?.[curKey] !== p.mt[curKey]; if (p && !pending && year === now.getFullYear() && gm?.amount > 0) all[a.id] = {...p, mt: {...(p.mt || {}), [curKey]: +gm.amount.toFixed(2)}}; });
-    return all;
-  }, [accounts, store.plans, year, curKey, now]);
-  // Each account's own target for a goal's period: its plan, overridden by goals linked to that account alone.
-  const targetFor = useCallback((a, goal, excludeId = null) => accountPeriodTarget(plans[a.id], a, goal, store.goals, excludeId), [plans, store.goals]);
-  const carry = useMemo(() => ({goals: store.goals, now: new Date(), targetFor}), [store.goals, targetFor, dayKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Goals are the only source of an account's targets: no saved plans, nothing read from Account Settings.
+  const plans = NO_PLANS;
+  // Each account's own target for a goal's period, from the goals linked to that account alone.
+  const targetFor = useCallback((a, goal, excludeId = null) => accountPeriodTarget(null, a, goal, goals, excludeId), [goals]);
+  const carry = useMemo(() => ({goals, now: new Date(), targetFor}), [goals, targetFor, dayKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const pct = useMemo(() => makePct(index, accounts, savings, carry), [index, accounts, savings, carry]);
   // One answer per goal per data change: every view asks for the same goals many times while rendering.
   const autoOf = useMemo(() => { const seen = new WeakMap(); return g => { if (!g || typeof g !== 'object') return goalAuto(g, accounts, savings, carry); if (!seen.has(g)) seen.set(g, goalAuto(g, accounts, savings, carry)); return seen.get(g); }; }, [accounts, savings, carry]);
-  // Targets set here reach Account Settings: the month's target when its month is the current one, and the yearly target on save.
+  // The rest of the journal (Dashboard goal bars, goal notices, Psychology) reads an account's month and year goal
+  // from the account itself. Goals fill those in from this year's goals, and clear them on accounts with none.
   const syncing = useRef(new Set());
-  const pushToSettings = useCallback(async (a, amounts) => {
-    if (!onSaveGoals || readOnly) return {skipped: true};
-    const patch = goalsPatch(a, amounts);
-    if (!Object.keys(patch).length) return {skipped: true};
-    return (await onSaveGoals(a.workspaceId, a.balanceId || null, patch)) || {};
-  }, [onSaveGoals, readOnly]);
   useEffect(() => {
-    if (!onSaveGoals || readOnly) return;
+    // Only once the goals have come back from the account, so a half-loaded list never clears a real goal.
+    if (!onSaveGoals || readOnly || syncStatus !== 'synced') return;
+    const y = now.getFullYear(), m = now.getMonth();
     accounts.forEach(a => {
-      const p = store.plans[a.id], want = p?.mt?.[curKey];
-      if (want == null || p?.ms?.[curKey] === want) return;
-      const token = `${a.id}:${curKey}:${want}`;
+      const links = accountLinks(goals, a, y);
+      const t = links.any ? goalTargets(a, y, links) : null;
+      const want = t ? {yearly: +t.yearly.toFixed(2), monthly: +t.month(m).toFixed(2)} : {yearly: 0, monthly: 0};
+      const have = goalsHave(a);
+      const close = (x, v) => v > 0 ? x > 0 && Math.abs(x - v) <= Math.max(0.01, v * 0.005) : !(x > 0);
+      if (close(have.yearly, want.yearly) && close(have.monthly, want.monthly)) return;
+      const patch = {...goalsClearPatch(a, {yearly: !(want.yearly > 0), monthly: !(want.monthly > 0)}), ...goalsPatch(a, want)};
+      if (!Object.keys(patch).length) return;
+      const token = `${a.id}:${y}-${m}:${want.yearly}:${want.monthly}`;
       if (syncing.current.has(token)) return;
       syncing.current.add(token);
-      pushToSettings(a, {monthly: want}).then(r => {
-        if (r?.error) { syncing.current.delete(token); return; }
-        setStore(s => s.plans[a.id] ? {...s, plans: {...s.plans, [a.id]: {...s.plans[a.id], ms: {...(s.plans[a.id].ms || {}), [curKey]: want}}}} : s);
-      });
+      onSaveGoals(a.workspaceId, a.balanceId || null, patch).then(r => { if (r?.error) syncing.current.delete(token); }, () => syncing.current.delete(token));
     });
-  }, [accounts, store.plans, curKey, onSaveGoals, readOnly, pushToSettings]);
+  }, [accounts, goals, onSaveGoals, readOnly, now, syncStatus]);
   const yearOptions = useMemo(() => { const ys = new Set([now.getFullYear(), now.getFullYear() + 1, year]); goals.forEach(g => ys.add(g.y)); return [...ys].sort(); }, [goals, year, now]);
 
   const say = useCallback((text, undo, ms) => { setToast({text, undo}); clearTimeout(toastTimer.current); toastTimer.current = setTimeout(() => { setToast(null); undoRef.current = null; }, ms || (undo ? 6000 : 2800)); }, []);
@@ -141,16 +145,20 @@ export default function GoalsPage({userId, accounts: workspaces = [], readOnly =
     uncarry: id => { setGoals(list => list.map(x => x.id === id ? {...x, cfd: undefined, cfw: undefined} : x)); setCarried(null); },
     move: (g, p, name) => { setGoals(list => list.map(x => x.id === g.id ? {...x, p} : x)); setLanded(g.id); setTimeout(() => setLanded(null), 900); say(`Moved “${g.title}” to ${name}.`); },
     remove: g => { const gone = [g, ...descendants(index, g)]; undoRef.current = gone; setGoals(list => list.filter(x => !gone.includes(x))); setMenu(null); setDelAsk(null); say(`Deleted “${g.title}”${gone.length > 1 ? ` and ${gone.length - 1} goals under it` : ''}.`, true); },
-    editPlan: a => { setPlanFor(a); setSheet('plan'); },
+    // A goal for one account: the normal goal form, with that account already ticked.
+    addForAccount: (a, o = {}) => { setForm(newForm({L: 'M', p: now.getMonth(), type: 'Number', tg: 'Amount', accs: a ? [a.id] : [], ...(pillars.some(x => x.id === 'trading') ? {pillar: 'trading'} : {}), ...o})); setSheet('goal'); },
     // Loss limits are the account's own guardrails: saved through the same Account Settings save as goals.
     saveLimits: async (a, patch) => { if (!onSaveGoals) return {error: 'Saving is not available here.'}; const r = (await onSaveGoals(a.workspaceId, a.balanceId || null, patch)) || {}; if (!r.error) say(`Loss limits saved for ${accountLabel(a)}.`); return r; },
-    editMonth: a => { setPlanFor(a); setSheet('month'); },
-    keepMonth: a => { const v = +planTargets(plans[a.id], a, now.getFullYear()).month(now.getMonth()).toFixed(2); mutate(s => ({plans: {...s.plans, [a.id]: {...rawPlan(a), mt: {...(s.plans[a.id]?.mt || {}), [curKey]: v}, ms: {...(s.plans[a.id]?.ms || {}), [curKey]: v}, fromSettings: undefined}}})); },
-    // Re-plan and Re-base ask first (AdjustSheet shows what changes), then apply with Undo.
-    replan: a => setAdjust({kind: 'replan', account: a, open: true}),
-    rebase: a => setAdjust({kind: 'rebase', account: a, open: true}),
   };
-  const actions = Object.fromEntries(Object.entries(editActions).map(([key, action]) => [key, (...args) => readOnly ? undefined : action(...args)]));
+  // Challenge goals come from the challenge's pace: they open the Challenge page instead of changing here.
+  const GUARDED = new Set(['edit', 'remove', 'tick', 'next', 'move', 'carry', 'wait']);
+  const paceNote = g => say(`“${g.title}” comes from your challenge pace. Change the pace on the Challenge page.`, null, 5000);
+  const actions = Object.fromEntries(Object.entries(editActions).map(([key, action]) => [key, (...args) => {
+    if (readOnly) return undefined;
+    const g = key === 'carry' || key === 'wait' ? args[0]?.goal : args[0];
+    if (GUARDED.has(key) && isChallengeGoal(g)) { setMenu(null); paceNote(g); return undefined; }
+    return action(...args);
+  }]));
   useEffect(() => { if (readOnly) { setSheet(null); setForm(null); setWiz(null); setMenu(null); setDelAsk(null); } }, [readOnly]);
   function wizFor(id) { const z = SUGGESTIONS[id] || genericSuggestion(); return {step: 0, pillar: id, ann: z.ann, q: [...z.q], m: z.m, w: z.w, d: z.d}; }
 
@@ -227,21 +235,6 @@ export default function GoalsPage({userId, accounts: workspaces = [], readOnly =
     return {pct: p, text: y < thisYear ? `Closed · ${p}%` : `${list.length} ${list.length === 1 ? 'goal' : 'goals'} · ${p}%`};
   };
   const undo = () => { if (readOnly) return; const back = undoRef.current; if (typeof back === 'function') { back(); undoRef.current = null; } else if (back) { setGoals(list => [...list, ...back]); undoRef.current = null; } setToast(null); clearTimeout(toastTimer.current); };
-  const applyAdjust = (a, kind) => {
-    if (readOnly) return;
-    const before = store.plans[a.id], plan = plans[a.id] || defaultAccountPlan(a, year), sym = currencySymbol(a.baseCurrency);
-    if (kind === 'replan') {
-      const r = replanPlan(plan, a, year, now);
-      mutate(s => ({plans: {...s.plans, [a.id]: r.plan}}));
-      say(`Re-planned: ${money(r.left, sym)} left, ${money(r.value, sym)} a month over ${r.monthsLeft} month${r.monthsLeft === 1 ? '' : 's'}.`, true);
-    } else {
-      mutate(s => ({plans: {...s.plans, [a.id]: rebasePlan(plan, a, now)}}));
-      say(`Re-based on today’s balance of ${money(currentBalance(a), sym)}.`, true);
-    }
-    undoRef.current = () => mutate(s => { const next = {...s.plans}; if (before === undefined) delete next[a.id]; else next[a.id] = before; return {plans: next}; });
-    setAdjust(x => x && {...x, open: false});
-  };
-
   const ui = {per, exp, menu, delAsk, cal, zoom, acct: acct || accounts[0]?.id, setMenu, setDelAsk, setZoom, setAcct,
     setWeek: w => setPer(q => ({...q, W: w})),
     openInList: g => {
@@ -252,18 +245,13 @@ export default function GoalsPage({userId, accounts: workspaces = [], readOnly =
     },
     toggle: id => setExp(e => { const n = new Set(e); n.has(id) ? n.delete(id) : n.add(id); return n; }),
     stepCal: d => setCal(c => { const t = new Date(c.y, c.m + d, 1); return {y: t.getFullYear(), m: t.getMonth()}; })};
-  const clearAccountGoal = useCallback(async (a, which) => {
-    const patch = {[`${which}GoalPct`]: 0, ...(a.balanceId ? {} : {[`${which}GoalAmount`]: 0, [`${which}GoalSource`]: 'pct'})};
-    const r = onSaveGoals && !readOnly ? await onSaveGoals(a.workspaceId, a.balanceId || null, patch) : {error: 'read-only'};
-    say(r?.error ? `Could not clear the ${which} goal.` : `Cleared the ${which} goal.`);
-  }, [onSaveGoals, readOnly, say]);
-  const ctx = {targetFor, workspaces, accountFigures, clearAccountGoal, readOnly, goals, index, pct, autoOf, savings, onOpenFinance, pillars, pillarOf, year, now, accounts, plans, fromSettings: id => !store.plans[id] && !!plans[id], monthConfirmed: id => store.plans[id]?.mt?.[curKey] != null, phone, pillar, ui, actions, landed, countUnder: ctxCount};
+  const ctx = {targetFor, workspaces, accountFigures, readOnly, onOpenChallenge, paceOf: id => { const x = paced.find(item => item.a.id === id); return x ? challengePaceStatus(x.state, now) : null; }, goals, index, pct, autoOf, savings, onOpenFinance, pillars, pillarOf, year, now, accounts, plans, phone, pillar, ui, actions, landed, countUnder: ctxCount};
 
   const go = key => { const idx = TABS.findIndex(t => t[0] === key); dirRef.current = {idx, dir: idx >= dirRef.current.idx ? 1 : -1}; setLv(key); setMenu(null); setDelAsk(null); };
   const showBar = LEVELS.includes(lv);
   const showView = ['Y', 'Q', 'M', 'W'].includes(lv);
   const [carried, setCarried] = useState(null);
-  const pend = useMemo(() => pendingCarry(goals, accounts, now).map(it => ({...it, sym: currencySymbol(accounts.find(a => it.goal.accs.includes(a.id) || it.goal.accs.includes(a.workspaceId))?.baseCurrency)})), [goals, accounts, now]);
+  const pend = useMemo(() => pendingCarry(goals, accounts, now).filter(it => !isChallengeGoal(it.goal) && !isChallengeGoal(it.next)).map(it => ({...it, sym: currencySymbol(accounts.find(a => it.goal.accs.includes(a.id) || it.goal.accs.includes(a.workspaceId))?.baseCurrency)})), [goals, accounts, now]);
   const stats = useMemo(() => {
     const plan = goals.filter(g => g.y === year), yearly = plan.filter(g => g.L === 'Y');
     const todayTasks = goals.filter(g => g.L === 'D' && g.date === ymd(now)), wk = isoWeekOf(now);
@@ -326,9 +314,6 @@ export default function GoalsPage({userId, accounts: workspaces = [], readOnly =
     <GoalSheet ctx={{...ctx, countUnder: ctxCount}} form={form || newForm()} setForm={setForm} open={sheet === 'goal'} onClose={() => setSheet(null)} onSave={save} onDelete={() => { const g = index.byId.get(form.edit); setSheet(null); if (g) actions.remove(g); }}/>
     <TemplatesSheet ctx={ctx} open={sheet === 'tpl'} onClose={() => setSheet(null)} onCreate={applyTemplates}/>
     {wiz && <WizardSheet ctx={ctx} wiz={wiz} setWiz={setWiz} open={sheet === 'wiz'} onClose={() => setSheet(null)} onCreate={createPlan}/>}
-    <PlanSheet ctx={ctx} account={planFor} open={sheet === 'plan'} onClose={() => setSheet(null)} onSave={(a, {mt: _mt, ms: _ms, ...plan}) => { if (readOnly) return; mutate(s => ({plans: {...s.plans, [a.id]: {...(rawPlan(a) || {}), ...plan, fromSettings: undefined}}})); setSheet(null); say(`Targets saved for ${accountLabel(a)}.`); if (year === now.getFullYear()) pushToSettings(a, {yearly: planTargets(plan, a, year).yearly}).then(r => r?.error && say('Saved here, but the account goal could not be updated.')); }}/>
-    <AdjustSheet ctx={ctx} adjust={adjust} onClose={() => setAdjust(x => x && {...x, open: false})} onConfirm={applyAdjust}/>
-    <MonthTargetSheet ctx={ctx} account={planFor} open={sheet === 'month'} onClose={() => setSheet(null)} onSave={(a, m, amount) => { if (readOnly) return; mutate(s => ({plans: {...s.plans, [a.id]: {...rawPlan(a), mt: {...(rawPlan(a)?.mt || {}), [monthKey(year, m)]: amount}, fromSettings: undefined}}})); setSheet(null); say(`${MONTHS_LONG[m]} target saved for ${accountLabel(a)}.`); }}/>
     <PickerSheet open={yearPick} title="Plan year" options={yearOptions.map(y => ({value: y, label: String(y), sub: y === now.getFullYear() ? 'This year' : goals.some(g => g.y === y) ? 'Has a plan' : 'Empty'}))} value={year} onClose={() => setYearPick(false)} onPick={y => { setYear(y); setYearPick(false); }}/>
     <Toast toast={toast} onUndo={undo}/>
   </div>;

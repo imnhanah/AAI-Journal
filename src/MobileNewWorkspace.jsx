@@ -93,12 +93,6 @@ export default function MobileNewWorkspace({draft, currencies, allowImport, impo
           <div className="tj-nw-toggle"><b>Position calculator</b><Switch label="Position calculator" on={d.positionOn} onChange={() => d.setPositionOn(v => !v)}/></div>
           {d.positionOn && <div className="tj-nw-reveal tj-nw-two"><Field label="Risk per trade" suffix="%" inputMode="decimal" value={d.risk} onChange={e => d.setRisk(e.target.value)}/><Field label="Stop loss" suffix="pips" inputMode="decimal" placeholder="Optional" value={d.stopLoss} onChange={e => d.setStopLoss(e.target.value)}/></div>}
         </More>
-        <More id="goals" title="Goals" summary={d.monthlyGoal || d.yearlyGoal ? 'Active' : 'Monthly and yearly targets'} open={openMore === 'goals'} onToggle={toggleMore}>
-          <div className="tj-nw-two">
-            <Field label="Monthly target" suffix="%" inputMode="decimal" placeholder="0" value={d.monthlyGoal} onChange={e => d.setMonthlyGoal(e.target.value)}/>
-            <Field label="Yearly target" suffix="%" inputMode="decimal" placeholder="0" value={d.yearlyGoal} onChange={e => d.setYearlyGoal(e.target.value)}/>
-          </div>
-        </More>
         <More id="guardrails" title="Risk guardrails" summary={d.dailyLoss || d.monthlyLoss ? 'Active' : 'Daily and monthly loss limits'} open={openMore === 'guardrails'} onToggle={toggleMore}>
           <div className="tj-nw-two">
             <Field label="Max daily loss" suffix="%" inputMode="decimal" placeholder="0" value={d.dailyLoss} onChange={e => d.setDailyLoss(e.target.value)}/>

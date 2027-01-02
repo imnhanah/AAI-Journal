@@ -1,3 +1,4 @@
+import ChallengePaceFields from './ChallengePaceFields.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import ChallengeControls, { ChallengePausedBanner } from './ChallengeControls.jsx';
 import { createPortal } from 'react-dom';
@@ -436,7 +437,7 @@ function SettingsView(p) {
   const go = (key) => { setSec(key); refs.current[key]?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   const dirty = JSON.stringify(setup) !== opened.current;
   const planChanged = draft.length !== plan.length || draft.some((row, index) => changed(row?.end, plan[index]?.end));
-  const nav = [['basics', 'Basics'], ['mode', 'Mode'], ['ladder', 'Reward & length'], ['account', 'Account'], ['alerts', 'Alerts'], ['danger', 'Danger zone']];
+  const nav = [['basics', 'Basics'], ['mode', 'Mode'], ['ladder', 'Reward & length'], ['pace', 'Pace'], ['account', 'Account'], ['alerts', 'Alerts'], ['danger', 'Danger zone']];
   const section = (key, children, extra = '') => <section className={`cx3-card cx3-sec ${extra}`} ref={(el) => { refs.current[key] = el; }}>{children}</section>;
   return <div className="cx3-set">
     <nav className="cx3-card cx3-nav" aria-label="Settings sections">{nav.map(([key, label], index) => <button type="button" key={key} className={`${sec === key ? 'is-on' : ''}${key === 'danger' ? ' is-dng' : ''}`} onClick={() => go(key)}><i>{key === 'danger' ? '!' : index + 1}</i>{label}</button>)}</nav>
@@ -454,6 +455,8 @@ function SettingsView(p) {
         <small className="cx3-lbl">Plan length</small>
         <div className="cx3-seg4" role="radiogroup" aria-label="Plan length">{LENGTHS.map((count) => <button type="button" role="radio" aria-checked={levelCount === count} key={count} disabled={planLocked || count < minimumLength} className={levelCount === count ? 'is-on' : ''} onClick={() => patch({ levelCount: count })}><b>{count}</b>levels</button>)}</div>
         {minimumLength > 1 && <p className="cx3-mut cx3-sm">You have reached Level {minimumLength}, so the plan can’t be shorter than that.</p>}</>)}
+      {section('pace', <><span className="cx3-eb">Pace</span><h3>Your goals</h3><p className="cx3-mut cx3-sm">The Goals page makes this challenge's level goals from your pace.</p>
+        <ChallengePaceFields setup={setup} patch={patch} levelCount={levelCount} startLevel={current.level || 1} locked/></>)}
       {section('account', <><span className="cx3-eb">Account</span><h3>Where it trades</h3>
         <div className="cx3-acc"><i className="is-gain"/><span><b>{account.name}</b><small>Live balance {fmt(live)}</small></span><em>Linked</em></div>
         <div className="cx3-lockrow"><Lock size={14}/><span>Starting balance <b>{fmt(start)}</b>, captured from this account’s live balance when the challenge started. Deposits never count as growth.</span></div>
