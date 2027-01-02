@@ -5,7 +5,7 @@ import { buildChallengePlan } from './challengeModel.js';
 // Weekly challenge progress for the Daily Routine. Informational only: every level comes from the existing
 // challenge replay, run up to a chosen moment. Nothing here changes a challenge or stores anything new.
 const DAY = 86400000;
-export const MODE_LABELS = { risk: 'Mode 1 · Risk limit', streak: 'Mode 2 · Two-loss streak', adaptive: 'Mode 3 · Adaptive balance' };
+export const MODE_LABELS = { risk: 'Loss Limit', streak: 'Loss Streak', adaptive: 'Adaptive Risk' };
 
 export function weekStartMs(now = new Date(), weekStart = 'monday') {
   const day = new Date(now); day.setHours(0, 0, 0, 0);

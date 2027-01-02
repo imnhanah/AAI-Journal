@@ -77,7 +77,7 @@ export function LossLimitsSheet({account, g, open, onClose, onSave}) {
   };
   return <Sheet open={open} onClose={onClose} title="Loss limits" subtitle={accountLabel(account)} wide footer={<button type="button" className="tj-goals-save" disabled={busy || !valid} onClick={save}>{busy ? 'Saving…' : 'Save'}</button>}>
     {locked && <p className="tj-goals-hint" role="status" style={{marginTop: 0, color: 'var(--tj-red)'}}>A limit has locked this account. You can change the limits after it resets, so a lock can’t be undone by loosening it.</p>}
-    <p className="tj-goals-hint" style={{marginTop: 0}}>When a limit is reached, trading on this account pauses until it resets. Markups stay open, and deposits don’t clear a limit. Set 0 to turn one off.</p>
+    <p className="tj-goals-hint" style={{marginTop: 0}}>When a limit is reached, trading on this account pauses until it resets. Trade plans stay open, and deposits don’t clear a limit. Set 0 to turn one off.</p>
     {row('daily', 'Daily loss limit', 'Resets every day')}
     {row('monthly', 'Monthly loss limit', 'Resets on the 1st of each month')}
     <div className="tj-goals-hint">Amounts follow your {money(base, cur)} balance.</div>

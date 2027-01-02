@@ -63,7 +63,7 @@ export default function SettingsDangerZone({account, accountNames, onReset, onDe
     }}>
       <div className="tj-settings-danger-icon">{action === 'reset' ? <RefreshCw size={21}/> : <Trash2 size={21}/>}</div>
       <h3 id="settings-danger-title">{action === 'reset' ? 'Reset' : 'Delete'} {workspaceName} account?</h3>
-      <p id="settings-danger-description">{action === 'reset' ? 'This erases all trade history and check-ins for this account. Your settings stay as they are.' : 'This permanently deletes the account and everything in it: every trade, markup, review, and history entry.'}</p>
+      <p id="settings-danger-description">{action === 'reset' ? 'This erases all trade history and check-ins for this account. Your settings stay as they are.' : 'This permanently deletes the account and everything in it: every trade, trade plan, review, and history entry.'}</p>
       <div className="tj-settings-danger-accounts">{accountNames.map((name, index) => <span key={index}>{name}</span>)}</div>
       {action === 'reset' ? <label className="tj-settings-danger-ack"><input type="checkbox" checked={acknowledged} disabled={busy} onChange={event => setAcknowledged(event.target.checked)}/>I understand this can't be undone</label> : <label className="tj-settings-danger-name">Type <strong>{workspaceName}</strong> to confirm<input className="tj-input" aria-label="Account name to confirm deletion" autoComplete="off" placeholder={workspaceName} disabled={busy} value={typedName} onChange={event => setTypedName(event.target.value)}/></label>}
       {error && <p className="tj-settings-danger-error" role="alert">{error}</p>}
@@ -92,7 +92,7 @@ export default function SettingsDangerZone({account, accountNames, onReset, onDe
     {open && !phone && <section id="settings-danger-popover" className="tj-settings-danger-popover" aria-label="Account danger zone">
       <header><strong><Trash2 size={14}/> Danger zone</strong><small>{workspaceName}</small></header>
       <div><span><strong>Reset account data</strong><small>Erases all trade history and check-ins for this account, but keeps your settings.</small></span><button type="button" onClick={() => request('reset')}><RefreshCw size={12}/> Reset</button></div>
-      <div><span><strong>Delete account</strong><small>Permanently deletes this account and everything in it: every trade, markup, review, and history entry.</small></span><button type="button" onClick={() => request('delete')}>Delete</button></div>
+      <div><span><strong>Delete account</strong><small>Permanently deletes this account and everything in it: every trade, trade plan, review, and history entry.</small></span><button type="button" onClick={() => request('delete')}>Delete</button></div>
     </section>}
     {root && confirmation ? createPortal(confirmation, root) : confirmation}
   </div>;

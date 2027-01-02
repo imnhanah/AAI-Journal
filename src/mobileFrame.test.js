@@ -95,9 +95,9 @@ test('phone dock keeps the agreed pages and routes logging to its dedicated libr
   assert.doesNotMatch(dock,/Journal/);
   assert.match(dock,/<WorkflowMark /);
   assert.doesNotMatch(dock,/<Plus\/>/);
-  for(const label of ['Markup','Trade Logs','Review','Challenge'])assert.ok(shell.includes(`,'${label}',`),label);
+  for(const label of ['Trade plan','Trade Logs','Review','Challenge'])assert.ok(shell.includes(`,'${label}',`),label);
   assert.doesNotMatch(shell,/label:'New markup'|label:'Log trade'/);
-  assert.match(shell,/quickTile\('markups',Pencil,'Markup'/);
+  assert.match(shell,/quickTile\('markups',ClipboardList,'Trade plan'/);
   assert.match(shell,/quickTile\('journal',NotebookText,'Trade Logs'/);
   for(const detail of ['Plan before execution','Track every trade','Turn trades into lessons','Build your account'])assert.ok(shell.includes(detail),detail);
 });

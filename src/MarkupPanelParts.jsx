@@ -18,7 +18,7 @@ export function BiasCompass({ value, options, onChange }) {
 }
 
 export function PhaseSwitch({ value, onChange, afterNote }) {
-  return <div className={`mk-phase${value === 1 ? ' is-after' : ''}`} role="tablist" aria-label="Markup sections">
+  return <div className={`mk-phase${value === 1 ? ' is-after' : ''}`} role="tablist" aria-label="Trade plan sections">
     <span className="mk-phase-pill" aria-hidden="true"/>
     <button type="button" role="tab" aria-selected={value === 0} onClick={() => onChange(0)}><Sun size={15}/>Before the open<small>analysis</small></button>
     <button type="button" role="tab" aria-selected={value === 1} onClick={() => onChange(1)}><Moon size={15}/>After the close<small>{afterNote}</small></button>

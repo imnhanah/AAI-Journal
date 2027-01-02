@@ -82,7 +82,7 @@ export function EdgeTab({source, trades, currency}) {
     </div>
     <Ranked title="Entry models" note="Net P&L" rows={models} currency={currency} empty="Tag your trades with an entry model to see them here."/>
     <Ranked title="Instruments" note={instruments.length ? `${instruments.length} traded` : ''} rows={instruments} currency={currency} empty="No instruments yet."/>
-    <Head title="Markup plans" note="Plan vs result"/>
+    <Head title="Trade plans" note="Plan vs result"/>
     <div className="tj-at-spots"><Spot label="Plans linked" value={`${linked}%`} sub="of trades have a plan"/><Spot label="Plans" value={plans.length} sub="with a result"/></div>
     {plans.length > 0 && <Ranked title="Plan impact" note="Realised P&L" rows={plans} currency={currency} empty=""/>}
   </>;

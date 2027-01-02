@@ -28,7 +28,7 @@ function copyText(text, done) {
 }
 
 // What the journal last sent to the EA's trade panel for this account (EA 1.12): the same numbers the panel uses.
-const PANEL_MODES = { risk: 'Risk limit', streak: 'Two-loss streak', adaptive: 'Adaptive Balance' };
+const PANEL_MODES = { risk: 'Loss Limit', streak: 'Loss Streak', adaptive: 'Adaptive Risk' };
 function PanelRules({ rules, at, money, balance }) {
   if (!rules || typeof rules !== 'object' || Array.isArray(rules)) return null;
   const sent = at ? new Date(at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : null;

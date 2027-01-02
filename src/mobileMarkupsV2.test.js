@@ -60,7 +60,7 @@ test('Mobile Markups: calm header, All / Executed / Not executed switch, compact
   assert.match(source, /PhoneHeaderSlot/);
   assert.match(source, /\[\['All', 'All'\], \['Executed', 'Executed'\], \['Not executed', 'Not Executed'\]\]/);
   assert.match(source, /className="tj-mk2-row"/);
-  assert.match(source, /Log trade from this markup/);
+  assert.match(source, /Log trade from this trade plan/);
   assert.match(css, /\.tj-root:has\(\.tj-mk2-head\) \.tj-topbar-actions :is\(\.tj-amount-toggle,\.tj-bell-wrap\)\{display:none!important\}/);
   for (const size of css.matchAll(/font-size:([\d.]+)px/g)) assert.ok(Number(size[1]) >= 12);
 });

@@ -16,10 +16,11 @@
     --sbx-glow:color-mix(in oklab,var(--sbx-acc) 16%,transparent);
     --sbx-red:color-mix(in oklab,var(--loss) 72%,var(--sbx-tx));
     --sbx-redhi:color-mix(in oklab,var(--loss) 45%,var(--sbx-tx));
-    --sbx-tip:color-mix(in oklab,var(--sbx-tx) 12%,var(--sbx-bg));
+    --sbx-tip:color-mix(in oklab,var(--accent) 26%,var(--sbx-bg));
+    --sbx-tipsh:0 14px 30px -8px color-mix(in oklab,var(--sbx-bg) 90%,transparent),0 0 22px -6px color-mix(in oklab,var(--accent) 45%,transparent);
     --sbx-tiptx:var(--sbx-tx);
   }
-  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2.tj-theme-light { --sbx-tip:var(--text); --sbx-tiptx:var(--bg); }
+  .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2.tj-theme-light { --sbx-tip:var(--text); --sbx-tiptx:var(--bg); --sbx-tipsh:0 12px 32px color-mix(in oklab,var(--text) 32%,transparent); }
 
   /* Rail: width slides between the two states. */
   .tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-root.tj-shell-v2 .tj-sidebar-v2 {
@@ -75,7 +76,7 @@
   /* Tooltip beside a collapsed icon */
   .tj-sidebar-tooltip {
     padding:7px 12px!important;border:0!important;border-radius:10px!important;background:var(--sbx-tip,var(--text))!important;color:var(--sbx-tiptx,var(--bg))!important;
-    font-size:12.5px!important;font-weight:500!important;box-shadow:0 12px 32px color-mix(in oklab,var(--text) 32%,transparent)!important;animation:tj-sbx-tip .16s ease both!important;
+    font-size:12.5px!important;box-shadow:var(--sbx-tipsh,0 12px 32px color-mix(in oklab,var(--text) 32%,transparent))!important;font-weight:600!important;white-space:nowrap!important;animation:tj-sbx-tip .16s ease both!important;
   }
   .tj-sidebar-tooltip::before { content:none!important;display:none!important; }
 

@@ -50,7 +50,7 @@ export default function MobileStartDay({entryKind = 'markup', routine, firstName
   const done = items.length > 0 && checked.length === items.length;
   const percent = items.length ? Math.round(checked.length / items.length * 100) : 0;
   const opensEntry = saveAndOpenMarkup || !continueOnly;
-  const label = busy ? 'Saving…' : opensEntry ? (entryKind === 'trade' && !saveAndOpenMarkup ? 'Save & open trade' : 'Save & open markup') : done ? 'Finish Start day' : 'Save progress';
+  const label = busy ? 'Saving…' : opensEntry ? (entryKind === 'trade' && !saveAndOpenMarkup ? 'Save & open trade' : 'Save & open trade plan') : done ? 'Finish Start day' : 'Save progress';
 
   useEffect(() => {
     let alive = true;

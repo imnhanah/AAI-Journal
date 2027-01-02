@@ -13,7 +13,7 @@ import './mobileAnalyticsPulse.css';
 
 const tone = value => Number(value) > 0 ? 'pos' : Number(value) < 0 ? 'neg' : '';
 const NOTE_ICONS = {chart:LineChart, warn:TriangleAlert, shield:ShieldCheck};
-const BREAKDOWNS = [['model','Entry model'],['conf','Confluence'],['inst','Instrument'],['session','Session'],['plan','Markup plan']];
+const BREAKDOWNS = [['model','Entry model'],['conf','Confluence'],['inst','Instrument'],['session','Session'],['plan','Trade plan']];
 const LIST_LIMIT = 5, DAILY_LIMIT = 14;
 const CHART = {width:340, height:116, top:10, bottom:24};
 

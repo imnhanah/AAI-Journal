@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import ChallengeTag from './ChallengeTag.jsx';
 import { ArrowLeftRight, BadgeDollarSign, Calculator, FileUp, Lock, Plus, ShieldAlert, Wallet } from 'lucide-react';
 import './accountSheet.css';
 
@@ -40,12 +41,12 @@ export function AccountTrack({ items, activeId, onPick, add, count = null }) {
   return <div className="tj-as-trackrow">{bar}<span className="tj-as-cap" aria-label={`${count.used} of ${limit} accounts`}><span aria-hidden="true">{Array.from({ length: limit }, (_, index) => <i key={index} className={index < count.used ? 'is-on' : ''}/>)}</span>{count.used} of {limit} accounts</span></div>;
 }
 
-export function AccountSheet({ index, name, line, chips, children, footer }) {
+export function AccountSheet({ index, name, tagId = null, line, chips, children, footer }) {
   return <section className="tj-as-sheet" style={{ '--c': accountTone(index) }} aria-label={`${name} settings`}>
     <div key={`${index}:${name ? 'n' : ''}`} className="tj-as-swap">
       <header className="tj-as-head">
         <span className="tj-as-big">{accountInitials(name, index)}</span>
-        <div className="tj-as-head-copy"><h3>{name?.trim() || 'New account'}</h3><p>{line}</p></div>
+        <div className="tj-as-head-copy"><h3 className="tj-ctag-row">{name?.trim() || 'New account'}<ChallengeTag id={tagId}/></h3><p>{line}</p></div>
         <div className="tj-as-chips">{chips}</div>
       </header>
       <div className="tj-as-body">{children}</div>

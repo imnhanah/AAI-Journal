@@ -313,7 +313,7 @@ export default function LandingPage({ user, onNavigate, onFeatures, onDisclaimer
           </section>
 
           <section id="journal" className="lp-container lp-section lp-product">
-            <SectionHead eyebrow="CONNECTED JOURNAL" title="One trade. Everything that explains it." body="The trade, its chart markup, the plan, the review, your psychology, your rules and the outcome live in one record. Open the tabs on this sample trade."/>
+            <SectionHead eyebrow="CONNECTED JOURNAL" title="One trade. Everything that explains it." body="The trade, its trade plan, the plan, the review, your psychology, your rules and the outcome live in one record. Open the tabs on this sample trade."/>
             <Journal/>
           </section>
 
@@ -325,7 +325,7 @@ export default function LandingPage({ user, onNavigate, onFeatures, onDisclaimer
       </div>
 
       <section id="import" className="lp-container lp-section">
-        <SectionHead eyebrow="BROKER IMPORT" title="Bring your trading history with you." body="Export a statement from your platform and upload it. Your past trades land in the same journal as the ones you log by hand, ready for markups, reviews and analytics."/>
+        <SectionHead eyebrow="BROKER IMPORT" title="Bring your trading history with you." body="Export a statement from your platform and upload it. Your past trades land in the same journal as the ones you log by hand, ready for trade plans, reviews and analytics."/>
         <BrokerImport PlatformLogo={PlatformLogo}/>
       </section>
 

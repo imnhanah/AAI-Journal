@@ -4,7 +4,7 @@ import {ThemeSelect} from './JournalControls';
 import {CHALLENGE_LEVEL_OPTIONS, normaliseChallengeLevelCount, canUseLossStreak, challengeModeActivationRule, defaultChallengeReward} from './challengeModel';
 export function ChallengeCompatibleDialog({recommendation,onClose,onApply}) {
   const recommendationValue=recommendation?.mode==='adaptive'
-    ? 'Adaptive Balance'
+    ? 'Adaptive Risk'
     : `1:${recommendation?.reward} Risk-to-Reward  •  ${recommendation?.levelCount} Levels`;
   return <div className="tj-challenge-compatible-overlay" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)onClose();}}><section className="tj-challenge-compatible-dialog" role="dialog" aria-modal="true" aria-labelledby="challenge-compatible-title">
     <button type="button" className="tj-challenge-compatible-close" aria-label="Close" onClick={onClose}><X size={20}/></button>
@@ -31,9 +31,9 @@ export default function ChallengeModeSettings({challenge, enabled, liveBalance, 
   const rewardInputId=useId();
   useEffect(()=>setRewardDraft(String(reward)),[reward]);
   const modeOptions=[
-    ['risk','MODE 1','Risk limit','Step back when the level’s risk limit is reached.'],
-    ['streak','MODE 2','Two losses on a level','Step back after two losses on the same level.'],
-    ['adaptive','MODE 3','Adaptive Balance','Use a custom balance, drawdown and percent risk.'],
+    ['risk','FIXED RISK LADDER','Loss Limit','Each level has a set risk and lot size. One loss bigger than 40% of the level’s risk steps you back a level.'],
+    ['streak','FIXED RISK LADDER','Loss Streak','Each level has a set risk and lot size. Two losses on the same level step you back a level.'],
+    ['adaptive','SIZED FROM YOUR BALANCE','Adaptive Risk','Each level is sized from your real balance, so risk grows and shrinks with your account. You choose what steps you back.'],
   ];
   const saveReward=value=>{
     const next=Number(value);

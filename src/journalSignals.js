@@ -15,10 +15,10 @@ export function journalSignal({page, trades = [], markups = [], reviews = [], gu
     return signal(passed ? 'Progress is building.' : 'Start with a plan.', 'Respect each level.', 'Progress is recorded across the challenge. Planned balances are targets, not guaranteed outcomes.');
   }
   if (page === 'markups') {
-    if (!markups.length) return signal('Start with context.', 'Build the plan.', 'Create a markup before your next session so setup, levels, and expectations are visible before execution.');
+    if (!markups.length) return signal('Start with context.', 'Build the plan.', 'Create a trade plan before your next session so setup, levels, and expectations are visible before execution.');
     const incomplete = markups.filter(m => !m.structure?.trim() || !m.levels?.trim() || !m.notes?.trim()).length;
     const linked = trades.filter(t => markups.some(m => m.id === t.premarketMarkupId)).length;
-    if (incomplete) return signal('Capture the thesis.', 'Finish the record.', 'Complete the missing plan notes or chart captures first. A complete markup makes the later review more useful.');
+    if (incomplete) return signal('Capture the thesis.', 'Finish the record.', 'Complete the missing plan notes or chart captures first. A complete trade plan makes the later review more useful.');
     return signal(linked ? 'Context is connected.' : 'Your plans are captured.', linked ? 'Keep refining.' : 'Connect the execution.', 'Review the plan beside the trade to compare your intended context with what actually happened.');
   }
   if (page === 'calendar') {

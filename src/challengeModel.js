@@ -123,9 +123,9 @@ export function challengeSetupFits({balance}={}) {
   for (const levelCount of CHALLENGE_LEVEL_OPTIONS) fits.push({mode:'adaptive',levelCount,rewardMin:1,rewardMax:null});
   return fits;
 }
-const modeLabel = mode => mode==='streak' ? 'Mode 2' : mode==='adaptive' ? 'Mode 3' : 'Mode 1';
+const modeLabel = mode => mode==='streak' ? 'Loss Streak' : mode==='adaptive' ? 'Adaptive Risk' : 'Loss Limit';
 export const challengeFitLabel = fit => fit.mode==='adaptive'
-  ? `Mode 3 · Adaptive Balance · ${fit.levelCount} levels`
+  ? `Adaptive Risk · ${fit.levelCount} levels`
   : `${modeLabel(fit.mode)} · ${fit.rewardMin}R–${fit.rewardMax}R · ${fit.levelCount} levels`;
 export function challengeFundingRecommendations({balance}={}) {
   return challengeSetupFits({balance}).map(fit=>({kind:'fit',...fit,reward:fit.mode==='adaptive' ? null : fit.rewardMin,label:challengeFitLabel(fit)}));
@@ -134,9 +134,9 @@ export function challengeModeActivationRule({mode='risk',reward,balance,levelCou
   if (isAdaptiveBalanceMode(mode)) return null;
   const value=Number(reward);
   const range=rewardRangeForMode(mode);
-  const modeName=mode==='streak' ? 'Mode 2' : 'Mode 1';
+  const modeName=mode==='streak' ? 'Loss Streak' : 'Loss Limit';
   if (!Number.isFinite(value) || value<range[0] || value>range[1]) {
-    return {kind:'reward',snappedReward:snapChallengeReward(mode,value),message:`${modeName} supports a reward between ${range[0]}R and ${range[1]}R. Choose Mode 3 — Adaptive Balance for a different reward.`};
+    return {kind:'reward',snappedReward:snapChallengeReward(mode,value),message:`${modeName} supports a reward between ${range[0]}R and ${range[1]}R. Choose Adaptive Risk for a different reward.`};
   }
   const funding=challengeFundingLimit({mode,reward:value,balance,levelCount});
   if (Number.isFinite(Number(balance)) && !funding.allowed) {

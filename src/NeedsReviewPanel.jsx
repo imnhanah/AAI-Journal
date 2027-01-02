@@ -8,7 +8,7 @@ const hintsOf = (trade) => {
   const note = String(trade?.context || "").replace(/\[running\]/gi, "").trim();
   const hints = [];
   if (!note) hints.push("No note");
-  if (!trade?.premarketMarkupId) hints.push("No markup");
+  if (!trade?.premarketMarkupId) hints.push("No trade plan");
   return hints;
 };
 const dateLabel = (iso) => {

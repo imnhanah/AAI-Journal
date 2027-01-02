@@ -51,7 +51,7 @@ export default function GuardrailsCard({view, currency = 'USD'}) {
       <h2 className="tj-gr-title"><span className="tj-gr-dot" aria-hidden="true"/>{view.title}</h2>
       <div className="tj-gr-room"><small>{view.roomLabel}</small><b>{grMoney(view.roomValue, currency)}</b><span>{view.note}</span></div>
       <div className="tj-gr-balance"><small>LIVE BALANCE</small><b>{grMoney(view.balance, currency)}</b></div>
-      {view.risk && <div className="tj-gr-how" tabIndex={0}><span>How limits work</span><p role="tooltip">Limits use your live balance, not your starting balance. When one is hit, trade logging pauses until the next reset. Markups stay open for planning and review.</p></div>}
+      {view.risk && <div className="tj-gr-how" tabIndex={0}><span>How limits work</span><p role="tooltip">Limits use your live balance, not your starting balance. When one is hit, trade logging pauses until the next reset. Trade plans stay open for planning and review.</p></div>}
     </div>
     {view.risk && <div className="tj-gr-col tj-gr-limits-col">
       <header><span>Loss limits</span><small>From live balance</small></header>

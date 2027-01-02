@@ -17,7 +17,7 @@ test('Dashboard v2 uses the existing figures', () => {
   assert.match(journal, /setShown\(finalValue \* \(1 - Math\.pow\(1 - progress, 3\)\)\);/);
   assert.match(journal, /const parts = ddMoneyParts\(useDashboardBalanceCountUp\(value\), currency\);/);
   assert.match(journal, /<div className="dd-big dd-num"><DdMoneyCount value=\{liveBalance\} currency=\{currency\}\/><\/div>/);
-  assert.match(journal, /<AccountChallengeDashboardPanel key=\{balance\.id\} balance=\{balance\} trades=\{account\.trades\} userId=\{userId\} workspace=\{account\}\/>/);
+  assert.match(journal, /<AccountChallengeDashboardPanel key=\{balance\.id\} balance=\{balance\} trades=\{account\.trades\} userId=\{userId\} workspace=\{account\} onOpen=\{onOpenChallenge\}\/>/);
   assert.match(journal, /<DdCalendar account=\{account\} monthCursor=\{monthCursor\}/);
   assert.match(journal, /const snapshots = computeWeeklyBreakdown\(account\.trades, year, month, account\.breakevenCap\);\n\s*const monthMax/);
   assert.match(journal, /onClick=\{\(\) => \(traded \|\| cash\) && onDayClick\(cell\.iso\)\}/);

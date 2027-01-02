@@ -22,7 +22,7 @@ const Group = ({title, children}) => <div className="tj-pr-group"><h4>{title}</h
 
 // "Draft with AAI" fields for each reflection on the phone (same boxes as desktop).
 const PHONE_FIELDS = {
-  quarter: [['goals', 'What are my goals for next quarter?'], ['habits', 'Which habits will I keep or strengthen next quarter?'], ['mistakes', 'Which recurring mistakes will I address?'], ['technical0', 'What commonalities were present in my winning trades?'], ['technical1', 'What commonalities were present in my losing trades?'], ['technical2', 'Are there any strategy rules I need to tweak, add, or remove?'], ['markups', 'How accurate were my markups and directional bias?'], ['overall', 'What did I do well across this quarter?']],
+  quarter: [['goals', 'What are my goals for next quarter?'], ['habits', 'Which habits will I keep or strengthen next quarter?'], ['mistakes', 'Which recurring mistakes will I address?'], ['technical0', 'What commonalities were present in my winning trades?'], ['technical1', 'What commonalities were present in my losing trades?'], ['technical2', 'Are there any strategy rules I need to tweak, add, or remove?'], ['markups', 'How accurate were my trade plans and directional bias?'], ['overall', 'What did I do well across this quarter?']],
 };
 function Reflection({kind, questions, val, set, written, sectionCount, readOnly, aai}) {
   const long = (key, label) => <AutoText readOnly={readOnly} key={key} label={label} value={val(key)} drafted={aai?.drafted?.has(key)} onChange={text => set(key, text)}/>;
@@ -37,7 +37,7 @@ function Reflection({kind, questions, val, set, written, sectionCount, readOnly,
   if (kind === 'quarter') return <>{bars}{draftButton}
     <Group title="Action plan">{long('goals', 'What are my goals for next quarter?')}{long('habits', 'Which habits will I keep or strengthen next quarter?')}{long('mistakes', 'Which recurring mistakes will I address?')}</Group>
     <Group title="Technical">{long('technical0', 'What commonalities were present in my winning trades?')}{long('technical1', 'What commonalities were present in my losing trades?')}{long('technical2', 'Are there any strategy rules I need to tweak, add, or remove?')}</Group>
-    <Group title="Markups · Overall">{long('markups', 'How accurate were my markups and directional bias?')}{long('overall', 'What did I do well across this quarter?')}</Group>
+    <Group title="Trade Plans · Overall">{long('markups', 'How accurate were my trade plans and directional bias?')}{long('overall', 'What did I do well across this quarter?')}</Group>
   </>;
   const period = kind === 'year' ? 'this period' : 'this month';
   const technical = kind === 'year'
@@ -45,7 +45,7 @@ function Reflection({kind, questions, val, set, written, sectionCount, readOnly,
     : [long('technical0', 'What commonalities were present in my winning trades?'), long('technical1', 'What commonalities were present in my losing trades?'), long('technical2', 'Are there any strategy rules I need to tweak, add, or remove?')];
   return <>{bars}{draftButton}{glance}
     <Group title="Technical">{technical}</Group>
-    <Group title="Mistakes · Habits · Markups">{long('mistakes', `What mistakes did I make ${period} and what caused them?`)}{long('habits', `How consistently did I follow my trading routine ${period}?`)}{long('markups', 'How accurate was my overall directional bias?')}</Group>
+    <Group title="Mistakes · Habits · Trade Plans">{long('mistakes', `What mistakes did I make ${period} and what caused them?`)}{long('habits', `How consistently did I follow my trading routine ${period}?`)}{long('markups', 'How accurate was my overall directional bias?')}</Group>
   </>;
 }
 

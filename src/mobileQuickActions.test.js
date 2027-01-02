@@ -11,7 +11,7 @@ test('the Start day action opens or continues the routine from one hero', () => 
 
 test('Markup and Trade Logs lock only until Start day is first saved on a trading day', () => {
   assert.match(shell, /startDayLock=!journalReadOnly&&due&&!status\.started\?'Start your day first':''/);
-  assert.match(shell, /quickTile\('markups',Pencil,'Markup','is-blue',\{lock:startDayLock/);
+  assert.match(shell, /quickTile\('markups',ClipboardList,'Trade plan','is-blue',\{lock:startDayLock/);
   assert.match(shell, /quickTile\('journal',NotebookText,'Trade Logs','is-purple',\{lock:startDayLock/);
   assert.match(shell, /lock\?showQuickNote\(\{type:'warning',title:'Action unavailable',message:lock\}\):go\(id\)/);
 });

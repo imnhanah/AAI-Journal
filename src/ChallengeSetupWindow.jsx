@@ -1,4 +1,5 @@
 import ChallengePaceFields from './ChallengePaceFields.jsx';
+import { ChallengeModeIcon } from './ChallengeTag.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import ChallengeControls from './ChallengeControls.jsx';
 import { createPortal } from 'react-dom';
@@ -22,9 +23,9 @@ export const ADAPTIVE_PRESETS = [
 export const ADAPTIVE_DEFAULT = { risk: 10, drawdown: 50 };
 const LENGTHS = [10, 15, 20, 30];
 const MODES = {
-  risk: { kicker: 'MODE 1', title: 'Risk limit', short: 'M1', text: 'Step back when the net loss on the level reaches its risk.' },
-  streak: { kicker: 'MODE 2', title: 'Two-loss streak', short: 'M2', text: 'Step back after two losses on the same level.' },
-  adaptive: { kicker: 'MODE 3', title: 'Adaptive Balance', short: 'M3', text: 'Use your own balance, drawdown and percent risk.' },
+  risk: { kicker: 'FIXED RISK LADDER', title: 'Loss Limit', short: 'LL', text: 'Each level has a set risk and lot size. One loss bigger than 40% of the level’s risk steps you back a level.' },
+  streak: { kicker: 'FIXED RISK LADDER', title: 'Loss Streak', short: 'LS', text: 'Each level has a set risk and lot size. Two losses on the same level step you back a level.' },
+  adaptive: { kicker: 'SIZED FROM YOUR BALANCE', title: 'Adaptive Risk', short: 'AR', text: 'Each level is sized from your real balance, so risk grows and shrinks with your account. You choose what steps you back.' },
 };
 const STEP_BACK = {
   one: ['One loss', 'A single loss steps you back'],
@@ -82,7 +83,7 @@ export default function ChallengeSetupWindow({ setup, setSetup, account, balance
     if (!Number.isFinite(typed)) { setRDraft(String(setup.reward ?? '')); return; }
     const value = r1(typed);
     const snapped = adaptive ? Math.max(1, value) : snapChallengeReward(mode, value);
-    setToast(snapped !== value ? `Adjusted to ${snapped}R. ${MODES[mode].kicker.replace('MODE', 'Mode')} allows ${rangeText(mode)}.` : '');
+    setToast(snapped !== value ? `Adjusted to ${snapped}R. ${MODES[mode].title} allows ${rangeText(mode)}.` : '');
     patch({ reward: snapped }); setRDraft(String(snapped));
   };
   const pickMode = (value) => {
@@ -90,7 +91,7 @@ export default function ChallengeSetupWindow({ setup, setSetup, account, balance
     setToast('');
     const next = { mode: value };
     if (value === 'adaptive') { next.reward = reward >= 1 ? reward : 3; next.adaptiveRiskPct = setup.adaptiveRiskPct || ADAPTIVE_DEFAULT.risk; next.adaptiveDrawdownPct = setup.adaptiveDrawdownPct || ADAPTIVE_DEFAULT.drawdown; next.adaptiveStepBack = stepBack; }
-    else { const base = defaultChallengeReward(value); next.reward = base; setToast(`${MODES[value].kicker.replace('MODE', 'Mode')} starts at its default, ${base}R.`); }
+    else { const base = defaultChallengeReward(value); next.reward = base; setToast(`${MODES[value].title} starts at its default, ${base}R.`); }
     patch(next);
   };
   const explain = (rule) => {
@@ -102,7 +103,7 @@ export default function ChallengeSetupWindow({ setup, setSetup, account, balance
   const sbText = explain(stepBack);
   const finalTarget = plan.at(-1)?.end;
   const Fixed = ({ children }) => <div className="csw2-in is-dis">{locked && <Lock size={13} />}<span>{children}</span></div>;
-  const modeLabel = modeChosen ? `${MODES[mode].kicker.replace('MODE', 'Mode')} · ${reward || '—'}R · ${levelCount} levels` : `No mode chosen · ${levelCount} levels`;
+  const modeLabel = modeChosen ? `${MODES[mode].title} · ${reward || '—'}R · ${levelCount} levels` : `No mode chosen · ${levelCount} levels`;
 
   return <SetupPanel label={isNew ? 'Start a challenge' : 'Edit challenge'} panelKey="challenge" busy={busy} onClose={onCancel}>{(close) =>
     <section className="csw2" role="dialog" aria-modal="true" aria-labelledby="csw2-title">
@@ -238,16 +239,16 @@ function CompatibleSetups({ fits, money, mode, levelCount, reward, start, where,
     <div className="csw2-dlg csw2-cp">
       <header className="csw2-cph">
         <span className="csw2-ico"><AlertTriangle size={22} /></span>
-        <div><h3>{only ? 'Only Adaptive Balance fits' : 'Choose a compatible setup'}</h3>
-          <p className="csw2-sub">{only ? <>Your balance <b>{money(start)}</b> is above the halfway level of every Mode 1 and Mode 2 plan.</> : <>Your balance starts at <b>Level {where.level}</b>. {MODES[mode].kicker.replace('MODE', 'Mode')} · {reward}R · {levelCount} levels only allows Level {where.max}.</>}</p></div>
+        <div><h3>{only ? 'Only Adaptive Risk fits' : 'Choose a compatible setup'}</h3>
+          <p className="csw2-sub">{only ? <>Your balance <b>{money(start)}</b> is above the halfway level of every Loss Limit and Loss Streak plan.</> : <>Your balance starts at <b>Level {where.level}</b>. {MODES[mode].title} · {reward}R · {levelCount} levels only allows Level {where.max}.</>}</p></div>
         <button type="button" className="csw2-x" aria-label="Close" onClick={onClose}><X size={16} /></button>
       </header>
       <div className="csw2-cpb">
         {groups.map(([m, items]) => <section key={m} className={`csw2-grp ${items.length ? '' : 'is-dim'}`}>
-          <span className="csw2-gh"><b>{MODES[m].kicker.replace('MODE', 'Mode')} · {MODES[m].title}</b><span>{rangeLine(m)}</span><em className={items.length ? '' : 'is-no'}>{items.length ? `${items.length} plan${items.length > 1 ? 's' : ''} fit` : 'none fit'}</em></span>
+          <span className="csw2-gh"><b>{MODES[m].title}</b><span>{rangeLine(m)}</span><em className={items.length ? '' : 'is-no'}>{items.length ? `${items.length} plan${items.length > 1 ? 's' : ''} fit` : 'none fit'}</em></span>
           {items.length === 0 ? <div className="csw2-none">Your balance is too high for this mode at any plan length.</div>
             : <div className="csw2-cgrid">{items.map((fit) => <div key={key(fit)} role="button" tabIndex={0} className={`csw2-cc ${sel === key(fit) ? 'is-pick' : ''}`} onClick={() => setSel(key(fit))} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSel(key(fit)); } }}>
-              <div className="csw2-cc1"><span className="csw2-m">{MODES[m].short}</span><b>{fit.levelCount} levels</b>{fit === closest ? <span className="csw2-chip is-sm">Closest</span> : <span className="csw2-chip">Fits</span>}</div>
+              <div className="csw2-cc1"><span className="csw2-m"><ChallengeModeIcon mode={m} size={15}/></span><b>{fit.levelCount} levels</b>{fit === closest ? <span className="csw2-chip is-sm">Closest</span> : <span className="csw2-chip">Fits</span>}</div>
               <span className="csw2-d">Any R from {fit.rewardMin}R to {fit.rewardMax}R</span>
               <div className="csw2-rin2" onClick={(event) => event.stopPropagation()}><small>Your R</small>
                 <button type="button" aria-label="Lower R" onClick={() => bump(fit, -0.1)}><Minus size={14} /></button>
@@ -255,13 +256,13 @@ function CompatibleSetups({ fits, money, mode, levelCount, reward, start, where,
                 <button type="button" aria-label="Raise R" onClick={() => bump(fit, 0.1)}><Plus size={14} /></button></div>
             </div>)}</div>}
         </section>)}
-        <section className="csw2-grp"><span className="csw2-gh"><b>Mode 3 · Adaptive Balance</b><span>1R and above</span><em>always fits</em></span>
+        <section className="csw2-grp"><span className="csw2-gh"><b>Adaptive Risk</b><span>1R and above</span><em>always fits</em></span>
           <div role="button" tabIndex={0} className={`csw2-cc csw2-cc-wide ${sel.startsWith('adaptive') ? 'is-pick' : ''}`} onClick={() => setSel(`adaptive|${levelCount}`)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSel(`adaptive|${levelCount}`); } }}>
-            <div className="csw2-cc1"><span className="csw2-m">M3</span><b>Adaptive Balance</b><span className="csw2-chip">Fits</span></div>
+            <div className="csw2-cc1"><span className="csw2-m"><ChallengeModeIcon mode="adaptive" size={15}/></span><b>Adaptive Risk</b><span className="csw2-chip">Fits</span></div>
             <span className="csw2-d">Uses your own balance, drawdown and percent risk. Starts at Level 1.</span></div>
         </section>
       </div>
-      <footer className="csw2-cpf"><button type="button" className="csw2-bt" onClick={onClose}>Cancel</button><button type="button" className="csw2-bt is-pri" disabled={!chosen} onClick={() => chosen && onApply(chosen.mode === 'adaptive' ? chosen : { ...chosen, reward: Math.min(chosen.rewardMax, Math.max(chosen.rewardMin, Number(rOf(chosen)))) })}>{chosen?.mode === 'adaptive' ? 'Use Adaptive Balance' : chosen ? `Use ${MODES[chosen.mode].kicker.replace('MODE', 'Mode')} · ${Number(rOf(chosen))}R · ${chosen.levelCount} levels` : 'Choose a setup'}</button></footer>
+      <footer className="csw2-cpf"><button type="button" className="csw2-bt" onClick={onClose}>Cancel</button><button type="button" className="csw2-bt is-pri" disabled={!chosen} onClick={() => chosen && onApply(chosen.mode === 'adaptive' ? chosen : { ...chosen, reward: Math.min(chosen.rewardMax, Math.max(chosen.rewardMin, Number(rOf(chosen)))) })}>{chosen?.mode === 'adaptive' ? 'Use Adaptive Risk' : chosen ? `Use ${MODES[chosen.mode].title} · ${Number(rOf(chosen))}R · ${chosen.levelCount} levels` : 'Choose a setup'}</button></footer>
     </div>
   </div></div></CompatPortal>;
 }

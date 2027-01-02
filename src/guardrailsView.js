@@ -70,7 +70,7 @@ export function guardrailsView(g, {trades = [], now = new Date(), todayKey} = {}
     view.title = state === 'stop' ? 'Trade paused' : state === 'warn' ? 'Trade with care' : 'Clear to trade';
     view.roomValue = hit ? 0 : closest.left;
     view.roomLabel = hit ? (hit.key === 'day' ? 'Logging resumes next trading day' : `Logging resumes on 1 ${SHORT[nextMonth.getMonth()]}`) : 'Room before logging pauses';
-    view.note = hit ? `${hit.key === 'day' ? "Today's" : "This month's"} loss limit is reached. Markups stay open for planning and review.` : limits.length > 1 ? `${closest.key === 'day' ? "Today's" : "This month's"} limit is the closest one.` : `${closest.key === 'day' ? 'Today' : 'This month'} is your only loss limit.`;
+    view.note = hit ? `${hit.key === 'day' ? "Today's" : "This month's"} loss limit is reached. Trade plans stay open for planning and review.` : limits.length > 1 ? `${closest.key === 'day' ? "Today's" : "This month's"} limit is the closest one.` : `${closest.key === 'day' ? 'Today' : 'This month'} is your only loss limit.`;
     view.ringPct = hit ? 1 : Math.max(...limits.map(limit => limit.pct));
   } else {
     const lead = goals[0];

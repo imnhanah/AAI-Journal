@@ -15,7 +15,9 @@ import PlanAdherenceCard from "./PlanAdherenceCard.jsx";
 import { Star, ArrowRight, Clock as ClockIcon, ShieldCheck, BarChart3, Calendar as CalendarIcon, ChevronUp, ChevronDown, CheckCircle2, Pencil, Trash2, SlidersHorizontal, ArrowDownUp, X, Search, ChevronLeft, ChevronRight, Plus, Flag, List, RotateCcw, Check, ArrowDownToLine, Repeat2, ArrowUpFromLine, WalletCards, Brain, AlertTriangle, Layers, Link2, FileText, Zap, UserRound, Target, ImagePlus } from "lucide-react";
 import { followAnalyticsPointer } from "./analyticsTooltip.js";
 import GuardrailsRow from "./GuardrailsRow.jsx";
-import { useLatestYear } from "./latestYear.js";
+import { useLatestYear, dataYears, latestYearWith } from "./latestYear.js";
+import YearSwitch from "./YearSwitch.jsx";
+import ChallengeTag, { challengeTagLabel } from "./ChallengeTag.jsx";
 import GrowthGoalsCard from "./GrowthGoalsCard.jsx";
 import { ThemeSelect, ConfirmDeleteButton } from "./JournalControls";
 import { emptyPhoneTradeFilters, matchesPhoneTrade } from "./mobileTradeFilters.js";
@@ -157,7 +159,7 @@ function AttachedPnlCalendar({ account, monthCursor, setMonthCursor, onDayClick,
         <button aria-label="Next month" onClick={() => setMonthCursor(new Date(year, month + 1, 1))}><ChevronRight size={16}/></button>
         <button className="tj-attached-this-month" onClick={() => setMonthCursor(new Date(new Date().getFullYear(), new Date().getMonth(), 1))}>This month</button>
         </div>
-        {balances.length > 1 && <ThemeSelect value={selectedBalanceId} onChange={(event) => onSelectBalance?.(event.target.value)} label="Calendar account" variant="calendar-account"><option value="">All accounts</option>{balances.map((balance) => <option key={balance.id} value={balance.id}>{balance.name}</option>)}</ThemeSelect>}
+        {balances.length > 1 && <ThemeSelect value={selectedBalanceId} onChange={(event) => onSelectBalance?.(event.target.value)} label="Calendar account" variant="calendar-account"><option value="">All accounts</option>{balances.map((balance) => <option key={balance.id} value={balance.id}>{balance.name}{challengeTagLabel(balance.id)}</option>)}</ThemeSelect>}
       </div>
       <div className="tj-attached-month-result">
         <div className="tj-attached-month-metric"><small>MONTH NET</small><strong className={monthStats.netPnl >= 0 ? "tj-green" : "tj-red"}>{fmtMoneyShort(monthStats.netPnl)}</strong></div>
@@ -290,7 +292,7 @@ function DataBackupManager({ onExportBackup, onExportCloudRecovery, onImportBack
   const ago = value => { const days=Math.floor((Date.now()-Date.parse(value))/86400000); return days<=0?'today':`${days} day${days===1?'':'s'} ago`; };
   const bytes = value => value<1024?`${value} B`:`${(value/1024).toFixed(1)} KB`;
   const latest=snapshots[0];
-  return <section className="tj-management-collection tj-management-tool tj-backup-safeguard"><header className="tj-backup-safeguard-head"><span className="tj-backup-safeguard-icon"><ShieldCheck size={19} aria-hidden="true"/></span><div><h2>Data &amp; backup</h2><small>MANUAL BACKUP</small><p>Keep a complete copy before moving devices or making major changes.</p>{localOnly&&<p className="tj-muted-txt">{latest?`Last device backup ${ago(latest.createdAt)}.`:'No device snapshot yet.'} Storage: <b>{protectedStorage===true?'Protected':'Not protected'}</b>{protectedStorage===true?' — your browser is less likely to clear local journal data.':' — browser storage may be cleared when space is needed.'}</p>}</div></header><div className="tj-backup-safeguard-actions"><article className="tj-backup-export-card"><span className="tj-backup-action-icon">↓</span><h3>Save a copy</h3><p>Accounts, trades, markups, reviews, lists, and Daily Routine.</p><button type="button" className="tj-btn-primary" onClick={onExportBackup}>Export backup</button>{onExportCloudRecovery && <button type="button" className="tj-btn-outline" onClick={onExportCloudRecovery}>Export cloud recovery copy</button>}</article><article className="tj-backup-restore-card"><span className="tj-backup-action-icon">↑</span><h3>Restore a copy</h3><p>Use a backup file to replace the journal on this device.</p><button type="button" className="tj-btn-outline tj-backup-import" onClick={() => fileRef.current?.click()}>Import backup</button></article></div>{localOnly&&<section className="tj-backup-snapshot-list"><h3>Device snapshots</h3>{snapshots.length?<ul>{snapshots.map(snapshot=><li key={snapshot.id}><span><b>{snapshot.kind==='safety'?'Safety snapshot':'Automatic snapshot'}</b><small>{new Date(snapshot.createdAt).toLocaleString()} · {snapshot.tradeCount} trades · {bytes(snapshot.size)}</small></span><button type="button" className="tj-btn-outline" onClick={()=>setPending(snapshot)}>Restore</button></li>)}</ul>:<p className="tj-muted-txt">Snapshots are created after changes, at most once per hour.</p>}{pending&&<div className="tj-backup-safeguard-warning"><AlertTriangle size={16}/><p>Restore this snapshot? A safety snapshot of your current journal will be saved first.</p><button type="button" className="tj-btn-outline" onClick={()=>setPending(null)}>Cancel</button><button type="button" className="tj-btn-danger" onClick={()=>{onRestoreSnapshot?.(pending.id);setPending(null);}}>Restore snapshot</button></div>}</section>}<input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(event) => {const file=event.target.files?.[0];event.target.value='';if(file)onImportBackup(file);}}/></section>;
+  return <section className="tj-management-collection tj-management-tool tj-backup-safeguard"><header className="tj-backup-safeguard-head"><span className="tj-backup-safeguard-icon"><ShieldCheck size={19} aria-hidden="true"/></span><div><h2>Data &amp; backup</h2><small>MANUAL BACKUP</small><p>Keep a complete copy before moving devices or making major changes.</p>{localOnly&&<p className="tj-muted-txt">{latest?`Last device backup ${ago(latest.createdAt)}.`:'No device snapshot yet.'} Storage: <b>{protectedStorage===true?'Protected':'Not protected'}</b>{protectedStorage===true?' — your browser is less likely to clear local journal data.':' — browser storage may be cleared when space is needed.'}</p>}</div></header><div className="tj-backup-safeguard-actions"><article className="tj-backup-export-card"><span className="tj-backup-action-icon">↓</span><h3>Save a copy</h3><p>Accounts, trades, trade plans, reviews, lists, and Daily Routine.</p><button type="button" className="tj-btn-primary" onClick={onExportBackup}>Export backup</button>{onExportCloudRecovery && <button type="button" className="tj-btn-outline" onClick={onExportCloudRecovery}>Export cloud recovery copy</button>}</article><article className="tj-backup-restore-card"><span className="tj-backup-action-icon">↑</span><h3>Restore a copy</h3><p>Use a backup file to replace the journal on this device.</p><button type="button" className="tj-btn-outline tj-backup-import" onClick={() => fileRef.current?.click()}>Import backup</button></article></div>{localOnly&&<section className="tj-backup-snapshot-list"><h3>Device snapshots</h3>{snapshots.length?<ul>{snapshots.map(snapshot=><li key={snapshot.id}><span><b>{snapshot.kind==='safety'?'Safety snapshot':'Automatic snapshot'}</b><small>{new Date(snapshot.createdAt).toLocaleString()} · {snapshot.tradeCount} trades · {bytes(snapshot.size)}</small></span><button type="button" className="tj-btn-outline" onClick={()=>setPending(snapshot)}>Restore</button></li>)}</ul>:<p className="tj-muted-txt">Snapshots are created after changes, at most once per hour.</p>}{pending&&<div className="tj-backup-safeguard-warning"><AlertTriangle size={16}/><p>Restore this snapshot? A safety snapshot of your current journal will be saved first.</p><button type="button" className="tj-btn-outline" onClick={()=>setPending(null)}>Cancel</button><button type="button" className="tj-btn-danger" onClick={()=>{onRestoreSnapshot?.(pending.id);setPending(null);}}>Restore snapshot</button></div>}</section>}<input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(event) => {const file=event.target.files?.[0];event.target.value='';if(file)onImportBackup(file);}}/></section>;
 }
 
 function PhoneRoutineScreen({routine, onUpdate, onBack}) {
@@ -670,15 +672,15 @@ function TradeReviewEditorModal({ trade, trades = [], existing, reviews = [], ma
             <div className="tr2-jd"><small>Mistakes</small>{activeTrade.mistakes?.length ? <div className="tr2-tags is-bad">{activeTrade.mistakes.map((item) => <em key={item}>{item}</em>)}</div> : <p>No mistakes logged.</p>}</div>
             <div className="tr2-jd"><small>Screenshots</small>{shots.length ? <div className="tr2-shots">{shots.map(({ screenshot, label, key }) => <ImagePreview key={key} src={screenshotSource(screenshot)} media={screenshot} alt={label}/>)}</div> : <p>No screenshots added.</p>}</div>
           </>)}
-          {card(Link2, "Linked markup", <span className="tr2-mini">{linkedMarkup ? (linkedMarkup.status || "Planned") : "Not linked"}</span>, linkedMarkup ? <>
+          {card(Link2, "Linked trade plan", <span className="tr2-mini">{linkedMarkup ? (linkedMarkup.status || "Planned") : "Not linked"}</span>, linkedMarkup ? <>
             <strong className="tr2-mk">{formatDate(linkedMarkup.date)} · {linkedMarkup.instrument || linkedMarkup.market || "Untitled"}</strong>
             <div className="tr2-tags is-plain">{[linkedMarkup.market, linkedMarkup.bias, linkedMarkup.status || "Planned"].filter(Boolean).map((item) => <em key={item}>{item}</em>)}</div>
-            {markupScreenshots.length ? <div className="tr2-shots">{markupScreenshots.map((shot) => <ImagePreview key={shot.key} src={shot.src} alt={`${shot.label} markup screenshot`}/>)}</div> : <p className="tr2-emp">No markup screenshots added yet.</p>}
-          </> : <p className="tr2-emp">No markup was linked to this trade. {checkedRules}/{totalRules} rules checked.</p>)}
+            {markupScreenshots.length ? <div className="tr2-shots">{markupScreenshots.map((shot) => <ImagePreview key={shot.key} src={shot.src} alt={`${shot.label} trade plan screenshot`}/>)}</div> : <p className="tr2-emp">No trade plan screenshots added yet.</p>}
+          </> : <p className="tr2-emp">No trade plan was linked to this trade. {checkedRules}/{totalRules} rules checked.</p>)}
         </div>
       </div>
     </>;
-    const recordLine = [entryTypeLabel(activeTrade) || "No model", `${confluences.length} confluence${confluences.length === 1 ? "" : "s"}`, `${activeTrade.mistakes?.length || 0} mistake${activeTrade.mistakes?.length === 1 ? "" : "s"}`, linkedMarkup ? "markup linked" : "no markup"].join(" · ");
+    const recordLine = [entryTypeLabel(activeTrade) || "No model", `${confluences.length} confluence${confluences.length === 1 ? "" : "s"}`, `${activeTrade.mistakes?.length || 0} mistake${activeTrade.mistakes?.length === 1 ? "" : "s"}`, linkedMarkup ? "trade plan linked" : "no trade plan"].join(" · ");
     return <Modal entryPanel entryPanelOpen={reviewPanelOpen} entryPanelPosition={panelPrefs.position} entryPanelBehavior={panelPrefs.behavior} entryPanelUserId={`${panelPrefs.userId || "guest"}:review`} entryPanelWidth={720} title={readOnly ? "Trade review" : "Write trade review"} onClose={closePanel} className="tj-review-panel-modal">
       <div className="sp-form tr2 rv">
         <header className="rv-top"><div><h2>Trade review</h2><p>{readOnly ? "Read the record and the review" : waiting ? `${waiting} more waiting after this one` : "Last one waiting"}</p></div><button type="button" className="tj-modal-close sp-close" aria-label="Close trade review" title="Close (Esc)" onClick={closePanel}><X size={16} strokeWidth={2.4}/></button></header>
@@ -754,7 +756,7 @@ function TradeReviewEditorModal({ trade, trades = [], existing, reviews = [], ma
             <div className="pt-rv-pair"><b>{activeTrade.asset || "Trade"}</b><em className={activeTrade.direction === "BUY" ? "is-buy" : "is-sell"}>{activeTrade.direction || "—"}</em></div>
             <p>{[formatDate(activeTrade.date), activeTrade.time, activeTrade.entrySession || activeTrade.session, entryTypeLabel(activeTrade)].filter(Boolean).join(" · ")}</p>
             <div className="pt-rv-big"><b className={loss ? "is-loss" : "is-win"}>{fmtMoney(activeTrade.pnl)}</b><span>{Number(activeTrade.rr || 0).toFixed(2)}R{pipText}</span></div>
-            <div className="pt-rv-facts"><div><small>Rules kept</small><b>{totalRules ? `${checkedRules} of ${totalRules}` : "—"}</b></div><div><small>Mood</small><b>{activeTrade.moodBefore || "—"} → {activeTrade.moodAfter || "—"}</b></div><div><small>Markup</small><b>{linkedMarkup ? `${formatDate(linkedMarkup.date)} · ${linkedMarkup.bias || linkedMarkup.instrument || "Linked"}` : "Not linked"}</b></div><div><small>Held</small><b>{held || "—"}</b></div></div>
+            <div className="pt-rv-facts"><div><small>Rules kept</small><b>{totalRules ? `${checkedRules} of ${totalRules}` : "—"}</b></div><div><small>Mood</small><b>{activeTrade.moodBefore || "—"} → {activeTrade.moodAfter || "—"}</b></div><div><small>Trade Plan</small><b>{linkedMarkup ? `${formatDate(linkedMarkup.date)} · ${linkedMarkup.bias || linkedMarkup.instrument || "Linked"}` : "Not linked"}</b></div><div><small>Held</small><b>{held || "—"}</b></div></div>
           </section>
           {!readOnly && <PtSectionLite title="Review">
             <div className="pt-row pt-in pt-rv-trade"><span className="pt-lb">Trade</span><ThemeSelect className="pt-rv-select" label="Trade reference" value={selectedTradeId} onChange={(event) => selectTrade(event.target.value)}>{allTrades.map((item) => <option key={item.id} value={item.id}>{formatDate(item.date)} · {item.asset || "Trade"} · {fmtMoney(item.pnl)}</option>)}</ThemeSelect></div>
@@ -789,7 +791,7 @@ function TradeReviewEditorModal({ trade, trades = [], existing, reviews = [], ma
     <section title="Trade record">
     <div className="tj-review-reference-stack">
       <section className="tj-review-reference-card"><header><span>Trade brief</span><small>{resultLabel} · {entryTypeLabel(activeTrade) || "No model"}</small></header><div className="tj-review-brief-rows"><div><span>RESULT</span><strong>{resultLabel} · {fmtMoney(activeTrade.pnl)} · {Number(activeTrade.rr || 0).toFixed(2)}R</strong></div><div><span>Entry model</span><strong>{entryTypeLabel(activeTrade) || "Not logged"}</strong></div>{!readOnly && <><div><span>Entry price</span><strong>{activeTrade.entryPrice === "" || activeTrade.entryPrice == null ? "—" : Number(activeTrade.entryPrice).toLocaleString(undefined, { maximumFractionDigits: 8 })}</strong></div><div><span>Exit price</span><strong>{activeTrade.exitPrice === "" || activeTrade.exitPrice == null ? "—" : Number(activeTrade.exitPrice).toLocaleString(undefined, { maximumFractionDigits: 8 })}</strong></div></>}<div><span>Mood shift</span><strong>{activeTrade.moodBefore || "Not logged"} → {activeTrade.moodAfter || "Not logged"}</strong></div><div><span>Rating</span><RatingDisplay value={activeTrade.rating || 0} /></div></div><p>{activeTrade.context || "No trade note added."}</p></section>
-      <section className="tj-review-reference-card"><header><span>Linked markup</span><small>{linkedMarkup?.status || (linkedMarkup ? "Planned" : "Not linked")}</small></header>{linkedMarkup ? <><strong className="tj-review-markup-title">{formatDate(linkedMarkup.date)} · {linkedMarkup.instrument || linkedMarkup.market || "Untitled"}</strong><div className="tj-review-markup-meta"><span>{linkedMarkup.market || "—"}</span><span>{linkedMarkup.bias || "—"}</span><span>{linkedMarkup.status || "Planned"}</span></div><div className="tj-review-markup-shots-head"><span>MARKUP SCREENSHOTS</span><small>{markupScreenshots.length} shot{markupScreenshots.length === 1 ? "" : "s"}</small></div>{markupScreenshots.length ? <div className="tj-review-markup-shots">{markupScreenshots.map((shot) => <div key={shot.key}><ImagePreview src={shot.src} alt={`${shot.label} markup screenshot`} /><strong>{shot.label}</strong><small>{shot.label.startsWith("Pre") ? "Pre-session Charts" : "Post-session Charts"}</small></div>)}</div> : <p>No markup screenshots added yet.</p>}</> : <p>No markup was linked to this trade. {checkedRules}/{totalRules} rules checked.</p>}</section>
+      <section className="tj-review-reference-card"><header><span>Linked trade plan</span><small>{linkedMarkup?.status || (linkedMarkup ? "Planned" : "Not linked")}</small></header>{linkedMarkup ? <><strong className="tj-review-markup-title">{formatDate(linkedMarkup.date)} · {linkedMarkup.instrument || linkedMarkup.market || "Untitled"}</strong><div className="tj-review-markup-meta"><span>{linkedMarkup.market || "—"}</span><span>{linkedMarkup.bias || "—"}</span><span>{linkedMarkup.status || "Planned"}</span></div><div className="tj-review-markup-shots-head"><span>MARKUP SCREENSHOTS</span><small>{markupScreenshots.length} shot{markupScreenshots.length === 1 ? "" : "s"}</small></div>{markupScreenshots.length ? <div className="tj-review-markup-shots">{markupScreenshots.map((shot) => <div key={shot.key}><ImagePreview src={shot.src} alt={`${shot.label} trade plan screenshot`} /><strong>{shot.label}</strong><small>{shot.label.startsWith("Pre") ? "Pre-session Charts" : "Post-session Charts"}</small></div>)}</div> : <p>No trade plan screenshots added yet.</p>}</> : <p>No trade plan was linked to this trade. {checkedRules}/{totalRules} rules checked.</p>}</section>
       <section className="tj-review-reference-card"><header><span>Execution Snapshot</span><small>{checkedRules}/{totalRules} rules checked</small></header><div className="tj-review-execution-grid"><div><span>NET RETURN</span><strong className={netReturn >= 0 ? "tj-green" : "tj-red"}>{pct(netReturn)}</strong><small>{fmtMoney(activeTrade.pnl)}</small></div><div><span>GROSS RETURN</span><strong className={grossReturn >= 0 ? "tj-green" : "tj-red"}>{pct(grossReturn)}</strong><small>{fmtMoney(grossPnl)}</small></div><div><span>COSTS</span><strong className={costReturn ? "tj-red" : ""}>{costReturn ? pct(costReturn) : "0.00%"}</strong><small>{fmtMoney(-costs)}</small></div><div><span>R:R</span><strong>{Number(activeTrade.rr || 0).toFixed(2)}R</strong><small>{dayDate}</small></div></div></section>
       <section className="tj-review-reference-card"><header><span>Journal Detail</span><small>{(activeTrade.confluence || activeTrade.types || []).length} confluence{(activeTrade.confluence || activeTrade.types || []).length === 1 ? "" : "s"}</small></header><div className="tj-review-journal-block"><span>CONFLUENCES</span>{(activeTrade.confluence || activeTrade.types || []).length ? <div className="tj-tagwrap">{(activeTrade.confluence || activeTrade.types || []).map((item) => <em key={item} className="tj-tag tj-tag-purple tj-tag-active">{item}</em>)}</div> : <p>No confluences logged.</p>}</div><div className="tj-review-journal-block"><span>MISTAKES</span>{activeTrade.mistakes?.length ? <div className="tj-tagwrap">{activeTrade.mistakes.map((item) => <em key={item} className="tj-tag tj-tag-red tj-tag-active">{item}</em>)}</div> : <p>No mistakes logged.</p>}</div><div className="tj-review-journal-block"><span>PSYCHOLOGY</span><div className="tj-review-psychology"><strong>{activeTrade.moodBefore || "Not logged"}</strong><small>before trade</small><b>→</b><strong>{activeTrade.moodAfter || "Not logged"}</strong><small>after trade</small></div></div><div className="tj-review-journal-block"><span>SCREENSHOTS</span>{tradeScreenshotItems(activeTrade.screenshots).length ? <div className="tj-review-trade-shots">{tradeScreenshotItems(activeTrade.screenshots).map(({ screenshot, label, key }) => <ImagePreview key={key} src={screenshotSource(screenshot)} media={screenshot} alt={label} />)}</div> : <p>No screenshots added.</p>}</div></section>
     </div>
@@ -859,7 +861,7 @@ const REVIEW_QUESTIONS = {
   sections: [
     { key: "mistakes", label: "Mistakes", prompt: PERIOD_REVIEW_FIELDS.mistakes[0][1] },
     { key: "habits", label: "Habits", prompt: PERIOD_REVIEW_FIELDS.habits[0][1] },
-    { key: "markups", label: "Markups", prompt: PERIOD_REVIEW_FIELDS.markups[0][1] },
+    { key: "markups", label: "Trade plans", prompt: PERIOD_REVIEW_FIELDS.markups[0][1] },
     { key: "goals", label: "Goals", prompt: PERIOD_REVIEW_FIELDS.goals[0][1] },
     { key: "overallWell", label: "Overall performance", prompt: PERIOD_REVIEW_FIELDS.overall[0][1] },
   ],
@@ -959,6 +961,7 @@ function ReviewLibraryPage({ focus = null, onFocused, readOnly = false, account:
   const currentYear = new Date().getFullYear();
   const [reviewYear, setReviewYearRaw] = usePageState("reviews", "tj-nav-reviewYear", currentYear);
   const setReviewYear = useLatestYear(reviewYear, setReviewYearRaw, workspaceTrades, currentYear);
+  const reviewYears = useMemo(() => dataYears(workspaceTrades, currentYear), [workspaceTrades, currentYear]);
 
   useEffect(() => {
     if (reviewBalanceId && !balances.some((balance) => balance.id === reviewBalanceId)) setReviewBalanceId("");
@@ -1128,8 +1131,8 @@ function ReviewLibraryPage({ focus = null, onFocused, readOnly = false, account:
     setMonthTrades(queue);
   };
   const accountPicker = balances.length > 1 && (phone
-    ? <PhoneAccountPill label="Account" title="Choose account" value={reviewBalanceId} onChange={setReviewBalanceId} options={[{value:"",label:"All accounts",sub:`${balances.length} accounts`},...balances.map((balance) => ({value:balance.id,label:balance.name}))]}/>
-    : <ThemeSelect variant="account-card" label="Review account" value={reviewBalanceId} onChange={(event) => setReviewBalanceId(event.target.value)}><option value="">All accounts</option>{balances.map((balance) => <option key={balance.id} value={balance.id}>{balance.name}</option>)}</ThemeSelect>);
+    ? <PhoneAccountPill label="Account" title="Choose account" value={reviewBalanceId} onChange={setReviewBalanceId} options={[{value:"",label:"All accounts",sub:`${balances.length} accounts`},...balances.map((balance) => ({value:balance.id,label:balance.name,sub:challengeTagLabel(balance.id).replace(/^ · /, "") || undefined}))]}/>
+    : <ThemeSelect variant="account-card" label="Review account" value={reviewBalanceId} onChange={(event) => setReviewBalanceId(event.target.value)}><option value="">All accounts</option>{balances.map((balance) => <option key={balance.id} value={balance.id}>{balance.name}{challengeTagLabel(balance.id)}</option>)}</ThemeSelect>);
   // "N trades still need review" on a month opens the trade review for those trades.
   const reviewMonthTrades = (period) => {
     const key = period.id.split(":")[1];
@@ -1150,7 +1153,7 @@ function ReviewLibraryPage({ focus = null, onFocused, readOnly = false, account:
       <div className="rv2-insight-copy"><h2>{reviewPendingCount ? `Close the loop. ${reviewPendingCount} ${reviewPendingCount === 1 ? "trade still needs" : "trades still need"} a review.` : "The loop is closed. Every trade is reviewed."}</h2><p>Annual, quarterly and monthly reviews turn results into decisions.</p></div>
       {!readOnly && waitingTrades.length > 0 && <button type="button" className="rv2-nr-open" onClick={() => setNeedsOpen(true)}>Review {waitingTrades.length} →</button>}
       <PhoneHeaderSlot>{accountPicker}
-      <div className="tj-review-year-switch"><button className="tj-icon-btn" aria-label="Previous review year" onClick={() => setReviewYear((year) => year - 1)}><ChevronLeft size={17}/></button><strong>{reviewYear}</strong><button className="tj-icon-btn" aria-label="Next review year" onClick={() => setReviewYear((year) => year + 1)}><ChevronRight size={17}/></button></div></PhoneHeaderSlot>
+      <YearSwitch className="tj-review-year-switch" years={reviewYears} value={reviewYear} onChange={setReviewYear} label="review year"/></PhoneHeaderSlot>
     </div>}
     {phone && !readOnly && waitingTrades.length > 0 && <button type="button" className="rv2-nr-phonebar" onClick={() => setNeedsOpen(true)}><span>{waitingTrades.length} {waitingTrades.length === 1 ? "trade needs" : "trades need"} a review</span><span className="rv2-nr-open" aria-hidden="true">Open</span></button>}
     <ReviewPage aaiSource={aaiSource} readOnly={readOnly} draftContext={draftContext.forReviewScope(reviewBalanceId || null)} reviews={reviewModels} answers={answers} answerRevisions={Object.fromEntries(reviewModels.map(model=>[model.id,rawPersisted.get(model.id)?.updatedAt??null]))} questions={REVIEW_QUESTIONS} onSave={save} defaultSelectedId={`annual:${reviewYear}`} phoneControls={{year:reviewYear, onYear:setReviewYear, account:accountPicker}} onPhoneTitle={onPhoneTitle} onReviewTrades={readOnly ? undefined : reviewMonthTrades} />
@@ -1182,8 +1185,10 @@ function TradeLogPage({ focus = null, onFocused, readOnly = false, account: work
   const currentYear = String(new Date().getFullYear());
   const [yearFilter, setYearFilterRaw] = usePageState('tradelog', 'tj-nav-yearFilter', currentYear);
   const setYearFilter = useLatestYear(yearFilter, setYearFilterRaw, account.trades, currentYear);
-  const tradeYears = useMemo(() => [...new Set([currentYear, ...account.trades.map(trade => String(trade.date || "").slice(0, 4)).filter(year => /^\d{4}$/.test(year))])].sort((a, b) => Number(b) - Number(a)), [account.trades, currentYear]);
-  useEffect(() => { if (yearFilter !== "All" && !tradeYears.includes(yearFilter)) setYearFilterRaw(currentYear); }, [tradeYears, yearFilter, currentYear]);
+  // Only years that have trades, newest first; the current year joins once it has a trade.
+  const tradeLogYears = useMemo(() => dataYears(account.trades, currentYear), [account.trades, currentYear]);
+  const tradeYears = useMemo(() => tradeLogYears.map(String).reverse(), [tradeLogYears]);
+  useEffect(() => { if (yearFilter !== "All" && !tradeYears.includes(yearFilter)) setYearFilterRaw(latestYearWith(account.trades, currentYear)); }, [tradeYears, yearFilter, currentYear]);
   const [assetFilter, setAssetFilter] = usePageState('tradelog', 'tj-nav-assetFilter', "All");
   const [sessionFilter, setSessionFilter] = usePageState('tradelog', 'tj-nav-sessionFilter', "All");
   const [resultFilter, setResultFilter] = usePageState('tradelog', 'tj-nav-resultFilter', "All");
@@ -1307,7 +1312,7 @@ function TradeLogPage({ focus = null, onFocused, readOnly = false, account: work
   const restoreTradeLogBoard = () => {
     setPhoneFilters(emptyPhoneTradeFilters());
     setBalanceFilter("");
-    setYearFilter(currentYear);
+    setYearFilter(latestYearWith(account.trades, currentYear));
     setSearch(""); setAssetFilter("All"); setSessionFilter("All"); setResultFilter("All"); setMonthFilters([]);
     setSortKey("date"); setSortDir("desc");
     setFiltersOpen(false); setSortOpen(false);
@@ -1419,7 +1424,7 @@ function TradeLogPage({ focus = null, onFocused, readOnly = false, account: work
       const name = result.accountName || "Account";
       return <div key={result.balanceId || index} className={`tl3-accrow a${index % 3}`}>
         <i className="tl3-accedge" aria-hidden="true"/>
-        <span className="tl3-accname"><i aria-hidden="true">{name.slice(0, 2).toUpperCase()}</i><b>{name}</b></span>
+        <span className="tl3-accname"><i aria-hidden="true">{name.slice(0, 2).toUpperCase()}</i><b>{name}</b><ChallengeTag id={result.balanceId}/></span>
         <span className="tl3-accstats">
         <span><small>Result</small><b className="tl2-num">{running ? "Open" : rText(L.exitR ?? t.rr)}</b></span>
         <span><small>Lots</small><b className="tl2-num">{lots != null ? lots.toLocaleString(undefined, { maximumFractionDigits:3 }) : "—"}</b></span>
@@ -1488,9 +1493,9 @@ function TradeLogPage({ focus = null, onFocused, readOnly = false, account: work
     </section>;
     const planEmpty = !model && !linkedMarkup;
     const plan = <>
-      {factRow([["Entry model", model || "—"], ["Entry session", session || "—"], ["Markup", linkedMarkup ? [formatDate(linkedMarkup.date), linkedMarkup.instrument || linkedMarkup.market || "Markup", linkedMarkup.bias].filter(Boolean).join(" · ") : "Not linked"]])}
+      {factRow([["Entry model", model || "—"], ["Entry session", session || "—"], ["Trade plan", linkedMarkup ? [formatDate(linkedMarkup.date), linkedMarkup.instrument || linkedMarkup.market || "Trade plan", linkedMarkup.bias].filter(Boolean).join(" · ") : "Not linked"]])}
       {!model && quiet("No entry model recorded.", "Add entry model", () => onEdit(t))}
-      {!readOnly && <div className="tl3-link"><ThemeSelect label="Linked markup" className="tj-input" value={linkValue} onChange={(event) => setLinkDrafts((current) => ({ ...current, [t.id]: event.target.value }))}><option value="">No linked markup</option>{recentMarkups.map((markup) => <option key={markup.id} value={markup.id}>{formatDate(markup.date)} · {markup.instrument || "Untitled"} · {markup.bias || "No bias"}</option>)}</ThemeSelect><button type="button" className="tl3-act" disabled={String(linkValue || "") === String(t.premarketMarkupId || "")} onClick={() => onLinkMarkup(t, linkValue || null)}>Save link</button></div>}
+      {!readOnly && <div className="tl3-link"><ThemeSelect label="Linked trade plan" className="tj-input" value={linkValue} onChange={(event) => setLinkDrafts((current) => ({ ...current, [t.id]: event.target.value }))}><option value="">No linked trade plan</option>{recentMarkups.map((markup) => <option key={markup.id} value={markup.id}>{formatDate(markup.date)} · {markup.instrument || "Untitled"} · {markup.bias || "No bias"}</option>)}</ThemeSelect><button type="button" className="tl3-act" disabled={String(linkValue || "") === String(t.premarketMarkupId || "")} onClick={() => onLinkMarkup(t, linkValue || null)}>Save link</button></div>}
     </>;
     const execution = factRow(L.showPips
       ? [...(L.pips ? [] : [["Entry", "0 pips"]]), ["Stop", pipsText(-L.slPips)], ["Target", pipsText(L.tpPips)], ["Exit", pipsText(L.exitPips)]]
@@ -1544,7 +1549,7 @@ function TradeLogPage({ focus = null, onFocused, readOnly = false, account: work
     </div>;
   };
   const filterChips = [
-    yearFilter !== "All" && [`Year: ${yearFilter}`, () => { setYearFilter("All"); setMonthFilters([]); }],
+    // The year has its own switch beside the search, so it is not repeated as a chip.
     monthFilters.length > 0 && [`${monthFilters.length === 1 ? MONTH_NAMES[monthFilters[0] - 1] : `${monthFilters.length} months`}`, () => setMonthFilters([])],
     balanceFilter && [`Account: ${balances.find((balance) => balance.id === balanceFilter)?.name || "Account"}`, () => setBalanceFilter("")],
     assetFilter !== "All" && [`Instrument: ${assetFilter}`, () => setAssetFilter("All")],
@@ -1569,13 +1574,14 @@ function TradeLogPage({ focus = null, onFocused, readOnly = false, account: work
       <div><small>Best trade</small><b className="tl2-num is-gain">{bestTrade ? signedMoney(bestTrade.pnl) : "—"}</b><em>{bestTrade ? `${bestTrade.asset || "No instrument"} · ${bestTrade.date}` : "No trades shown"}</em></div>
       <div><small>Largest loss</small><b className={`tl2-num ${largestLoss ? "is-loss" : ""}`}>{largestLoss ? signedMoney(largestLoss.pnl) : "—"}</b><em>{largestLoss ? `${largestLoss.asset || "No instrument"} · ${largestLoss.date}` : "No losses shown"}</em></div>
       <div><small>Costs</small><b className="tl2-num">{plainMoney(totalCosts)}</b><em>Commission + swap</em></div>
-      <div><small>Plan alignment</small><b className="tl2-num">{planAlignment == null ? "—" : `${planAlignment.toFixed(0)}%`}</b><em>{planAlignment == null ? "Link a bullish/bearish markup" : `${planAlignedTrades.length}/${tradesWithPlanBias.length} followed bias`}</em></div>
+      <div><small>Plan alignment</small><b className="tl2-num">{planAlignment == null ? "—" : `${planAlignment.toFixed(0)}%`}</b><em>{planAlignment == null ? "Link a bullish/bearish trade plan" : `${planAlignedTrades.length}/${tradesWithPlanBias.length} followed bias`}</em></div>
       <div><small>Reviewed</small><b className="tl2-num">{reviewedCount} of {closedCount}</b><em>Closed trades</em></div>
     </div>}
     <div className="tl2-tools" ref={toolbarRef}>
     <div className="tl3-bar">
       <label className="tl3-search"><Search size={15} aria-hidden="true"/><input placeholder="Search instrument or notes" aria-label="Search trades" value={search} onChange={(event) => setSearch(event.target.value)}/>{search && <button type="button" aria-label="Clear search" onClick={() => setSearch("")}><X size={13}/></button>}</label>
       {filterChips.map(([label, clear]) => <span key={label} className="tl3-chip">{label}<button type="button" aria-label={`Remove ${label}`} onClick={clear}><X size={12}/></button></span>)}
+      <YearSwitch asString years={tradeLogYears} value={yearFilter} onChange={(year) => { setYearFilter(year); setMonthFilters([]); }} label="trade year"/>
       <button type="button" className={`tl3-addf ${filtersOpen ? "is-on" : ""}`} aria-expanded={filtersOpen} onClick={() => { setFiltersOpen((value) => !value); setSortOpen(false); }}><SlidersHorizontal size={14}/>Filter</button>
       {(filterChips.length > 0 || search) && <button type="button" className="tl3-reset" onClick={restoreTradeLogBoard}>Reset</button>}
       <span className="tl3-count tl2-num">{filtered.length} trade{filtered.length === 1 ? "" : "s"} shown</span>
@@ -1585,7 +1591,7 @@ function TradeLogPage({ focus = null, onFocused, readOnly = false, account: work
       <div className="tl2-row"><div><h4>Filter trades</h4><p className="tl2-sub">Focus the trade log on the exact instrument, session, or result you want to review.</p></div><div className="tl2-panel-actions"><span className="tl2-match tl2-num">{filtered.length} trade{filtered.length === 1 ? "" : "s"} match</span><button type="button" className="tl2-small" onClick={() => { setSearch(""); setBalanceFilter(""); setAssetFilter("All"); setSessionFilter("All"); setResultFilter("All"); setMonthFilters([]); setYearFilter("All"); }}>Clear all</button><button type="button" className="tl2-icon is-small" aria-label="Close filters" onClick={() => setFiltersOpen(false)}><X size={14}/></button></div></div>
       <div className={`tl2-filter-grid ${balances.length > 1 ? "has-account" : ""}`}>
         <label className="tl2-field"><span>Search</span><span className="tl2-search"><Search size={16} aria-hidden="true"/><input placeholder="Search trades..." value={search} onChange={(event) => setSearch(event.target.value)} tabIndex={filtersOpen ? 0 : -1}/></span></label>
-        {balances.length > 1 && <div className="tl2-field"><span>Account</span><ThemeSelect compact label="Trade log account" value={balanceFilter} onChange={(event) => setBalanceFilter(event.target.value)}><option value="">All accounts</option>{balances.map((balance) => <option key={balance.id} value={balance.id}>{balance.name}</option>)}</ThemeSelect></div>}
+        {balances.length > 1 && <div className="tl2-field"><span>Account</span><ThemeSelect compact label="Trade log account" value={balanceFilter} onChange={(event) => setBalanceFilter(event.target.value)}><option value="">All accounts</option>{balances.map((balance) => <option key={balance.id} value={balance.id}>{balance.name}{challengeTagLabel(balance.id)}</option>)}</ThemeSelect></div>}
         <div className="tl2-field"><span>Instrument</span><ThemeSelect compact label="Instrument" value={assetFilter} onChange={(event) => setAssetFilter(event.target.value)}>{assets.map((asset) => <option key={asset} value={asset}>{asset === "All" ? "All instruments" : asset}</option>)}</ThemeSelect></div>
         <div className="tl2-field"><span>Session</span><ThemeSelect compact label="Session" value={sessionFilter} onChange={(event) => setSessionFilter(event.target.value)}>{sessionsUsed.map((item) => <option key={item} value={item}>{item === "All" ? "All sessions" : item}</option>)}</ThemeSelect></div>
         <div className="tl2-field"><span>Result</span><ThemeSelect compact label="Result" value={resultFilter} onChange={(event) => setResultFilter(event.target.value)}><option value="All">All results</option><option value="win">Wins</option><option value="loss">Losses</option><option value="be">Break-even</option></ThemeSelect></div>
@@ -1727,7 +1733,7 @@ function PerformanceMetricsView({ account, trades, monthlyYear, markups = [], ca
     const reviewMarkup = [...markupRows].reverse().find((row) => row.count && row.pnl < 0) || null;
     const biasClass = (bias) => /bull/i.test(bias || "") ? "is-bull" : /bear/i.test(bias || "") ? "is-bear" : "";
     return <div className="an2 an2-edge" id="analytics-performance">
-      <AnSectionNav items={[["models", "Entry models"], ["instruments", "Instruments"], ["markups", "Markups"]]}/>
+      <AnSectionNav items={[["models", "Entry models"], ["instruments", "Instruments"], ["markups", "Trade plans"]]}/>
       <AnSectionHead id="models" title="Entry models" sub={edgeLead ? `${edgeLead.tag} leads` : "No entry models tagged yet"}/>
       {edgeModels.length ? <>
         <div className="an2-g an2-a2">
@@ -1768,7 +1774,7 @@ function PerformanceMetricsView({ account, trades, monthlyYear, markups = [], ca
         </section>; })}
       </> : <div className="an2-card an2-pad"><div className="an2-empty">Log trades with an instrument to compare markets here.</div></div>}
 
-      <AnSectionHead id="markups" title="Markups" sub={`${markupRows.length} plan${markupRows.length === 1 ? "" : "s"}`}/>
+      <AnSectionHead id="markups" title="Trade plans" sub={`${markupRows.length} plan${markupRows.length === 1 ? "" : "s"}`}/>
       {markupRows.length ? <>
         <div className="an2-kpi4">
           <AnStat extra="is-lg" label="Plan outcome" value={fmtMoney(markupOutcome)} sub={`${linkedMarkupCount} linked plan${linkedMarkupCount === 1 ? "" : "s"} reached execution`} tone={anTone(markupOutcome)}/>
@@ -1796,7 +1802,7 @@ function PerformanceMetricsView({ account, trades, monthlyYear, markups = [], ca
             </div>
           </section>
         </div>
-      </> : <div className="an2-card an2-pad"><div className="an2-empty">Save a markup plan before the session to measure plans here.</div></div>}
+      </> : <div className="an2-card an2-pad"><div className="an2-empty">Save a trade plan before the session to measure plans here.</div></div>}
     </div>;
   }
 
@@ -2025,7 +2031,7 @@ function RiskGuardrailsView({ account, trades, cap, stats, confluenceStats, inst
       { metric: "Average RR", value: norm(avgRR, 3), text: avgRR.toFixed(2), note: "Winner-to-loser payoff edge" },
       { metric: "Consistency", value: stats.consistency, text: stats.consistency.toFixed(0), note: `${stats.bestWinStreak}W best run · ${stats.bestLossStreak}L loss run` },
       { metric: "Recovery", value: stats.recovery, text: `${stats.recovery.toFixed(0)}%`, note: "How well the account recovers after a loss" },
-      { metric: "Discipline", value: discipline, text: `${discipline}%`, note: `${linkedPct.toFixed(0)}% markup coverage · ${rulePct.toFixed(0)}% rules followed` },
+      { metric: "Discipline", value: discipline, text: `${discipline}%`, note: `${linkedPct.toFixed(0)}% trade plan coverage · ${rulePct.toFixed(0)}% rules followed` },
     ];
     const score = stats.thunderScore;
     const scoreLabel = score >= 80 ? "High conviction" : score >= 60 ? "Solid execution" : score >= 40 ? "Developing" : "Needs attention";
@@ -2265,7 +2271,8 @@ function AnalyticsPage({ account, workspace = null, userId = null, challengeProg
     return Number(account.balance) || 0;
   }, [account.balance, balances, selectedBalanceId]);
   const currentCalendarYear = new Date().getFullYear();
-  const analyticsYears = Array.from(new Set([...allTrades.map((trade) => Number(trade.date?.slice(0, 4))).filter(Boolean), currentCalendarYear])).sort((a, b) => b - a);
+  const analyticsDataYears = dataYears(allTrades, currentCalendarYear);
+  const analyticsYears = [...analyticsDataYears].reverse();
   const latestAnalyticsYear = analyticsYears[0] || currentCalendarYear;
   const [analyticsYear, setAnalyticsYearRaw] = usePageState('analytics', 'tj-nav-analyticsYear', currentCalendarYear);
   const setAnalyticsYear = useLatestYear(analyticsYear, setAnalyticsYearRaw, allTrades, currentCalendarYear);
@@ -2307,7 +2314,7 @@ function AnalyticsPage({ account, workspace = null, userId = null, challengeProg
   useWhenChanged(() => {
     setSelectedAnalyticsMonths([]);
     setPeriodOpen(false);
-    setAnalyticsYear(currentCalendarYear);
+    setAnalyticsYear(latestYearWith(allTrades, currentCalendarYear));
   }, [account.id, currentCalendarYear]);
 
   useEffect(() => {
@@ -2644,8 +2651,9 @@ function AnalyticsPage({ account, workspace = null, userId = null, challengeProg
       {/* Today's limits and goal bars live on the Dashboard and the Goals page; Analytics looks back. */}
       <Card className="tj-analytics-deck" id="analytics-overview">
         <div className="tj-analytics-deck-copy"><span>ANALYTICS DECK</span></div>
-        <div className="tj-analytics-deck-controls">{balances.length > 1 && <ThemeSelect value={selectedBalanceId} onChange={(event) => onSelectBalance?.(event.target.value)} label="Analytics account" leading={selectedBalanceId ? balances.findIndex((balance) => balance.id === selectedBalanceId) + 1 : "A"} variant="analytics-account"><option value="">All accounts</option>{balances.map((balance) => <option key={balance.id} value={balance.id}>{balance.name}</option>)}</ThemeSelect>}<div className="tj-analytics-deck-tabs" role="tablist" aria-label="Analytics sections">{[["overview", "Overview", "analytics-overview"], ["performance", "Edge", "analytics-performance"], ["rhythm", "Rhythm", "analytics-rhythm"], ["guardrails", "Discipline & Risk", "analytics-guardrails"]].map(([id, label, target]) => <button key={id} type="button" role="tab" aria-selected={analyticsTab === id} className={analyticsTab === id ? "tj-analytics-deck-tab-active" : ""} onClick={() => { setAnalyticsTab(id); if (!window.matchMedia(MOBILE_MEDIA).matches && id !== "performance" && id !== "overview") setTimeout(() => document.getElementById(target)?.scrollIntoView({ behavior: "smooth", block: "start" }), 0); }}><span className="tj-analytics-desktop-tab">{{overview:<BarChart3 size={16} aria-hidden="true"/>,performance:<Star size={16} aria-hidden="true"/>,rhythm:<ClockIcon size={16} aria-hidden="true"/>,guardrails:<ShieldCheck size={16} aria-hidden="true"/>}[id]}{label}</span><span className="tj-analytics-phone-tab">{{overview:"Overview",performance:"Metrics",rhythm:"Rhythm",guardrails:"Risk"}[id]}</span></button>)}</div></div>
-        <div className="tj-analytics-period-wrap" ref={periodRef}>
+        <div className="tj-analytics-deck-controls">{balances.length > 1 && <ThemeSelect value={selectedBalanceId} onChange={(event) => onSelectBalance?.(event.target.value)} label="Analytics account" leading={selectedBalanceId ? balances.findIndex((balance) => balance.id === selectedBalanceId) + 1 : "A"} variant="analytics-account"><option value="">All accounts</option>{balances.map((balance) => <option key={balance.id} value={balance.id}>{balance.name}{challengeTagLabel(balance.id)}</option>)}</ThemeSelect>}<div className="tj-analytics-deck-tabs" role="tablist" aria-label="Analytics sections">{[["overview", "Overview", "analytics-overview"], ["performance", "Edge", "analytics-performance"], ["rhythm", "Rhythm", "analytics-rhythm"], ["guardrails", "Discipline & Risk", "analytics-guardrails"]].map(([id, label, target]) => <button key={id} type="button" role="tab" aria-selected={analyticsTab === id} className={analyticsTab === id ? "tj-analytics-deck-tab-active" : ""} onClick={() => { setAnalyticsTab(id); if (!window.matchMedia(MOBILE_MEDIA).matches && id !== "performance" && id !== "overview") setTimeout(() => document.getElementById(target)?.scrollIntoView({ behavior: "smooth", block: "start" }), 0); }}><span className="tj-analytics-desktop-tab">{{overview:<BarChart3 size={16} aria-hidden="true"/>,performance:<Star size={16} aria-hidden="true"/>,rhythm:<ClockIcon size={16} aria-hidden="true"/>,guardrails:<ShieldCheck size={16} aria-hidden="true"/>}[id]}{label}</span><span className="tj-analytics-phone-tab">{{overview:"Overview",performance:"Metrics",rhythm:"Rhythm",guardrails:"Risk"}[id]}</span></button>)}</div></div>
+        <div className="tj-analytics-period-wrap tj-has-year" ref={periodRef}>
+          <YearSwitch years={analyticsDataYears} value={analyticsYear} allLabel="All time" onChange={(year) => { setAnalyticsYear(year); setSelectedAnalyticsMonths([]); setPeriodOpen(false); }} label="analytics year"/>
           <button type="button" className={`tj-analytics-period ${periodOpen ? "tj-analytics-period-open" : ""}`} title="Choose analytics months" aria-haspopup="dialog" aria-expanded={periodOpen} onClick={() => setPeriodOpen((open) => !open)}>
             <CalendarIcon size={14}/><span>{analyticsPeriodLabel}</span>{periodOpen ? <ChevronUp size={14}/> : <ChevronDown size={14}/>} 
           </button>
@@ -2848,7 +2856,7 @@ function DesktopCalendarV2({ account, monthCursor, setMonthCursor, onDayClick, i
           </React.Fragment>)}
         </div>
         {focus && (focus.count || focus.cashCount ? <div className="cx2-f is-on"><div className="cx2-fd"><small>{label(focus.iso)}</small><b className={`cx2-num ${tone(focus.count ? focus.pnl : focus.cash)}`}>{fmtMoney(focus.count ? focus.pnl : focus.cash)}</b></div><div className="cx2-fs"><span><small>Trades</small><b>{focus.count}</b></span><span><small>Return</small><b className={tone(focus.pnl)}>{focus.count ? pct(focus.pnl) : "—"}</b></span><span><small>vs month net</small><b>{focus.count && monthStats.netPnl ? `${Math.round(Math.abs(focus.pnl / monthStats.netPnl * 100))}%` : "—"}</b></span></div><button type="button" className="cx2-link" onClick={() => onDayClick(focus.iso)}>Open day details <ArrowRight size={14} aria-hidden="true"/></button></div>
-          : <div className="cx2-f"><div className="cx2-fd"><small>{label(focus.iso)}</small><b>{focus.iso === today ? "Today" : focus.iso > today ? "Upcoming" : "No trades"}</b></div><p>{focus.iso > today ? "Nothing to review yet." : focus.iso === today ? "No trades logged yet today. Plan the session with a premarket markup." : "No trades were opened on this day."}</p></div>)}
+          : <div className="cx2-f"><div className="cx2-fd"><small>{label(focus.iso)}</small><b>{focus.iso === today ? "Today" : focus.iso > today ? "Upcoming" : "No trades"}</b></div><p>{focus.iso > today ? "Nothing to review yet." : focus.iso === today ? "No trades logged yet today. Plan the session with a premarket trade plan." : "No trades were opened on this day."}</p></div>)}
       </section>
       <aside className="cx2-card cx2-in" aria-label="Calendar performance insights">
         <div className="cx2-ih"><div><h3>Performance insights</h3><small>{view === "daily" ? "Performance by day of week" : `${periodRows.length} ${view === "weekly" ? "week" : "month"}${periodRows.length === 1 ? "" : "s"}`}</small></div><div className="cx2-seg" role="group" aria-label="Performance period">{[["daily", "Daily"], ["weekly", "Weekly"], ["monthly", "Monthly"]].map(([id, text]) => <button key={id} type="button" aria-pressed={view === id} className={view === id ? "is-on" : ""} onClick={() => setInsightView(id)}>{text}</button>)}</div></div>

@@ -106,7 +106,7 @@ export default function MobileDailyRoutine({routine, onUpdate, summaryRef}) {
           <span><AlertTriangle size={20} aria-hidden="true"/></span>
           <div><small>Needs attention</small><strong>{hasInsight ? stats.mostMissed.label : 'Complete today to start your insight'}</strong><p>{hasInsight ? `${stats.mostMissed.missed} missed check${stats.mostMissed.missed === 1 ? '' : 's'} across saved routines.` : 'Your weekly consistency and missed-item trends will build here.'}</p></div>
         </div>
-        <div className="tj-mr-note"><Info size={18} aria-hidden="true"/><span>Opens before your <b>first markup or trade of the day</b> and comes back when the <b>Tokyo session opens</b>. Items show in the order below.</span></div>
+        <div className="tj-mr-note"><Info size={18} aria-hidden="true"/><span>Opens before your <b>first trade plan or trade of the day</b> and comes back when the <b>Tokyo session opens</b>. Items show in the order below.</span></div>
 
         <div className="tj-mr-sech">
           <div><h3>Checklist</h3><small>{items.length} items · {items.filter(item => item.enabled !== false).length} on</small></div>

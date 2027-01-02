@@ -15,7 +15,7 @@ export const DEFAULT_QUESTIONS = {
   sections: [
     { key: "mistakes", label: "Mistakes", prompt: "Mistakes: write your reflection…" },
     { key: "habits", label: "Habits", prompt: "Habits: write your reflection…" },
-    { key: "markups", label: "Markups", prompt: "Markups: write your reflection…" },
+    { key: "markups", label: "Trade plans", prompt: "Trade Plans: write your reflection…" },
     { key: "goals", label: "Goals", prompt: "Goals: write your reflection…" },
     { key: "overall", label: "Overall performance", prompt: "Overall performance: write your reflection…" },
   ],

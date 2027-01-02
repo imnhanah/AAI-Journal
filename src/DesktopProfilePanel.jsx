@@ -70,7 +70,7 @@ export default function DesktopProfilePanel({ page = null, identity, photo, appe
           </div>
           <div className="pf2-prv"><small>Preview</small><b>{nowPreview(region)}</b><span>{region.timezone} · week starts {region.weekStart === 'sunday' ? 'Sunday' : 'Monday'}</span></div>
         </Card>
-        <Card id="set-panels" icon={PanelRight} title="Panels" sub={page ? "Where Log trade, Markups and Review open. Everything else opens as a page." : "Where Log trade, Markups and Profile open."} aside={<span className="pf2-chip">Previews live</span>}>
+        <Card id="set-panels" icon={PanelRight} title="Panels" sub={page ? "Where Log trade, Trade Plans and Review open. Everything else opens as a page." : "Where Log trade, Trade Plans and Profile open."} aside={<span className="pf2-chip">Previews live</span>}>
           <div className="pf2-sides" role="radiogroup" aria-label="Panel side">
             {[['left', 'Left side', 'After the sidebar'], ['right', 'Right side', 'At the right edge']].map(([value, label, note]) => <button key={value} type="button" role="radio" aria-checked={panels.position === value} className={`pf2-sd ${panels.position === value ? 'is-on' : ''}`} onClick={() => panels.onPosition(value)}>
               <span className={`pf2-sdv is-${value}`} aria-hidden="true"><i/><u/></span><span><b>{label}</b><small>{note}</small></span><em aria-hidden="true"><Check size={13} strokeWidth={3}/></em>
@@ -180,7 +180,7 @@ function SettingsYou({ page, identity, photo, photoRef, appearance, region, pane
         <div className="tj-sy-field"><span>Week starts on</span><div className="sp-seg tj-sy-seg" role="group" aria-label="Week starts on">{[['monday', 'Monday'], ['sunday', 'Sunday']].map(([value, label]) => <button key={value} type="button" aria-pressed={region.weekStart === value} onClick={() => region.onWeekStart(value)}>{label}</button>)}</div></div>
       </div>
     </SyCard>
-    <SyCard id="set-panels" icon={PanelRight} title="Panels" sub="Where Log trade, Markups and Review open. Everything else opens as a page." aside={<span className="tj-sy-tag">Previews live</span>}>
+    <SyCard id="set-panels" icon={PanelRight} title="Panels" sub="Where Log trade, Trade Plans and Review open. Everything else opens as a page." aside={<span className="tj-sy-tag">Previews live</span>}>
       <div className="tj-sy-panels">
         <span className="tj-sy-cap">Side</span><span className="tj-sy-cap">Panel behavior</span>
         {[['left', 'Left side', 'After the sidebar'], ['right', 'Right side', 'At the right edge']].map(([value, label, note]) => <button key={value} type="button" role="radio" aria-checked={panels.position === value} className={`tj-sy-tile${panels.position === value ? ' is-on' : ''}`} onClick={() => panels.onPosition(value)}>

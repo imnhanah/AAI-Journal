@@ -1,5 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {LayoutDashboard, Calendar, NotebookText, Briefcase, Pencil, BookOpen, CircleCheck, ClipboardCheck, BarChart3, Smile, Newspaper, Trophy, Target, Landmark, FlaskConical, SlidersHorizontal, WalletCards, Lock, ChevronRight, Radio, X} from 'lucide-react';
+import {LayoutDashboard, Calendar, NotebookText, Briefcase, ClipboardList, BookOpen, CircleCheck, ClipboardCheck, BarChart3, Smile, Newspaper, Trophy, Target, Landmark, FlaskConical, SlidersHorizontal, WalletCards, Lock, ChevronRight, Radio, X} from 'lucide-react';
 import {MOBILE_MEDIA, MOBILE_MORE_PAGES, mobileRoutineStatus} from './mobileNavigation.js';
 import {translate} from './localization';
 import {isRoutineTradingDay} from './dailyRoutine.js';
@@ -8,7 +8,7 @@ import './mobileMoreMenu.css';
 import './mobileQuickActions.css';
 import './mobileBottomBar.css';
 import './mobileMotion.css';
-const icons = {markups:Pencil,reviews:ClipboardCheck,'case-studies':BookOpen,analytics:BarChart3,psychology:Smile,news:Newspaper,goals:Target,challenge:Trophy,finance:Landmark,backtest:FlaskConical,management:SlidersHorizontal};
+const icons = {markups:ClipboardList,reviews:ClipboardCheck,'case-studies':BookOpen,analytics:BarChart3,psychology:Smile,news:Newspaper,goals:Target,challenge:Trophy,finance:Landmark,backtest:FlaskConical,management:SlidersHorizontal};
 // Six workspace cards: Account first, then Case Studies, Finance, Goals, Strategy Testing, Psychology.
 const MORE_TILES = [['case-studies','is-green','Research & evidence'],['finance','is-amber','Accounts & transfers'],['goals','is-green','Plan & track goals'],['backtest','is-blue','Backtest your edge'],['psychology','is-purple','Mindset & habits']];
 const FLOATING_SHEETS = ['add'];
@@ -103,7 +103,7 @@ export default function MobileShell({page, sheet, onSheet, nav, onNavigate, disp
             <span className="tj-qa-ring" style={{'--ring':`${status.total?Math.round(status.ticked/status.total*100):0}%`}}><i>{status.ticked}/{status.total}</i></span>
           </button>}
           <div className="tj-qa-grid">
-            {quickTile('markups',Pencil,'Markup','is-blue',{lock:startDayLock,note:'Plan before execution'})}
+            {quickTile('markups',ClipboardList,'Trade plan','is-blue',{lock:startDayLock,note:'Plan before execution'})}
             {quickTile('journal',NotebookText,'Trade Logs','is-purple',{lock:startDayLock,note:tradeLocked?'Trade locked':'Track every trade'})}
             {quickTile('reviews',ClipboardCheck,'Review','is-accent',{note:'Turn trades into lessons'})}
             {quickTile('challenge',Trophy,'Challenge','is-amber',{note:challengeEnabled?'Build your account':'Start a challenge'})}

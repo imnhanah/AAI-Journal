@@ -47,7 +47,7 @@ test('Analytics v2 does not inherit the legacy full-height scroll tracks', () =>
 });
 
 test('Analytics v2 Edge has entry models, instruments and markups with a section bar', () => {
-  assert.match(journal, /<AnSectionNav items=\{\[\["models", "Entry models"\], \["instruments", "Instruments"\], \["markups", "Markups"\]\]\}\/>/);
+  assert.match(journal, /<AnSectionNav items=\{\[\["models", "Entry models"\], \["instruments", "Instruments"\], \["markups", "Trade plans"\]\]\}\/>/);
   assert.match(journal, /const edgeModels = \[\.\.\.tagStats\]\.sort\(\(a, b\) => b\.netPnl - a\.netPnl\);/);
   assert.match(journal, /const topMarkup = markupRows\.length \? markupRows\[0\] : null;/);
   assert.match(journal, /const reviewMarkup = \[\.\.\.markupRows\]\.reverse\(\)\.find\(\(row\) => row\.count && row\.pnl < 0\) \|\| null;/);

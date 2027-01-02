@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { BarChart2, Brain, CheckCircle2, ChevronDown, Clock3, Crosshair, WalletCards } from 'lucide-react';
 import './tradePanel.css';
 import './logTradeAccounts.css';
+import ChallengeTag from './ChallengeTag.jsx';
 
 // Desktop Log trade side panel (redesign): folding chapters, a progress rail, the position tool and mood chips.
 // Presentational only; NewTradeModal owns every value.
@@ -68,7 +69,7 @@ export function AccountPicks({ accounts, selected, onToggle }) {
     const on = selected.has(account.id), locked = Boolean(account.lockedReason);
     return <button key={account.id} type="button" className={`la-pick a${index % 3}${on ? ' is-on' : ''}${locked ? ' is-locked' : ''}`} aria-pressed={on} disabled={locked} title={account.lockedReason || undefined} onClick={() => onToggle(account, !on)}>
       <span className="la-av" aria-hidden="true">{accountInitials(account.name)}</span>
-      <span className="la-pick-tx"><b>{account.name}</b>{locked && <small>Locked · {account.lockedReason}</small>}</span>
+      <span className="la-pick-tx"><b>{account.name}</b>{locked ? <small>Locked · {account.lockedReason}</small> : <ChallengeTag id={account.id}/>}</span>
       <span className="la-ck" aria-hidden="true">✓</span>
     </button>;
   })}</div>;
@@ -76,7 +77,7 @@ export function AccountPicks({ accounts, selected, onToggle }) {
 
 const cleanAmount = (value, signed) => { let text = String(value).replace(/\u2212/g, '-').replace(signed ? /[^\d.-]/g : /[^\d.]/g, ''); if (signed) text = text.replace(/(?!^)-/g, ''); return text; };
 
-export function ResultRow({ id, name, index = 0, challenge = null, gross, commission, swap, money, onGross, onCommission, onSwap }) {
+export function ResultRow({ id, name, tagId = null, index = 0, challenge = null, gross, commission, swap, money, onGross, onCommission, onSwap }) {
   const [costsOpen, setCostsOpen] = useState(false);
   const blank = gross === '' || gross == null || gross === '-';
   const net = blank ? null : (Number(gross) || 0) - (Number(commission) || 0) - (Number(swap) || 0);
@@ -85,7 +86,7 @@ export function ResultRow({ id, name, index = 0, challenge = null, gross, commis
   return <div className={`la-row a${index % 3}`}>
     <i className="la-edge" aria-hidden="true"/>
     <div className="la-body">
-      <div className="la-top"><span className="la-av" aria-hidden="true">{accountInitials(name)}</span><span className="la-name"><b>{name}</b>{challenge && <small>Challenge · Level {challenge.level}</small>}</span><span className={`la-st ${status[0]}`}>{status[1]}</span></div>
+      <div className="la-top"><span className="la-av" aria-hidden="true">{accountInitials(name)}</span><span className="la-name"><b>{name}</b>{tagId ? <ChallengeTag id={tagId} level={challenge?.level}/> : challenge && <small>Challenge · Level {challenge.level}</small>}</span><span className={`la-st ${status[0]}`}>{status[1]}</span></div>
       <div className="la-ent">
         <label className="la-f"><small>Gross P&amp;L</small><span className="la-amt"><span aria-hidden="true">$</span><input id={id} inputMode="decimal" placeholder="0.00" aria-label={`${name} gross P&L`} value={gross ?? ''} onChange={(event) => onGross(cleanAmount(event.target.value, true))}/></span></label>
         <span className="la-net"><small>Net</small><b className={net == null || net === 0 ? 'is-muted' : net > 0 ? 'is-gain' : 'is-loss'}>{net == null ? '—' : money(net)}</b></span>

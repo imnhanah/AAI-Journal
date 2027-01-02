@@ -7,9 +7,9 @@ const css = readFileSync(new URL('./desktopMarkups.css', import.meta.url), 'utf8
 
 test('desktop Markups uses the v2 layout and keeps its actions', () => {
   assert.match(view, /import '\.\/desktopMarkups\.css';/);
-  assert.match(view, /<section className="mk2" aria-label="Markups session planner">/);
+  assert.match(view, /<section className="mk2" aria-label="Trade plans session planner">/);
   assert.match(view, /onClick=\{\(\)=>onTrade\?\.\(current\)\}/);
-  assert.match(view, /if\(await confirm\(\{title:'Delete markup\?'/);
+  assert.match(view, /if\(await confirm\(\{title:'Delete trade plan\?'/);
 });
 
 test('Markups sorts oldest first and Reset clears filters and sort', () => {

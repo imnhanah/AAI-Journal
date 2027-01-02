@@ -22,7 +22,7 @@ export function TradingQuote({ quote }) {
 }
 
 export default function JournalSignalHeader({loginQuote, ...data}) {
-  const names = {tradelog:'Trade Log',reviews:'Review',markups:'Markups',dashboard:'Dashboard',calendar:'Calendar',challenge:'Challenge',backtest:'Backtest',analytics:'Analytics',finance:'Finance',psychology:'Psychology',insights:'Insights',news:'News'};
+  const names = {tradelog:'Trade Log',reviews:'Review',markups:'Trade Plans',dashboard:'Dashboard',calendar:'Calendar',challenge:'Challenge',backtest:'Backtest',analytics:'Analytics',finance:'Finance',psychology:'Psychology',insights:'Insights',news:'News'};
   const message = journalSignal(data);
   const [quoteIndex] = React.useState(nextQuoteIndex);
   const pageQuote = TRADING_QUOTES[quoteIndex] || loginQuote;

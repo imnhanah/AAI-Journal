@@ -1,4 +1,5 @@
 import ChallengePaceFields from './ChallengePaceFields.jsx';
+import { ChallengeModeIcon } from './ChallengeTag.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import ChallengeControls, { ChallengePausedBanner } from './ChallengeControls.jsx';
 import { createPortal } from 'react-dom';
@@ -19,9 +20,9 @@ const VIEWS = [['overview', 'Overview', LayoutGrid], ['list', 'Level list', List
 const STATUS = [['', 'not', 'Not started'], ['In progress', 'progress', 'In progress'], ['Pass', 'passed', 'Passed'], ['Step back', 'step', 'Step back']];
 const LABEL = { not: 'Ahead', progress: 'In progress', passed: 'Passed', step: 'Stepped back', funded: 'Funded' };
 const MODES = {
-  risk: ['Mode 1', 'Risk limit', 'One loss bigger than 40% of the level’s risk steps you back one level.'],
-  streak: ['Mode 2', 'Two-loss streak', 'Two losses on the same level step you back one level.'],
-  adaptive: ['Mode 3', 'Adaptive balance', 'Every level is sized from your real balance.'],
+  risk: ['Fixed risk ladder', 'Loss Limit', 'Each level has a set risk and lot size. One loss bigger than 40% of the level’s risk steps you back a level.'],
+  streak: ['Fixed risk ladder', 'Loss Streak', 'Each level has a set risk and lot size. Two losses on the same level step you back a level.'],
+  adaptive: ['Sized from your balance', 'Adaptive Risk', 'Each level is sized from your real balance, so risk grows and shrinks with your account. You choose what steps you back.'],
 };
 const STEP_BACK = { one: ['One loss', 'Any loss steps back'], two: ['Two losses', 'The second loss steps back'], net: ['Net loss', 'Wins and losses add up'] };
 const LENGTHS = [10, 15, 20, 30];
@@ -284,7 +285,7 @@ function Journey({ trail, trades, plan, current, fmt, state, complete, start, co
     </section>
   </div>;
 }
-const p_modeName = (mode) => (MODES[mode] ? `${MODES[mode][0]} · ${MODES[mode][1]}` : 'Challenge');
+const p_modeName = (mode) => (MODES[mode] ? MODES[mode][1] : 'Challenge');
 
 function LevelList(p) {
   const { plan, current, state, complete, fmt, display, unitToggle, maxFund, adaptive, trail, setSelected, setView, live, profitTarget, balanceTarget, countsLosses } = p;
@@ -347,7 +348,7 @@ function Rules(p) {
   };
   return <div className="cx3-rules">
     <section className="cx3-card">
-      <div className="cx3-mode"><span className="cx3-mi">{mode === 'adaptive' ? 3 : mode === 'streak' ? 2 : 1}</span><div><span className="cx3-eb">Your mode</span><b>{MODES[mode]?.[1] || p.modeName}</b><span className="cx3-mut cx3-sm">{p.rewardLabel} · {plan.length} levels{adaptive ? ` · step back: ${STEP_BACK[stepRule][0].toLowerCase()}` : ''}</span></div></div>
+      <div className="cx3-mode"><span className="cx3-mi"><ChallengeModeIcon mode={mode} size={16}/></span><div><span className="cx3-eb">Your mode</span><b>{MODES[mode]?.[1] || p.modeName}</b><span className="cx3-mut cx3-sm">{p.rewardLabel} · {plan.length} levels{adaptive ? ` · step back: ${STEP_BACK[stepRule][0].toLowerCase()}` : ''}</span></div></div>
       {rules.items.map(([label, text]) => { const Icon = (RULE_ICONS.find(([test]) => test.test(label)) || [null, Info])[1]; const ex = example(label);
         return <div className="cx3-rule" key={label}><i><Icon size={17}/></i><div><b>{label}</b><p>{text}</p>{ex && <div className="cx3-ex">{ex}</div>}</div></div>; })}
       <div className="cx3-rule"><i><ShieldCheck size={17}/></i><div><b>Net P&amp;L only</b><p>Every profit and loss check uses net P&amp;L after commission, swap and other recorded costs.</p></div></div>
@@ -355,7 +356,7 @@ function Rules(p) {
     <div className="cx3-rside">
       <Simulator {...p}/>
       <section className="cx3-card"><span className="cx3-eb">Other modes</span>
-        {Object.entries(MODES).filter(([key]) => key !== mode).map(([key, [kicker, title, text]]) => <div className="cx3-om" key={key}><b>{kicker} · {title}</b><span className="cx3-mut cx3-sm">{text} {key === 'adaptive' ? 'From 1R.' : `${challengeRewardRange(key)[0]}R – ${challengeRewardRange(key)[1]}R.`}</span></div>)}
+        {Object.entries(MODES).filter(([key]) => key !== mode).map(([key, [kicker, title, text]]) => <div className="cx3-om" key={key}><b>{title}</b><span className="cx3-mut cx3-sm">{text} {key === 'adaptive' ? 'From 1R.' : `${challengeRewardRange(key)[0]}R – ${challengeRewardRange(key)[1]}R.`}</span></div>)}
         <p className="cx3-mut cx3-sm">The mode is fixed once trades are linked. Start a new challenge to use another one.</p>
       </section>
     </div>

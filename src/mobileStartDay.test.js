@@ -31,7 +31,7 @@ test('News keeps the ticks, there is no Guardrails link, and a failed save stays
 });
 
 test('the save button says what will happen next', () => {
-  assert.match(screen, /'Save & open markup'/);
+  assert.match(screen, /'Save & open trade plan'/);
   assert.match(screen, /'Finish Start day'/);
   assert.match(screen, /'Save progress'/);
 });

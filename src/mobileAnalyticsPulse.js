@@ -74,7 +74,7 @@ export function pulseMarkupRows(markups = [], trades = [], currency = 'USD', sta
     const execution = linked.length ? `${linked.length} trade${linked.length === 1 ? '' : 's'} · ${Math.round(wins / linked.length * 100)}% WR` : 'Waiting for trade';
     const bias = markup.bias || 'Neutral';
     return {
-      id: markup.id, name: `${markup.instrument || 'Markup'} · ${markup.date || '—'}`,
+      id: markup.id, name: `${markup.instrument || 'Trade plan'} · ${markup.date || '—'}`,
       grade: /bull/i.test(bias) ? 'Bull' : /bear/i.test(bias) ? 'Bear' : 'Flat', badGrade: /bear/i.test(bias),
       value, sub: `${state} · ${execution}`,
       details: [

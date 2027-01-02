@@ -125,7 +125,7 @@ test('New markup: desktop-only layout on the same fields and save; Time is the o
   // The writing boxes grow with a helper kept outside the component, so it is not re-run on every render.
   assert.match(journal, /\nconst growWriting = \(node\) => \{[^\n]*\n(?:\/\/[^\n]*\n)*function MarkupModal\(|\nconst growWriting = \(node\) => \{[^\n]*\nfunction MarkupModal\(/);
   assert.match(journal, /<textarea id=\{`sp-markup-\$\{key\}`\} ref=\{growWriting\}[^\n]*onChange=\{\(event\) => \{ onChange\(event\.target\.value\); growWriting\(event\.target\); \}\}/);
-  assert.match(journal, /if \(embedded\) return desk \? deskContent : phone \? phoneMarkup : content;\n\s*return <Modal title=\{editing \? "Edit Markup" : "New premarket markup"\}/);
+  assert.match(journal, /if \(embedded\) return desk \? deskContent : phone \? phoneMarkup : content;\n\s*return <Modal title=\{editing \? "Edit Trade Plan" : "New premarket trade plan"\}/);
   assert.match(journal, /if \(!f\.time\) \{ setDeskTab\(0\); requestAnimationFrame/);
   assert.match(journal, /<Field label="Time" required id="markup-field-time" error=\{deskTried && !f\.time \? "Choose a time\." : ""\}>/);
   assert.match(journal, /\{deskTried && !f\.time \? "1 required field is missing" : !f\.time \? "1 required field to go" : "Ready to save"\}/);

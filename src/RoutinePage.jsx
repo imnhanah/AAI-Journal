@@ -94,7 +94,7 @@ export default function RoutinePage({ entryKind = 'markup', routine, firstName, 
   const sessionLabel = SESSIONS.find(([code]) => code === sessionCode)?.[1] || session;
   const almost = checked.length >= Math.ceil(items.length * 2 / 3);
   const greeting = now.getHours() < 12 ? 'Good morning' : now.getHours() < 17 ? 'Good afternoon' : 'Good evening';
-  const saveLabel = saveAndOpenMarkup ? 'Save & open markup →' : continueOnly ? 'Save progress' : entryKind === 'trade' ? 'Save & open trade →' : 'Save & open markup →';
+  const saveLabel = saveAndOpenMarkup ? 'Save & open trade plan →' : continueOnly ? 'Save progress' : entryKind === 'trade' ? 'Save & open trade →' : 'Save & open trade plan →';
   const order = groups.flatMap((group) => group.rows.map((row, index) => ({ id:row.id, gap:index === 0 && group !== groups[0] })));
   const toggle = (id) => {
     const next = ticked.includes(id) ? ticked.filter((value) => value !== id) : [...ticked, id];
@@ -122,7 +122,7 @@ export default function RoutinePage({ entryKind = 'markup', routine, firstName, 
         <div>
           <span className="rp-eyebrow">Daily routine · {now.toLocaleDateString([], { weekday:'short', day:'numeric', month:'short' })}</span>
           <h1 id="rp-title">{done ? <>Ready to <span>trade.</span></> : almost ? <>Almost <span>there.</span></> : <>{greeting}, <span>{firstName}</span></>}</h1>
-          <p>{done ? 'Every check is done for today.' : checked.length >= Math.ceil(items.length / 2) ? "You're building momentum." : 'Start strong. One check at a time, then open your markup.'}</p>
+          <p>{done ? 'Every check is done for today.' : checked.length >= Math.ceil(items.length / 2) ? "You're building momentum." : 'Start strong. One check at a time, then open your trade plan.'}</p>
         </div>
         <div className="rp-ring" aria-label={`${checked.length} of ${items.length} routine items ticked`}>
           <svg viewBox="0 0 92 92" aria-hidden="true"><circle cx="46" cy="46" r="40" className="rp-ring-bg"/><circle cx="46" cy="46" r="40" className="rp-ring-fg" strokeDasharray={RING} strokeDashoffset={RING * (1 - (items.length ? checked.length / items.length : 0))}/></svg>

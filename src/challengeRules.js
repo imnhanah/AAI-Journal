@@ -22,7 +22,7 @@ const ADAPTIVE_STEP_BACK_TEXT = {
 export function challengeRulesFor(mode = 'risk', stepBack) {
   if (mode === 'adaptive') {
     return {
-      title: 'Mode 3 · Adaptive Balance rules',
+      title: 'Adaptive Risk rules',
       items: [
         ADAPTIVE_PASS,
         ADAPTIVE_STEP_BACK_TEXT[normaliseAdaptiveStepBack(stepBack)],
@@ -34,7 +34,7 @@ export function challengeRulesFor(mode = 'risk', stepBack) {
   }
   if (mode === 'streak') {
     return {
-      title: 'Mode 2 · Two-Loss Streak rules',
+      title: 'Loss Streak rules',
       items: [
         PASS,
         ['How you step back', 'Two losses on the same level step you back one level. A loss means a trade with negative net P&L after costs. A win that does not pass the level, or a breakeven, does not clear the count. A Level 1 loss stays on Level 1.'],
@@ -43,7 +43,7 @@ export function challengeRulesFor(mode = 'risk', stepBack) {
     };
   }
   return {
-    title: 'Mode 1 · Risk Limit rules',
+    title: 'Loss Limit rules',
     items: [
       PASS,
       ['How you step back', 'One closed trade with a net loss greater than 40% of the level’s planned risk steps you back one level. Net P&L includes commission, swap and other recorded costs. Exactly 40% does not trigger this rule, and smaller losses do not accumulate toward it. The separate minimum-balance rule still applies. A Level 1 loss stays on Level 1.'],

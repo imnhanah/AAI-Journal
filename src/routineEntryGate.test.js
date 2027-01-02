@@ -137,6 +137,6 @@ test('all live trade creation entry points use the shared gate; edits and backte
   assert.match(code,/entryKind=\{routineEntryKind\}/);
   assert.match(code,/onClose=\{closeDailyRoutine\}/);
   const popup=readFileSync(new URL('./DailyRoutine.jsx',import.meta.url),'utf8');
-  assert.match(popup,/entryKind==='trade'\?'Save & open trade →':'Save & open markup →'/);
+  assert.match(popup,/entryKind==='trade'\?'Save & open trade →':'Save & open trade plan →'/);
   assert.match(popup,/REQUIRE_ALL&&!done/);
 });

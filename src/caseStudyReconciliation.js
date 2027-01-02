@@ -75,7 +75,7 @@ const STUDY_FIELD_GROUPS=[
   ['archived','Archived',['archived']],
   ['favorite','Favorite',['favorite']],
   ['tradeIds','Linked trades',['tradeIds']],
-  ['markupIds','Linked markups',['markupIds']],
+  ['markupIds','Linked trade plans',['markupIds']],
   ['relatedStudyIds','Related studies',['relatedStudyIds']],
 ];
 const studyFieldChoiceKey=(studyId, fieldId) => `study:${studyId}:field:${fieldId}`;

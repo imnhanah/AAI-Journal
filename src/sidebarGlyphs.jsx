@@ -1,7 +1,7 @@
 // Sidebar icons: one rounded fine-line set, drawn for the sidebar only.
 const PATHS = {
   dashboard: <path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-4v-6h-5v6h-4A1.5 1.5 0 0 1 4 19z"/>,
-  markups: <path d="M7 3.5h10a1 1 0 0 1 1 1V21l-6-4-6 4V4.5a1 1 0 0 1 1-1z"/>,
+  markups: <><rect x="8.5" y="2.5" width="7" height="4" rx="1.2"/><path d="M15.5 4.5h2a2 2 0 0 1 2 2V19a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2h2M12 11h4M12 16h4M8.5 11h.01M8.5 16h.01"/></>,
   tradelog: <><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 9h8M8 12h8M8 15h5"/></>,
   reviews: <><circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.2l2.4 2.4 4.6-5.1"/></>,
   analytics: <><rect x="4" y="11" width="4" height="9" rx="2"/><rect x="10" y="5" width="4" height="15" rx="2"/><rect x="16" y="13" width="4" height="7" rx="2"/></>,

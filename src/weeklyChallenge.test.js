@@ -39,7 +39,7 @@ test('a row carries last week, this week and now, and a week of no trades holds'
   const row = weeklyChallengeRow({ id: 'a', name: 'Test', progress, scoped: scoped([trade(1, 3, 10, 40)]) }, week, 'monday');
   assert.equal(row.start, row.now);
   assert.equal(row.delta, 0);
-  assert.equal(row.mode, 'Mode 1 · Risk limit');
+  assert.equal(row.mode, 'Loss Limit');
   assert.ok(row.last !== null);
 });
 

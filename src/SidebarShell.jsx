@@ -50,7 +50,9 @@ export default function SidebarShell({open,page,children,v2=false}) {
     const label=control.getAttribute('aria-label');
     if(!label)return;
     const bounds=control.getBoundingClientRect();
-    setTip(current=>current?.label===label?current:{label,top:bounds.top+bounds.height/2,left:bounds.right+12});
+    // Start past the rail's edge so the name never tucks under the rail or its border.
+    const rail=ref.current.getBoundingClientRect();
+    setTip(current=>current?.label===label?current:{label,top:bounds.top+bounds.height/2,left:Math.max(bounds.right,rail.right)+10});
   };
   return <aside ref={ref} className={`tj-sidebar tj-sidebar-v2 ${shown?'tj-sidebar-shown':'tj-sidebar-collapsed'}${slide?` ${slide}`:''}`}
     data-scroll-top={edges.top} data-scroll-bottom={edges.bottom} onPointerOverCapture={showTip} onPointerLeave={()=>setTip(null)} onFocusCapture={showTip} onBlurCapture={event=>{if(!event.currentTarget.contains(event.relatedTarget))setTip(null);}}>

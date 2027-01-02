@@ -46,7 +46,7 @@ test('active Dashboard chart tooltips retain their shared renderer', () => {
 });
 
 test('active Dashboard account challenges retain their shared panel', () => {
-  assert.match(journal, /function AccountChallengeDashboardPanel\(\{ balance, trades, userId, workspace \}\)/);
+  assert.match(journal, /function AccountChallengeDashboardPanel\(\{ balance, trades, userId, workspace, onOpen \}\)/);
   assert.match(journal, /accountChallenges\.map\(\(balance\) => <AccountChallengeDashboardPanel/);
   assert.match(journal, /useBalanceChallenge\(\{ \.\.\.balance, trades, balances: workspace\.balances/);
 });

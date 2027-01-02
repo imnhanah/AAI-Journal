@@ -537,7 +537,7 @@ function MonthDetail({ review, ctx, written, sectionCount }) {
         </div>
       </div>
       <div className="rv-editorial-group">
-        <span className="rv-editorial-kicker">Mistakes · habits · markups</span>
+        <span className="rv-editorial-kicker">Mistakes · habits · trade plans</span>
         <div className="rv-editorial-columns rv-editorial-columns--three">
           {ctx.editorialLong("mistakes", "What mistakes did I make this month and what caused them?", "Start writing…", 4)}
           {ctx.editorialLong("habits", "How consistently did I follow my trading routine this month?", "Start writing…", 4)}
@@ -695,7 +695,7 @@ function QuarterDetail({ review, ctx, written, sectionCount }) {
           <span className="rv-editorial-steps" aria-label={`${written} of ${sectionCount} reflection sections written`}>
             {Array.from({ length: 5 }, (_, index) => <i key={index} className={index < written ? "is-done" : ""} />)}
           </span>
-          {ctx.aai({ fields: [...ctx.glanceFields, ...[["goals", "What are my goals for next quarter?"], ["habits", "Which habits will I keep or strengthen next quarter?"], ["mistakes", "Which recurring mistakes will I address?"], ["technical0", "What commonalities were present in my winning trades?"], ["technical1", "What commonalities were present in my losing trades?"], ["technical2", "Are there any strategy rules I need to tweak, add, or remove?"], ["markups", "How accurate were my markups and directional bias?"], ["overall", "What did I do well across this quarter?"]].map(([key, label]) => ({ key, label }))] })}
+          {ctx.aai({ fields: [...ctx.glanceFields, ...[["goals", "What are my goals for next quarter?"], ["habits", "Which habits will I keep or strengthen next quarter?"], ["mistakes", "Which recurring mistakes will I address?"], ["technical0", "What commonalities were present in my winning trades?"], ["technical1", "What commonalities were present in my losing trades?"], ["technical2", "Are there any strategy rules I need to tweak, add, or remove?"], ["markups", "How accurate were my trade plans and directional bias?"], ["overall", "What did I do well across this quarter?"]].map(([key, label]) => ({ key, label }))] })}
         </div>
         <div className="rv-editorial-group">
           <span className="rv-editorial-kicker">Action plan</span>
@@ -714,9 +714,9 @@ function QuarterDetail({ review, ctx, written, sectionCount }) {
           </div>
         </div>
         <div className="rv-editorial-group">
-          <span className="rv-editorial-kicker">Markups · overall performance</span>
+          <span className="rv-editorial-kicker">Trade Plans · overall performance</span>
           <div className="rv-editorial-columns rv-editorial-columns--two">
-            {ctx.editorialLong("markups", "How accurate were my markups and directional bias?", "Start writing…", 4)}
+            {ctx.editorialLong("markups", "How accurate were my trade plans and directional bias?", "Start writing…", 4)}
             {ctx.editorialLong("overall", "What did I do well across this quarter?", "Start writing…", 4)}
           </div>
         </div>
@@ -864,7 +864,7 @@ function YearDetail({ review, ctx, questions, written, sectionCount, onJump }) {
             </div>
           </div>
           <div className="rv-editorial-group">
-            <span className="rv-editorial-kicker">Mistakes · habits · markups</span>
+            <span className="rv-editorial-kicker">Mistakes · habits · trade plans</span>
             <div className="rv-editorial-columns rv-editorial-columns--three">
               {ctx.editorialLong("mistakes", "What mistakes did I make this period and what caused them?", "Start writing…", 4)}
               {ctx.editorialLong("habits", "How consistently did I follow my trading routine this period?", "Start writing…", 4)}

@@ -96,8 +96,8 @@ export const TRADE_RECORD = [
     id: 'plan',
     label: 'Plan',
     heading: 'THE PLAN, WRITTEN BEFORE THE SESSION',
-    rows: [['Bias', 'Bearish'], ['Key level', 'Prior-day high 1.0905'], ['Expectation', 'Sweep of the high, then displacement lower'], ['Linked markup', '14 Oct 2026 · EUR/USD · Bearish']],
-    note: 'The trade links back to its markup, so what you planned and what you did sit side by side.',
+    rows: [['Bias', 'Bearish'], ['Key level', 'Prior-day high 1.0905'], ['Expectation', 'Sweep of the high, then displacement lower'], ['Linked trade plan', '14 Oct 2026 · EUR/USD · Bearish']],
+    note: 'The trade links back to its trade plan, so what you planned and what you did sit side by side.',
   },
   {
     id: 'execution',
@@ -178,7 +178,7 @@ export const PLATFORMS = [
 ];
 
 export const IMPORT_FACTS = [
-  'Closed positions become normal journal trades, so you can add markups and reviews to them.',
+  'Closed positions become normal journal trades, so you can add trade plans and reviews to them.',
   'Uploading the same statement again skips duplicates. Nothing is counted twice.',
   'Imported deposits set your account base. Net P&L stays trade-only.',
 ];
@@ -190,7 +190,7 @@ export const STEPS = [
 ];
 
 export const ALSO_INSIDE = [
-  ['Plan', ['Start Day routine', 'Markups', 'Post-session review']],
+  ['Plan', ['Start Day routine', 'Trade Plans', 'Post-session review']],
   ['Record', ['Entry and exit screenshots', 'Multiple accounts']],
   ['Review', ['Trade reviews', 'Monthly, quarterly and yearly reviews', 'Psychology', 'Rules']],
   ['Understand', ['Dashboard', 'Calendar']],
@@ -199,11 +199,11 @@ export const ALSO_INSIDE = [
 ];
 
 export const FAQS = [
-  ['What is AAICOREFX, and how does it work?', 'AAICOREFX is a trading journal and performance analysis platform designed to help traders track their trades, understand their performance, and improve their trading habits. It brings together your trading dashboard, advanced analytics, pre-trade markups, and strategy case studies in one organized workspace.'],
+  ['What is AAICOREFX, and how does it work?', 'AAICOREFX is a trading journal and performance analysis platform designed to help traders track their trades, understand their performance, and improve their trading habits. It brings together your trading dashboard, advanced analytics, pre-trade trade plans, and strategy case studies in one organized workspace.'],
   ['Can I import trades from MT4, MT5, or cTrader?', 'Yes. AAICOREFX allows you to import your trading history from MetaTrader 4 (MT4), MetaTrader 5 (MT5), and cTrader using supported HTML or CSV files. This makes it easier to track and analyze your trading performance without manually entering every trade.'],
   ['What trading statistics can I track with AAICOREFX?', 'AAICOREFX provides a dashboard where you can monitor your profit and loss (P&L) and review your overall trading performance. Its analytics section goes deeper, helping you understand your trading behavior, recognize patterns, and identify areas for improvement.'],
   ['How is AAICOREFX different from a regular trading journal?', 'AAICOREFX goes beyond simply recording wins and losses. It combines trade tracking, performance analytics, pre-trade planning, and strategy research in one platform, giving you a more complete understanding of your trading journey.'],
-  ['Can I plan my trades before entering the market?', 'Yes. AAICOREFX includes a dedicated Markup Space where you can prepare and document your trade ideas before executing them. This helps you organize your market analysis, plan potential setups, and approach your trades with greater structure and clarity.'],
+  ['Can I plan my trades before entering the market?', 'Yes. AAICOREFX includes a dedicated Trade Plans space where you can prepare and document your trade ideas before executing them. This helps you organize your market analysis, plan potential setups, and approach your trades with greater structure and clarity.'],
   ['Can I study and develop new trading strategies with AAICOREFX?', 'Absolutely. The Case Study workspace allows you to research trading concepts, document new strategies, and organize your findings in one place. Whether you’re exploring a different trading approach or refining an existing strategy, AAICOREFX provides a dedicated space for your research and development.'],
   ['Does using AAICOREFX guarantee profitable trading?', 'No. AAICOREFX does not guarantee profits or trading success. It is designed to help you track your performance, analyze your trading behavior, and make more informed decisions through structured journaling and insights. Trading involves risk, and your results ultimately depend on your strategy, risk management, discipline, and market conditions.'],
 ];

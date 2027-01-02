@@ -20,7 +20,7 @@ test('routine phone completion decor and close affordance do not change save beh
   assert.match(css,/inset:4px/);
   assert.match(source,/role="tablist" aria-label="Routine session view"/);
   assert.match(source,/setSelectedSession\(code\)/);
-  assert.match(source,/saveAndOpenMarkup\?'Save & open markup →'/);
+  assert.match(source,/saveAndOpenMarkup\?'Save & open trade plan →'/);
 });
 test('phone routine dismissal saves nothing and fade responds to real scroll overflow',()=>{
   assert.match(source,/scrollHeight-list.clientHeight-list.scrollTop>2/);

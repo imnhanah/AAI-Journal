@@ -1,0 +1,8 @@
+/* One year switch for every year page. Tokens only; perfect circles; no outlines; selected-style fill on hover. */
+.tj-root .tj-year-switch {display:inline-flex;flex:none;align-items:center;gap:2px;padding:3px;border-radius:999px;background:color-mix(in oklab,var(--text) 7%,transparent);}
+.tj-root .tj-year-switch-arrow {display:grid;flex:0 0 30px;width:30px;height:30px;padding:0;place-items:center;border:0;border-radius:50%;outline:0;background:transparent;color:var(--text);cursor:pointer;box-shadow:none;transition:background .15s ease,color .15s ease;}
+.tj-root .tj-year-switch-arrow:focus,.tj-root .tj-year-switch-arrow:focus-visible {outline:0;box-shadow:none;}
+.tj-root .tj-year-switch-arrow:hover:not(:disabled) {background:var(--tj-sel-fill,color-mix(in oklab,var(--accent) 18%,transparent));}
+.tj-root .tj-year-switch-arrow:disabled {color:color-mix(in oklab,var(--muted,var(--text)) 38%,transparent);cursor:default;}
+.tj-root .tj-year-switch-value {min-width:52px;padding:0 4px;text-align:center;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.tj-root .tj-analytics-period-wrap.tj-has-year {display:flex;align-items:center;gap:8px;}

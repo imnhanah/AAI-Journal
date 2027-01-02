@@ -9,9 +9,10 @@ import './challengeDeskV3.css';
 // "Continue with Adaptive". It edits the same `setup` draft as ChallengeSetupWindow and saves through the same
 // onSave, so the plan maths and persistence are unchanged. Phones keep ChallengeSetupWindow.
 const MODES = {
-  risk: ['Mode 1', 'Risk limit', 'One loss bigger than 40% of the level’s risk steps you back.'],
-  streak: ['Mode 2', 'Two-loss streak', 'Two losses on the same level step you back.'],
-  adaptive: ['Mode 3', 'Adaptive balance', 'Every level sized from your real balance, with your own risk and drawdown.'],
+  risk: ['Fixed risk ladder', 'Loss Limit', 'Each level has a set risk and lot size. One loss bigger than 40% of the level’s risk steps you back a level.'],
+  streak: ['Fixed risk ladder', 'Loss Streak', 'Each level has a set risk and lot size. Two losses on the same level step you back a level.'],
+  adaptive: ['Sized from your balance', 'Adaptive Risk', 'Each level is sized from your real balance, so risk grows and shrinks with your account. You choose what steps you back.'],
+
 };
 const PRESETS = [['Conservative', 5, 25], ['Balanced', 10, 50], ['Aggressive', 15, 60]];
 const STEP_BACK = { one: ['One loss', 'Any loss steps back'], two: ['Two losses', 'Second loss on the level'], net: ['Net loss', 'Wins and losses add up'] };
@@ -92,11 +93,11 @@ export default function ChallengeStartDesk({ setup, setSetup, currency = 'USD', 
           <div className="cx3s-bar" style={{ gridTemplateColumns: `repeat(${levelCount},minmax(0,1fr))` }}>{Array.from({ length: levelCount }, (_, index) => <i key={index} className={mode && index + 1 === Math.min(startLevel, levelCount) ? `is-me${balanceIssue ? ' is-bad' : ''}` : !adaptive && index + 1 <= maxStart ? 'is-ok' : ''}/>)}</div>
           <div className="cx3s-bl"><span>1</span>{!adaptive && <span>Start limit · Level {maxStart}</span>}<span>{levelCount}</span></div></div>
         {balanceIssue && <div className="cx3s-warn"><b>This balance starts past the halfway level</b><p>{fmt(start)} would fund Level {issue.fundedLevel}, but a {levelCount}-level plan can only start up to Level {issue.maxFundedLevel ?? maxStart}. Pick a setup that fits:</p>
-          <div className="cx3s-fits">{fits.map((item) => <button type="button" key={`${item.mode}-${item.levelCount}`} onClick={() => applyFit(item)}>{MODES[item.mode][0]} · {item.levelCount} levels · {item.rewardMin}R+</button>)}<button type="button" onClick={() => applyFit({ mode: 'adaptive', levelCount })}>Mode 3 · Adaptive</button></div></div>}
+          <div className="cx3s-fits">{fits.map((item) => <button type="button" key={`${item.mode}-${item.levelCount}`} onClick={() => applyFit(item)}>{MODES[item.mode][1]} · {item.levelCount} levels · {item.rewardMin}R+</button>)}<button type="button" onClick={() => applyFit({ mode: 'adaptive', levelCount })}>Adaptive Risk</button></div></div>}
         {ladder ? <>
           <svg className="cx3s-lad" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true"><path d={ladder} vectorEffect="non-scaling-stroke"/></svg>
           <div className="cx3-diff">
-            <div><span>Plan</span><b>{MODES[mode][0]} · {reward}R · {levelCount} levels</b></div>
+            <div><span>Plan</span><b>{MODES[mode][1]} · {reward}R · {levelCount} levels</b></div>
             {first && <div><span>First trade risk</span><b>{fmt(first.risk)}</b></div>}
             {first && <div><span>First level target</span><b>{fmt(first.profit)}</b></div>}
             {adaptive && <div><span>Pauses at</span><b>{fmt(start * (1 - draw / 100))}</b></div>}

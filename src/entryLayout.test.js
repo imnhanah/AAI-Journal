@@ -32,7 +32,7 @@ test('markup uses one continuous panel form while trade retains its own steps', 
 
 test('entry panels keep draft data on failures and ask before discarding changes', () => {
   assert.match(journal, /You have unsaved trade changes\. Closing now will discard them\./);
-  assert.match(journal, /You have unsaved markup changes\. Closing now will discard them\./);
+  assert.match(journal, /You have unsaved trade plan changes\. Closing now will discard them\./);
   assert.match(journal, /if \(res\.error\).*return false/);
   assert.match(journal, /setModal\(null\); setTradeEditor\(clearEntryEditor\); setTradePanelStep\(0\);[\s\S]*return true/);
 });

@@ -143,7 +143,7 @@ function ProcessCard({trade}) {
   const rule = item => <div key={item.ruleId || item.name} className={`tj-jr-rule${item.checked ? '' : ' is-off'}`}><i aria-hidden="true">{item.checked ? <Check size={13} strokeWidth={3.5}/> : '—'}</i><span>{item.name || 'Rule'}</span></div>;
   return <article className="tj-jr-sec"><header><h3>Process</h3></header>
     <div className="tj-jr-score"><div><b>{total.toFixed(1)} / 5</b><small>Trade rating</small></div><span className="tj-jr-stars" aria-label={`${total.toFixed(1)} of 5 stars`}>{[1,2,3,4,5].map(star => <i key={star} className={total >= star - .25 ? 'is-on' : ''} aria-hidden="true"/>)}</span></div>
-    <div className="tj-jr-parts"><div><small>Rules</small><b>{parts.rules.toFixed(1)}/2</b></div><div><small>Result</small><b className={parts.result > 0 ? 'pos' : parts.result < 0 ? 'neg' : ''}>{sign(parts.result)}</b></div><div><small>Markup</small><b className={parts.markup ? 'pos' : ''}>{sign(parts.markup)}</b></div><div><small>Mistakes</small><b className={parts.mistakes ? 'neg' : ''}>{parts.mistakes ? `−${parts.mistakes}` : '0'}</b></div></div>
+    <div className="tj-jr-parts"><div><small>Rules</small><b>{parts.rules.toFixed(1)}/2</b></div><div><small>Result</small><b className={parts.result > 0 ? 'pos' : parts.result < 0 ? 'neg' : ''}>{sign(parts.result)}</b></div><div><small>Trade Plan</small><b className={parts.markup ? 'pos' : ''}>{sign(parts.markup)}</b></div><div><small>Mistakes</small><b className={parts.mistakes ? 'neg' : ''}>{parts.mistakes ? `−${parts.mistakes}` : '0'}</b></div></div>
     {rules.length ? <>
       <div className="tj-jr-sub"><span>Rules</span><b>{broken.length ? `${kept.length} of ${rules.length} kept` : `All ${rules.length} kept`}</b></div>
       <div className="tj-jr-rbar" aria-hidden="true"><i data-chart-fill="horizontal" style={{width:`${kept.length / rules.length * 100}%`}}/></div>
@@ -194,8 +194,8 @@ function TradeDetail({row, position, total, money, date, balances, markups, note
       {row.screenshots.length ? <div className="tj-jr-shots" data-scroll-row="true">{row.screenshots.map(shot => <div className="tj-jr-shot" key={shot.key}>{renderScreenshot(shot)}<span>{shot.label}</span></div>)}</div>
         : <button type="button" className="tj-jr-addimg" onClick={() => onEdit(trade)}><i aria-hidden="true"><Plus size={18}/></i>Add image</button>}</article>
     <article className="tj-jr-sec"><header><h3>Note</h3></header>{note ? <div className="tj-jr-note">{note}</div> : <p className="tj-jr-none">No note yet.</p>}</article>
-    <article className="tj-jr-sec"><header><h3>Linked markup</h3><small>{linked ? linked.status || 'Linked' : 'Not linked'}</small></header>
-      <ThemeSelect label="Linked markup" value={link} onChange={event => setLink(event.target.value)}><option value="">No linked markup</option>{markups.map(markup => <option key={markup.id} value={markup.id}>{[markup.date, markup.instrument, markup.bias].filter(Boolean).join(' · ')}</option>)}</ThemeSelect>
+    <article className="tj-jr-sec"><header><h3>Linked trade plan</h3><small>{linked ? linked.status || 'Linked' : 'Not linked'}</small></header>
+      <ThemeSelect label="Linked trade plan" value={link} onChange={event => setLink(event.target.value)}><option value="">No linked trade plan</option>{markups.map(markup => <option key={markup.id} value={markup.id}>{[markup.date, markup.instrument, markup.bias].filter(Boolean).join(' · ')}</option>)}</ThemeSelect>
       {link !== (trade.premarketMarkupId || '') && <button type="button" className="tj-jr-link" onClick={() => onLinkMarkup(trade, link)}>Save link</button>}</article>
   </>;
 }

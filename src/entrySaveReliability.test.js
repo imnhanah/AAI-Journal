@@ -93,7 +93,7 @@ test('successful primary saves close the panel while secondary sync failures are
   assert.match(saveTrade, /showSuccess\(exists \? 'Trade updated\.' : 'Trade saved\.'\)/);
   const saveMarkup = journal.slice(journal.indexOf('const handleSaveMarkup = async'), journal.indexOf('const handleDeleteMarkup'));
   assert.match(saveMarkup, /setModal\(null\); setMarkupEditor\(clearEntryEditor\)/);
-  assert.match(saveMarkup, /showSuccess\(exists \? 'Markup updated\.' : 'Markup saved\.'\)/);
+  assert.match(saveMarkup, /showSuccess\(exists \? 'Trade plan updated\.' : 'Trade plan saved\.'\)/);
 });
 
 test('expiry and trade-link status changes serialize per markup and reconcile unlink and deletion', () => {

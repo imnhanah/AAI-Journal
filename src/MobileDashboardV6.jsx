@@ -4,6 +4,7 @@ import {Activity, Check, ChevronDown, Gauge, Scale, Target, TrendingDown, Trendi
 import useBalanceChallenge from './useBalanceChallenge.js';
 import {activeBalances} from './balanceModel.js';
 import {challengeStartingBalance} from './challengeLifecycle.js';
+import ChallengeTag from './ChallengeTag.jsx';
 import {buildChallengePlan, isChallengeEnabled} from './challengeModel.js';
 import {mobileChallengeJourney, mobileChartLine, mobileCoreScoreAxes, mobileDashboardCumulative, mobileDashboardEquity, mobileDashboardMomentum, mobileDashboardRecent, mobileSmoothPath} from './mobileDashboardV6.js';
 import PhoneAccountPill from './PhoneAccountPill.jsx';
@@ -52,6 +53,7 @@ function ChallengeJourney({workspace,selectedBalanceId,userId,fallbackChallenge,
   const current = plan[journey.activeLevel-1], next = plan[Math.min(plan.length-1,journey.activeLevel)];
   return <section className="tj-md6-section">{head}<article className="tj-md6-card">
     <div className="tj-md6-challenge-head"><div className="tj-md6-chips">{enabled.map(balance=><button key={balance.id} type="button" className={balance.id===target.id?'is-on':''} aria-pressed={balance.id===target.id} onClick={()=>setChosenId(balance.id)}><span>{balance.name}</span></button>)}</div><div className="tj-md6-challenge-amount"><span>This level</span><b>{loading?'—':journey.complete?'Complete':`${money(Math.max(0,Number(state?.levelPnl)||0),currency)} / ${money(current?.profit,currency)}`}</b></div></div>
+    <div className="tj-md6-challenge-mode"><ChallengeTag tag={{mode, level: journey.activeLevel || null}}/></div>
     <ChallengeDots plan={plan} journey={journey}/>
     <div className="tj-md6-challenge-foot"><span>{journey.complete?`All ${plan.length} levels complete`:journey.nextLevel===journey.activeLevel?`Final level · Level ${journey.activeLevel}`:`Level ${journey.activeLevel} → Level ${journey.nextLevel}`}</span>{!journey.complete&&<span>{Number.isFinite(next?.risk)?`Next risk +${money(next.risk,currency)} · `:''}{money(next?.profit,currency)} target</span>}</div>
   </article></section>;

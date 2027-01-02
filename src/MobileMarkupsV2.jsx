@@ -52,7 +52,7 @@ function MarkupImage({source, label, onView, cover = false}) {
     return () => { active = false; };
   }, [source]);
   if (cover) return <div className={`tj-mk2-cover ${error ? 'is-empty' : ''}`} aria-label={label}>
-    {resolved ? <img src={resolved} alt="Markup chart" loading="lazy"/> : <span><ImageIcon size={18}/>{error ? 'No chart saved' : 'Loading chart…'}</span>}
+    {resolved ? <img src={resolved} alt="Trade plan chart" loading="lazy"/> : <span><ImageIcon size={18}/>{error ? 'No chart saved' : 'Loading chart…'}</span>}
   </div>;
   return <button type="button" className={`tj-mk2-chart ${error ? 'is-empty' : ''}`} disabled={!resolved} onClick={() => resolved && onView(resolved)} aria-label={resolved ? `View ${label}` : `${label} unavailable`}>
     {resolved ? <img src={resolved} alt={label} loading="lazy"/> : <span><ImageIcon size={18}/>{error ? 'No chart' : 'Loading…'}</span>}
@@ -113,8 +113,8 @@ export default function MobileMarkupsV2({markups = [], trades = [], currency = '
 
   const [searching, setSearching] = useState(Boolean(query));
   const header = <PhoneHeaderSlot>{selected
-    ? <div className="tj-mk2-head"><button type="button" disabled={readOnly} onClick={() => onEdit(selected)} aria-label="Edit markup"><span><Edit3 size={17}/></span></button></div>
-    : <div className="tj-mk2-head"><button type="button" aria-label="Search markups" aria-expanded={searching} onClick={() => { if (searching) setQuery(''); setSearching(open => !open); }}><span><Search size={18}/></span></button><button type="button" aria-label="Sort and filter markups" aria-expanded={filtersOpen} aria-pressed={filter !== 'All' || !descending} onClick={() => setFiltersOpen(open => !open)}><span><SlidersHorizontal size={18}/>{(filter !== 'All' || !descending) && <b aria-hidden="true"/>}</span></button></div>}</PhoneHeaderSlot>;
+    ? <div className="tj-mk2-head"><button type="button" disabled={readOnly} onClick={() => onEdit(selected)} aria-label="Edit trade plan"><span><Edit3 size={17}/></span></button></div>
+    : <div className="tj-mk2-head"><button type="button" aria-label="Search trade plans" aria-expanded={searching} onClick={() => { if (searching) setQuery(''); setSearching(open => !open); }}><span><Search size={18}/></span></button><button type="button" aria-label="Sort and filter trade plans" aria-expanded={filtersOpen} aria-pressed={filter !== 'All' || !descending} onClick={() => setFiltersOpen(open => !open)}><span><SlidersHorizontal size={18}/>{(filter !== 'All' || !descending) && <b aria-hidden="true"/>}</span></button></div>}</PhoneHeaderSlot>;
 
   if (selected) {
     const linkedTrades = linkedFor(selected);
@@ -128,10 +128,10 @@ export default function MobileMarkupsV2({markups = [], trades = [], currency = '
     const pnl = pnlFor(selected);
     const rr = linkedTrades.reduce((total, trade) => total + (Number(trade.rr) || 0), 0);
     const charts = [...pre, ...post];
-    return <main className="tj-mk2 tj-mk2-detail" aria-label="Markup details">
+    return <main className="tj-mk2 tj-mk2-detail" aria-label="Trade plan details">
       {header}
       <section className="tj-mk2-card3">
-        <div className="tj-mk2-top"><b>{selected.instrument || 'Untitled markup'}</b><span className={`tj-mk2-bias is-${biasClass(selected.bias)}`}>{selected.bias || 'No bias'}</span><span className={`tj-mk2-status is-${statusClass(status)}`}>{status}</span></div>
+        <div className="tj-mk2-top"><b>{selected.instrument || 'Untitled trade plan'}</b><span className={`tj-mk2-bias is-${biasClass(selected.bias)}`}>{selected.bias || 'No bias'}</span><span className={`tj-mk2-status is-${statusClass(status)}`}>{status}</span></div>
         <p className="tj-mk2-when">{dateLabel(selected.date)} · {selected.time || '—'} · {selected.market || 'No session'}</p>
         <div className="tj-mk2-stats"><div><small>Trades</small><b>{linkedTrades.length}</b></div><div><small>Linked P&amp;L</small><b className={!linkedTrades.length ? '' : pnl < 0 ? 'is-loss' : 'is-profit'}>{linkedTrades.length ? money(pnl, currency) : '—'}</b></div><div><small>Result</small><b className={!linkedTrades.length ? '' : rr < 0 ? 'is-loss' : 'is-profit'}>{linkedTrades.length ? `${rr > 0 ? '+' : ''}${rr.toFixed(1)}R` : '—'}</b></div></div>
       </section>
@@ -141,33 +141,33 @@ export default function MobileMarkupsV2({markups = [], trades = [], currency = '
       <section className="tj-mk2-sec"><h3>After the session</h3><div className="tj-mk2-review">{reviewRows.map(([label, value]) => <div key={label}><strong>{label}</strong><p>{String(value || '').trim() || 'Not reviewed yet'}</p></div>)}</div>
         {!reviewed && <button type="button" className="tj-mk2-soft" disabled={readOnly} onClick={() => onEdit(selected)}>Write review</button>}</section>
       {recovered.length>0&&<section className="tj-mk2-sec"><h3>Recovered legacy images</h3><div className="tj-mk2-gallery">{recovered.map((item,index)=><MarkupImage key={index} source={item.src} label="Recovered legacy image" onView={onViewImage}/>)}</div></section>}
-      <div className="tj-mk2-detail-actions"><button type="button" className="tj-mk2-primary" disabled={readOnly} onClick={() => onTrade(selected)}><Plus size={17}/>Log trade from this markup</button><ConfirmDeleteButton className="tj-mk2-danger" title="Delete markup" disabled={readOnly} onClick={() => onDelete(selected.id)}><Trash2 size={17}/>Delete markup</ConfirmDeleteButton></div>
+      <div className="tj-mk2-detail-actions"><button type="button" className="tj-mk2-primary" disabled={readOnly} onClick={() => onTrade(selected)}><Plus size={17}/>Log trade from this trade plan</button><ConfirmDeleteButton className="tj-mk2-danger" title="Delete trade plan" disabled={readOnly} onClick={() => onDelete(selected.id)}><Trash2 size={17}/>Delete trade plan</ConfirmDeleteButton></div>
     </main>;
   }
 
   const quick = [['All', 'All'], ['Executed', 'Executed'], ['Not executed', 'Not Executed']];
-  return <main className="tj-mk2" aria-label="Markups">
+  return <main className="tj-mk2" aria-label="Trade plans">
     {header}
-    {markups.length === 0 ? <section className="tj-mk2-blank" aria-label="No markups yet">
+    {markups.length === 0 ? <section className="tj-mk2-blank" aria-label="No trade plans yet">
       <span className="tj-mk2-blank-icon" aria-hidden="true"><ImageIcon size={34}/></span>
       <h2>Plan before you trade</h2>
-      <p>A markup is your pre-trade plan: the levels, the bias and the reason. Link it to a trade later to see which plans pay.</p>
-      <button type="button" className="tj-mk2-blank-cta" disabled={readOnly} onClick={onNew}><Plus size={18}/>New markup</button>
+      <p>A trade plan is your pre-trade plan: the levels, the bias and the reason. Link it to a trade later to see which plans pay.</p>
+      <button type="button" className="tj-mk2-blank-cta" disabled={readOnly} onClick={onNew}><Plus size={18}/>New trade plan</button>
       <ol className="tj-mk2-blank-steps"><li><b>1 · Mark</b>Levels and bias</li><li><b>2 · Trade</b>Link the entry</li><li><b>3 · Review</b>See linked P&amp;L</li></ol>
     </section> : <>
-    {searching && <label className="tj-mk2-search"><Search size={18} aria-hidden="true"/><input autoFocus value={query} onChange={event => setQuery(event.target.value)} placeholder="Search instrument, session or bias" aria-label="Search markups"/><button type="button" onClick={() => { setQuery(''); setSearching(false); }}>Cancel</button></label>}
-    {filtersOpen && <div className="tj-mk2-filter-menu" role="group" aria-label="Markup filter">{FILTERS.map(value => <button type="button" key={value} aria-pressed={filter === value} onClick={() => { setFilter(value); setFiltersOpen(false); }}>{value}</button>)}<button type="button" aria-pressed={!descending} onClick={() => setDescending(value => !value)}>{descending ? 'Newest first' : 'Oldest first'}</button></div>}
+    {searching && <label className="tj-mk2-search"><Search size={18} aria-hidden="true"/><input autoFocus value={query} onChange={event => setQuery(event.target.value)} placeholder="Search instrument, session or bias" aria-label="Search trade plans"/><button type="button" onClick={() => { setQuery(''); setSearching(false); }}>Cancel</button></label>}
+    {filtersOpen && <div className="tj-mk2-filter-menu" role="group" aria-label="Trade plan filter">{FILTERS.map(value => <button type="button" key={value} aria-pressed={filter === value} onClick={() => { setFilter(value); setFiltersOpen(false); }}>{value}</button>)}<button type="button" aria-pressed={!descending} onClick={() => setDescending(value => !value)}>{descending ? 'Newest first' : 'Oldest first'}</button></div>}
     <div className="tj-mk2-quick" role="group" aria-label="Show">{quick.map(([label, value]) => <button type="button" key={value} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</button>)}</div>
-    <section className="tj-mk2-card3" aria-label="Your planning edge"><small className="tj-mk2-kick">Planning edge</small><div className="tj-mk2-big"><b>{markups.length}</b><span>markup{markups.length === 1 ? '' : 's'}</span></div>
+    <section className="tj-mk2-card3" aria-label="Your planning edge"><small className="tj-mk2-kick">Planning edge</small><div className="tj-mk2-big"><b>{markups.length}</b><span>trade plan{markups.length === 1 ? '' : 's'}</span></div>
       <div className="tj-mk2-stats"><div><small>Executed</small><b>{executed}</b></div><div><small>Linked trades</small><b>{linkedTradeCount}</b></div><div><small>Linked P&amp;L</small><b className={!linkedTradeCount ? '' : linkedPnl < 0 ? 'is-loss' : 'is-profit'}>{linkedTradeCount ? money(linkedPnl, currency) : '—'}</b></div></div></section>
-    <button type="button" className="tj-mk2-new" disabled={readOnly} onClick={onNew}><Plus size={18}/>New markup</button>
-    <section className="tj-mk2-library" aria-label="Markups">
+    <button type="button" className="tj-mk2-new" disabled={readOnly} onClick={onNew}><Plus size={18}/>New trade plan</button>
+    <section className="tj-mk2-library" aria-label="Trade plans">
       {groups.length ? groups.map(group => { const total = group.rows.reduce((sum, markup) => sum + pnlFor(markup), 0), any = group.rows.some(markup => linkedFor(markup).length); return <section className="tj-mk2-month" key={group.key}><h3><span>{group.label}</span>{any && <b className={total < 0 ? 'is-loss' : 'is-profit'}>{money(total, currency)}</b>}</h3>{group.rows.map(markup => { const linkedTrades = linkedFor(markup); const pnl = pnlFor(markup); const status = statusFor(markup); const cover = chartsFor(markup)[0];
-        return <button type="button" key={markup.id} className="tj-mk2-row" onClick={() => openDetail(markup.id)} aria-label={`Open ${markup.instrument || 'markup'} details`}>
-          <MarkupImage source={cover} label="Markup chart" cover/>
-          <span className="tj-mk2-row-text"><b>{markup.instrument || 'Untitled markup'}<i className={`tj-mk2-bias is-${biasClass(markup.bias)}`}>{markup.bias || 'No bias'}</i></b><small>{markup.market || 'No session'} · {dateLabel(markup.date)} · {markup.time || '—'}</small></span>
+        return <button type="button" key={markup.id} className="tj-mk2-row" onClick={() => openDetail(markup.id)} aria-label={`Open ${markup.instrument || 'trade plan'} details`}>
+          <MarkupImage source={cover} label="Trade plan chart" cover/>
+          <span className="tj-mk2-row-text"><b>{markup.instrument || 'Untitled trade plan'}<i className={`tj-mk2-bias is-${biasClass(markup.bias)}`}>{markup.bias || 'No bias'}</i></b><small>{markup.market || 'No session'} · {dateLabel(markup.date)} · {markup.time || '—'}</small></span>
           <span className="tj-mk2-row-res"><b className={!linkedTrades.length ? '' : pnl < 0 ? 'is-loss' : 'is-profit'}>{linkedTrades.length ? money(pnl, currency) : '—'}</b><small>{status}</small></span>
-        </button>; })}</section>; }) : <div className="tj-mk2-empty">No markups match this search or filter.</div>}
+        </button>; })}</section>; }) : <div className="tj-mk2-empty">No trade plans match this search or filter.</div>}
     </section>
     </>}
   </main>;

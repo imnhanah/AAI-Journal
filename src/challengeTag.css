@@ -1,0 +1,20 @@
+/* Challenge tag beside an account name. Tokens only; perfect circle icon; no outline. */
+.tj-ctag {display:inline-flex;flex:none;align-items:center;gap:6px;max-width:100%;padding:3px 10px 3px 3px;border-radius:999px;background:color-mix(in oklab,var(--accent) 14%,transparent);color:var(--text);font-size:12px;font-weight:600;line-height:1.2;white-space:nowrap;vertical-align:middle;}
+.tj-ctag-icon {display:grid;flex:0 0 20px;width:20px;height:20px;place-items:center;border-radius:50%;background:var(--accent);color:var(--on-accent,var(--bg));font-style:normal;}
+.tj-ctag-icon svg {width:12px;height:12px;stroke-width:2.4;}
+.tj-ctag em {font-style:normal;font-weight:500;color:var(--muted,var(--text));}
+.tj-ctag-row {display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0;}
+
+/* Dashboard challenge rows: name + mode tag, progress line, level / next risk. */
+.tj-root .tj-dashboard-account-challenge.tj-dac.tj-dac {display:grid;grid-template-columns:minmax(0,1fr);gap:8px;width:100%;padding:12px;border:0;border-radius:14px;outline:0;background:color-mix(in oklab,var(--text) 4%,transparent);color:var(--text);font:inherit;text-align:left;cursor:pointer;box-shadow:none;transition:background .15s ease;}
+.tj-root section.tj-dashboard-account-challenge.tj-dac.tj-dac {cursor:default;}
+.tj-root button.tj-dac.tj-dac:hover {background:color-mix(in oklab,var(--accent) 9%,transparent);}
+.tj-root button.tj-dac:focus,.tj-root button.tj-dac:focus-visible {outline:0;box-shadow:none;}
+.tj-root .tj-dac.tj-dac .tj-dashboard-account-challenge-top {display:flex;grid-column:1;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0;font-size:14px;font-weight:700;}
+.tj-root .tj-dac.tj-dac>i {grid-column:1;display:block;height:6px;margin:0;overflow:hidden;border-radius:999px;background:var(--raised,color-mix(in oklab,var(--text) 10%,transparent));}
+.tj-root .tj-dac.tj-dac>i>em {display:block;height:100%;min-width:6px;border-radius:999px;background:var(--accent);}
+.tj-root .tj-dac-foot {display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:var(--muted,var(--text));font-size:12px;}
+.tj-root .tj-dac-foot b {color:var(--text);font-weight:600;}
+.tj-root .tl3-accname {flex-wrap:wrap;row-gap:4px;}
+.tj-root .tj-md6-challenge-mode {display:flex;margin:2px 0 8px;}
+.tj-root .tj-account-row-name .tj-ctag, .tj-root .tj-account-center-active .tj-ctag {align-self:flex-start;margin:3px 0;}
