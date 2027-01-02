@@ -1,0 +1,18 @@
+/* Analytics › Risk & growth: growth against the goals path (GrowthGoalsCard.jsx). Tokens only. */
+.gg-card .gg-chart {display:block;width:100%;height:auto;margin-top:8px;}
+.gg-card .gg-grid {stroke:color-mix(in srgb,var(--muted) 18%,transparent);}
+.gg-card .gg-ax {fill:var(--muted);font-size:12px;}
+.gg-card .gg-lb {fill:var(--muted);font-size:12px;}
+.gg-card .gg-goal {fill:none;stroke-width:2;stroke-dasharray:6 6;stroke-opacity:.55;}
+.gg-card .gg-real {fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;}
+.gg-card .gg-area {fill:color-mix(in srgb,var(--accent) 13%,transparent);}
+.gg-card .gg-leg {display:flex;flex-wrap:wrap;gap:16px;margin-top:8px;color:var(--muted);font-size:12.5px;}
+.gg-card .gg-leg i {display:inline-block;width:18px;height:3px;margin-right:6px;border-radius:2px;background:var(--accent);vertical-align:middle;}
+.gg-card .gg-leg i.is-path {height:0;border-top:2px dashed var(--muted);background:none;}
+.gg-card .gg-read {display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px;}
+.gg-card .gg-read > div {display:flex;flex-direction:column;gap:2px;min-width:0;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--muted) 8%,transparent);}
+.gg-card .gg-read small {color:var(--muted);font-size:12px;}
+.gg-card .gg-read b {color:var(--text);font-size:18px;}
+.gg-card .gg-read b.is-up {color:var(--accent);}
+.gg-card .gg-read b.is-dn {color:var(--tj-amber);}
+.gg-card .gg-read span {color:var(--muted);font-size:12px;}

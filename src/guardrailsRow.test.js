@@ -8,7 +8,8 @@ test('All accounts shows one guardrails card per account, up to four, on desktop
   const journal = (read('./TradingJournal.jsx')+'\n'+read('./DesktopPages.jsx'));
   assert.match(journal, /function scopeAccountToBalance\(/);
   assert.match(journal, /\.slice\(0, 4\)/);
-  assert.match(journal, /!showGuardrails && guardrailCards\.length > 0 && <GuardrailsRow cards=\{guardrailCards\}\/>/);
+  // Desktop Analytics no longer shows the goals-and-guardrails row at the top (Dashboard and Goals keep it).
+  assert.doesNotMatch(journal, /<GuardrailsRow cards=\{guardrailCards\}\/>/);
   assert.match(journal, /guardrailCards=\{guardrailCards\}/);
   assert.match(read('./MobileAnalyticsPulse.jsx'), /<GuardrailsRow phone cards=\{guardrailCards\}\/>/);
   assert.match(read('./MobileAnalyticsTabs.jsx'), /<GuardrailsRow phone cards=\{guardrailCards\}\/>/);

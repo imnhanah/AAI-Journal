@@ -15,6 +15,8 @@ import PlanAdherenceCard from "./PlanAdherenceCard.jsx";
 import { Star, ArrowRight, Clock as ClockIcon, ShieldCheck, BarChart3, Calendar as CalendarIcon, ChevronUp, ChevronDown, CheckCircle2, Pencil, Trash2, SlidersHorizontal, ArrowDownUp, X, Search, ChevronLeft, ChevronRight, Plus, Flag, List, RotateCcw, Check, ArrowDownToLine, Repeat2, ArrowUpFromLine, WalletCards, Brain, AlertTriangle, Layers, Link2, FileText, Zap, UserRound, Target, ImagePlus } from "lucide-react";
 import { followAnalyticsPointer } from "./analyticsTooltip.js";
 import GuardrailsRow from "./GuardrailsRow.jsx";
+import { useLatestYear } from "./latestYear.js";
+import GrowthGoalsCard from "./GrowthGoalsCard.jsx";
 import { ThemeSelect, ConfirmDeleteButton } from "./JournalControls";
 import { emptyPhoneTradeFilters, matchesPhoneTrade } from "./mobileTradeFilters.js";
 import { activeBalances, isMultiBalanceWorkspace } from "./balanceModel";
@@ -955,7 +957,8 @@ function ReviewLibraryPage({ focus = null, onFocused, readOnly = false, account:
   const [reviewBalanceId, setReviewBalanceId] = usePageState("reviews", "tj-nav-reviewBalanceId", "");
   const balances = useMemo(() => activeBalances(workspace), [workspace]);
   const currentYear = new Date().getFullYear();
-  const [reviewYear, setReviewYear] = usePageState("reviews", "tj-nav-reviewYear", currentYear);
+  const [reviewYear, setReviewYearRaw] = usePageState("reviews", "tj-nav-reviewYear", currentYear);
+  const setReviewYear = useLatestYear(reviewYear, setReviewYearRaw, workspaceTrades, currentYear);
 
   useEffect(() => {
     if (reviewBalanceId && !balances.some((balance) => balance.id === reviewBalanceId)) setReviewBalanceId("");
@@ -1177,9 +1180,10 @@ function TradeLogPage({ focus = null, onFocused, readOnly = false, account: work
   const onLinkMarkup = (trade, markupId) => linkWorkspaceMarkup(workspace.trades.find(item => item.id === trade.id) || trade, markupId);
   const [search, setSearch] = usePageState('tradelog', 'tj-nav-search', "");
   const currentYear = String(new Date().getFullYear());
-  const [yearFilter, setYearFilter] = usePageState('tradelog', 'tj-nav-yearFilter', currentYear);
+  const [yearFilter, setYearFilterRaw] = usePageState('tradelog', 'tj-nav-yearFilter', currentYear);
+  const setYearFilter = useLatestYear(yearFilter, setYearFilterRaw, account.trades, currentYear);
   const tradeYears = useMemo(() => [...new Set([currentYear, ...account.trades.map(trade => String(trade.date || "").slice(0, 4)).filter(year => /^\d{4}$/.test(year))])].sort((a, b) => Number(b) - Number(a)), [account.trades, currentYear]);
-  useEffect(() => { if (yearFilter !== "All" && !tradeYears.includes(yearFilter)) setYearFilter(currentYear); }, [tradeYears, yearFilter, currentYear]);
+  useEffect(() => { if (yearFilter !== "All" && !tradeYears.includes(yearFilter)) setYearFilterRaw(currentYear); }, [tradeYears, yearFilter, currentYear]);
   const [assetFilter, setAssetFilter] = usePageState('tradelog', 'tj-nav-assetFilter', "All");
   const [sessionFilter, setSessionFilter] = usePageState('tradelog', 'tj-nav-sessionFilter', "All");
   const [resultFilter, setResultFilter] = usePageState('tradelog', 'tj-nav-resultFilter', "All");
@@ -1944,7 +1948,7 @@ function LossCapsSetup({ onSave }) {
   </section>;
 }
 
-function RiskGuardrailsView({ account, trades, cap, stats, confluenceStats, instrumentStats, onOpenAccountSettings, onSaveLossCaps, capsSetPerAccount = false }) {
+function RiskGuardrailsView({ account, trades, cap, stats, confluenceStats, instrumentStats, onOpenAccountSettings, onSaveLossCaps, capsSetPerAccount = false, growth = null }) {
   const dailyCapPct = Number(account.dailyLossLimitPct) || 0;
   const monthlyCapPct = Number(account.monthlyLossLimitPct) || 0;
   const sortedTrades = [...trades].sort((a, b) => `${a.date}${a.time || ""}`.localeCompare(`${b.date}${b.time || ""}`));
@@ -2080,6 +2084,7 @@ function RiskGuardrailsView({ account, trades, cap, stats, confluenceStats, inst
         </section>
       </div>
       <div className="an2-g"><section className="an2-card an2-pad"><StackedExposureCard trades={trades} money={fmtMoney} isRunning={isRunningTrade}/></section></div>
+      {growth && <div className="an2-g">{growth}</div>}
     </div>;
   }
 
@@ -2238,7 +2243,7 @@ function FinancePage({ account, onRecord: onRecordRaw, onDelete: onDeleteRaw, on
   </div>;
 }
 
-function AnalyticsPage({ account, balances = [], selectedBalanceId = "", onSelectBalance, reviews = [], markups = [], onSaveTradeReview, onViewMarkups, onOpenAccountSettings, onSaveLossCaps }) {
+function AnalyticsPage({ account, workspace = null, userId = null, challengeProgress = null, balances = [], selectedBalanceId = "", onSelectBalance, reviews = [], markups = [], onSaveTradeReview, onViewMarkups, onOpenAccountSettings, onSaveLossCaps }) {
   const [phone, setPhone] = useState(() => window.matchMedia(MOBILE_MEDIA).matches);
   useEffect(() => {
     const media = window.matchMedia(MOBILE_MEDIA);
@@ -2262,7 +2267,8 @@ function AnalyticsPage({ account, balances = [], selectedBalanceId = "", onSelec
   const currentCalendarYear = new Date().getFullYear();
   const analyticsYears = Array.from(new Set([...allTrades.map((trade) => Number(trade.date?.slice(0, 4))).filter(Boolean), currentCalendarYear])).sort((a, b) => b - a);
   const latestAnalyticsYear = analyticsYears[0] || currentCalendarYear;
-  const [analyticsYear, setAnalyticsYear] = usePageState('analytics', 'tj-nav-analyticsYear', currentCalendarYear);
+  const [analyticsYear, setAnalyticsYearRaw] = usePageState('analytics', 'tj-nav-analyticsYear', currentCalendarYear);
+  const setAnalyticsYear = useLatestYear(analyticsYear, setAnalyticsYearRaw, allTrades, currentCalendarYear);
   const pickerYear = analyticsYear || latestAnalyticsYear;
   const monthOptions = MONTH_NAMES.map((name, index) => {
     const key = `${pickerYear}-${String(index + 1).padStart(2, "0")}`;
@@ -2556,6 +2562,9 @@ function AnalyticsPage({ account, balances = [], selectedBalanceId = "", onSelec
   }
 
   if (trades.length === 0) {
+    // An empty period is not an empty account: offer the years that do have trades.
+    const years = analyticsYears.filter((year) => allTrades.some((trade) => trade.date?.startsWith(String(year))));
+    if (allTrades.length && years.length) return <Card className="tj-panel"><div className="tj-empty">No trades in {analyticsPeriodLabel} yet.<div className="tj-empty-years">{years.map((year) => <button type="button" key={year} className="tj-btn-outline" onClick={() => { setSelectedAnalyticsMonths([]); setAnalyticsYear(year); }}>View {year}</button>)}</div></div></Card>;
     return <Card className="tj-panel"><div className="tj-empty">Log some trades to unlock analytics for this account.</div></Card>;
   }
 
@@ -2632,8 +2641,7 @@ function AnalyticsPage({ account, balances = [], selectedBalanceId = "", onSelec
 
   return (
     <div className={`tj-analytics tj-analytics-workspace tj-reference-analytics tj-reference-analytics-${analyticsTab}`} onPointerMoveCapture={followAnalyticsPointer}>
-      {showGuardrails && <AccountGuardrailsPanel account={account} guardrails={liveGuardrails} stats={liveGuardrailStats}/>}
-      {!showGuardrails && guardrailCards.length > 0 && <GuardrailsRow cards={guardrailCards}/>}
+      {/* Today's limits and goal bars live on the Dashboard and the Goals page; Analytics looks back. */}
       <Card className="tj-analytics-deck" id="analytics-overview">
         <div className="tj-analytics-deck-copy"><span>ANALYTICS DECK</span></div>
         <div className="tj-analytics-deck-controls">{balances.length > 1 && <ThemeSelect value={selectedBalanceId} onChange={(event) => onSelectBalance?.(event.target.value)} label="Analytics account" leading={selectedBalanceId ? balances.findIndex((balance) => balance.id === selectedBalanceId) + 1 : "A"} variant="analytics-account"><option value="">All accounts</option>{balances.map((balance) => <option key={balance.id} value={balance.id}>{balance.name}</option>)}</ThemeSelect>}<div className="tj-analytics-deck-tabs" role="tablist" aria-label="Analytics sections">{[["overview", "Overview", "analytics-overview"], ["performance", "Edge", "analytics-performance"], ["rhythm", "Rhythm", "analytics-rhythm"], ["guardrails", "Discipline & Risk", "analytics-guardrails"]].map(([id, label, target]) => <button key={id} type="button" role="tab" aria-selected={analyticsTab === id} className={analyticsTab === id ? "tj-analytics-deck-tab-active" : ""} onClick={() => { setAnalyticsTab(id); if (!window.matchMedia(MOBILE_MEDIA).matches && id !== "performance" && id !== "overview") setTimeout(() => document.getElementById(target)?.scrollIntoView({ behavior: "smooth", block: "start" }), 0); }}><span className="tj-analytics-desktop-tab">{{overview:<BarChart3 size={16} aria-hidden="true"/>,performance:<Star size={16} aria-hidden="true"/>,rhythm:<ClockIcon size={16} aria-hidden="true"/>,guardrails:<ShieldCheck size={16} aria-hidden="true"/>}[id]}{label}</span><span className="tj-analytics-phone-tab">{{overview:"Overview",performance:"Metrics",rhythm:"Rhythm",guardrails:"Risk"}[id]}</span></button>)}</div></div>
@@ -2654,7 +2662,7 @@ function AnalyticsPage({ account, balances = [], selectedBalanceId = "", onSelec
       </Card>
 
       <div className="tj-view-transition" key={analyticsTab}>
-      {analyticsTab === "performance" ? <PerformanceMetricsView account={account} trades={trades} monthlyYear={pickerYear} markups={analyticsMarkups} cap={cap} stats={stats} tagStats={tagStats} confluenceStats={confluenceStats} pairingStats={pairingStats} instrumentStats={instrumentStats} onViewMarkups={onViewMarkups} onOpenTradeReview={(trade) => setTradeEditor({ trade })}/> : analyticsTab === "rhythm" ? <ExecutionRhythmView account={account} trades={trades} cap={cap} stats={stats} monthlyYear={pickerYear} sessionStats={sessionStats}/> : analyticsTab === "guardrails" ? <RiskGuardrailsView capsSetPerAccount={balances.length > 1 && !selectedBalanceId && balances.some((item) => Number(item.guardrails?.dailyLossLimitPct) > 0 || Number(item.guardrails?.monthlyLossLimitPct) > 0)} onSaveLossCaps={onSaveLossCaps && !(balances.length > 1 && !selectedBalanceId) ? (caps) => onSaveLossCaps(caps, selectedBalanceId || null) : undefined} onOpenAccountSettings={onOpenAccountSettings} account={account} trades={trades} cap={cap} stats={stats} confluenceStats={confluenceStats} instrumentStats={instrumentStats}/> : overviewV2}
+      {analyticsTab === "performance" ? <PerformanceMetricsView account={account} trades={trades} monthlyYear={pickerYear} markups={analyticsMarkups} cap={cap} stats={stats} tagStats={tagStats} confluenceStats={confluenceStats} pairingStats={pairingStats} instrumentStats={instrumentStats} onViewMarkups={onViewMarkups} onOpenTradeReview={(trade) => setTradeEditor({ trade })}/> : analyticsTab === "rhythm" ? <ExecutionRhythmView account={account} trades={trades} cap={cap} stats={stats} monthlyYear={pickerYear} sessionStats={sessionStats}/> : analyticsTab === "guardrails" ? <RiskGuardrailsView growth={(() => { const risk = riskInsightsData(account, trades, stats); return <GrowthGoalsCard workspace={workspace || account} selectedBalanceId={selectedBalanceId} userId={userId} challengeProgress={challengeProgress} year={pickerYear} money={fmtMoney} hold={{win: risk.winHold, loss: risk.lossHold, format: risk.formatHold, winCount: risk.winningHolds.length, lossCount: risk.losingHolds.length}}/>; })()} capsSetPerAccount={balances.length > 1 && !selectedBalanceId && balances.some((item) => Number(item.guardrails?.dailyLossLimitPct) > 0 || Number(item.guardrails?.monthlyLossLimitPct) > 0)} onSaveLossCaps={onSaveLossCaps && !(balances.length > 1 && !selectedBalanceId) ? (caps) => onSaveLossCaps(caps, selectedBalanceId || null) : undefined} onOpenAccountSettings={onOpenAccountSettings} account={account} trades={trades} cap={cap} stats={stats} confluenceStats={confluenceStats} instrumentStats={instrumentStats}/> : overviewV2}
       </div>
       {tradeEditor && <TradeReviewEditorModal readOnly trade={tradeEditor.trade} trades={trades} existing={reviews.find((review) => review.tradeId === tradeEditor.trade.id)} reviews={reviews} markups={markups} account={account} onClose={() => setTradeEditor(null)} onSave={onSaveTradeReview}/>} 
     </div>

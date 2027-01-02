@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Brain, Clock, Coins, Flag, Heart, Scale, Settings, Shield, Sparkles, Star, Tag, TrendingDown, TrendingUp, Zap } from 'lucide-react';
-import { holdComparison } from './mobilePsychologyModel.js';
 import './desktopPsychology.css';
 
 // Desktop Psychology v2 (PSYCHOLOGY_V2 in TradingJournal.jsx), after aaicorefx-desktop-psychology.html.
@@ -23,46 +22,6 @@ function Ring({ value }) {
 const Bar = ({ value, kind = '' }) => <div className={`ps2-bar ${kind}`} aria-hidden="true"><i style={{ width: `${Math.max(0, Math.min(100, value || 0))}%` }}/></div>;
 const Kpi = ({ icon: Icon, label, value, note, look = '' }) => <div className={`ps2-kc ${look}`}><span className="ps2-ic"><Icon size={17}/></span><small>{label}</small><b className={look}>{value}</b><span>{note}</span></div>;
 const Head = ({ title, note, badge }) => <header className="ps2-hd"><div><h3>{title}</h3><span>{note}</span></div>{badge && <em>{badge}</em>}</header>;
-
-function GrowthChart({ start, trades, goalPct, money, moneyShort = money }) {
-  const wrap = useRef(null), [width, setWidth] = useState(900), [hover, setHover] = useState(null);
-  const [show, setShow] = useState({ eq: true, bl: true, dd: true });
-  useEffect(() => {
-    const node = wrap.current; if (!node) return undefined;
-    const measure = () => setWidth(Math.max(320, node.clientWidth - 16)); measure();
-    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null; observer?.observe(node);
-    return () => observer?.disconnect();
-  }, []);
-  const points = useMemo(() => { let equity = Number(start) || 0; return [equity, ...trades.map((trade) => (equity += Number(trade.pnl) || 0))]; }, [start, trades]);
-  if (points.length < 2) return <p className="ps2-note">Log trades to see your equity curve.</p>;
-  const H = 324, L = 56, R = 14, T = 16, B = 30;
-  const low = Math.min(...points, Number(start) || 0), high = Math.max(...points, Number(start) || 0), spare = (high - low || Math.abs(high) || 100) * .15;
-  const min = Math.max(0, low - spare), max = high + spare;
-  const X = (i) => L + (width - L - R) * i / (points.length - 1), Y = (v) => T + (H - T - B) * (1 - (v - min) / (max - min || 1));
-  const line = points.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join(' ');
-  let peak = points[0], peakAt = 0, worst = 0, from = 0, to = 0;
-  points.forEach((v, i) => { if (v > peak) { peak = v; peakAt = i; } if (peak - v > worst) { worst = peak - v; from = peakAt; to = i; } });
-  const ticks = [0, .25, .5, .75, 1].map((step) => min + step * (max - min));
-  const move = (event) => { const box = event.currentTarget.getBoundingClientRect(), vx = (event.clientX - box.left) / box.width * width; setHover(Math.max(0, Math.min(points.length - 1, Math.round((vx - L) / (width - L - R) * (points.length - 1))))); };
-  const tip = hover == null ? null : { x: X(hover) / width * 100, v: points[hover], change: hover ? points[hover] - points[hover - 1] : null };
-  return <>
-    <div className="ps2-lg" role="group" aria-label="Chart layers">
-      {[['eq', 'Real equity', ''], ['bl', goalPct ? 'Projected target baseline' : 'Starting balance', 'is-dsh'], ['dd', 'Max drawdown', 'is-r']].map(([key, label, mark]) => <button type="button" key={key} aria-pressed={show[key]} className={show[key] ? 'is-on' : ''} onClick={() => setShow((current) => ({ ...current, [key]: !current[key] }))}><i className={mark}/>{label}</button>)}
-    </div>
-    <div className="ps2-cw" ref={wrap}>
-      <svg viewBox={`0 0 ${width} ${H}`} role="img" aria-label="Equity after each trade" onPointerMove={move} onPointerLeave={() => setHover(null)}>
-        <defs><linearGradient id="ps2-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" className="ps2-fill-a"/><stop offset="1" className="ps2-fill-b"/></linearGradient></defs>
-        {ticks.map((tick) => <g key={tick}><line x1={L} x2={width - R} y1={Y(tick)} y2={Y(tick)} className="ps2-gl"/><text x={L - 8} y={Y(tick) + 4} textAnchor="end" className="ps2-gt">{moneyShort(tick)}</text></g>)}
-        {show.dd && worst > 0 && <g><rect x={X(from)} y={Y(points[from])} width={Math.max(2, X(to) - X(from))} height={Y(points[to]) - Y(points[from])} className="ps2-ddr"/><line x1={X(from)} x2={X(to)} y1={Y(points[from])} y2={Y(points[from])} className="ps2-ddl"/><text x={(X(from) + X(to)) / 2} y={Y(points[from]) - 8} textAnchor="middle" className="ps2-ddt">Max drawdown {money(-worst)}</text></g>}
-        {show.bl && <g><line x1={L} x2={width - R} y1={Y(Number(start) || 0)} y2={Y(Number(start) || 0)} className="ps2-bl"/><text x={width - R - 4} y={Y(Number(start) || 0) - 7} textAnchor="end" className="ps2-gt is-b">Start {moneyShort(start)}</text></g>}
-        {show.eq && <g><path d={`${line} L${X(points.length - 1)} ${Y(min)} L${X(0)} ${Y(min)} Z`} fill="url(#ps2-fill)"/><path d={line} className="ps2-ln"/>{points.map((v, i) => (points.length <= 40 || hover === i) && <circle key={i} cx={X(i)} cy={Y(v)} r={hover === i ? 7 : 4.5} className={`ps2-dot${hover === i ? ' is-on' : ''}`}/>)}</g>}
-        {hover != null && <line x1={X(hover)} x2={X(hover)} y1={T} y2={H - B} className="ps2-cx"/>}
-        <text x={L} y={H - 8} className="ps2-gt">Start</text><text x={width - R} y={H - 8} textAnchor="end" className="ps2-gt">Trade {points.length - 1}</text>
-      </svg>
-      {tip && <div className="ps2-tp" style={{ left: `${Math.min(88, Math.max(4, tip.x))}%` }}><small>{hover ? `Trade ${hover}` : 'Start'}</small><b>{money(tip.v)}</b><span className={tip.change == null ? '' : tone(tip.change)}>{tip.change == null ? 'Opening balance' : `${tip.change >= 0 ? '+' : ''}${money(tip.change)}`}</span></div>}
-    </div>
-  </>;
-}
 
 export default function DesktopPsychologyV2({ data, trades, account, risk, riskStats, insights, briefing, money, moneyShort = money, formatRatio, onOpenReview, onReviewExits }) {
   const topMistake = data.mistakes[0];
@@ -93,7 +52,7 @@ export default function DesktopPsychologyV2({ data, trades, account, risk, riskS
       <Kpi icon={Brain} label="Leading state · 3+ trades" value={data.leading?.mood || 'Not enough data'} note={data.leading ? `${percentage(data.leading.winRate)} win rate across ${data.leading.count} trades` : 'At least 3 trades in one state required'} look="is-gain"/>
       <Kpi icon={Flag} label="Top mistake" value={topMistake?.name || 'None recorded'} note={topMistake ? `${topMistake.count} tagged trades` : 'No mistake tags saved'} look="is-loss"/>
     </div>
-    <nav className="ps2-snav" aria-label="Psychology sections">{[['beh', 'Behaviour'], ['risk', 'Risk & growth'], ['edge', 'Edge summary']].map(([key, label]) => <button type="button" key={key} aria-current={section === key ? 'true' : undefined} className={section === key ? 'is-on' : ''} onClick={() => go(key)}>{label}</button>)}</nav>
+    <nav className="ps2-snav" aria-label="Psychology sections">{[['beh', 'Behaviour'], ['edge', 'Edge summary']].map(([key, label]) => <button type="button" key={key} aria-current={section === key ? 'true' : undefined} className={section === key ? 'is-on' : ''} onClick={() => go(key)}>{label}</button>)}</nav>
 
     <section className="ps2-sec" ref={refs.beh} data-sec="beh">
       <div className="ps2-sech"><h2>Behaviour</h2><span>How your emotional state and discipline shape each trade</span></div>
@@ -133,23 +92,6 @@ export default function DesktopPsychologyV2({ data, trades, account, risk, riskS
         <Head title="Mistake Patterns" note="Where execution is drifting from the plan." badge={`${data.mistakes.length} pattern${data.mistakes.length === 1 ? '' : 's'}`}/>
         {data.mistakes.length ? <div className="ps2-mp">{data.mistakes.map((mistake) => <div className="ps2-mpi" key={mistake.name}><div><b>{mistake.name}</b><small>{percentage(mistake.share)} of all trades</small></div><span className="ps2-cnt">{mistake.count}</span><Bar value={mistake.share} kind="is-ls"/></div>)}</div> : <p className="ps2-note">No mistakes recorded. Keep tagging trades to see where execution drifts.</p>}
       </div>
-    </section>
-
-    <section className="ps2-sec" ref={refs.risk} data-sec="risk">
-      <div className="ps2-sech"><h2>Risk &amp; growth</h2><span>Live journal data: drawdown, hold time and equity</span></div>
-      <div className="ps2-rk">
-        <Kpi icon={Scale} label="Average risk-to-reward" value={`${risk.averageRR.toFixed(2)}R`} note={`Across ${riskStats.total} trades`} look="is-blue"/>
-        <Kpi icon={TrendingDown} label="Max observed drawdown" value={`−${risk.drawdownPct.toFixed(2)}%`} note={`${money(-risk.maxDrawdown)} peak-to-floor`} look="is-loss"/>
-        <Kpi icon={Settings} label="Max allowed drawdown" value={risk.monthlyCapPct ? `${risk.monthlyCapPct.toFixed(2)}%` : 'Not set'} note={risk.monthlyCapPct ? 'Using the monthly risk cap' : 'Configure in Account Settings'}/>
-        <Kpi icon={Clock} label="Winning trade hold" value={risk.formatHold(risk.winHold)} note={risk.winHold == null ? 'Add entry and exit times' : `${risk.winningHolds.length} timed winning trades`} look="is-gain"/>
-        <Kpi icon={Clock} label="Losing trade hold" value={risk.formatHold(risk.lossHold)} note={risk.lossHold == null ? 'Add entry and exit times' : `${risk.losingHolds.length} timed losing trades`} look="is-loss"/>
-      </div>
-      <p className="ps2-note ps2-holdnote">{holdComparison(risk.winHold, risk.lossHold)}</p>
-      <div className="ps2-card ps2-chart">
-        <Head title="Monthly Growth Evolution" note="Your real equity against the starting balance." badge={risk.monthlyGoalPct ? `${risk.monthlyGoalPct.toFixed(2)}% / month target` : 'No monthly target'}/>
-        <GrowthChart start={account.balance} trades={trades} goalPct={risk.monthlyGoalPct} money={money} moneyShort={moneyShort}/>
-      </div>
-      {risk.recommendations.map((item) => <div className={`ps2-rec2 is-${item.tone}`} key={item.label}><span className="ps2-ic"><Zap size={17}/></span><div><span className="ps2-eb2">{item.label.toLowerCase().replace(/^\w/, (letter) => letter.toUpperCase())} · {risk.recommendations.length} signal{risk.recommendations.length === 1 ? '' : 's'}</span><b>{item.title}</b><p>{item.body}</p></div>{item === rewardSignal && <button type="button" className="ps2-btn" onClick={onReviewExits}>Review exits<ArrowRight size={14}/></button>}</div>)}
     </section>
 
     <section className="ps2-sec" ref={refs.edge} data-sec="edge">

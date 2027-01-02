@@ -79,3 +79,13 @@ export function challengePaceStatus(state, now = new Date()) {
   const finish = perWeekActual > 0 ? new Date(now.getTime() + left / perWeekActual * 7 * DAY) : null;
   return {pace, count, first, active, perWeekActual, expected, diff: active - expected, finish, done: active > count};
 }
+
+// The saved goals with each paced challenge's own goals in place of that account's saved ones, for the given years.
+export function withChallengeGoals(goals, accounts, progress, years) {
+  const paced = (accounts || []).map(a => ({a, state: challengeStateFor(progress, a)})).filter(x => challengePace(x.state?.automation));
+  if (!paced.length) return goals || [];
+  const made = paced.flatMap(({a, state}) => years.flatMap(y => challengeGoals(a, state, y)));
+  const from = new Map(paced.map(({a, state}) => [a.id, new Date(state.automation.startedAt).getFullYear()]));
+  const replaced = g => g.type === 'Number' && Array.isArray(g.accs) && g.accs.length === 1 && from.has(g.accs[0]) && g.y >= from.get(g.accs[0]) && ['Y', 'Q', 'M', 'W'].includes(g.L);
+  return [...made, ...(goals || []).filter(g => !replaced(g))];
+}

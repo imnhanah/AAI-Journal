@@ -17,14 +17,13 @@ test('desktop Psychology shows v2 after the phone branch; phones keep the Psycho
 test('Psychology v2 reads the same models as the phone lab', () => {
   assert.match(journal, /<DesktopPsychologyV2 data=\{data\} trades=\{ordered\} account=\{account\} risk=\{riskInsightsData\(account, trades, riskStats\)\}/);
   assert.match(journal, /const exitTrades = ordered\.filter\(trade => Number\(trade\.rr\) < 1\);/);
-  for (const label of ['Emotion × Rule Adherence', 'State Shifts', 'After-Loss Recovery', 'Win Rate by Emotion', 'Next Review', 'Mistake Patterns', 'Monthly Growth Evolution', 'Edge Optimization', 'Compounded return', 'Net journal result']) assert.ok(view.includes(label), label);
+  for (const label of ['Emotion × Rule Adherence', 'State Shifts', 'After-Loss Recovery', 'Win Rate by Emotion', 'Next Review', 'Mistake Patterns', 'Edge Optimization', 'Compounded return', 'Net journal result']) assert.ok(view.includes(label), label);
 });
 
 test('Psychology v2 has the section nav, chart layers and an honest verdict without rule checks', () => {
-  assert.match(view, /\[\['beh', 'Behaviour'\], \['risk', 'Risk & growth'\], \['edge', 'Edge summary'\]\]/);
-  assert.match(view, /\['eq', 'Real equity', ''\], \['bl', goalPct \? 'Projected target baseline' : 'Starting balance', 'is-dsh'\], \['dd', 'Max drawdown', 'is-r'\]/);
+  assert.match(view, /\[\['beh', 'Behaviour'\], \['edge', 'Edge summary'\]\]/);
+  assert.ok(!view.includes('Monthly Growth Evolution'), 'growth moved to Analytics');
   assert.match(view, /!data\.evaluated \? \['Clean execution needs rule checks\.', 'Save your rule checks on each trade\.'\]/);
-  assert.match(view, /\(points\.length <= 40 \|\| hover === i\) && <circle/);
 });
 
 test('Psychology briefing does not dereference finance data when Finance is disabled', () => {
